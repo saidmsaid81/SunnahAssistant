@@ -61,6 +61,14 @@ android {
             debuggable true
             applicationIdSuffix ".debug"
         }
+        // The next release, for daily use on a developer's phone next to the Play Store app:
+        // release settings (R8, shrinking), its own package, signed with the debug key.
+        preview {
+            initWith release
+            applicationIdSuffix ".preview"
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
+        }
 
     }
     flavorDimensions "build"

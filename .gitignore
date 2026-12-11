@@ -11,6 +11,7 @@
 .externalNativeBuild
 /app/src/main/java/com/thesunnahrevival/sunnahassistant/ApiKey.java
 /app/google-services.json
+/app/src/preview/google-services.json
 /.idea/
 /app/src/main/java/com/thesunnahrevival/sunnahassistant/ApiKey.kt
 /app/src/main/java/com/thesunnahrevival/common/ApiKey.kt
@@ -25,3 +26,6 @@ CLAUDE.md
 AGENTS.md
 .aiassistant/rules/sa.md
 sync-to-worktrees.sh
+
+# Local agent skills
+/.claude/
