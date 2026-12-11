@@ -34,12 +34,15 @@ fun getMonthNumber(timeInMilliseconds: Long): Int {
     return SimpleDateFormat("MM", Locale.ENGLISH).format(timeInMilliseconds).toInt() - 1
 }
 
+/** Stored time of a to-do without a time, and what the time parsers return when they fail. */
+const val TIME_NOT_SET_SECONDS = 172800L
+
 fun getYear(timeInMilliseconds: Long): String {
     return SimpleDateFormat("yyyy", Locale.ENGLISH).format(timeInMilliseconds)
 }
 
 fun formatTimeInMilliseconds(context: Context?, timeInMilliseconds: Long): String {
-    if (timeInMilliseconds != 172800000L) {
+    if (timeInMilliseconds != TIME_NOT_SET_SECONDS * 1000) {
         val sdf = if (DateFormat.is24HourFormat(context))
             SimpleDateFormat("HH:mm", getLocale())
         else
@@ -77,7 +80,7 @@ fun getTimestampInSeconds(context: Context, timeString: String?): Long {
         (date?.time ?: 0) / 1000
     } catch (e: ParseException) {
         Log.v("ParseException", e.message.toString())
-        172800
+        TIME_NOT_SET_SECONDS
     }
 }
 
@@ -92,7 +95,7 @@ fun getTimestampInSeconds(timeString: String?): Long {
         (date?.time ?: 0) / 1000
     } catch (e: ParseException) {
         Log.v("ParseException", e.message ?: "error")
-        172800
+        TIME_NOT_SET_SECONDS
     }
 }
 

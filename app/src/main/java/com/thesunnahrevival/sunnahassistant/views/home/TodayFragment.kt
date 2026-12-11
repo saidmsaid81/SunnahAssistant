@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
@@ -148,6 +150,7 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
                 concatAdapter.adapters.getOrNull(1)?.let {
                     (it as ToDoListAdapter).setSunriseTime(mainActivityViewModel.getSunriseTime())
                 }
+                updateAdhanTimes()
                 setupCategoryChips()
                 mBinding.toDoList.visibility = View.VISIBLE
 
@@ -242,6 +245,10 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
             .observe(viewLifecycleOwner) { toDos: PagingData<ToDo> ->
                 if (mAppSettings?.isAutomaticPrayerAlertsEnabled == true)
                     incompleteToDoRecyclerAdapter.setSunriseTime(mainActivityViewModel.getSunriseTime())
+                // The rows are about to be replaced, so don't re-bind the old ones
+                incompleteToDoRecyclerAdapter.setAdhanTimes(
+                    mainActivityViewModel.getAdhanTimes(), rebind = false
+                )
                 incompleteToDoRecyclerAdapter.submitData(viewLifecycleOwner.lifecycle, toDos)
                 if (this !is CalendarFragment)
                     displayHijriDate()
@@ -461,6 +468,36 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
         super.onResume()
         if (this !is CalendarFragment) {
             mainActivityViewModel.setToDoParameters(System.currentTimeMillis())
+        }
+        adhanStatusTicker.run()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        adhanStatusHandler.removeCallbacks(adhanStatusTicker)
+    }
+
+    private fun updateAdhanTimes() {
+        if (!::concatAdapter.isInitialized) return
+        val incomplete = concatAdapter.adapters
+            .filterIsInstance<ToDoListAdapter>()
+            .filterNot { it.isCompletedToDos }
+        if (incomplete.isEmpty()) return
+        val adhanTimes = mainActivityViewModel.getAdhanTimes()
+        incomplete.forEach { it.setAdhanTimes(adhanTimes) }
+    }
+
+    private val adhanStatusHandler = Handler(Looper.getMainLooper())
+
+    /** Updates "in 16m" on prayer rows just after each minute starts. */
+    private val adhanStatusTicker = object : Runnable {
+        override fun run() {
+            if (::concatAdapter.isInitialized) {
+                concatAdapter.adapters.forEach { (it as? ToDoListAdapter)?.refreshAdhanStatus() }
+            }
+            val untilNextMinute = 60_000L - System.currentTimeMillis() % 60_000L
+            adhanStatusHandler.removeCallbacks(this)
+            adhanStatusHandler.postDelayed(this, untilNextMinute + 50)
         }
     }
 }

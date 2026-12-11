@@ -26,6 +26,7 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.liveData
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
 import com.thesunnahrevival.sunnahassistant.data.model.dto.GeocodingData
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Ayah
@@ -219,6 +220,18 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         }
         return null
 
+    }
+
+    fun getAdhanTimes(): AdhanTimes? {
+        val settings = settingsValue ?: return null
+        if (!settings.isAutomaticPrayerAlertsEnabled) return null
+        return mRepository.getAdhanTimes(
+            settings = settings,
+            selectedToDoDate.dayOfMonth,
+            selectedToDoDate.month.ordinal,
+            selectedToDoDate.year,
+            isToday = selectedToDoDate == LocalDate.now()
+        )
     }
 
     fun updatePrayerTimeDetails(oldPrayerDetails: ToDo, newPrayerDetails: ToDo) {

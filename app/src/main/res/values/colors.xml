@@ -14,4 +14,8 @@
     <color name="bottomNavigationColor">#F5F5F5</color>
     <color name="chipBackgroundColor">#E5E5E5</color>
     <color name="chipUncheckedTextColor">@android:color/black</color>
+
+    <!-- Adhan column on prayer rows with a custom time -->
+    <color name="adhanUpcoming">#2E7D32</color>
+    <color name="adhanWarning">#B45F00</color>
 </resources>

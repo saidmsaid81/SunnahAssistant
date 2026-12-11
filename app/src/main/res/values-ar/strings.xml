@@ -631,4 +631,11 @@
     <string name="translations_updates_available">تتوفر %d تحديثات للترجمة</string>
     <string name="translations_up_to_date">الترجمات محدثة</string>
     <string name="juz">الجزء</string>
+
+    <!-- Adhan column on prayer rows with a custom time -->
+    <string name="adhan_label">الأذان</string>
+    <string name="adhan_in">بعد %s</string>
+    <string name="duration_minutes">%d د</string>
+    <string name="duration_hours">%d س</string>
+    <string name="duration_hours_minutes">%1$d س %2$d د</string>
 </resources>

@@ -5,6 +5,7 @@ import androidx.paging.PagingSource
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.local.SunnahAssistantDatabase
 import com.thesunnahrevival.sunnahassistant.data.local.ToDoDao
+import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
 import com.thesunnahrevival.sunnahassistant.data.model.dto.GeocodingData
 import com.thesunnahrevival.sunnahassistant.data.model.dto.PrayerTimeCalculator
 import com.thesunnahrevival.sunnahassistant.data.model.dto.ToDoDate
@@ -245,6 +246,21 @@ class SunnahAssistantRepository private constructor(private val applicationConte
             categoryName = prayerCategory
         )
         return prayerTimeCalculator.getSunrise(day, month, year)
+    }
+
+    fun getAdhanTimes(
+        settings: AppSettings,
+        day: Int,
+        month: Int,
+        year: Int,
+        isToday: Boolean
+    ): AdhanTimes {
+        val prayerTimeCalculator = PrayerTimeCalculator(
+            settings = settings,
+            prayerNames = prayerNames,
+            categoryName = prayerCategory
+        )
+        return prayerTimeCalculator.getAdhanTimes(day, month, year, isToday)
     }
 
     private fun getPrayerRemindersList(

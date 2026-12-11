@@ -1,0 +1,39 @@
+# Adhan column on prayer rows whose time is customised.
+# Needs prayer alerts on (02_prayer_times) and every prayer's Time Mode still Automatic.
+# Holds at any time of day: it checks the column appears for a custom time, that no
+# passed-adhan line is shown, and that completing a prayer hides its column. The
+# countdown ("in 16m") and the amber colour are checked by hand, see README.md.
+appId: com.thesunnahrevival.sunnahassistant.debug
+tags: [smoke, network]
+---
+- launchApp
+- tapOn:
+    id: "com.thesunnahrevival.sunnahassistant.debug:id/today"
+- tapOn: "Prayer"
+# Automatic times: no column
+- assertNotVisible: "Adhan"
+
+- tapOn:
+    id: "com.thesunnahrevival.sunnahassistant.debug:id/settings"
+- tapOn: "Prayer Time Settings"
+# 1 AM is before Dhuhr's adhan anywhere, so the row also gets the amber warning colour
+- runFlow:
+    file: helpers/set_prayer_custom_time.yaml
+    env: { PRAYER: "Dhuhr", HOUR: "1", MINUTE: "00", AMPM: "AM" }
+- back
+- back
+
+- tapOn:
+    id: "com.thesunnahrevival.sunnahassistant.debug:id/today"
+- tapOn: "Prayer"
+- assertVisible: "Adhan"
+# Only an upcoming adhan gets a third line, never "... ago"
+- assertNotVisible: ".* ago"
+
+# Completing the prayer hides its column
+# A 1 AM Dhuhr sorts first among the unticked prayers
+- tapOn:
+    id: "com.thesunnahrevival.sunnahassistant.debug:id/mark_as_complete"
+    index: 0
+- waitForAnimationToEnd
+- assertNotVisible: "Adhan"

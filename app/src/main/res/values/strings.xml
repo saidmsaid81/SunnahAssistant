@@ -637,4 +637,11 @@
         <item>Automatic</item>
         <item>Custom</item>
     </string-array>
+
+    <!-- Adhan column on prayer rows with a custom time -->
+    <string name="adhan_label">Adhan</string>
+    <string name="adhan_in">in %s</string>
+    <string name="duration_minutes">%dm</string>
+    <string name="duration_hours">%dh</string>
+    <string name="duration_hours_minutes">%1$dh %2$dm</string>
 </resources>
