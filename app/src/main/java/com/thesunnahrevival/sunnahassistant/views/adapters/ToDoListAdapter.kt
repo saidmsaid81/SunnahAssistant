@@ -25,7 +25,7 @@ class ToDoListAdapter(val context: Context, val isCompletedToDos: Boolean = fals
     private lateinit var mLayoutInflater: LayoutInflater
     private var sunriseTime: Long? = null
     private var adhanTimes: AdhanTimes? = null
-    /** A row has shown "in Xm" since the last refresh, so it may need clearing. */
+    // Re-bind once after a countdown ends so stale text clears after returning from background
     private var hasShownCountdown = false
 
     override fun onCreateViewHolder(viewGroup: ViewGroup, i: Int): ViewHolder {
@@ -85,12 +85,8 @@ class ToDoListAdapter(val context: Context, val isCompletedToDos: Boolean = fals
         this.sunriseTime = sunriseTime
     }
 
-    /**
-     * @param rebind re-bind the rows already shown. Pass false when new data is about to be
-     * submitted (e.g. another date), so the old rows aren't re-bound with the new date's times.
-     */
     fun setAdhanTimes(adhanTimes: AdhanTimes?, rebind: Boolean = true) {
-        if (isCompletedToDos) return // completed rows never show the column
+        if (isCompletedToDos) return
         val changed = this.adhanTimes != adhanTimes
         this.adhanTimes = adhanTimes
         if (changed && rebind && itemCount > 0) {
@@ -98,26 +94,11 @@ class ToDoListAdapter(val context: Context, val isCompletedToDos: Boolean = fals
         }
     }
 
-    /**
-     * Re-binds only the adhan column, so "in 16m" stays current. Runs while an adhan is still to
-     * come, and once more after a countdown was shown, so stale text clears however long the
-     * app was in the background. Otherwise it does nothing.
-     */
     fun refreshAdhanStatus() {
-        if ((hasUpcomingAdhan() || hasShownCountdown) && itemCount > 0) {
-            hasShownCountdown = false // set again by any row that still shows a countdown
+        val hasCountdown = adhanTimes?.hasActiveCountdown(System.currentTimeMillis()) == true
+        if ((hasCountdown || hasShownCountdown) && itemCount > 0) {
+            hasShownCountdown = false
             notifyItemRangeChanged(0, itemCount, ADHAN_STATUS_PAYLOAD)
-        }
-    }
-
-    /** Today's list has a customised prayer whose adhan is still to come. */
-    private fun hasUpcomingAdhan(): Boolean {
-        val times = adhanTimes ?: return false
-        if (!times.isToday) return false
-        val now = System.currentTimeMillis()
-        return times.customMinusAdhanMinutes.indices.any { index ->
-            val difference = times.customMinusAdhanMinutes[index]
-            difference != null && difference != 0 && times.adhanAtMillis[index] > now
         }
     }
 

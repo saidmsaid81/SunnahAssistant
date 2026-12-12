@@ -34,7 +34,7 @@ fun getMonthNumber(timeInMilliseconds: Long): Int {
     return SimpleDateFormat("MM", Locale.ENGLISH).format(timeInMilliseconds).toInt() - 1
 }
 
-/** Stored time of a to-do without a time, and what the time parsers return when they fail. */
+// Sentinel for unset time and parse failures
 const val TIME_NOT_SET_SECONDS = 172800L
 
 fun getYear(timeInMilliseconds: Long): String {

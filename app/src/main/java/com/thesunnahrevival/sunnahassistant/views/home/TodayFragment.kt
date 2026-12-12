@@ -489,7 +489,6 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
 
     private val adhanStatusHandler = Handler(Looper.getMainLooper())
 
-    /** Updates "in 16m" on prayer rows just after each minute starts. */
     private val adhanStatusTicker = object : Runnable {
         override fun run() {
             if (::concatAdapter.isInitialized) {

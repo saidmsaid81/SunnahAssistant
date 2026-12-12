@@ -229,8 +229,7 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
             settings = settings,
             selectedToDoDate.dayOfMonth,
             selectedToDoDate.month.ordinal,
-            selectedToDoDate.year,
-            isToday = selectedToDoDate == LocalDate.now()
+            selectedToDoDate.year
         )
     }
 

@@ -252,15 +252,14 @@ class SunnahAssistantRepository private constructor(private val applicationConte
         settings: AppSettings,
         day: Int,
         month: Int,
-        year: Int,
-        isToday: Boolean
+        year: Int
     ): AdhanTimes {
         val prayerTimeCalculator = PrayerTimeCalculator(
             settings = settings,
             prayerNames = prayerNames,
             categoryName = prayerCategory
         )
-        return prayerTimeCalculator.getAdhanTimes(day, month, year, isToday)
+        return prayerTimeCalculator.getAdhanTimes(day, month, year)
     }
 
     private fun getPrayerRemindersList(

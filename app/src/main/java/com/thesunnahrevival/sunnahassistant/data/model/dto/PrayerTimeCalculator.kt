@@ -76,12 +76,12 @@ class PrayerTimeCalculator(
         return prayerTimes.sunrise.time
     }
 
-    /**
-     * @return the calculated prayer times for the date, ignoring any custom time, and how far each
-     * custom time is from them. [month] is 0 based.
-     */
-    fun getAdhanTimes(day: Int, month: Int, year: Int, isToday: Boolean): AdhanTimes {
+    fun getAdhanTimes(day: Int, month: Int, year: Int): AdhanTimes {
         val prayerTimes = getPrayerTimes(year, month, day)
+        val previousDay = LocalDate.of(year, month + 1, day).minusDays(1)
+        val previousDayIsha = getPrayerTimes(
+            previousDay.year, previousDay.month.ordinal, previousDay.dayOfMonth
+        ).isha
         val calculated = listOf(
             prayerTimes.fajr, prayerTimes.dhuhr, prayerTimes.asr,
             prayerTimes.maghrib, prayerTimes.isha
@@ -97,8 +97,12 @@ class PrayerTimeCalculator(
             )
         }
         // Drop the seconds so the countdown agrees with the HH:mm shown on the row
-        val adhanAtMinute = calculated.map { it.time - it.time % 60_000L }
-        return AdhanTimes(adhanAtMinute, differences, isToday)
+        val adhanAtMinute = calculated.map { truncateToMinute(it.time) }
+        return AdhanTimes(
+            adhanAtMillis = adhanAtMinute,
+            previousDayIshaMillis = truncateToMinute(previousDayIsha.time),
+            customMinusAdhanMinutes = differences
+        )
     }
 
     private fun prayerTimeStrings(day: Int, month: Int, year: Int): Array<String> {
@@ -161,14 +165,10 @@ class PrayerTimeCalculator(
 private const val ISHA_INDEX = 4
 private const val MINUTES_IN_DAY = 24 * 60
 private const val MINUTES_IN_HALF_DAY = 12 * 60
+private const val MINUTE_MILLIS = 60_000L
 
-/**
- * @return how many minutes [customTime] is after [adhanTime] (negative when before), both "HH:mm"
- * or "hh:mm a", or null when there's no custom time or either can't be read.
- * @param wrapsMidnight only for Isha, whose custom time can fall on the other side of midnight
- * (e.g. adhan 23:50, custom 00:15 is 25 minutes after). Other prayers never wrap, so an AM/PM slip
- * such as 01:00 for a 13:05 Dhuhr still reads as before the adhan.
- */
+private fun truncateToMinute(timeMillis: Long) = timeMillis - timeMillis % MINUTE_MILLIS
+
 private fun customMinusAdhanMinutes(
     customTime: String?,
     adhanTime: String,
@@ -180,6 +180,7 @@ private fun customMinusAdhanMinutes(
     if (custom == TIME_NOT_SET_SECONDS || adhan == TIME_NOT_SET_SECONDS) return null
 
     var minutes = ((custom - adhan) / 60).toInt()
+    // Only Isha wraps midnight (e.g. 23:50 adhan, 00:15 custom); AM/PM slips on other prayers stay negative
     if (wrapsMidnight) {
         if (minutes < -MINUTES_IN_HALF_DAY) minutes += MINUTES_IN_DAY
         if (minutes > MINUTES_IN_HALF_DAY) minutes -= MINUTES_IN_DAY
