@@ -8,6 +8,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.thesunnahrevival.sunnahassistant.data.model.embedded.SurahWithPinEmbedded
+import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
@@ -15,6 +16,17 @@ import kotlinx.coroutines.flow.*
 open class SurahListViewModel(application: Application) : AndroidViewModel(application), SurahPinnable {
     private val repository =
         SurahRepository.getInstance(application)
+
+    private val resourcesRepository =
+        ResourcesRepository.getInstance(application)
+
+    val showTallQuranUpgradeCard: StateFlow<Boolean> =
+        resourcesRepository.isTallUpgradeAvailableFlow()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = false
+            )
 
     private val pinHelper = PinHelper(this, surahRepository = repository)
 

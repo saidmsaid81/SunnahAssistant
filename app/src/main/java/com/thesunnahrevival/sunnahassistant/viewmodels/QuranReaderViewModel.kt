@@ -11,6 +11,9 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActio
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
+import com.thesunnahrevival.sunnahassistant.utilities.QuranPageProfile
+import com.thesunnahrevival.sunnahassistant.utilities.getQuranPageFile
+import com.thesunnahrevival.sunnahassistant.utilities.getQuranPagesDir
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -53,17 +56,18 @@ class QuranReaderViewModel(application: Application) : AndroidViewModel(applicat
     suspend fun getLinesByAyahId(ayahId: Int) = quranPageRepository.getLinesByAyahId(ayahId)
 
 
-    suspend fun downloadQuranPage(pageNumber: Int): String? {
-        val response = quranPageRepository.downloadQuranPage(pageNumber)
+    suspend fun downloadQuranPage(pageNumber: Int): QuranPageProfile? {
+        val activeProfile = resourcesRepository.getActiveQuranPageProfile()
+        val result = quranPageRepository.downloadQuranPage(pageNumber, activeProfile)
+        val response = result.response
 
         if (response?.isSuccessful == true) {
-            val fileName = "${pageNumber}.png"
-
-            val quranPagesDir = File(getApplication<Application>().filesDir, "quran_pages")
+            resourcesRepository.ensureQuranLinesForProfile(result.profile)
+            val quranPagesDir = getQuranPagesDir(getApplication(), result.profile)
             if (!quranPagesDir.exists()) {
-                quranPagesDir.mkdir()
+                quranPagesDir.mkdirs()
             }
-            val file = File(quranPagesDir, fileName)
+            val file = getQuranPageFile(getApplication(), pageNumber, result.profile)
 
             response.body()?.let { responseBody ->
                 FileOutputStream(file).use { output ->
@@ -71,12 +75,21 @@ class QuranReaderViewModel(application: Application) : AndroidViewModel(applicat
                         input.copyTo(output)
                     }
                 }
-                return fileName
+                return result.profile
             }
         }
 
         return null
     }
+
+    suspend fun getActiveQuranPageProfile(): QuranPageProfile =
+        resourcesRepository.getActiveQuranPageProfile()
+
+    fun getActiveQuranPageProfileFlow() = resourcesRepository.getActiveQuranPageProfileFlow()
+
+    suspend fun isTallUpgradeAvailable() = resourcesRepository.isTallUpgradeAvailable()
+
+    suspend fun isHideTallUpgradePrompt() = resourcesRepository.isHideTallUpgradePrompt()
 
     suspend fun isHideDownloadFilePrompt() = quranPageRepository.isHideDownloadFilePrompt()
 

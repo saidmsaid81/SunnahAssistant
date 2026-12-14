@@ -91,6 +91,7 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     var settingsValue: AppSettings? = null
     val messages = MutableLiveData<String>()
     var isPrayerSettingsUpdated = false
+    var hasShownTallQuranUpgradePromptThisSession = false
     private val mutableReminderParameters =
         MutableLiveData(Pair(System.currentTimeMillis(), ""))
 

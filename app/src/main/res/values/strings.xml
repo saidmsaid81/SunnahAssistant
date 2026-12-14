@@ -644,4 +644,11 @@
     <string name="duration_minutes">%dm</string>
     <string name="duration_hours">%dh</string>
     <string name="duration_hours_minutes">%1$dh %2$dm</string>
+
+    <!-- Full-screen tall Quran pages upgrade -->
+    <string name="tall_quran_upgrade_title">Larger, full-screen Quran pages</string>
+    <string name="tall_quran_upgrade_body">A new update (~96 MB) brings larger, full-screen pages tailored for your screen. Your current pages will be replaced automatically, so storage won\'t double.</string>
+    <string name="tall_quran_upgrade_card_subtitle">Replaces current pages (~96 MB)</string>
+    <string name="later">Later</string>
+    <string name="update">Update</string>
 </resources>

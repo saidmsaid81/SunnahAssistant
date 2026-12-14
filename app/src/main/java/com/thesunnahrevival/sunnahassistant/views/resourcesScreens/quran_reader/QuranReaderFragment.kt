@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
@@ -92,6 +93,7 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
             listener = this
         )
         observeQuranDataPrepopulation()
+        observeActiveQuranPageProfile()
         handleBackPressed()
 
         mainActivityViewModel.selectedSurah.observe(viewLifecycleOwner) { surah ->
@@ -212,7 +214,7 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
         val rawX = lastTouchX - location[0]
         val rawY = lastTouchY - location[1]
 
-        val x = rawX / highlightOverlay.getScaleX()
+        val x = (rawX - highlightOverlay.getOffsetX()) / highlightOverlay.getScaleX()
         val y = (rawY - highlightOverlay.getOffsetY()) / highlightOverlay.getScaleY()
 
         val lines = viewmodel.lines
@@ -230,26 +232,36 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
         pageNumber: Int
     ) {
         lifecycleScope.launch(Dispatchers.IO) {
-            if (!viewmodel.hasSeenDownloadFilesDialog && !viewmodel.isHideDownloadFilePrompt()) {
+            if (!viewmodel.hasSeenDownloadFilesDialog &&
+                !viewmodel.isHideDownloadFilePrompt() &&
+                !viewmodel.isTallUpgradeAvailable()) {
                 viewmodel.hasSeenDownloadFilesDialog = true
                 withContext(Dispatchers.Main) {
-                    val fragment = DownloadFileBottomSheetFragment()
-                    if (!fragment.isVisible) {
-                        fragment.show(
-                            requireActivity().supportFragmentManager,
-                            "download_files"
-                        )
+                    if (!isAdded) return@withContext
+                    val fm = requireActivity().supportFragmentManager
+                    if (fm.findFragmentByTag("tall_quran_upgrade") == null &&
+                        fm.findFragmentByTag("download_files") == null) {
+                        val fragment = DownloadFileBottomSheetFragment.newInstance()
+                        fragment.show(fm, "download_files")
                     }
                 }
             }
 
+            var downloadedProfile: com.thesunnahrevival.sunnahassistant.utilities.QuranPageProfile? = null
             try {
-                viewmodel.downloadQuranPage(pageNumber)
+                downloadedProfile = viewmodel.downloadQuranPage(pageNumber)
             } catch(e: Exception) {
                 e.printStackTrace()
             }
             withContext(Dispatchers.Main) {
-                quranReaderBinding?.viewPager?.adapter?.notifyItemChanged((pageNumber - 1))
+                if (downloadedProfile != null && quranPageAdapter.pageProfile != downloadedProfile) {
+                    quranPageAdapter.pageProfile = downloadedProfile
+                    val currentPage = (quranReaderBinding?.viewPager?.currentItem ?: 0) + 1
+                    viewmodel.getLinesByPageNumber(currentPage)
+                    quranReaderBinding?.viewPager?.adapter?.notifyDataSetChanged()
+                } else {
+                    quranReaderBinding?.viewPager?.adapter?.notifyItemChanged((pageNumber - 1))
+                }
             }
         }
     }
@@ -277,7 +289,7 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
     }
 
     override fun updatePageHeader(view: View, pageNumber: Int) {
-        val surahNameLabel = view.findViewById<TextView>(R.id.surah_name_label)
+        val surahNameLabel = view.findViewById<TextView?>(R.id.surah_name_label) ?: return
 
         viewLifecycleOwner.lifecycleScope.launch {
             val surah = withContext(Dispatchers.IO) {
@@ -299,6 +311,7 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
 
     override fun showNextActionIfAvailable(view: View, pageNumber: Int) {
         val nextActionView = view.findViewById<MaterialButton>(R.id.next_action)
+        val pageNumberView = view.findViewById<TextView>(R.id.page_number)
 
         viewLifecycleOwner.lifecycleScope.launch {
             val nextAction = withContext(Dispatchers.IO) {
@@ -319,6 +332,10 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
                 
                 nextActionView.visibility = View.VISIBLE
                 nextActionView.text = text
+                (pageNumberView.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
+                    lp.gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                    pageNumberView.layoutParams = lp
+                }
                 nextActionView.setOnClickListener {
                     if (isAdded) {
                         val fragment = ResourcesNextActionFragment()
@@ -329,7 +346,11 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
                     }
                 }
             } else {
-                nextActionView.visibility = View.INVISIBLE
+                nextActionView.visibility = View.GONE
+                (pageNumberView.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
+                    lp.gravity = Gravity.CENTER
+                    pageNumberView.layoutParams = lp
+                }
                 nextActionView.setOnClickListener { }
             }
         }
@@ -418,6 +439,7 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
     private fun enterImmersiveMode() {
         val activity = activity as MainActivity
         activity.supportActionBar?.hide()
+        setPageHeadersVisibility(View.VISIBLE)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val controller = activity.window.insetsController
             if (controller != null) {
@@ -439,6 +461,7 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
     private fun leaveImmersiveMode() {
         val activity = activity as MainActivity
         activity.supportActionBar?.show()
+        setPageHeadersVisibility(View.INVISIBLE)
 
         getHighlightOverlay()?.clearHighlights()
 
@@ -462,6 +485,13 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
 
                 activity.window.decorView.systemUiVisibility = flags
             }, 100)
+        }
+    }
+
+    private fun setPageHeadersVisibility(visibility: Int) {
+        val recyclerView = quranReaderBinding?.viewPager?.getChildAt(0) as? ViewGroup ?: return
+        for (i in 0 until recyclerView.childCount) {
+            recyclerView.getChildAt(i).findViewById<View>(R.id.page_header)?.visibility = visibility
         }
     }
 
@@ -686,6 +716,40 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
         }
     }
 
+    private fun observeActiveQuranPageProfile() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewmodel.getActiveQuranPageProfileFlow().collect { profile ->
+                    if (isViewPagerInitialized && quranPageAdapter.pageProfile != profile) {
+                        quranPageAdapter.pageProfile = profile
+                        val currentPage = (quranReaderBinding?.viewPager?.currentItem ?: 0) + 1
+                        viewmodel.getLinesByPageNumber(currentPage)
+                        quranPageAdapter.notifyDataSetChanged()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun maybeShowTallUpgradePrompt() {
+        if (mainActivityViewModel.isDeviceOffline ||
+            mainActivityViewModel.hasShownTallQuranUpgradePromptThisSession) {
+            return
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val shouldPrompt = withContext(Dispatchers.IO) {
+                viewmodel.isTallUpgradeAvailable() && !viewmodel.isHideTallUpgradePrompt()
+            }
+            if (!isAdded || !shouldPrompt) return@launch
+            val fm = requireActivity().supportFragmentManager
+            if (fm.findFragmentByTag("tall_quran_upgrade") == null) {
+                mainActivityViewModel.hasShownTallQuranUpgradePromptThisSession = true
+                DownloadFileBottomSheetFragment.newInstance(isTallUpgrade = true)
+                    .show(fm, "tall_quran_upgrade")
+            }
+        }
+    }
+
     private fun setupViewPagerIfNeeded() {
         if (isViewPagerInitialized) {
             val currentPage = mainActivityViewModel.getCurrentQuranPage()
@@ -695,16 +759,24 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
 
         val viewPager = quranReaderBinding?.viewPager ?: return
 
-        viewPager.offscreenPageLimit = 2
-        viewPager.adapter = quranPageAdapter
-        viewPager.reduceDragSensitivity(4)
-        viewPager.registerOnPageChangeCallback(pageChangeCallback)
-        handleAyahSelection()
+        viewLifecycleOwner.lifecycleScope.launch {
+            quranPageAdapter.pageProfile = withContext(Dispatchers.IO) {
+                viewmodel.getActiveQuranPageProfile()
+            }
+            if (!isAdded || isViewPagerInitialized) return@launch
 
-        isViewPagerInitialized = true
-        val currentPage = mainActivityViewModel.getCurrentQuranPage()
-        viewPager.setCurrentItem(currentPage - 1, false)
-        showTutorial()
+            viewPager.offscreenPageLimit = 2
+            viewPager.adapter = quranPageAdapter
+            viewPager.reduceDragSensitivity(4)
+            viewPager.registerOnPageChangeCallback(pageChangeCallback)
+            handleAyahSelection()
+
+            isViewPagerInitialized = true
+            val currentPage = mainActivityViewModel.getCurrentQuranPage()
+            viewPager.setCurrentItem(currentPage - 1, false)
+            showTutorial()
+            maybeShowTallUpgradePrompt()
+        }
     }
 
     private fun updateQuranDataLoadingUi(isReady: Boolean) {

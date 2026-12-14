@@ -10,6 +10,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.thesunnahrevival.sunnahassistant.data.repositories.DownloadFileRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
 import com.thesunnahrevival.sunnahassistant.utilities.DOWNLOAD_COMPLETE_NOTIFICATION_ID
 import com.thesunnahrevival.sunnahassistant.utilities.DOWNLOAD_WORK_TAG
 import com.thesunnahrevival.sunnahassistant.utilities.DownloadManager
@@ -39,6 +40,7 @@ import kotlinx.coroutines.launch
 class DownloadFileViewModel(application: Application) : AndroidViewModel(application) {
     private val downloadFileRepository = DownloadFileRepository.getInstance(application)
     private val flagRepository = FlagRepository.getInstance(application)
+    private val resourcesRepository = ResourcesRepository.getInstance(application)
 
     private val downloadManager = DownloadManager.getInstance()
 
@@ -78,6 +80,25 @@ class DownloadFileViewModel(application: Application) : AndroidViewModel(applica
     fun enableDownloadFilesPrompt() {
         viewModelScope.launch(Dispatchers.IO) {
             downloadFileRepository.updateHideDownloadFilePrompt(false)
+        }
+    }
+
+    fun disableTallUpgradePrompt() {
+        viewModelScope.launch(Dispatchers.IO) {
+            resourcesRepository.setHideTallUpgradePrompt(true)
+        }
+    }
+
+    fun enableTallUpgradePrompt() {
+        viewModelScope.launch(Dispatchers.IO) {
+            resourcesRepository.setHideTallUpgradePrompt(false)
+        }
+    }
+
+    fun resetDownloadStateIfTerminal() {
+        when (downloadManager.latestProgress) {
+            Completed, Cancelled, Error, NetworkError -> downloadManager.resetToNotInitiated()
+            else -> Unit
         }
     }
 

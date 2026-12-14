@@ -48,6 +48,23 @@ import com.thesunnahrevival.sunnahassistant.views.utilities.SunnahAssistantCheck
 
 class DownloadFileBottomSheetFragment : BottomSheetDialogFragment() {
 
+    companion object {
+        private const val ARG_AUTO_START_DOWNLOAD = "auto_start_download"
+        private const val ARG_IS_TALL_UPGRADE = "is_tall_upgrade"
+
+        fun newInstance(
+            autoStartDownload: Boolean = false,
+            isTallUpgrade: Boolean = false
+        ): DownloadFileBottomSheetFragment {
+            return DownloadFileBottomSheetFragment().apply {
+                arguments = Bundle().apply {
+                    putBoolean(ARG_AUTO_START_DOWNLOAD, autoStartDownload)
+                    putBoolean(ARG_IS_TALL_UPGRADE, isTallUpgrade)
+                }
+            }
+        }
+    }
+
     private val viewModel: DownloadFileViewModel by viewModels()
 
     private val requestPermissionLauncher = registerForActivityResult(
@@ -63,8 +80,10 @@ class DownloadFileBottomSheetFragment : BottomSheetDialogFragment() {
     ): View {
         super.onCreateView(inflater, container, savedInstanceState)
         
-        // Check if auto-start download is requested
-        val autoStartDownload = arguments?.getBoolean("auto_start_download", false) ?: false
+        val autoStartDownload = arguments?.getBoolean(ARG_AUTO_START_DOWNLOAD, false) ?: false
+        val isTallUpgrade = arguments?.getBoolean(ARG_IS_TALL_UPGRADE, false) ?: false
+
+        viewModel.resetDownloadStateIfTerminal()
 
         if (autoStartDownload) {
             requestNotificationPermission()
@@ -77,19 +96,30 @@ class DownloadFileBottomSheetFragment : BottomSheetDialogFragment() {
                     val downloadUIState by viewModel.downloadUIState.collectAsState()
                     val networkCapabilities by viewModel.networkCapabilities.collectAsState()
 
+                    val disablePromptAction: () -> Unit = {
+                        if (isTallUpgrade) viewModel.disableTallUpgradePrompt()
+                        else viewModel.disableDownloadFilesPrompt()
+                    }
+                    val enablePromptAction: () -> Unit = {
+                        if (isTallUpgrade) viewModel.enableTallUpgradePrompt()
+                        else viewModel.enableDownloadFilesPrompt()
+                    }
+
                     when (downloadUIState) {
                         DownloadPromptState -> PromptScreen(
+                            isTallUpgrade = isTallUpgrade,
                             networkCapabilities = networkCapabilities,
-                            disableDownloadFilesPrompt = { viewModel.disableDownloadFilesPrompt() },
-                            enableDownloadFilesPrompt = { viewModel.enableDownloadFilesPrompt() },
+                            disableDownloadFilesPrompt = disablePromptAction,
+                            enableDownloadFilesPrompt = enablePromptAction,
                             downloadQuranFiles = { viewModel.downloadQuranFiles() }
                         )
                         is DownloadInProgressState -> {
                             if ((downloadUIState as DownloadInProgressState).downloadProgress == DownloadManager.NotInitiated) {
                                 PromptScreen(
+                                    isTallUpgrade = isTallUpgrade,
                                     networkCapabilities = networkCapabilities,
-                                    disableDownloadFilesPrompt = { viewModel.disableDownloadFilesPrompt() },
-                                    enableDownloadFilesPrompt = { viewModel.enableDownloadFilesPrompt() },
+                                    disableDownloadFilesPrompt = disablePromptAction,
+                                    enableDownloadFilesPrompt = enablePromptAction,
                                     downloadQuranFiles = { viewModel.downloadQuranFiles() }
                                 )
                             } else {
@@ -112,6 +142,7 @@ class DownloadFileBottomSheetFragment : BottomSheetDialogFragment() {
                         DownloadCompleteState -> CompletionScreen()
                         DownloadCancelledState -> {
                             LaunchedEffect(Unit) {
+                                viewModel.resetDownloadStateIfTerminal()
                                 dismiss()
                             }
                         }
@@ -138,6 +169,7 @@ class DownloadFileBottomSheetFragment : BottomSheetDialogFragment() {
 
     @Composable
     private fun PromptScreen(
+        isTallUpgrade: Boolean = false,
         networkCapabilities: NetworkCapabilities? = null,
         disableDownloadFilesPrompt: () -> Unit = {},
         enableDownloadFilesPrompt: () -> Unit = {},
@@ -160,27 +192,40 @@ class DownloadFileBottomSheetFragment : BottomSheetDialogFragment() {
                         .padding(bottom = 16.dp, top = 16.dp)
                 )
 
-                Text(
-                    text = buildAnnotatedString {
-                        append(stringResource(R.string.download_file_info_part1))
-                        append(" ")
-                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                            append(stringResource(R.string.download_file_info_part2))
-                        }
-                        append(" ")
-                        append(stringResource(R.string.download_file_info_part3))
-                        append(" ")
-
-                        if (networkCapabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true) {
+                if (isTallUpgrade) {
+                    Text(
+                        text = stringResource(R.string.tall_quran_upgrade_title),
+                        style = MaterialTheme.typography.subtitle1,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.tall_quran_upgrade_body),
+                        style = MaterialTheme.typography.subtitle1
+                    )
+                } else {
+                    Text(
+                        text = buildAnnotatedString {
+                            append(stringResource(R.string.download_file_info_part1))
+                            append(" ")
                             withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                                append(stringResource(R.string.download_file_info_part4))
+                                append(stringResource(R.string.download_file_info_part2))
                             }
                             append(" ")
-                            append(stringResource(R.string.download_file_info_part5))
-                        }
-                    },
-                    style = MaterialTheme.typography.subtitle1
-                )
+                            append(stringResource(R.string.download_file_info_part3))
+                            append(" ")
+
+                            if (networkCapabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true) {
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                                    append(stringResource(R.string.download_file_info_part4))
+                                }
+                                append(" ")
+                                append(stringResource(R.string.download_file_info_part5))
+                            }
+                        },
+                        style = MaterialTheme.typography.subtitle1
+                    )
+                }
 
                 if (networkCapabilities == null || !networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) {
                     // Mobile data usage note
@@ -215,16 +260,24 @@ class DownloadFileBottomSheetFragment : BottomSheetDialogFragment() {
                 ) {
                     ActionButtons(
                         modifier = Modifier.padding(top = 16.dp),
-                        secondaryButtonText = stringResource(R.string.dismiss),
+                        secondaryButtonText = if (isTallUpgrade) {
+                            stringResource(R.string.later)
+                        } else {
+                            stringResource(R.string.dismiss)
+                        },
                         onSecondaryClick = {
-                            if (networkCapabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true) {
+                            if (isTallUpgrade || networkCapabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true) {
                                 dismiss()
                             } else {
                                 findNavController().navigate(R.id.resourcesFragment)
                                 dismiss()
                             }
                         },
-                        primaryButtonText = stringResource(R.string.download),
+                        primaryButtonText = if (isTallUpgrade) {
+                            stringResource(R.string.update)
+                        } else {
+                            stringResource(R.string.download)
+                        },
                         onPrimaryClick = {
                             requestNotificationPermission()
                             downloadQuranFiles()
@@ -374,7 +427,10 @@ class DownloadFileBottomSheetFragment : BottomSheetDialogFragment() {
                 )
 
                 Button(
-                    onClick = { dismiss() },
+                    onClick = {
+                        viewModel.resetDownloadStateIfTerminal()
+                        dismiss()
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 16.dp)
@@ -426,7 +482,10 @@ class DownloadFileBottomSheetFragment : BottomSheetDialogFragment() {
                 ActionButtons(
                     modifier = Modifier.padding(bottom = 16.dp),
                     secondaryButtonText = stringResource(R.string.cancel),
-                    onSecondaryClick = { dismiss() },
+                    onSecondaryClick = {
+                        viewModel.resetDownloadStateIfTerminal()
+                        dismiss()
+                    },
                     primaryButtonText = stringResource(R.string.retry),
                     onPrimaryClick = { viewModel.downloadQuranFiles() }
                 )

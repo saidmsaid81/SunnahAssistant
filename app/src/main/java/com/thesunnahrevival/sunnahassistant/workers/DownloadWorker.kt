@@ -16,6 +16,7 @@ import androidx.work.WorkerParameters
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.repositories.DownloadFileRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
 import com.thesunnahrevival.sunnahassistant.receivers.DownloadRetryReceiver
 import com.thesunnahrevival.sunnahassistant.utilities.DOWNLOADS_NOTIFICATION_CHANNEL_ID
 import com.thesunnahrevival.sunnahassistant.utilities.DOWNLOAD_COMPLETE_NOTIFICATION_CHANNEL_ID
@@ -31,7 +32,10 @@ import com.thesunnahrevival.sunnahassistant.utilities.DownloadManager.Error
 import com.thesunnahrevival.sunnahassistant.utilities.DownloadManager.Extracting
 import com.thesunnahrevival.sunnahassistant.utilities.DownloadManager.NetworkError
 import com.thesunnahrevival.sunnahassistant.utilities.DownloadManager.Preparing
+import com.thesunnahrevival.sunnahassistant.utilities.QuranPageProfile
 import com.thesunnahrevival.sunnahassistant.utilities.SUPPORT_EMAIL
+import com.thesunnahrevival.sunnahassistant.utilities.getQuranPagesDir
+import com.thesunnahrevival.sunnahassistant.utilities.resolveQuranPageProfile
 import com.thesunnahrevival.sunnahassistant.utilities.roundTo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +60,8 @@ private const val MAX_RESUME_ATTEMPTS = 5
 private const val RESUME_ATTEMPTS_FLAG_KEY = "resume_attempts"
 
 private const val DOWNLOADED_BYTES_FLAG_KEY = "downloaded_bytes"
+
+private const val DOWNLOADED_PROFILE_FLAG_KEY = "downloaded_quran_profile"
 
 class DownloadWorker(context: Context, parameters: WorkerParameters) :
     CoroutineWorker(context, parameters) {
@@ -98,6 +104,21 @@ class DownloadWorker(context: Context, parameters: WorkerParameters) :
 
     private suspend fun executeDownload() {
         val downloadFileRepository = DownloadFileRepository.getInstance(applicationContext)
+        val resourcesRepository = ResourcesRepository.getInstance(applicationContext)
+        val links = downloadFileRepository.getResourceLinks().body() ?: return
+        val preferredProfile = resolveQuranPageProfile(applicationContext)
+        val useTall = preferredProfile == QuranPageProfile.TALL &&
+            !links.quranTallZipFileLink.isNullOrBlank()
+        val effectiveProfile = if (useTall) QuranPageProfile.TALL else QuranPageProfile.CLASSIC
+        val zipUrl = if (useTall) links.quranTallZipFileLink!! else links.quranZipFileLink
+
+        val savedProfile = flagRepository.getIntFlag(DOWNLOADED_PROFILE_FLAG_KEY)
+        if (savedProfile != null && savedProfile != effectiveProfile.flagValue) {
+            cleanupTempFiles()
+            clearDownloadState()
+            clearResumeAttempts()
+        }
+        flagRepository.setFlag(DOWNLOADED_PROFILE_FLAG_KEY, effectiveProfile.flagValue)
 
         var resumeFromByte = if (getResumeAttempts() > MAX_RESUME_ATTEMPTS) {
             clearDownloadState()
@@ -111,7 +132,7 @@ class DownloadWorker(context: Context, parameters: WorkerParameters) :
         var retries = 0
         do {
             val response = downloadFileRepository.downloadFile(
-                downloadFileRepository.getResourceLinks().body()?.quranZipFileLink ?: return,
+                zipUrl,
                 resumeFromByte
             )
 
@@ -122,6 +143,14 @@ class DownloadWorker(context: Context, parameters: WorkerParameters) :
                         extractZipContents(it)
                         it.delete()
                     }
+                    if (effectiveProfile == QuranPageProfile.TALL) {
+                        val legacyDir = getQuranPagesDir(applicationContext, QuranPageProfile.CLASSIC)
+                        if (legacyDir.exists()) {
+                            legacyDir.deleteRecursively()
+                        }
+                        resourcesRepository.setHideTallUpgradePrompt(false)
+                    }
+                    resourcesRepository.ensureQuranLinesForProfile(effectiveProfile)
                     downloadManager.updateUIProgress(Completed)
                     clearDownloadState()
                     clearResumeAttempts()

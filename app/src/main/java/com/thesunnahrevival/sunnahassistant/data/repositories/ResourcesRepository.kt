@@ -20,6 +20,10 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.ResourceItem
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Surah
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Translation
 import com.thesunnahrevival.sunnahassistant.data.typeconverters.BooleanAsIntDeserializer
+import com.thesunnahrevival.sunnahassistant.utilities.QuranPageProfile
+import com.thesunnahrevival.sunnahassistant.utilities.hasDownloadedPages
+import com.thesunnahrevival.sunnahassistant.utilities.isTallUpgradeAvailable
+import com.thesunnahrevival.sunnahassistant.utilities.resolveQuranPageProfile
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -32,6 +36,8 @@ class ResourcesRepository private constructor(
 
     companion object {
         const val QURAN_DATA_PREPOPULATED_FLAG = "quran_data_prepopulated"
+        const val QURAN_LINES_PROFILE_FLAG = "quran_lines_profile"
+        const val HIDE_TALL_QURAN_UPGRADE_PROMPT_FLAG = "hide_tall_quran_upgrade_prompt"
 
         @Volatile
         private var instance: ResourcesRepository? = null
@@ -81,12 +87,13 @@ class ResourcesRepository private constructor(
     }
 
     suspend fun prepopulateResourcesData() = coroutineScope {
-        updateQuranDataPrepopulatedFlag()
+        val targetProfile = resolveTargetProfile()
+        updateQuranDataPrepopulatedFlag(targetProfile)
 
         val surahJob = launch {
             prepopulateFromAssets<Surah>("Surahs.json", { surahDao.countSurah() }) { surahDao.insert(it) }
             prepopulateFromAssets<Ayah>("Ayahs.json", { ayahDao.countAyahs() }) { ayahDao.insert(it) }
-            prepopulateFromAssets<Line>("Lines.json", { lineDao.countLines() }) { lineDao.insert(it) }
+            ensureQuranLinesForProfile(targetProfile)
             prepopulateFromAssets<Language>("Languages.json", { languageDao.countLanguages() }) { languageDao.insert(it) }
             prepopulateFromAssets<Translation>("Translations.json", { translationDao.countTranslations() }) { translationDao.insert(it) }
         }
@@ -97,10 +104,79 @@ class ResourcesRepository private constructor(
 
         surahJob.join()
         adhkaarJob.join()
-        updateQuranDataPrepopulatedFlag()
+        updateQuranDataPrepopulatedFlag(targetProfile)
     }
 
-    private suspend fun updateQuranDataPrepopulatedFlag() {
+    private suspend fun resolveTargetProfile(): QuranPageProfile {
+        val deviceProfile = resolveQuranPageProfile(applicationContext)
+        if (deviceProfile == QuranPageProfile.CLASSIC) {
+            return QuranPageProfile.CLASSIC
+        }
+        val hasTall = hasDownloadedPages(applicationContext, QuranPageProfile.TALL)
+        val hasClassic = hasDownloadedPages(applicationContext, QuranPageProfile.CLASSIC)
+        if (hasTall) return QuranPageProfile.TALL
+        if (hasClassic) return QuranPageProfile.CLASSIC
+        val stored = QuranPageProfile.fromFlagValue(flagRepository.getIntFlag(QURAN_LINES_PROFILE_FLAG))
+        return stored ?: QuranPageProfile.TALL
+    }
+
+    suspend fun ensureQuranLinesForProfile(targetProfile: QuranPageProfile) {
+        val currentProfileFlag = flagRepository.getIntFlag(QURAN_LINES_PROFILE_FLAG)
+        if (lineDao.countLines() > 0 && currentProfileFlag == targetProfile.flagValue) {
+            return
+        }
+        try {
+            val jsonString = applicationContext.assets.open(targetProfile.linesAssetName)
+                .bufferedReader()
+                .use { it.readText() }
+
+            val listType = TypeToken.getParameterized(List::class.java, Line::class.java).type
+            val items: List<Line> = getGson().fromJson(jsonString, listType)
+            lineDao.replaceAll(items)
+            flagRepository.setFlag(QURAN_LINES_PROFILE_FLAG, targetProfile.flagValue)
+        } catch (exception: Exception) {
+            exception.printStackTrace()
+        }
+    }
+
+    suspend fun getActiveQuranPageProfile(): QuranPageProfile = resolveTargetProfile()
+
+    fun getActiveQuranPageProfileFlow(): Flow<QuranPageProfile> {
+        return flagRepository.getIntFlagFlow(QURAN_LINES_PROFILE_FLAG)
+            .map { storedValue ->
+                val deviceProfile = resolveQuranPageProfile(applicationContext)
+                if (deviceProfile == QuranPageProfile.CLASSIC) {
+                    QuranPageProfile.CLASSIC
+                } else if (hasDownloadedPages(applicationContext, QuranPageProfile.TALL)) {
+                    QuranPageProfile.TALL
+                } else if (hasDownloadedPages(applicationContext, QuranPageProfile.CLASSIC)) {
+                    QuranPageProfile.CLASSIC
+                } else {
+                    QuranPageProfile.fromFlagValue(storedValue) ?: QuranPageProfile.TALL
+                }
+            }
+            .distinctUntilChanged()
+    }
+
+    fun isTallUpgradeAvailableFlow(): Flow<Boolean> {
+        return getActiveQuranPageProfileFlow()
+            .map { activeProfile -> isTallUpgradeAvailable(applicationContext, activeProfile) }
+            .distinctUntilChanged()
+    }
+
+    suspend fun isTallUpgradeAvailable(): Boolean =
+        isTallUpgradeAvailable(applicationContext, getActiveQuranPageProfile())
+
+    suspend fun isHideTallUpgradePrompt(): Boolean =
+        flagRepository.getIntFlag(HIDE_TALL_QURAN_UPGRADE_PROMPT_FLAG) == 1
+
+    suspend fun setHideTallUpgradePrompt(hide: Boolean) {
+        flagRepository.setFlag(HIDE_TALL_QURAN_UPGRADE_PROMPT_FLAG, if (hide) 1 else 0)
+    }
+
+    private suspend fun updateQuranDataPrepopulatedFlag(
+        expectedProfile: QuranPageProfile
+    ) {
         val daosCounts = listOf(
             surahDao.countSurah(),
             ayahDao.countAyahs(),
@@ -108,7 +184,9 @@ class ResourcesRepository private constructor(
             languageDao.countLanguages(),
             translationDao.countTranslations()
         )
-        val isQuranDataReady = daosCounts.all { it > 0 }
+        val hasMatchingLinesProfile =
+            flagRepository.getIntFlag(QURAN_LINES_PROFILE_FLAG) == expectedProfile.flagValue
+        val isQuranDataReady = daosCounts.all { it > 0 } && hasMatchingLinesProfile
 
         flagRepository.setFlag(
             QURAN_DATA_PREPOPULATED_FLAG,

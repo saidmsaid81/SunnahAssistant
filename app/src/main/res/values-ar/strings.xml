@@ -638,4 +638,11 @@
     <string name="duration_minutes">%d د</string>
     <string name="duration_hours">%d س</string>
     <string name="duration_hours_minutes">%1$d س %2$d د</string>
+
+    <!-- Full-screen tall Quran pages upgrade -->
+    <string name="tall_quran_upgrade_title">صفحات قرآن أكبر بملء الشاشة</string>
+    <string name="tall_quran_upgrade_body">يتوفر تحديث جديد (نحو 96 ميجابايت) يقدّم صفحات أكبر بملء الشاشة تناسب جهازك. سيتم استبدال الصفحات الحالية تلقائيًا، لذا لن تتضاعف المساحة المستخدمة.</string>
+    <string name="tall_quran_upgrade_card_subtitle">يستبدل الصفحات الحالية (نحو 96 ميجابايت)</string>
+    <string name="later">لاحقاً</string>
+    <string name="update">تحديث</string>
 </resources>

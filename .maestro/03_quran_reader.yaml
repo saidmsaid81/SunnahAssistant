@@ -15,10 +15,24 @@ tags: [smoke, network]
       - tapOn: "Dismiss"
 - runFlow:
     when:
+      visible: "Dismiss"
+    commands:
+      - tapOn: "Dismiss"
+- runFlow:
+    when:
       visible: "GOT IT"
     commands:
       - tapOn: "GOT IT"
+- runFlow:
+    when:
+      visible: "GOT IT"
+    commands:
+      - tapOn: "GOT IT"
+- tapOn:
+    id: "com.thesunnahrevival.sunnahassistant.debug:id/quran_page"
 - assertVisible: "Juz 1"
+- tapOn:
+    id: "com.thesunnahrevival.sunnahassistant.debug:id/quran_page"
 - tapOn:
     id: "com.thesunnahrevival.sunnahassistant.debug:id/translations"
 - runFlow:

@@ -57,6 +57,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.Surah
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.toArabicNumbers
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesUIState
+import com.thesunnahrevival.sunnahassistant.views.utilities.TallQuranUpgradeCard
 import com.thesunnahrevival.sunnahassistant.views.utilities.TrainingInfoText
 import com.thesunnahrevival.sunnahassistant.views.utilities.isArabic
 import com.valentinilk.shimmer.shimmer
@@ -72,7 +73,8 @@ fun ResourcesScreen(
     onQuranBookmarksClick: () -> Unit = {},
     onAdhkaarBookmarksClick: () -> Unit = {},
     adhkaarChapterOnClick: (adhkaarChapter: AdhkaarChapter) -> Unit = {},
-    onAdhkaarChapterPin: ((Int) -> Unit)? = null
+    onAdhkaarChapterPin: ((Int) -> Unit)? = null,
+    onTallQuranUpgradeClick: () -> Unit = {}
 ) {
 
     val hasFinishedLoading = !resourcesUIState.isLoading
@@ -124,6 +126,11 @@ fun ResourcesScreen(
 
                 if (hasFinishedLoading) {
                     Column {
+                        if (resourcesUIState.showTallQuranUpgradeCard) {
+                            TallQuranUpgradeCard(
+                                onUpdateClick = onTallQuranUpgradeClick
+                            )
+                        }
                         surahs.forEachIndexed { index, surah ->
                             SurahItem(
                                 surah,

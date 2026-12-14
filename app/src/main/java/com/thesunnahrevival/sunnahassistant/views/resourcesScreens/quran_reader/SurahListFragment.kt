@@ -10,6 +10,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -27,6 +29,7 @@ import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.viewmodels.SurahListViewModel
 import com.thesunnahrevival.sunnahassistant.views.home.MenuBarFragment
 import com.thesunnahrevival.sunnahassistant.views.home.resourcesSection.SurahItem
+import com.thesunnahrevival.sunnahassistant.views.utilities.TallQuranUpgradeCard
 import com.thesunnahrevival.sunnahassistant.views.utilities.isArabic
 import kotlinx.coroutines.flow.collectLatest
 
@@ -41,9 +44,17 @@ class SurahListFragment : MenuBarFragment() {
         super.onCreateView(inflater, container, savedInstanceState)
         return ComposeView(requireContext()).apply {
             setContent {
+                val showTallUpgradeCard by viewModel.showTallQuranUpgradeCard.collectAsState()
                 SurahListScreen(
                     surahsWithPins = viewModel.surahsFlow.collectAsLazyPagingItems(),
                     firstVisiblePosition = viewModel.firstVisiblePosition,
+                    showTallQuranUpgradeCard = showTallUpgradeCard,
+                    onTallQuranUpgradeClick = {
+                        if (requireActivity().supportFragmentManager.findFragmentByTag("tall_quran_upgrade") == null) {
+                            DownloadFileBottomSheetFragment.newInstance(isTallUpgrade = true)
+                                .show(requireActivity().supportFragmentManager, "tall_quran_upgrade")
+                        }
+                    },
                     onScroll = { index -> viewModel.firstVisiblePosition = index },
                     onSurahClick = { surah ->
                         findNavController().navigate(
@@ -105,6 +116,8 @@ class SurahListFragment : MenuBarFragment() {
 private fun SurahListScreen(
     surahsWithPins: LazyPagingItems<SurahWithPinEmbedded>,
     firstVisiblePosition: Int,
+    showTallQuranUpgradeCard: Boolean = false,
+    onTallQuranUpgradeClick: () -> Unit = {},
     onScroll: (Int) -> Unit,
     onSurahClick: (Surah) -> Unit,
     onSurahPinClick: ((Int) -> Unit)? = null
@@ -124,6 +137,11 @@ private fun SurahListScreen(
                 }
 
                 LazyColumn(state = lazyListState) {
+                    if (showTallQuranUpgradeCard) {
+                        item(key = "tall_quran_upgrade_card") {
+                            TallQuranUpgradeCard(onUpdateClick = onTallQuranUpgradeClick)
+                        }
+                    }
                     items(
                         count = surahsWithPins.itemCount,
                         key = { index ->

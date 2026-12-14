@@ -55,15 +55,17 @@ class ResourcesViewModel(application: Application) : AndroidViewModel(applicatio
                 combine(
                     surahRepository.getFirst3Surahs(),
                     _lastReadSurah,
-                    adhkaarChapterRepository.getFirstThreeChapters(language)
-                ) { surahs, lastReadSurah, adhkaarChapters ->
+                    adhkaarChapterRepository.getFirstThreeChapters(language),
+                    repository.isTallUpgradeAvailableFlow()
+                ) { surahs, lastReadSurah, adhkaarChapters, showTallQuranUpgradeCard ->
                     ResourcesUIState(
                         isLoading = false,
                         surahs = surahs,
                         lastReadSurah = lastReadSurah,
                         resourceItems = repository.resourceItems(),
                         adhkaarChapters = adhkaarChapters,
-                        error = null
+                        error = null,
+                        showTallQuranUpgradeCard = showTallQuranUpgradeCard
                     )
                 }.collect { newState ->
                     _uiState.value = newState
@@ -128,5 +130,6 @@ data class ResourcesUIState(
     val adhkaarChapters: List<AdhkaarChapter> = emptyList(),
     val error: String? = null,
     val currentQuranTrainingStep: TrainingStep? = null,
-    val currentAdhkaarTrainingStep: TrainingStep? = null
+    val currentAdhkaarTrainingStep: TrainingStep? = null,
+    val showTallQuranUpgradeCard: Boolean = false
 )

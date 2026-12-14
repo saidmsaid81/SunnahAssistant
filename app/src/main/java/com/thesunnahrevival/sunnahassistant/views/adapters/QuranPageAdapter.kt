@@ -5,25 +5,33 @@ import android.graphics.BitmapFactory
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.RecyclerView
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.utilities.QuranPageProfile
+import com.thesunnahrevival.sunnahassistant.utilities.getQuranPageFile
+import com.thesunnahrevival.sunnahassistant.utilities.resolveQuranPageProfile
 import com.thesunnahrevival.sunnahassistant.views.customviews.HighlightOverlayView
 import com.thesunnahrevival.sunnahassistant.views.listeners.QuranPageInteractionListener
 
 class QuranPageAdapter(
     private val activity: FragmentActivity,
     var pageNumbers: List<Int>,
-    private val listener: QuranPageInteractionListener
+    private val listener: QuranPageInteractionListener,
+    var pageProfile: QuranPageProfile = resolveQuranPageProfile(activity)
 ) :
     RecyclerView.Adapter<QuranPageAdapter.ViewHolder>() {
 
@@ -84,10 +92,37 @@ class QuranPageAdapter(
 
             listener.showNextActionIfAvailable(view, pageNumber)
 
-            val juzLabel = view.findViewById<TextView>(R.id.juz_label)
-            val surahNameLabel = view.findViewById<TextView>(R.id.surah_name_label)
-            juzLabel.text = "${view.context.getString(R.string.juz)} ${getJuzForPage(pageNumber)}"
-            surahNameLabel.text = null
+            val pageHeader = view.findViewById<View>(R.id.page_header)
+            if (pageHeader != null) {
+                val minTopPadding = (8 * view.resources.displayMetrics.density).toInt()
+                val applyTopInset: (WindowInsetsCompat?) -> Unit = { insets ->
+                    val topInset = insets?.getInsetsIgnoringVisibility(
+                        WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
+                    )?.top ?: 0
+                    val targetTop = maxOf(topInset, minTopPadding)
+                    if (pageHeader.paddingTop != targetTop) {
+                        pageHeader.setPadding(
+                            pageHeader.paddingLeft,
+                            targetTop,
+                            pageHeader.paddingRight,
+                            pageHeader.paddingBottom
+                        )
+                    }
+                }
+                applyTopInset(ViewCompat.getRootWindowInsets(activity.window.decorView))
+                ViewCompat.setOnApplyWindowInsetsListener(pageHeader) { _, insets ->
+                    applyTopInset(insets)
+                    insets
+                }
+                val isActionBarShowing = (activity as? androidx.appcompat.app.AppCompatActivity)
+                    ?.supportActionBar?.isShowing == true
+                pageHeader.visibility = if (isActionBarShowing) View.INVISIBLE else View.VISIBLE
+            }
+
+            val juzLabel = view.findViewById<TextView?>(R.id.juz_label)
+            val surahNameLabel = view.findViewById<TextView?>(R.id.surah_name_label)
+            juzLabel?.text = "${view.context.getString(R.string.juz)} ${getJuzForPage(pageNumber)}"
+            surahNameLabel?.text = null
 
             listener.updatePageHeader(view, pageNumber)
 
@@ -99,6 +134,12 @@ class QuranPageAdapter(
 
             val pageNumberView = view.findViewById<TextView>(R.id.page_number)
             pageNumberView.text = null
+            (pageNumberView.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
+                if (lp.gravity != Gravity.CENTER) {
+                    lp.gravity = Gravity.CENTER
+                    pageNumberView.layoutParams = lp
+                }
+            }
 
             val highlightOverlay = view.findViewById<HighlightOverlayView>(R.id.highlight_overlay)
             highlightOverlay.tag = "overlay_$pageNumber"
@@ -107,7 +148,7 @@ class QuranPageAdapter(
             hideTimeoutMessage()
 
             try {
-                val file = java.io.File(view.context.filesDir, "quran_pages/$pageNumber.png")
+                val file = getQuranPageFile(view.context, pageNumber, pageProfile)
 
                 if (!file.exists()) {
                     // Page not found - show progress bar and start timeout

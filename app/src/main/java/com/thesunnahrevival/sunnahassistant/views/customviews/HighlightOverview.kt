@@ -42,18 +42,26 @@ class HighlightOverlayView @JvmOverloads constructor(
         displayedWidth: Int,
         displayedHeight: Int
     ) {
+        if (originalWidth <= 0 || originalHeight <= 0 || displayedWidth <= 0 || displayedHeight <= 0) {
+            return
+        }
         imageWidth = originalWidth
         imageHeight = originalHeight
         viewWidth = displayedWidth
         viewHeight = displayedHeight
 
-        scaleX = viewWidth.toFloat() / imageWidth.toFloat()
-        scaleY = scaleX
+        val scale = minOf(
+            viewWidth.toFloat() / imageWidth.toFloat(),
+            viewHeight.toFloat() / imageHeight.toFloat()
+        )
+        scaleX = scale
+        scaleY = scale
 
+        val scaledImageWidth = imageWidth * scaleX
         val scaledImageHeight = imageHeight * scaleY
 
+        offsetX = (viewWidth - scaledImageWidth) / 2f
         offsetY = (viewHeight - scaledImageHeight) / 2f
-        offsetX = 0f
 
         invalidate()
     }

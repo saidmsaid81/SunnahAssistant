@@ -22,8 +22,15 @@ class DownloadManager private constructor() {
 
     val downloadProgress: Flow<DownloadProgress> = _downloadProgress.asSharedFlow()
 
+    val latestProgress: DownloadProgress
+        get() = _downloadProgress.replayCache.lastOrNull() ?: NotInitiated
+
     suspend fun updateUIProgress(progress: DownloadProgress) {
         _downloadProgress.emit(progress)
+    }
+
+    fun resetToNotInitiated() {
+        _downloadProgress.tryEmit(NotInitiated)
     }
 
     fun cancelDownload() {

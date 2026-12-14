@@ -16,6 +16,7 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarChapterRepo
 import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesViewModel
 import com.thesunnahrevival.sunnahassistant.views.home.MenuBarFragment
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.DownloadFileBottomSheetFragment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -84,6 +85,12 @@ class ResourcesFragment : MenuBarFragment() {
                             }
                         }
                         viewModel.onTrainingActionCompleted(TrainingSection.ADHKAAR_RESOURCE_SECTION)
+                    },
+                    onTallQuranUpgradeClick = {
+                        if (requireActivity().supportFragmentManager.findFragmentByTag("tall_quran_upgrade") == null) {
+                            DownloadFileBottomSheetFragment.newInstance(isTallUpgrade = true)
+                                .show(requireActivity().supportFragmentManager, "tall_quran_upgrade")
+                        }
                     }
                 )
             }
