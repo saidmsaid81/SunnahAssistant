@@ -1,0 +1,65 @@
+# Quran Reader tutorial snackbars:
+# 1. Performing the gesture permanently dismisses its snackbar even after tapping "Got it".
+# 2. Tapping "Got it" 3 times permanently dismisses a snackbar without performing the gesture.
+appId: com.thesunnahrevival.sunnahassistant.debug
+tags: [smoke, network]
+---
+- launchApp
+- tapOn:
+    id: "com.thesunnahrevival.sunnahassistant.debug:id/resources"
+- tapOn: "Suratul Fatiha"
+- waitForAnimationToEnd:
+    timeout: 15000
+- runFlow:
+    when:
+      visible: "Dismiss"
+    commands:
+      - tapOn: "Dismiss"
+- runFlow:
+    when:
+      visible: "Dismiss"
+    commands:
+      - tapOn: "Dismiss"
+# Visit 1: tap "Got it" on both snackbars, then tap the page to enter/leave fullscreen.
+- assertVisible: "Tap the page to enter/leave full screen mode"
+- tapOn: "GOT IT"
+- assertVisible: ".*Long Tap.*translation.*"
+- tapOn: "GOT IT"
+- extendedWaitUntil:
+    visible: "1"
+    timeout: 20000
+- tapOn:
+    id: "com.thesunnahrevival.sunnahassistant.debug:id/quran_page"
+- assertVisible: "Juz 1"
+- tapOn:
+    id: "com.thesunnahrevival.sunnahassistant.debug:id/quran_page"
+- back
+# Visit 2: tap tutorial must stay gone; long-press tutorial still shows (dismiss #2).
+- tapOn: "Suratul Fatiha"
+- extendedWaitUntil:
+    visible: "1"
+    timeout: 10000
+- waitForAnimationToEnd
+- assertNotVisible: "Tap the page to enter/leave full screen mode"
+- assertVisible: ".*Long Tap.*translation.*"
+- tapOn: "GOT IT"
+- back
+# Visit 3: long-press tutorial still shows (dismiss #3 -> permanent).
+- tapOn: "Suratul Fatiha"
+- extendedWaitUntil:
+    visible: "1"
+    timeout: 10000
+- waitForAnimationToEnd
+- assertNotVisible: "Tap the page to enter/leave full screen mode"
+- assertVisible: ".*Long Tap.*translation.*"
+- tapOn: "GOT IT"
+- back
+# Visit 4: neither tutorial snackbar should appear again.
+- tapOn: "Suratul Fatiha"
+- extendedWaitUntil:
+    visible: "1"
+    timeout: 10000
+- waitForAnimationToEnd
+- assertNotVisible: "Tap the page to enter/leave full screen mode"
+- assertNotVisible: ".*Long Tap.*translation.*"
+- back

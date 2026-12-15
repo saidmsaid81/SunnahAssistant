@@ -108,8 +108,6 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
         }
 
 
-        showTutorial()
-
         requireActivity().supportFragmentManager.setFragmentResultListener(
             MARK_AS_COMPLETE_RESULT_KEY,
             viewLifecycleOwner
@@ -164,21 +162,23 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
     }
 
     override fun onQuranPageClick(view: View) {
-        tapTutorialSnackbar?.let { snackbar ->
-            snackbar.dismiss()
-            tapTutorialSnackbar = null
-            lifecycleScope.launch {
-                viewmodel.setHasSeenTapTutorial()
+        if (stayInImmersiveMode) {
+            view.performLongClick()
+            return
+        }
+
+        val hadTapTutorialSnackbar = tapTutorialSnackbar != null
+        tapTutorialSnackbar?.dismiss()
+        tapTutorialSnackbar = null
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewmodel.setHasSeenTapTutorial()
+            if (hadTapTutorialSnackbar) {
                 quranReaderBinding?.root?.let { rootView ->
                     showLongPressTutorialIfNeeded(rootView)
                 }
             }
         }
 
-        if (stayInImmersiveMode) {
-            view.performLongClick()
-            return
-        }
         val activity = activity as MainActivity
         if (activity.supportActionBar?.isShowing == true) {
             enterImmersiveMode()
@@ -190,21 +190,15 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
         view: View,
         highlightOverlay: HighlightOverlayView
     ) {
-        longPressTutorialSnackbar?.let { snackbar ->
-            snackbar.dismiss()
-            longPressTutorialSnackbar = null
-            lifecycleScope.launch {
-                viewmodel.setHasSeenLongPressTutorial()
-            }
+        longPressTutorialSnackbar?.dismiss()
+        longPressTutorialSnackbar = null
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewmodel.setHasSeenLongPressTutorial()
         }
         view.parent.requestDisallowInterceptTouchEvent(true)
 
         if (!stayInImmersiveMode) {
-            val activity = activity as MainActivity
-            activity.supportActionBar?.show()
-            if (activity.supportActionBar?.isShowing == true) {
-                view.performClick()
-            }
+            enterImmersiveMode()
             stayInImmersiveMode = true
         }
 
@@ -612,8 +606,8 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
     }
 
     private fun showTutorial() {
-        lifecycleScope.launch {
-            if (!isQuranDataReady) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            if (!isQuranDataReady || tapTutorialSnackbar != null || longPressTutorialSnackbar != null) {
                 return@launch
             }
 
@@ -626,8 +620,10 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
                         view,
                         getString(R.string.tap_the_page_to_enter_leave_full_screen_mode)
                     ) {
-                        lifecycleScope.launch {
-                            tapTutorialSnackbar = null
+                        if (tapTutorialSnackbar == null) return@showTutorialSnackbar
+                        tapTutorialSnackbar = null
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            viewmodel.recordTapTutorialGotIt()
                             showLongPressTutorialIfNeeded(view)
                         }
                     }
@@ -639,13 +635,16 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
     }
 
     private suspend fun showLongPressTutorialIfNeeded(view: FrameLayout) {
+        if (!isAdded || longPressTutorialSnackbar != null) return
         if (!viewmodel.hasSeenLongPressTutorial()) {
             longPressTutorialSnackbar = showTutorialSnackbar(
                 view,
                 getString(R.string.hold_long_tap_ayah_to_view_its_translation)
             ) {
-                lifecycleScope.launch {
-                    longPressTutorialSnackbar = null
+                if (longPressTutorialSnackbar == null) return@showTutorialSnackbar
+                longPressTutorialSnackbar = null
+                viewLifecycleOwner.lifecycleScope.launch {
+                    viewmodel.recordLongPressTutorialGotIt()
                 }
             }
         }

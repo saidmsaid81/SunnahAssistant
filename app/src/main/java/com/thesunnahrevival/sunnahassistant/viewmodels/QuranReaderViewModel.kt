@@ -16,8 +16,10 @@ import com.thesunnahrevival.sunnahassistant.utilities.getQuranPageFile
 import com.thesunnahrevival.sunnahassistant.utilities.getQuranPagesDir
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 
@@ -36,6 +38,8 @@ class QuranReaderViewModel(application: Application) : AndroidViewModel(applicat
 
     private var currentJob: Job? = null
     var hasSeenDownloadFilesDialog = false
+    private var cachedHasSeenTapTutorial: Boolean? = null
+    private var cachedHasSeenLongPressTutorial: Boolean? = null
 
     fun getLinesByPageNumber(pageNumber: Int) {
         currentJob?.cancel()
@@ -98,19 +102,57 @@ class QuranReaderViewModel(application: Application) : AndroidViewModel(applicat
     suspend fun togglePageBookmark(pageNumber: Int) = bookmarksRepository.togglePageBookmark(pageNumber)
 
     suspend fun hasSeenTapTutorial(): Boolean {
-        return flagRepository.getIntFlag("has_seen_tap_tutorial") == 1
+        cachedHasSeenTapTutorial?.let { return it }
+        val seen = flagRepository.getIntFlag(HAS_SEEN_TAP_TUTORIAL) == 1
+        cachedHasSeenTapTutorial = seen
+        return seen
     }
 
     suspend fun setHasSeenTapTutorial() {
-        flagRepository.setFlag("has_seen_tap_tutorial", 1)
+        if (cachedHasSeenTapTutorial == true) return
+        cachedHasSeenTapTutorial = true
+        withContext(NonCancellable) {
+            flagRepository.setFlag(HAS_SEEN_TAP_TUTORIAL, 1)
+        }
+    }
+
+    suspend fun recordTapTutorialGotIt() {
+        if (cachedHasSeenTapTutorial == true) return
+        withContext(NonCancellable) {
+            val newCount = (flagRepository.getIntFlag(TAP_TUTORIAL_GOT_IT_COUNT) ?: 0) + 1
+            flagRepository.setFlag(TAP_TUTORIAL_GOT_IT_COUNT, newCount)
+            if (newCount >= MAX_TUTORIAL_GOT_IT_DISMISSALS) {
+                cachedHasSeenTapTutorial = true
+                flagRepository.setFlag(HAS_SEEN_TAP_TUTORIAL, 1)
+            }
+        }
     }
 
     suspend fun hasSeenLongPressTutorial(): Boolean {
-        return flagRepository.getIntFlag("has_seen_long_press_tutorial") == 1
+        cachedHasSeenLongPressTutorial?.let { return it }
+        val seen = flagRepository.getIntFlag(HAS_SEEN_LONG_PRESS_TUTORIAL) == 1
+        cachedHasSeenLongPressTutorial = seen
+        return seen
     }
 
     suspend fun setHasSeenLongPressTutorial() {
-        flagRepository.setFlag("has_seen_long_press_tutorial", 1)
+        if (cachedHasSeenLongPressTutorial == true) return
+        cachedHasSeenLongPressTutorial = true
+        withContext(NonCancellable) {
+            flagRepository.setFlag(HAS_SEEN_LONG_PRESS_TUTORIAL, 1)
+        }
+    }
+
+    suspend fun recordLongPressTutorialGotIt() {
+        if (cachedHasSeenLongPressTutorial == true) return
+        withContext(NonCancellable) {
+            val newCount = (flagRepository.getIntFlag(LONG_PRESS_TUTORIAL_GOT_IT_COUNT) ?: 0) + 1
+            flagRepository.setFlag(LONG_PRESS_TUTORIAL_GOT_IT_COUNT, newCount)
+            if (newCount >= MAX_TUTORIAL_GOT_IT_DISMISSALS) {
+                cachedHasSeenLongPressTutorial = true
+                flagRepository.setFlag(HAS_SEEN_LONG_PRESS_TUTORIAL, 1)
+            }
+        }
     }
 
     suspend fun getNextAction(page: Int): NextAction? {
@@ -121,4 +163,12 @@ class QuranReaderViewModel(application: Application) : AndroidViewModel(applicat
     fun isQuranDataPrepopulatedFlow() = resourcesRepository.isQuranDataPrepopulatedFlow()
 
     suspend fun getSurahByPage(pageNumber: Int) = surahRepository.getSurahByPage(pageNumber)
+
+    companion object {
+        private const val HAS_SEEN_TAP_TUTORIAL = "has_seen_tap_tutorial"
+        private const val HAS_SEEN_LONG_PRESS_TUTORIAL = "has_seen_long_press_tutorial"
+        private const val TAP_TUTORIAL_GOT_IT_COUNT = "tap_tutorial_got_it_count"
+        private const val LONG_PRESS_TUTORIAL_GOT_IT_COUNT = "long_press_tutorial_got_it_count"
+        private const val MAX_TUTORIAL_GOT_IT_DISMISSALS = 3
+    }
 }
