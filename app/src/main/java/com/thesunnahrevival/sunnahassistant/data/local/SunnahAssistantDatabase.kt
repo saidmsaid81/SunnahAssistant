@@ -44,7 +44,7 @@ import java.util.TreeSet
         Footnote::class, Language::class, Line::class, Translation::class, AdhkaarChapter::class, AdhkaarItem::class,
         PageBookmark::class, AyahBookmark::class, AdhkaarItemBookmark::class, PinnedSurah::class, PinnedAdhkaarChapter::class
    ],
-    version = 12,
+    version = 13,
     autoMigrations = [AutoMigration(from = 7, to = 8), AutoMigration(from = 8, to = 9)],
     exportSchema = true
     )
@@ -610,6 +610,17 @@ abstract class SunnahAssistantDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_12_13: Migration = object : Migration(12, 13) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                if (!hasColumn(database, "translations", "installed_version")) {
+                    database.execSQL("ALTER TABLE translations ADD COLUMN `installed_version` INTEGER DEFAULT NULL")
+                }
+                database.execSQL(
+                    "UPDATE translations SET `installed_version` = 1 WHERE `installed_version` IS NULL AND id IN (SELECT DISTINCT translation_id FROM ayah_translations)"
+                )
+            }
+        }
+
 
         fun getInstance(context: Context): SunnahAssistantDatabase {
             return INSTANCE ?: synchronized(this) {
@@ -652,7 +663,8 @@ abstract class SunnahAssistantDatabase : RoomDatabase() {
                 MIGRATION_6_7,
                 MIGRATION_9_10,
                 MIGRATION_10_11,
-                MIGRATION_11_12
+                MIGRATION_11_12,
+                MIGRATION_12_13
             )
             .build()
     }

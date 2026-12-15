@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Translation
 import com.thesunnahrevival.sunnahassistant.data.repositories.QuranTranslationRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -18,23 +19,21 @@ open class TranslationViewModel(application: Application) : AndroidViewModel(app
 
     private val _translationsDownloadInProgress = MutableStateFlow<Set<Int>>(emptySet())
     private val _translationsWithUpdatesAvailable = MutableStateFlow<Set<Int>>(emptySet())
-    private val _isCheckingForTranslationUpdates = MutableStateFlow(false)
     private val _isUpdatingInstalledTranslations = MutableStateFlow(false)
+    private var refreshUpdatesJob: Job? = null
 
     val translationUiState = combine(
         quranTranslationRepository.getTranslations(),
         _translationsDownloadInProgress,
         _translationsWithUpdatesAvailable,
-        _isCheckingForTranslationUpdates,
         _isUpdatingInstalledTranslations
-    ) { translations, downloadingIds, updatesAvailableIds, isCheckingForUpdates, isUpdatingInstalled ->
+    ) { translations, downloadingIds, updatesAvailableIds, isUpdatingInstalled ->
         TranslationUiState(
             allTranslations = translations,
             selectedTranslations = translations.filter { it.selected },
             translationsDownloadInProgress = translations.filter { it.id in downloadingIds },
             translationsWithUpdatesAvailable = translations.filter { it.id in updatesAvailableIds },
             updatesAvailableCount = updatesAvailableIds.size,
-            isCheckingForUpdates = isCheckingForUpdates,
             isUpdatingInstalledTranslations = isUpdatingInstalled
         )
     }.stateIn(
@@ -63,10 +62,9 @@ open class TranslationViewModel(application: Application) : AndroidViewModel(app
     }
 
     fun refreshInstalledTranslationUpdates() {
-        viewModelScope.launch(Dispatchers.IO) {
-            _isCheckingForTranslationUpdates.value = true
+        if (refreshUpdatesJob?.isActive == true) return
+        refreshUpdatesJob = viewModelScope.launch(Dispatchers.IO) {
             _translationsWithUpdatesAvailable.value = quranTranslationRepository.getInstalledTranslationUpdates()
-            _isCheckingForTranslationUpdates.value = false
         }
     }
 
@@ -104,7 +102,6 @@ open class TranslationViewModel(application: Application) : AndroidViewModel(app
         val translationsDownloadInProgress: List<Translation> = listOf(),
         val translationsWithUpdatesAvailable: List<Translation> = listOf(),
         val updatesAvailableCount: Int = 0,
-        val isCheckingForUpdates: Boolean = false,
         val isUpdatingInstalledTranslations: Boolean = false
     )
 }

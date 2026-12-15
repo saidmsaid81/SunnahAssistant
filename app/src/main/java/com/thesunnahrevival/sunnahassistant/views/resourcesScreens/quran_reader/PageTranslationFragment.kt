@@ -101,10 +101,6 @@ class PageTranslationFragment : MenuBarFragment() {
                         mainActivityViewModel.updateCurrentPage(currentPage)
                     }
 
-                    LaunchedEffect(Unit) {
-                        viewModel.refreshInstalledTranslationUpdates()
-                    }
-
                     Surface(
                         modifier = Modifier.fillMaxSize()
                             .clickable(
@@ -144,7 +140,6 @@ class PageTranslationFragment : MenuBarFragment() {
                                         translationsDownloadInProgress,
                                         translationUiState.translationsWithUpdatesAvailable,
                                         translationUiState.updatesAvailableCount,
-                                        translationUiState.isCheckingForUpdates,
                                         translationUiState.isUpdatingInstalledTranslations,
                                         expanded,
                                         {

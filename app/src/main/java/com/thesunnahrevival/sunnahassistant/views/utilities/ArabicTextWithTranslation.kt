@@ -279,7 +279,6 @@ fun TranslationDropdown(
     translationsDownloadInProgress: List<Translation>,
     translationsWithUpdatesAvailable: List<Translation>,
     updatesAvailableCount: Int,
-    isCheckingForUpdates: Boolean,
     isUpdatingInstalledTranslations: Boolean,
     expanded: MutableState<Boolean>,
     onUpdateInstalledTranslations: () -> Unit,
@@ -320,14 +319,14 @@ fun TranslationDropdown(
             )
         }
 
-        if (isCheckingForUpdates || isUpdatingInstalledTranslations || updatesAvailableCount > 0) {
+        if (isUpdatingInstalledTranslations || updatesAvailableCount > 0) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
                     .background(MaterialTheme.colors.onError)
                     .clickable {
-                        if (!isCheckingForUpdates && !isUpdatingInstalledTranslations && updatesAvailableCount > 0) {
+                        if (!isUpdatingInstalledTranslations && updatesAvailableCount > 0) {
                             onUpdateInstalledTranslations()
                         }
                     }
@@ -343,23 +342,17 @@ fun TranslationDropdown(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Text(
-                    text = when {
-                        isUpdatingInstalledTranslations -> {
-                            stringResource(R.string.updating_translations)
-                        }
-                        isCheckingForUpdates -> {
-                            stringResource(R.string.checking_translation_updates)
-                        }
-                        else -> {
-                            stringResource(R.string.translations_updates_available, updatesAvailableCount)
-                        }
+                    text = if (isUpdatingInstalledTranslations) {
+                        stringResource(R.string.updating_translations)
+                    } else {
+                        stringResource(R.string.translations_updates_available, updatesAvailableCount)
                     },
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
 
-                if (isCheckingForUpdates || isUpdatingInstalledTranslations) {
+                if (isUpdatingInstalledTranslations) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 }
             }

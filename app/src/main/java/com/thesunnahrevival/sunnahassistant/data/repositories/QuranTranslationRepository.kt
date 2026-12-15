@@ -26,6 +26,9 @@ import java.util.zip.ZipInputStream
 
 private const val TRANSLATIONS_META_FILE_NAME = "translations_meta.json"
 private const val TRANSLATION_VERSION_FLAG_PREFIX = "translation_version_"
+private const val TRANSLATIONS_LAST_UPDATE_CHECK_MS_FLAG = "translations_last_update_check_ms"
+private const val TRANSLATIONS_UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000L
+private const val DEFAULT_INSTALLED_TRANSLATION_VERSION = 1L
 
 class QuranTranslationRepository private constructor(
     private val applicationContext: Context
@@ -62,8 +65,10 @@ class QuranTranslationRepository private constructor(
 
     private val flagRepository = FlagRepository.getInstance(applicationContext)
     private val resourceApiRestApi = retrofit.create(ResourceApiInterface::class.java)
+    private val metadataCacheFile = File(applicationContext.filesDir, TRANSLATIONS_META_FILE_NAME)
 
     private var resourcesLink: String? = null
+    private var cachedMetadataByKey: Map<String, TranslationMeta>? = null
 
     fun getTranslations() = translationDao.getTranslations()
 
@@ -82,16 +87,19 @@ class QuranTranslationRepository private constructor(
     suspend fun updateTranslation(translation: Translation): Boolean {
         translationDao.updateTranslation(translation)
         if (translation.selected && !ayahTranslationDao.exists(translation.id)) {
-            val didUpdate = downloadAndReplaceTranslationData(translation, replaceExisting = false)
-            if (didUpdate) {
-                updateInstalledTranslationVersion(translation)
-            }
-            return didUpdate
+            val installedVersion =
+                getTranslationsMetadataByKey()[translation.key]?.version
+                    ?: DEFAULT_INSTALLED_TRANSLATION_VERSION
+            return downloadAndReplaceTranslationData(
+                translation = translation,
+                replaceExisting = false,
+                installedVersion = installedVersion
+            )
         }
         return true
     }
 
-    suspend fun getInstalledTranslationUpdates(): Set<Int> {
+    suspend fun getInstalledTranslationUpdates(forceNetwork: Boolean = false): Set<Int> {
         return try {
             val installedTranslationIds = ayahTranslationDao.getInstalledTranslationIds().toSet()
             if (installedTranslationIds.isEmpty()) {
@@ -101,20 +109,27 @@ class QuranTranslationRepository private constructor(
             val translations = translationDao.getTranslationsList()
                 .filter { installedTranslationIds.contains(it.id) }
 
-            val metaByKey = getTranslationsMetadataByKey()
+            val metaByKey = getTranslationsMetadataByKey(forceNetwork = forceNetwork)
             if (metaByKey.isEmpty()) {
                 return emptySet()
             }
 
             translations.filter { translation ->
                 val metadata = metaByKey[translation.key] ?: return@filter false
-                val currentVersion =
-                    flagRepository.getLongFlag(getTranslationVersionFlagKey(translation.id)) ?: 0L
+                val currentVersion = resolveInstalledVersion(translation)
                 metadata.version > currentVersion
             }.map { it.id }.toSet()
         } catch (exception: Exception) {
             exception.printStackTrace()
             emptySet()
+        }
+    }
+
+    suspend fun resetUpdateCheckCache() {
+        cachedMetadataByKey = null
+        flagRepository.clearLongFlag(TRANSLATIONS_LAST_UPDATE_CHECK_MS_FLAG)
+        if (metadataCacheFile.exists()) {
+            metadataCacheFile.delete()
         }
     }
 
@@ -133,15 +148,14 @@ class QuranTranslationRepository private constructor(
             val failedIds = mutableSetOf<Int>()
 
             translations.forEach { translation ->
-                val didUpdate = downloadAndReplaceTranslationData(translation, replaceExisting = true)
+                val version = metaByKey[translation.key]?.version ?: DEFAULT_INSTALLED_TRANSLATION_VERSION
+                val didUpdate = downloadAndReplaceTranslationData(
+                    translation = translation,
+                    replaceExisting = true,
+                    installedVersion = version
+                )
                 if (didUpdate) {
-                    val version = metaByKey[translation.key]?.version
-                    if (version != null) {
-                        flagRepository.setFlag(
-                            getTranslationVersionFlagKey(translation.id),
-                            version
-                        )
-                    }
+                    flagRepository.clearLongFlag(getTranslationVersionFlagKey(translation.id))
                     updatedIds.add(translation.id)
                 } else {
                     failedIds.add(translation.id)
@@ -167,15 +181,18 @@ class QuranTranslationRepository private constructor(
             }
 
             val metadata = getTranslationsMetadataByKey()[translation.key] ?: return false
-            val currentVersion =
-                flagRepository.getLongFlag(getTranslationVersionFlagKey(translation.id)) ?: 0L
+            val currentVersion = resolveInstalledVersion(translation)
             if (metadata.version <= currentVersion) {
                 return true
             }
 
-            val didUpdate = downloadAndReplaceTranslationData(translation, replaceExisting = true)
+            val didUpdate = downloadAndReplaceTranslationData(
+                translation = translation,
+                replaceExisting = true,
+                installedVersion = metadata.version
+            )
             if (didUpdate) {
-                flagRepository.setFlag(getTranslationVersionFlagKey(translation.id), metadata.version)
+                flagRepository.clearLongFlag(getTranslationVersionFlagKey(translation.id))
             }
             didUpdate
         } catch (exception: Exception) {
@@ -184,18 +201,25 @@ class QuranTranslationRepository private constructor(
         }
     }
 
-    private suspend fun updateInstalledTranslationVersion(translation: Translation) {
-        try {
-            val metadata = getTranslationsMetadataByKey()[translation.key] ?: return
-            flagRepository.setFlag(getTranslationVersionFlagKey(translation.id), metadata.version)
-        } catch (exception: Exception) {
-            exception.printStackTrace()
+    private suspend fun resolveInstalledVersion(translation: Translation): Long {
+        val dbVersion = translation.installedVersion
+        val legacyFlagKey = getTranslationVersionFlagKey(translation.id)
+        val legacyFlagVersion = flagRepository.getLongFlag(legacyFlagKey)
+        if (legacyFlagVersion != null) {
+            val resolved = maxOf(dbVersion ?: DEFAULT_INSTALLED_TRANSLATION_VERSION, legacyFlagVersion)
+            if (dbVersion == null || resolved > dbVersion) {
+                translationDao.updateInstalledVersion(translation.id, resolved)
+            }
+            flagRepository.clearLongFlag(legacyFlagKey)
+            return resolved
         }
+        return dbVersion ?: DEFAULT_INSTALLED_TRANSLATION_VERSION
     }
 
     private suspend fun downloadAndReplaceTranslationData(
         translation: Translation,
-        replaceExisting: Boolean
+        replaceExisting: Boolean,
+        installedVersion: Long
     ): Boolean {
         if (resourcesLink == null) {
             resourcesLink = resourceApiRestApi.getResourceLinks().body()?.translationLink ?: return false
@@ -253,6 +277,8 @@ class QuranTranslationRepository private constructor(
                 footnotes.forEach { footnote ->
                     footnoteDao.insert(footnote)
                 }
+
+                translationDao.updateInstalledVersion(translation.id, installedVersion)
             }
             return true
         } catch (exception: Exception) {
@@ -291,20 +317,74 @@ class QuranTranslationRepository private constructor(
         }
     }
 
-    private suspend fun getTranslationsMetadataByKey(): Map<String, TranslationMeta> {
-        if (resourcesLink == null) {
-            resourcesLink = resourceApiRestApi.getResourceLinks().body()?.translationLink ?: return emptyMap()
+    private suspend fun getTranslationsMetadataByKey(
+        forceNetwork: Boolean = false
+    ): Map<String, TranslationMeta> {
+        if (!forceNetwork && !shouldFetchMetadataFromNetwork()) {
+            cachedMetadataByKey?.let { return it }
+            val diskCached = readCachedMetadataFromDisk()
+            if (diskCached != null) {
+                cachedMetadataByKey = diskCached
+                return diskCached
+            }
         }
 
-        val metadataUrl = withCacheBuster("$resourcesLink/$TRANSLATIONS_META_FILE_NAME")
-        val response = resourceApiRestApi.downloadFile(metadataUrl)
-        if (!response.isSuccessful) {
-            return emptyMap()
+        val fetched = fetchMetadataFromNetwork()
+        if (fetched != null) {
+            cachedMetadataByKey = fetched
+            flagRepository.setFlag(TRANSLATIONS_LAST_UPDATE_CHECK_MS_FLAG, System.currentTimeMillis())
+            return fetched
         }
 
-        val metadataJson = response.body()?.string() ?: return emptyMap()
+        cachedMetadataByKey?.let { return it }
+        return readCachedMetadataFromDisk()?.also { cachedMetadataByKey = it } ?: emptyMap()
+    }
+
+    private suspend fun shouldFetchMetadataFromNetwork(): Boolean {
+        val lastCheckMillis = flagRepository.getLongFlag(TRANSLATIONS_LAST_UPDATE_CHECK_MS_FLAG) ?: 0L
+        if (lastCheckMillis <= 0L) {
+            return true
+        }
+        return System.currentTimeMillis() - lastCheckMillis >= TRANSLATIONS_UPDATE_CHECK_INTERVAL_MS
+    }
+
+    private suspend fun fetchMetadataFromNetwork(): Map<String, TranslationMeta>? {
+        return try {
+            if (resourcesLink == null) {
+                resourcesLink = resourceApiRestApi.getResourceLinks().body()?.translationLink ?: return null
+            }
+
+            val metadataUrl = withCacheBuster("$resourcesLink/$TRANSLATIONS_META_FILE_NAME")
+            val response = resourceApiRestApi.downloadFile(metadataUrl)
+            if (!response.isSuccessful) {
+                return null
+            }
+
+            val metadataJson = response.body()?.string() ?: return null
+            val parsed = parseMetadataJson(metadataJson)
+            if (parsed.isNotEmpty()) {
+                metadataCacheFile.writeText(metadataJson)
+            }
+            parsed
+        } catch (exception: Exception) {
+            exception.printStackTrace()
+            null
+        }
+    }
+
+    private fun readCachedMetadataFromDisk(): Map<String, TranslationMeta>? {
+        return try {
+            if (!metadataCacheFile.exists()) return null
+            parseMetadataJson(metadataCacheFile.readText()).takeIf { it.isNotEmpty() }
+        } catch (exception: Exception) {
+            exception.printStackTrace()
+            null
+        }
+    }
+
+    private fun parseMetadataJson(metadataJson: String): Map<String, TranslationMeta> {
         val listType = object : TypeToken<List<TranslationMeta>>() {}.type
-        val metadataList: List<TranslationMeta> = Gson().fromJson<List<TranslationMeta>>(metadataJson, listType) ?: emptyList()
+        val metadataList: List<TranslationMeta> = Gson().fromJson(metadataJson, listType) ?: emptyList()
         return metadataList.associateBy { it.key }
     }
 

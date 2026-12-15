@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
@@ -95,10 +94,6 @@ class AyahTranslationFragment : BottomSheetDialogFragment() {
                         val expanded = remember { mutableStateOf(false) }
                         val settings by mainActivityViewModel.getSettings().observeAsState()
 
-                        LaunchedEffect(Unit) {
-                            viewModel.refreshInstalledTranslationUpdates()
-                        }
-
                         if (settings == null) {
                             ArabicTextWithTranslationShimmer(0)
                         } else {
@@ -129,7 +124,6 @@ class AyahTranslationFragment : BottomSheetDialogFragment() {
                                         translationUiState.translationsDownloadInProgress,
                                         translationUiState.translationsWithUpdatesAvailable,
                                         translationUiState.updatesAvailableCount,
-                                        translationUiState.isCheckingForUpdates,
                                         translationUiState.isUpdatingInstalledTranslations,
                                         expanded,
                                         {

@@ -20,5 +20,6 @@ data class Translation(
     @ColumnInfo(name = "language_id") val languageId: Int,
     val key: String,
     var selected: Boolean = false,
-    var order: Int? = null
+    var order: Int? = null,
+    @ColumnInfo(name = "installed_version") var installedVersion: Long? = null
 )
