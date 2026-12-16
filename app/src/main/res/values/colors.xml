@@ -18,4 +18,5 @@
     <!-- Adhan column on prayer rows with a custom time -->
     <color name="adhanUpcoming">#2E7D32</color>
     <color name="adhanWarning">#B45F00</color>
+    <color name="quranDockColor">#FFFFFF</color>
 </resources>

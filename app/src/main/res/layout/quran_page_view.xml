@@ -103,12 +103,9 @@
     <FrameLayout
         android:id="@+id/page_footer"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="36dp"
+        android:layout_height="@dimen/quran_dock_height"
         android:paddingStart="@dimen/default_dimen"
-        android:paddingEnd="@dimen/default_dimen"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp">
+        android:paddingEnd="@dimen/default_dimen">
 
         <TextView
             android:id="@+id/page_number"

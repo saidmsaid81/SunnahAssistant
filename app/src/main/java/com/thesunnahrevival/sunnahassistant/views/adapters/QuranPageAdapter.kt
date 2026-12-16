@@ -114,10 +114,12 @@ class QuranPageAdapter(
                     applyTopInset(insets)
                     insets
                 }
-                val isActionBarShowing = (activity as? androidx.appcompat.app.AppCompatActivity)
-                    ?.supportActionBar?.isShowing == true
-                pageHeader.visibility = if (isActionBarShowing) View.INVISIBLE else View.VISIBLE
+                pageHeader.visibility = View.VISIBLE
             }
+
+            // The dock covers the footer outside immersive mode; INVISIBLE keeps its height so the page never moves.
+            view.findViewById<View>(R.id.page_footer)?.visibility =
+                if (listener.isInImmersiveMode()) View.VISIBLE else View.INVISIBLE
 
             val juzLabel = view.findViewById<TextView?>(R.id.juz_label)
             val surahNameLabel = view.findViewById<TextView?>(R.id.surah_name_label)

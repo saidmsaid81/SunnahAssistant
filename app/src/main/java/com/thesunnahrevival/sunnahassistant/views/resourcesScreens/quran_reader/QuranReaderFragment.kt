@@ -4,23 +4,18 @@ import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
-import androidx.core.view.MenuHost
-import androidx.core.view.MenuProvider
-import androidx.core.view.updateLayoutParams
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
@@ -29,7 +24,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.viewpager2.widget.ViewPager2
-import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.snackbar.Snackbar
 import com.thesunnahrevival.sunnahassistant.R
@@ -52,11 +46,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.sqrt
 
-class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListener, MenuProvider {
+class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListener {
     private var _quranReaderBinding: FragmentQuranReaderBinding? = null
     private val quranReaderBinding get() = _quranReaderBinding
 
     private var stayInImmersiveMode = false
+    private var isImmersive = false
 
     private var lastTouchX: Float = 0f
     private var lastTouchY: Float = 0f
@@ -82,10 +77,8 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
 
         setCurrentPageFromArgumentIfAvailable()
 
-        val menuHost: MenuHost = requireActivity()
-        menuHost.addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.STARTED)
-
         _quranReaderBinding = FragmentQuranReaderBinding.inflate(inflater)
+        setupDock()
 
         quranPageAdapter = QuranPageAdapter(
             activity = requireActivity(),
@@ -96,16 +89,7 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
         observeActiveQuranPageProfile()
         handleBackPressed()
 
-        mainActivityViewModel.selectedSurah.observe(viewLifecycleOwner) { surah ->
-            val locale = context?.getLocale() ?: return@observe
-
-            val title = if (locale.language.equals("ar", ignoreCase = true)) {
-                surah.arabicName
-            } else {
-                surah.transliteratedName
-            }
-            (activity as? MainActivity)?.supportActionBar?.title = title
-        }
+        mainActivityViewModel.navBarHeight.observe(viewLifecycleOwner) { applyBottomInset() }
 
 
         requireActivity().supportFragmentManager.setFragmentResultListener(
@@ -113,6 +97,7 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
             viewLifecycleOwner
         ) { _, _ ->
             val currentPage = mainActivityViewModel.getCurrentQuranPage()
+            updateDock(currentPage)
             val pageView = quranReaderBinding?.viewPager?.findViewWithTag<View>(currentPage) ?: return@setFragmentResultListener
             showNextActionIfAvailable(pageView, currentPage)
         }
@@ -136,29 +121,8 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
             val highlightOverlay: HighlightOverlayView? = quranReaderBinding?.viewPager
                 ?.findViewWithTag("overlay_$position")
             highlightOverlay?.clearHighlights()
-            updateBookmarkIconForCurrentPage()
+            updateDock(position + 1)
         }
-    }
-
-    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-        menuInflater.inflate(R.menu.quran_reader_menu, menu)
-        updateBookmarkIcon(menu)
-    }
-
-    override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
-        if (!isQuranDataReady) {
-            return true
-        }
-
-        when (menuItem.itemId) {
-            R.id.translations -> {
-                findNavController().navigate(R.id.pageTranslationFragment)
-            }
-            R.id.bookmark -> {
-                toggleCurrentPageBookmark()
-            }
-        }
-        return true
     }
 
     override fun onQuranPageClick(view: View) {
@@ -179,13 +143,14 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
             }
         }
 
-        val activity = activity as MainActivity
-        if (activity.supportActionBar?.isShowing == true) {
-            enterImmersiveMode()
-        } else {
+        if (isImmersive) {
             leaveImmersiveMode()
+        } else {
+            enterImmersiveMode()
         }
     }
+
+    override fun isInImmersiveMode(): Boolean = isImmersive
     override fun onQuranPageLongClick(
         view: View,
         highlightOverlay: HighlightOverlayView
@@ -360,22 +325,6 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
         if (isViewPagerInitialized) {
             quranReaderBinding?.viewPager?.unregisterOnPageChangeCallback(pageChangeCallback)
         }
-        val mainActivity = activity as MainActivity
-
-        val toolbar = mainActivity.findViewById<Toolbar>(R.id.toolbar)
-        toolbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            topMargin = 0
-        }
-
-        val appBarLayout = mainActivity.findViewById<AppBarLayout>(R.id.app_bar)
-        appBarLayout.setBackgroundColor(
-            ContextCompat.getColor(
-                requireContext(),
-                android.R.color.transparent
-            )
-        )
-        appBarLayout.elevation = 0f
-
         (activity as? MainActivity)?.supportActionBar?.show()
         _quranReaderBinding = null
         viewmodel.hasSeenDownloadFilesDialog = false
@@ -385,32 +334,92 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
     }
 
     override fun handleEdgeToEdge() {
-        val mainActivity = activity as MainActivity
+        // The dock replaces the toolbar in the reader.
+        (activity as? MainActivity)?.supportActionBar?.hide()
+        applyBottomInset()
+    }
 
-        val appBarLayout = mainActivity.findViewById<AppBarLayout>(R.id.app_bar)
-        val typedValue = TypedValue()
-        requireContext().theme.resolveAttribute(android.R.attr.colorPrimary, typedValue, true)
+    // Uses the nav bar size even while it is hidden, so immersive mode never moves the page.
+    private fun applyBottomInset() {
+        val root = quranReaderBinding?.root ?: return
+        val decorView = activity?.window?.decorView ?: return
+        val bottom = ViewCompat.getRootWindowInsets(decorView)
+            ?.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars())
+            ?.bottom
+            ?.takeIf { it > 0 }
+            ?: mainActivityViewModel.navBarHeight.value
+            ?: 0
+        // Padding, not margin: the root has clipToPadding="false" so the dock's shadow can fall into the nav bar area.
+        if (root.paddingBottom != bottom) root.updatePadding(bottom = bottom)
+    }
 
-        val translucentColor = createTranslucentColor(typedValue.data)
-        appBarLayout.setBackgroundColor(translucentColor)
-        appBarLayout.elevation = 4f
-
-        mainActivityViewModel.statusBarHeight.observe(viewLifecycleOwner) { statusBarHeight ->
-            val toolbar = mainActivity.findViewById<Toolbar>(R.id.toolbar)
-            toolbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                if (mainActivity.supportActionBar?.isShowing == true) {
-                    topMargin = statusBarHeight
-                }
-            }
-
+    private fun setupDock() {
+        val binding = quranReaderBinding ?: return
+        binding.dockBack.setOnClickListener {
+            requireActivity().onBackPressedDispatcher.onBackPressed()
         }
+        binding.dockTranslations.setOnClickListener {
+            if (isQuranDataReady) findNavController().navigate(R.id.pageTranslationFragment)
+        }
+        binding.dockBookmark.setOnClickListener {
+            if (isQuranDataReady) toggleCurrentPageBookmark()
+        }
+        binding.dockSurahs.setOnClickListener { openSurahList() }
+        binding.dockPageTotal.text = getString(R.string.quran_page_of_total, "604")
+        updateDock(mainActivityViewModel.getCurrentQuranPage())
+    }
 
-        mainActivityViewModel.navBarHeight.observe(viewLifecycleOwner) { navBarHeight ->
-            quranReaderBinding?.root?.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                if (mainActivity.supportActionBar?.isShowing == true) {
-                    bottomMargin = navBarHeight
+    // Opens on top of the reader so back returns to the page; if the reader was opened from the list, go back to it.
+    private fun openSurahList() {
+        val navController = findNavController()
+        if (!navController.popBackStack(R.id.surahList, false)) {
+            navController.navigate(R.id.surahList)
+        }
+    }
+
+    private fun updateDock(pageNumber: Int) {
+        val binding = quranReaderBinding ?: return
+        binding.dockPageNumber.text = pageNumber.toString()
+        updateBookmarkIconForCurrentPage()
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val nextAction = withContext(Dispatchers.IO) { viewmodel.getNextAction(pageNumber) }
+            val currentBinding = quranReaderBinding ?: return@launch
+            if (!isAdded || currentPageNumber() != pageNumber) return@launch
+
+            if (nextAction != null) {
+                currentBinding.dockNextAction.text =
+                    "${getString(R.string.next)}: ${getString(nextAction.actionResId)}"
+                currentBinding.dockNextAction.setOnClickListener {
+                    if (isAdded) {
+                        ResourcesNextActionFragment().show(
+                            requireActivity().supportFragmentManager,
+                            "resources_next_action"
+                        )
+                    }
                 }
+                currentBinding.dockNextAction.visibility = View.VISIBLE
+                currentBinding.dockPageInfo.visibility = View.GONE
+            } else {
+                currentBinding.dockNextAction.visibility = View.GONE
+                currentBinding.dockNextAction.setOnClickListener(null)
+                currentBinding.dockPageInfo.visibility = View.VISIBLE
             }
+        }
+    }
+
+    private fun currentPageNumber(): Int = mainActivityViewModel.getCurrentQuranPage()
+
+    private fun setDockVisible(visible: Boolean) {
+        val dock = quranReaderBinding?.quranDock ?: return
+        dock.animate().cancel()
+        if (visible) {
+            dock.visibility = View.VISIBLE
+            dock.animate().alpha(1f).setDuration(DOCK_FADE_MS).start()
+        } else {
+            dock.animate().alpha(0f).setDuration(DOCK_FADE_MS)
+                .withEndAction { dock.visibility = View.INVISIBLE }
+                .start()
         }
     }
 
@@ -432,8 +441,9 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
 
     private fun enterImmersiveMode() {
         val activity = activity as MainActivity
-        activity.supportActionBar?.hide()
-        setPageHeadersVisibility(View.VISIBLE)
+        isImmersive = true
+        setDockVisible(false)
+        setPageFootersVisibility(View.VISIBLE)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val controller = activity.window.insetsController
             if (controller != null) {
@@ -454,8 +464,9 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
 
     private fun leaveImmersiveMode() {
         val activity = activity as MainActivity
-        activity.supportActionBar?.show()
-        setPageHeadersVisibility(View.INVISIBLE)
+        isImmersive = false
+        setDockVisible(true)
+        setPageFootersVisibility(View.INVISIBLE)
 
         getHighlightOverlay()?.clearHighlights()
 
@@ -482,10 +493,10 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
         }
     }
 
-    private fun setPageHeadersVisibility(visibility: Int) {
+    private fun setPageFootersVisibility(visibility: Int) {
         val recyclerView = quranReaderBinding?.viewPager?.getChildAt(0) as? ViewGroup ?: return
         for (i in 0 until recyclerView.childCount) {
-            recyclerView.getChildAt(i).findViewById<View>(R.id.page_header)?.visibility = visibility
+            recyclerView.getChildAt(i).findViewById<View>(R.id.page_footer)?.visibility = visibility
         }
     }
 
@@ -570,20 +581,16 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
         }
     }
 
-    private fun updateBookmarkIcon(menu: Menu) {
-        lifecycleScope.launch {
-            val currentPageNumber = (quranReaderBinding?.viewPager?.currentItem ?: 0) + 1
-            val isBookmarked = viewmodel.isPageBookmarked(currentPageNumber)
-            val bookmarkIcon = if (isBookmarked) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark
-            menu.findItem(R.id.bookmark)?.setIcon(bookmarkIcon)
-        }
-    }
-
     private fun updateBookmarkIconForCurrentPage() {
-        val activity = activity as? MainActivity
-        val toolbar = activity?.findViewById<Toolbar>(R.id.toolbar)
-        val menu = toolbar?.menu
-        menu?.let { updateBookmarkIcon(it) }
+        val pageNumber = currentPageNumber()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val isBookmarked = viewmodel.isPageBookmarked(pageNumber)
+            val bookmarkButton = quranReaderBinding?.dockBookmark ?: return@launch
+            if (currentPageNumber() != pageNumber) return@launch
+            bookmarkButton.setImageResource(
+                if (isBookmarked) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark
+            )
+        }
     }
 
     private fun setCurrentPageFromArgumentIfAvailable() {
@@ -598,11 +605,6 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
                 notificationManager.cancel(notificationId)
             }
         }
-    }
-
-    private fun createTranslucentColor(baseColor: Int, opacityPercentage: Float = 70f): Int {
-        val alpha = (255 * (opacityPercentage / 100f)).toInt().coerceIn(0, 255)
-        return (baseColor and 0x00FFFFFF) or (alpha shl 24)
     }
 
     private fun showTutorial() {
@@ -659,6 +661,7 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
         view.setBackgroundColor(ContextCompat.getColor(requireActivity(), R.color.fabColor))
         setAction(getString(R.string.got_it), onAcknowledge)
         setActionTextColor(ContextCompat.getColor(requireContext(), android.R.color.black))
+        quranReaderBinding?.quranDock?.takeIf { it.visibility == View.VISIBLE }?.let { anchorView = it }
         show()
     }
 
@@ -790,5 +793,9 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
         } else {
             View.GONE
         }
+    }
+
+    companion object {
+        private const val DOCK_FADE_MS = 150L
     }
 }

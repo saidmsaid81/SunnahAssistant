@@ -10,7 +10,7 @@ tags: [smoke, network]
 - waitForAnimationToEnd:
     timeout: 15000
 - tapOn:
-    id: "com.thesunnahrevival.sunnahassistant.debug:id/translations"
+    id: "com.thesunnahrevival.sunnahassistant.debug:id/dock_translations"
 - extendedWaitUntil:
     visible: "In the Name of Allâh.*"
     timeout: 15000
@@ -18,7 +18,7 @@ tags: [smoke, network]
 - assertNotVisible: ".*translation updates available.*"
 - back
 - tapOn:
-    id: "com.thesunnahrevival.sunnahassistant.debug:id/translations"
+    id: "com.thesunnahrevival.sunnahassistant.debug:id/dock_translations"
 - extendedWaitUntil:
     visible: "In the Name of Allâh.*"
     timeout: 10000

@@ -8,6 +8,7 @@ executionOrder:
     - 10_quran_reader_tutorials
     - 03_quran_reader
     - 11_translation_updates_silent
+    - 12_quran_reader_dock
     - 04_adhkaar
     - 05_daily_hadith
     - 06_calendar

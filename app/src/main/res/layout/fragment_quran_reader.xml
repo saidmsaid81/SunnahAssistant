@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:orientation="vertical"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipToPadding="false"
     android:keepScreenOn="true">
 
     <androidx.viewpager2.widget.ViewPager2
@@ -34,6 +36,103 @@
             android:text="@string/preparing_quran_data_please_wait"
             android:textColor="?android:attr/textColorPrimary"
             android:textSize="16sp" />
+    </LinearLayout>
+
+    <!-- Sits exactly over each page's footer (same height), so showing or hiding it never moves the page. -->
+    <LinearLayout
+        android:id="@+id/quran_dock"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/quran_dock_height"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:background="@drawable/bg_quran_dock"
+        android:elevation="3dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp">
+
+        <ImageButton
+            android:id="@+id/dock_back"
+            style="@style/QuranDockButton"
+            android:contentDescription="@string/back"
+            android:src="@drawable/ic_arrow_back" />
+
+        <ImageButton
+            android:id="@+id/dock_translations"
+            style="@style/QuranDockButton"
+            android:contentDescription="@string/translations"
+            android:src="@drawable/ic_translation" />
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:id="@+id/dock_page_info"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/dock_page_number"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/dock_page_total"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/dock_next_action"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:ellipsize="end"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingStart="12dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="6dp"
+                android:textAllCaps="false"
+                android:textColor="@android:color/white"
+                android:textSize="12sp"
+                android:visibility="gone"
+                app:backgroundTint="@color/fabColor"
+                app:cornerRadius="24dp"
+                app:elevation="0dp"
+                app:rippleColor="@android:color/white"
+                app:strokeWidth="0dp" />
+        </FrameLayout>
+
+        <ImageButton
+            android:id="@+id/dock_bookmark"
+            style="@style/QuranDockButton"
+            android:contentDescription="@string/bookmark_page"
+            android:src="@drawable/ic_bookmark" />
+
+        <ImageButton
+            android:id="@+id/dock_surahs"
+            style="@style/QuranDockButton"
+            android:contentDescription="@string/surahs"
+            android:src="@drawable/ic_surah_list" />
+
     </LinearLayout>
 
 </FrameLayout>

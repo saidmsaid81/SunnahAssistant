@@ -34,7 +34,7 @@ tags: [smoke, network]
 - tapOn:
     id: "com.thesunnahrevival.sunnahassistant.debug:id/quran_page"
 - tapOn:
-    id: "com.thesunnahrevival.sunnahassistant.debug:id/translations"
+    id: "com.thesunnahrevival.sunnahassistant.debug:id/dock_translations"
 - runFlow:
     when:
       visible: "Tap here to Select Translation"

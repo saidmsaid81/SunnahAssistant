@@ -645,4 +645,7 @@
     <string name="tall_quran_upgrade_card_subtitle">يستبدل الصفحات الحالية (نحو 96 ميجابايت)</string>
     <string name="later">لاحقاً</string>
     <string name="update">تحديث</string>
+    <string name="surahs">السور</string>
+    <string name="quran_page_of_total">من %1$s</string>
+    <string name="back">رجوع</string>
 </resources>

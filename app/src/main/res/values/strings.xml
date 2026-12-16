@@ -651,4 +651,7 @@
     <string name="tall_quran_upgrade_card_subtitle">Replaces current pages (~96 MB)</string>
     <string name="later">Later</string>
     <string name="update">Update</string>
+    <string name="surahs">Surahs</string>
+    <string name="quran_page_of_total">of %1$s</string>
+    <string name="back">Back</string>
 </resources>
