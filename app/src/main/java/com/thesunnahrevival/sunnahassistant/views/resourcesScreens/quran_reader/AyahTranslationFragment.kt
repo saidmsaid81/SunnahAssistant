@@ -58,6 +58,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.TranslationViewModel
 import com.thesunnahrevival.sunnahassistant.views.MainActivity
 import com.thesunnahrevival.sunnahassistant.views.utilities.ArabicTextWithTranslationShimmer
 import com.thesunnahrevival.sunnahassistant.views.utilities.GrayLine
+import com.thesunnahrevival.sunnahassistant.views.utilities.QuranEncAttributionFooter
 import com.thesunnahrevival.sunnahassistant.views.utilities.TranslationDropdown
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -181,6 +182,15 @@ class AyahTranslationFragment : BottomSheetDialogFragment() {
                                                         updateSelectedAyahId = true
                                                     )
                                                 }
+                                            }
+                                        }
+
+                                        if (translationUiState.selectedTranslations.isNotEmpty()) {
+                                            item {
+                                                QuranEncAttributionFooter(
+                                                    selectedTranslations = translationUiState.selectedTranslations,
+                                                    modifier = Modifier.padding(top = 8.dp)
+                                                )
                                             }
                                         }
                                     }

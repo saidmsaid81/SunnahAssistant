@@ -33,6 +33,7 @@ interface AyahDao {
             "t.`key` AS translation_key, " +
             "t.selected AS translation_selected, " +
             "t.`order` AS translation_order, " +
+            "t.source_version AS translation_source_version, " +
             "s.id AS surah_id, " +
             "s.arabic_name AS surah_arabic_name," +
             "s.transliterated_name AS surah_transliterated_name," +
@@ -66,6 +67,7 @@ interface AyahDao {
                 "t.`key` AS translation_key, " +
                 "t.selected AS translation_selected, " +
                 "t.`order` AS translation_order, " +
+                "t.source_version AS translation_source_version, " +
                 "s.id AS surah_id, " +
                 "s.arabic_name AS surah_arabic_name," +
                 "s.transliterated_name AS surah_transliterated_name," +

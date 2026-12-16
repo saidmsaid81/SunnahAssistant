@@ -27,4 +27,7 @@ interface TranslationDao {
 
     @Query("UPDATE translations SET installed_version = :version WHERE id = :translationId")
     suspend fun updateInstalledVersion(translationId: Int, version: Long)
+
+    @Query("UPDATE translations SET source_version = :sourceVersion WHERE id = :translationId")
+    suspend fun updateSourceVersion(translationId: Int, sourceVersion: String?)
 }

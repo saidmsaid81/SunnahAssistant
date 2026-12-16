@@ -87,13 +87,14 @@ class QuranTranslationRepository private constructor(
     suspend fun updateTranslation(translation: Translation): Boolean {
         translationDao.updateTranslation(translation)
         if (translation.selected && !ayahTranslationDao.exists(translation.id)) {
-            val installedVersion =
-                getTranslationsMetadataByKey()[translation.key]?.version
-                    ?: DEFAULT_INSTALLED_TRANSLATION_VERSION
+            val metadata = getTranslationsMetadataByKey()[translation.key]
+            val installedVersion = metadata?.version ?: DEFAULT_INSTALLED_TRANSLATION_VERSION
+            val sourceVersion = metadata?.sourceVersion ?: translation.sourceVersion
             return downloadAndReplaceTranslationData(
                 translation = translation,
                 replaceExisting = false,
-                installedVersion = installedVersion
+                installedVersion = installedVersion,
+                sourceVersion = sourceVersion
             )
         }
         return true
@@ -106,13 +107,16 @@ class QuranTranslationRepository private constructor(
                 return emptySet()
             }
 
-            val translations = translationDao.getTranslationsList()
-                .filter { installedTranslationIds.contains(it.id) }
-
+            val allTranslations = translationDao.getTranslationsList()
             val metaByKey = getTranslationsMetadataByKey(forceNetwork = forceNetwork)
             if (metaByKey.isEmpty()) {
                 return emptySet()
             }
+
+            syncSourceVersions(allTranslations, metaByKey)
+
+            val translations = allTranslations
+                .filter { installedTranslationIds.contains(it.id) }
 
             translations.filter { translation ->
                 val metadata = metaByKey[translation.key] ?: return@filter false
@@ -148,11 +152,14 @@ class QuranTranslationRepository private constructor(
             val failedIds = mutableSetOf<Int>()
 
             translations.forEach { translation ->
-                val version = metaByKey[translation.key]?.version ?: DEFAULT_INSTALLED_TRANSLATION_VERSION
+                val metadata = metaByKey[translation.key]
+                val version = metadata?.version ?: DEFAULT_INSTALLED_TRANSLATION_VERSION
+                val sourceVersion = metadata?.sourceVersion ?: translation.sourceVersion
                 val didUpdate = downloadAndReplaceTranslationData(
                     translation = translation,
                     replaceExisting = true,
-                    installedVersion = version
+                    installedVersion = version,
+                    sourceVersion = sourceVersion
                 )
                 if (didUpdate) {
                     flagRepository.clearLongFlag(getTranslationVersionFlagKey(translation.id))
@@ -189,7 +196,8 @@ class QuranTranslationRepository private constructor(
             val didUpdate = downloadAndReplaceTranslationData(
                 translation = translation,
                 replaceExisting = true,
-                installedVersion = metadata.version
+                installedVersion = metadata.version,
+                sourceVersion = metadata.sourceVersion ?: translation.sourceVersion
             )
             if (didUpdate) {
                 flagRepository.clearLongFlag(getTranslationVersionFlagKey(translation.id))
@@ -216,10 +224,24 @@ class QuranTranslationRepository private constructor(
         return dbVersion ?: DEFAULT_INSTALLED_TRANSLATION_VERSION
     }
 
+    private suspend fun syncSourceVersions(
+        translations: List<Translation>,
+        metaByKey: Map<String, TranslationMeta>
+    ) {
+        translations.forEach { translation ->
+            val remoteSourceVersion = metaByKey[translation.key]?.sourceVersion?.takeIf { it.isNotBlank() }
+                ?: return@forEach
+            if (remoteSourceVersion != translation.sourceVersion) {
+                translationDao.updateSourceVersion(translation.id, remoteSourceVersion)
+            }
+        }
+    }
+
     private suspend fun downloadAndReplaceTranslationData(
         translation: Translation,
         replaceExisting: Boolean,
-        installedVersion: Long
+        installedVersion: Long,
+        sourceVersion: String?
     ): Boolean {
         if (resourcesLink == null) {
             resourcesLink = resourceApiRestApi.getResourceLinks().body()?.translationLink ?: return false
@@ -279,6 +301,9 @@ class QuranTranslationRepository private constructor(
                 }
 
                 translationDao.updateInstalledVersion(translation.id, installedVersion)
+                if (!sourceVersion.isNullOrBlank()) {
+                    translationDao.updateSourceVersion(translation.id, sourceVersion)
+                }
             }
             return true
         } catch (exception: Exception) {

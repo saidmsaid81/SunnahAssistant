@@ -3,96 +3,112 @@
     "id": 1,
     "name": "English: Saheeh International",
     "languageId": 1,
-    "key": "english_saheeh"
+    "key": "english_saheeh",
+    "sourceVersion": "1.1.2"
   },
   {
     "id": 2,
     "name": "English: Hilali & Muhsin Khan",
     "languageId": 1,
-    "key": "english_hilali_khan"
+    "key": "english_hilali_khan",
+    "sourceVersion": "1.1.3"
   },
   {
     "id": 3,
     "name": "French: Muhammad Hamidullah ",
     "languageId": 2,
-    "key": "french_hameedullah"
+    "key": "french_hameedullah",
+    "sourceVersion": "1.0.2"
   },
   {
     "id": 4,
     "name": "German: Frank Bubenheim",
     "languageId": 3,
-    "key": "german_bubenheim"
+    "key": "german_bubenheim",
+    "sourceVersion": "1.1.5"
   },
   {
     "id": 5,
     "name": "Arabic: Muyassar",
     "languageId": 4,
-    "key": "arabic_moyassar"
+    "key": "arabic_moyassar",
+    "sourceVersion": "1.0.1"
   },
   {
     "id": 6,
     "name": "Hausa: Abubakar Mahmud Gumi",
     "languageId": 5,
-    "key": "hausa_gummi"
+    "key": "hausa_gummi",
+    "sourceVersion": "1.2.2"
   },
   {
     "id": 7,
     "name": "Hindi: Azizul Haq Al-Omari ",
     "languageId": 6,
-    "key": "hindi_omari"
+    "key": "hindi_omari",
+    "sourceVersion": "1.1.5"
   },
   {
     "id": 8,
     "name": "Indonesian: Ministry of Religious Affairs ",
     "languageId": 7,
-    "key": "indonesian_affairs"
+    "key": "indonesian_affairs",
+    "sourceVersion": "1.0.1"
   },
   {
     "id": 9,
     "name": "Malay: Abdullah Basumayyah",
     "languageId": 8,
-    "key": "malay_basumayyah"
+    "key": "malay_basumayyah",
+    "sourceVersion": "1.0.0"
   },
   {
     "id": 10,
     "name": "Malayalam: Abdulhamid Haidar Al-Madany & Kunhi Muhammad ",
     "languageId": 9,
-    "key": "malayalam_kunhi"
+    "key": "malayalam_kunhi",
+    "sourceVersion": "1.0.3"
   },
   {
     "id": 11,
     "name": "Russsian: Abu Adel",
     "languageId": 11,
-    "key": "russian_aboadel"
+    "key": "russian_aboadel",
+    "sourceVersion": "1.0.0"
   },
   {
     "id": 12,
     "name": "Somali: Abdullah Hasan Yaqoub",
     "languageId": 12,
-    "key": "somali_yacob"
+    "key": "somali_yacob",
+    "sourceVersion": "1.0.27"
   },
   {
     "id": 13,
     "name": "Spanish: Isa Garcia",
     "languageId": 13,
-    "key": "spanish_garcia"
+    "key": "spanish_garcia",
+    "sourceVersion": "1.0.2"
   },
   {
     "id": 14,
     "name": "Swahili: Ali Muhsin Al-Barwani ",
     "languageId": 14,
-    "key": "swahili_barawani"
+    "key": "swahili_barawani",
+    "sourceVersion": "1.0.1"
   },
   {
     "id": 15,
     "name": "Tamil: Omar Sharif",
     "languageId": 15,
-    "key": "tamil_omar"
+    "key": "tamil_omar",
+    "sourceVersion": "1.0.4"
   },
   {
     "id": 16,
     "name": "Urdu: Muhammad Junagarhi ",
     "languageId": 16,
-    "key": "urdu_junagarhi"
+    "key": "urdu_junagarhi",
+    "sourceVersion": "1.1.3"
   }
 ]

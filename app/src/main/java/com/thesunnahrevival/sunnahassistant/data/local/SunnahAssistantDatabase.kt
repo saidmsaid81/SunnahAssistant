@@ -44,7 +44,7 @@ import java.util.TreeSet
         Footnote::class, Language::class, Line::class, Translation::class, AdhkaarChapter::class, AdhkaarItem::class,
         PageBookmark::class, AyahBookmark::class, AdhkaarItemBookmark::class, PinnedSurah::class, PinnedAdhkaarChapter::class
    ],
-    version = 13,
+    version = 14,
     autoMigrations = [AutoMigration(from = 7, to = 8), AutoMigration(from = 8, to = 9)],
     exportSchema = true
     )
@@ -621,6 +621,38 @@ abstract class SunnahAssistantDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_13_14: Migration = object : Migration(13, 14) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                if (!hasColumn(database, "translations", "source_version")) {
+                    database.execSQL("ALTER TABLE translations ADD COLUMN `source_version` TEXT DEFAULT NULL")
+                }
+                val defaultSourceVersions = mapOf(
+                    "arabic_moyassar" to "1.0.1",
+                    "english_hilali_khan" to "1.1.3",
+                    "english_saheeh" to "1.1.2",
+                    "french_hameedullah" to "1.0.2",
+                    "german_bubenheim" to "1.1.5",
+                    "hausa_gummi" to "1.2.2",
+                    "hindi_omari" to "1.1.5",
+                    "indonesian_affairs" to "1.0.1",
+                    "malay_basumayyah" to "1.0.0",
+                    "malayalam_kunhi" to "1.0.3",
+                    "russian_aboadel" to "1.0.0",
+                    "somali_yacob" to "1.0.27",
+                    "spanish_garcia" to "1.0.2",
+                    "swahili_barawani" to "1.0.1",
+                    "tamil_omar" to "1.0.4",
+                    "urdu_junagarhi" to "1.1.3"
+                )
+                defaultSourceVersions.forEach { (key, version) ->
+                    database.execSQL(
+                        "UPDATE translations SET `source_version` = ? WHERE `key` = ? AND `source_version` IS NULL",
+                        arrayOf(version, key)
+                    )
+                }
+            }
+        }
+
 
         fun getInstance(context: Context): SunnahAssistantDatabase {
             return INSTANCE ?: synchronized(this) {
@@ -664,7 +696,8 @@ abstract class SunnahAssistantDatabase : RoomDatabase() {
                 MIGRATION_9_10,
                 MIGRATION_10_11,
                 MIGRATION_11_12,
-                MIGRATION_12_13
+                MIGRATION_12_13,
+                MIGRATION_13_14
             )
             .build()
     }

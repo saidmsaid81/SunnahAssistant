@@ -52,6 +52,7 @@ import com.thesunnahrevival.sunnahassistant.views.MainActivity
 import com.thesunnahrevival.sunnahassistant.views.home.MenuBarFragment
 import com.thesunnahrevival.sunnahassistant.views.utilities.ArabicTextWithTranslation
 import com.thesunnahrevival.sunnahassistant.views.utilities.ArabicTextWithTranslationShimmer
+import com.thesunnahrevival.sunnahassistant.views.utilities.QuranEncAttributionFooter
 import com.thesunnahrevival.sunnahassistant.views.utilities.TranslationDropdown
 import com.thesunnahrevival.sunnahassistant.views.utilities.TranslationText
 import kotlinx.coroutines.Dispatchers
@@ -186,6 +187,15 @@ class PageTranslationFragment : MenuBarFragment() {
                                                 mainActivityViewModel.toggleAyahBookmark(ayahFullDetail.ayah)
                                                 bookmarksUpdated = !bookmarksUpdated
                                             }
+                                        }
+                                    }
+
+                                    if (selectedTranslations.isNotEmpty()) {
+                                        item {
+                                            QuranEncAttributionFooter(
+                                                selectedTranslations = selectedTranslations,
+                                                modifier = Modifier.padding(top = 8.dp)
+                                            )
                                         }
                                     }
                                 }

@@ -33,6 +33,7 @@ data class FullAyahDetailsRaw(
     @ColumnInfo(name = "translation_key") val translationKey: String?,
     @ColumnInfo(name = "translation_selected") val translationSelected: Boolean?,
     @ColumnInfo(name = "translation_order") val translationOrder: Int?,
+    @ColumnInfo(name = "translation_source_version") val translationSourceVersion: String?,
     @ColumnInfo(name = "surah_id") val surahId: Int,
     @ColumnInfo(name = "surah_arabic_name") val surahArabicName: String,
     @ColumnInfo(name = "surah_transliterated_name") val surahTransliteratedName: String,
@@ -92,7 +93,8 @@ fun List<FullAyahDetailsRaw>.toGroupedFullAyahDetails(): List<FullAyahDetails> {
                     languageId = raw.translationLanguageId,
                     key = raw.translationKey,
                     selected = raw.translationSelected,
-                    order = raw.translationOrder
+                    order = raw.translationOrder,
+                    sourceVersion = raw.translationSourceVersion
                 )
 
                 AyahTranslationWithFootnotes(ayahTranslation, translation)

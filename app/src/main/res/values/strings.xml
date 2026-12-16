@@ -413,6 +413,7 @@
     <string name="update_translation">Update translation</string>
     <string name="translations_updates_available">%d translation updates available</string>
     <string name="translations_up_to_date">Translations are up to date</string>
+    <string name="translation_source_prefix">Source:</string>
     <string name="last_read">Last Read</string>
     <string name="bookmarks">Bookmarks</string>
     <string name="ayahs">Ayahs</string>

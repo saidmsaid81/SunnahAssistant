@@ -630,6 +630,7 @@
     <string name="update_translation">تحديث الترجمة</string>
     <string name="translations_updates_available">تتوفر %d تحديثات للترجمة</string>
     <string name="translations_up_to_date">الترجمات محدثة</string>
+    <string name="translation_source_prefix">المصدر:</string>
     <string name="juz">الجزء</string>
 
     <!-- Adhan column on prayer rows with a custom time -->

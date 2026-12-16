@@ -1,7 +1,9 @@
 package com.thesunnahrevival.sunnahassistant.views.utilities
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,12 +41,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
@@ -441,6 +450,138 @@ fun TranslationDropdown(
 }
 
 data class TranslationText(val title: String, val text: AnnotatedString, val footnoteLabel: String = "", val footnotes: List<AnnotatedString>)
+
+private const val QURANENC_BASE_URL = "https://quranenc.com"
+private const val QURANENC_DISPLAY_NAME = "QuranEnc.com"
+
+@Composable
+fun QuranEncAttributionFooter(
+    selectedTranslations: List<Translation>,
+    modifier: Modifier = Modifier
+) {
+    if (selectedTranslations.isEmpty()) return
+
+    val context = LocalContext.current
+    val ordered = selectedTranslations.sortedBy { it.order ?: Int.MAX_VALUE }
+    val mutedColor = MaterialTheme.colors.onSurface.copy(alpha = 0.62f)
+    val linkColor = MaterialTheme.colors.primary
+    val sourcePrefix = stringResource(R.string.translation_source_prefix)
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Divider(
+            color = MaterialTheme.colors.onSurface.copy(alpha = 0.12f),
+            thickness = 1.dp,
+            modifier = Modifier.padding(top = 8.dp, bottom = 12.dp)
+        )
+
+        if (ordered.size == 1) {
+            val translation = ordered.first()
+            val url = "$QURANENC_BASE_URL/en/browse/${translation.key}"
+            val versionSuffix = translation.sourceVersion
+                ?.takeIf { it.isNotBlank() }
+                ?.let { " (v$it)" }
+                .orEmpty()
+
+            val text = buildAnnotatedString {
+                append("$sourcePrefix ")
+                withLink(
+                    LinkAnnotation.Clickable(
+                        tag = "quranenc",
+                        styles = TextLinkStyles(
+                            style = SpanStyle(
+                                color = linkColor,
+                                textDecoration = TextDecoration.Underline
+                            )
+                        )
+                    ) {
+                        openExternalUrl(context, url)
+                    }
+                ) {
+                    append(QURANENC_DISPLAY_NAME)
+                }
+                append(" · ${translation.name.trim()}$versionSuffix")
+            }
+
+            Text(
+                text = text,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                color = mutedColor,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 2.dp)
+            )
+        } else {
+            val headerText = buildAnnotatedString {
+                append("$sourcePrefix ")
+                withLink(
+                    LinkAnnotation.Clickable(
+                        tag = "quranenc",
+                        styles = TextLinkStyles(
+                            style = SpanStyle(
+                                color = linkColor,
+                                textDecoration = TextDecoration.Underline
+                            )
+                        )
+                    ) {
+                        openExternalUrl(context, QURANENC_BASE_URL)
+                    }
+                ) {
+                    append(QURANENC_DISPLAY_NAME)
+                }
+            }
+
+            Text(
+                text = headerText,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                color = mutedColor,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            ordered.forEach { translation ->
+                val url = "$QURANENC_BASE_URL/en/browse/${translation.key}"
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { openExternalUrl(context, url) }
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = translation.name.trim(),
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp,
+                        color = mutedColor,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp)
+                    )
+                    translation.sourceVersion?.takeIf { it.isNotBlank() }?.let { version ->
+                        Text(
+                            text = "v$version",
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp,
+                            color = mutedColor,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun openExternalUrl(context: Context, url: String) {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+    }
+}
 
 @Composable
 fun ArabicTextWithTranslationShimmer(index: Int) {
