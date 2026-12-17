@@ -3,10 +3,12 @@ package com.thesunnahrevival.sunnahassistant.data.model.entity
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "footnotes",
+    indices = [Index(value = ["ayah_translation_id"])],
     foreignKeys = [ForeignKey(
         entity = AyahTranslation::class,
         parentColumns = arrayOf("id"),

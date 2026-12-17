@@ -132,7 +132,7 @@ class AdhkaarItemRepository private constructor(
 
     private suspend fun getAdhkaarLink(): String {
         if (resourcesLink == null) {
-            val linksResponse = resourceApiRestApi.getResourceLinks().body()
+            val linksResponse = resourceApiRestApi.getResourceLinks().body()?.forCurrentBuild()
             resourcesLink = linksResponse?.adhkaarLink
         }
 

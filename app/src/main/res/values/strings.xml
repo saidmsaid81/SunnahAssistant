@@ -408,6 +408,7 @@
     <string name="downloading_translation_please_wait">Downloading %s translation… Please wait.</string>
     <string name="checking_translation_updates">Checking translation updates…</string>
     <string name="updating_translations">Updating translations…</string>
+    <string name="updating_translation_progress">Updating (%1$d/%2$d): %3$s</string>
     <string name="scroll_for_more_translations">Scroll to view more translations</string>
     <string name="update_installed_translations">Update installed translations</string>
     <string name="update_translation">Update translation</string>

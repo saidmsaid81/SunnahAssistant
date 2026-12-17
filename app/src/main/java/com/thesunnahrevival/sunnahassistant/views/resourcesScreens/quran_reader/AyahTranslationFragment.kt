@@ -140,7 +140,8 @@ class AyahTranslationFragment : BottomSheetDialogFragment() {
                                                     mainActivityViewModel.refreshSelectedAyahId()
                                                 }
                                             }
-                                        }
+                                        },
+                                        translationUiState.updateProgress
                                     ) { translation: Translation ->
                                         viewModel.toggleTranslationSelection(
                                             translation,

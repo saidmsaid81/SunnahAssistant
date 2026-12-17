@@ -20,21 +20,24 @@ open class TranslationViewModel(application: Application) : AndroidViewModel(app
     private val _translationsDownloadInProgress = MutableStateFlow<Set<Int>>(emptySet())
     private val _translationsWithUpdatesAvailable = MutableStateFlow<Set<Int>>(emptySet())
     private val _isUpdatingInstalledTranslations = MutableStateFlow(false)
+    private val _updateProgress = MutableStateFlow<QuranTranslationRepository.TranslationUpdateProgress?>(null)
     private var refreshUpdatesJob: Job? = null
 
     val translationUiState = combine(
         quranTranslationRepository.getTranslations(),
         _translationsDownloadInProgress,
         _translationsWithUpdatesAvailable,
-        _isUpdatingInstalledTranslations
-    ) { translations, downloadingIds, updatesAvailableIds, isUpdatingInstalled ->
+        _isUpdatingInstalledTranslations,
+        _updateProgress
+    ) { translations, downloadingIds, updatesAvailableIds, isUpdatingInstalled, updateProgress ->
         TranslationUiState(
             allTranslations = translations,
             selectedTranslations = translations.filter { it.selected },
             translationsDownloadInProgress = translations.filter { it.id in downloadingIds },
             translationsWithUpdatesAvailable = translations.filter { it.id in updatesAvailableIds },
             updatesAvailableCount = updatesAvailableIds.size,
-            isUpdatingInstalledTranslations = isUpdatingInstalled
+            isUpdatingInstalledTranslations = isUpdatingInstalled,
+            updateProgress = updateProgress
         )
     }.stateIn(
         scope = viewModelScope,
@@ -45,15 +48,17 @@ open class TranslationViewModel(application: Application) : AndroidViewModel(app
     fun toggleTranslationSelection(translation: Translation, order: Int, callback: suspend () -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             _translationsDownloadInProgress.value = _translationsDownloadInProgress.value + translation.id
-
-            val updatedTranslation = translation.copy(selected = !translation.selected)
-            updatedTranslation.order = if (updatedTranslation.selected) order else null
-            val didUpdate = quranTranslationRepository.updateTranslation(updatedTranslation)
-            if (!didUpdate) {
-                quranTranslationRepository.updateTranslation(translation)
+            val didUpdate = try {
+                val updatedTranslation = translation.copy(selected = !translation.selected)
+                updatedTranslation.order = if (updatedTranslation.selected) order else null
+                val updated = quranTranslationRepository.updateTranslation(updatedTranslation)
+                if (!updated) {
+                    quranTranslationRepository.updateTranslation(translation)
+                }
+                updated
+            } finally {
+                _translationsDownloadInProgress.value = _translationsDownloadInProgress.value - translation.id
             }
-
-            _translationsDownloadInProgress.value = _translationsDownloadInProgress.value - translation.id
             refreshInstalledTranslationUpdates()
             if (didUpdate) {
                 callback()
@@ -71,14 +76,20 @@ open class TranslationViewModel(application: Application) : AndroidViewModel(app
     fun updateInstalledTranslations(onComplete: suspend (Boolean) -> Unit = {}) {
         viewModelScope.launch(Dispatchers.IO) {
             _isUpdatingInstalledTranslations.value = true
+            _updateProgress.value = null
             val updatesToDownload = _translationsWithUpdatesAvailable.value
             _translationsDownloadInProgress.value = _translationsDownloadInProgress.value + updatesToDownload
-
-            val result = quranTranslationRepository.updateInstalledTranslations()
-            _translationsDownloadInProgress.value = _translationsDownloadInProgress.value - updatesToDownload
-            _translationsWithUpdatesAvailable.value = quranTranslationRepository.getInstalledTranslationUpdates()
-
-            _isUpdatingInstalledTranslations.value = false
+            val result = try {
+                val updateResult = quranTranslationRepository.updateInstalledTranslations { progress ->
+                    _updateProgress.value = progress
+                }
+                _translationsWithUpdatesAvailable.value = quranTranslationRepository.getInstalledTranslationUpdates()
+                updateResult
+            } finally {
+                _translationsDownloadInProgress.value = _translationsDownloadInProgress.value - updatesToDownload
+                _updateProgress.value = null
+                _isUpdatingInstalledTranslations.value = false
+            }
             onComplete(result.failedTranslationIds.isEmpty())
         }
     }
@@ -89,9 +100,13 @@ open class TranslationViewModel(application: Application) : AndroidViewModel(app
     ) {
         viewModelScope.launch(Dispatchers.IO) {
             _translationsDownloadInProgress.value = _translationsDownloadInProgress.value + translation.id
-            val didUpdate = quranTranslationRepository.updateInstalledTranslation(translation.id)
-            _translationsDownloadInProgress.value = _translationsDownloadInProgress.value - translation.id
-            _translationsWithUpdatesAvailable.value = quranTranslationRepository.getInstalledTranslationUpdates()
+            val didUpdate = try {
+                val updated = quranTranslationRepository.updateInstalledTranslation(translation.id)
+                _translationsWithUpdatesAvailable.value = quranTranslationRepository.getInstalledTranslationUpdates()
+                updated
+            } finally {
+                _translationsDownloadInProgress.value = _translationsDownloadInProgress.value - translation.id
+            }
             onComplete(didUpdate)
         }
     }
@@ -102,6 +117,7 @@ open class TranslationViewModel(application: Application) : AndroidViewModel(app
         val translationsDownloadInProgress: List<Translation> = listOf(),
         val translationsWithUpdatesAvailable: List<Translation> = listOf(),
         val updatesAvailableCount: Int = 0,
-        val isUpdatingInstalledTranslations: Boolean = false
+        val isUpdatingInstalledTranslations: Boolean = false,
+        val updateProgress: QuranTranslationRepository.TranslationUpdateProgress? = null
     )
 }

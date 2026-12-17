@@ -11,6 +11,9 @@ interface AyahTranslationDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(ayahTranslation: AyahTranslation)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(ayahTranslations: List<AyahTranslation>)
+
     @Query("SELECT EXISTS(SELECT 1 FROM ayah_translations WHERE translation_id = :translationId)")
     suspend fun exists(translationId: Int): Boolean
 

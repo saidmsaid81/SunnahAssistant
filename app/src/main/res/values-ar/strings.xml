@@ -626,6 +626,7 @@
     <string name="downloading_translation_please_wait">جاري تنزيل ترجمة %s… الرجاء الانتظار.</string>
     <string name="checking_translation_updates">جارٍ التحقق من تحديثات الترجمة…</string>
     <string name="updating_translations">جارٍ تحديث الترجمات…</string>
+    <string name="updating_translation_progress">جارٍ التحديث (%1$d/%2$d): %3$s</string>
     <string name="update_installed_translations">تحديث الترجمات المثبّتة</string>
     <string name="update_translation">تحديث الترجمة</string>
     <string name="translations_updates_available">تتوفر %d تحديثات للترجمة</string>

@@ -27,7 +27,7 @@ import java.util.zip.ZipInputStream
 private const val TRANSLATIONS_META_FILE_NAME = "translations_meta.json"
 private const val TRANSLATION_VERSION_FLAG_PREFIX = "translation_version_"
 private const val TRANSLATIONS_LAST_UPDATE_CHECK_MS_FLAG = "translations_last_update_check_ms"
-private const val TRANSLATIONS_UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000L
+private const val TRANSLATIONS_UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000L
 private const val DEFAULT_INSTALLED_TRANSLATION_VERSION = 1L
 
 class QuranTranslationRepository private constructor(
@@ -69,6 +69,8 @@ class QuranTranslationRepository private constructor(
 
     private var resourcesLink: String? = null
     private var cachedMetadataByKey: Map<String, TranslationMeta>? = null
+    @Volatile
+    private var hasCheckedMetadataThisLaunch: Boolean = false
 
     fun getTranslations() = translationDao.getTranslations()
 
@@ -131,13 +133,16 @@ class QuranTranslationRepository private constructor(
 
     suspend fun resetUpdateCheckCache() {
         cachedMetadataByKey = null
+        hasCheckedMetadataThisLaunch = false
         flagRepository.clearLongFlag(TRANSLATIONS_LAST_UPDATE_CHECK_MS_FLAG)
         if (metadataCacheFile.exists()) {
             metadataCacheFile.delete()
         }
     }
 
-    suspend fun updateInstalledTranslations(): TranslationBulkUpdateResult {
+    suspend fun updateInstalledTranslations(
+        onProgress: (TranslationUpdateProgress) -> Unit = {}
+    ): TranslationBulkUpdateResult {
         return try {
             val updatesAvailableIds = getInstalledTranslationUpdates()
             if (updatesAvailableIds.isEmpty()) {
@@ -151,7 +156,14 @@ class QuranTranslationRepository private constructor(
             val updatedIds = mutableSetOf<Int>()
             val failedIds = mutableSetOf<Int>()
 
-            translations.forEach { translation ->
+            translations.forEachIndexed { index, translation ->
+                onProgress(
+                    TranslationUpdateProgress(
+                        currentIndex = index + 1,
+                        totalCount = translations.size,
+                        translationName = translation.name.trim()
+                    )
+                )
                 val metadata = metaByKey[translation.key]
                 val version = metadata?.version ?: DEFAULT_INSTALLED_TRANSLATION_VERSION
                 val sourceVersion = metadata?.sourceVersion ?: translation.sourceVersion
@@ -243,19 +255,19 @@ class QuranTranslationRepository private constructor(
         installedVersion: Long,
         sourceVersion: String?
     ): Boolean {
-        if (resourcesLink == null) {
-            resourcesLink = resourceApiRestApi.getResourceLinks().body()?.translationLink ?: return false
-        }
-
-        val translationZipUrl = withCacheBuster("$resourcesLink/${translation.key}.zip")
-        val responseBody = resourceApiRestApi.downloadFile(translationZipUrl)
-        if (!responseBody.isSuccessful) {
-            return false
-        }
-
         val zipFile = File(applicationContext.cacheDir, "${translation.key}.zip")
 
         try {
+            if (resourcesLink == null) {
+                resourcesLink = resourceApiRestApi.getResourceLinks().body()?.forCurrentBuild()?.translationLink ?: return false
+            }
+
+            val translationZipUrl = withCacheBuster("$resourcesLink/${translation.key}.zip")
+            val responseBody = resourceApiRestApi.downloadFile(translationZipUrl)
+            if (!responseBody.isSuccessful) {
+                return false
+            }
+
             responseBody.body()?.byteStream().use { inputStream ->
                 FileOutputStream(zipFile).use { outputStream ->
                     inputStream?.copyTo(outputStream)
@@ -292,12 +304,10 @@ class QuranTranslationRepository private constructor(
                     ayahTranslationDao.deleteByTranslationId(translation.id)
                 }
 
-                ayahTranslations.forEach { ayahTranslation ->
-                    ayahTranslationDao.insert(ayahTranslation)
-                }
+                ayahTranslationDao.insertAll(ayahTranslations)
 
-                footnotes.forEach { footnote ->
-                    footnoteDao.insert(footnote)
+                if (footnotes.isNotEmpty()) {
+                    footnoteDao.insertAll(footnotes)
                 }
 
                 translationDao.updateInstalledVersion(translation.id, installedVersion)
@@ -357,6 +367,7 @@ class QuranTranslationRepository private constructor(
         val fetched = fetchMetadataFromNetwork()
         if (fetched != null) {
             cachedMetadataByKey = fetched
+            hasCheckedMetadataThisLaunch = true
             flagRepository.setFlag(TRANSLATIONS_LAST_UPDATE_CHECK_MS_FLAG, System.currentTimeMillis())
             return fetched
         }
@@ -366,6 +377,9 @@ class QuranTranslationRepository private constructor(
     }
 
     private suspend fun shouldFetchMetadataFromNetwork(): Boolean {
+        if (!hasCheckedMetadataThisLaunch) {
+            return true
+        }
         val lastCheckMillis = flagRepository.getLongFlag(TRANSLATIONS_LAST_UPDATE_CHECK_MS_FLAG) ?: 0L
         if (lastCheckMillis <= 0L) {
             return true
@@ -376,7 +390,7 @@ class QuranTranslationRepository private constructor(
     private suspend fun fetchMetadataFromNetwork(): Map<String, TranslationMeta>? {
         return try {
             if (resourcesLink == null) {
-                resourcesLink = resourceApiRestApi.getResourceLinks().body()?.translationLink ?: return null
+                resourcesLink = resourceApiRestApi.getResourceLinks().body()?.forCurrentBuild()?.translationLink ?: return null
             }
 
             val metadataUrl = withCacheBuster("$resourcesLink/$TRANSLATIONS_META_FILE_NAME")
@@ -437,6 +451,12 @@ class QuranTranslationRepository private constructor(
 
     suspend fun getFullAyahDetailsByPageNumber(pageNumber: Int) =
         ayahDao.getFullAyahDetailsByPageNumber(pageNumber).toGroupedFullAyahDetails()
+
+    data class TranslationUpdateProgress(
+        val currentIndex: Int,
+        val totalCount: Int,
+        val translationName: String
+    )
 
     data class TranslationBulkUpdateResult(
         val updatedTranslationIds: Set<Int> = emptySet(),

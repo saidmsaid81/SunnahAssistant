@@ -23,7 +23,11 @@ class DownloadFileRepository private constructor(
 
     suspend fun isHideDownloadFilePrompt() = appSettingsDao.isHideDownloadFilePrompt()
 
-    suspend fun getResourceLinks() = resourceApiRestApi.getResourceLinks()
+    suspend fun getResourceLinks(): Response<com.thesunnahrevival.sunnahassistant.data.model.dto.ResourceLinks?> {
+        val response = resourceApiRestApi.getResourceLinks()
+        if (!response.isSuccessful) return response
+        return Response.success(response.body()?.forCurrentBuild(), response.raw())
+    }
 
     suspend fun downloadFile(url: String, rangeStart: Long = 0): Response<ResponseBody>? {
         return try {

@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Translation
+import com.thesunnahrevival.sunnahassistant.data.repositories.QuranTranslationRepository
 import com.thesunnahrevival.sunnahassistant.utilities.SUPPORT_EMAIL
 import com.thesunnahrevival.sunnahassistant.utilities.copyToClipboard
 import com.thesunnahrevival.sunnahassistant.utilities.shareText
@@ -292,6 +293,7 @@ fun TranslationDropdown(
     expanded: MutableState<Boolean>,
     onUpdateInstalledTranslations: () -> Unit,
     onUpdateSingleTranslation: (Translation) -> Unit,
+    updateProgress: QuranTranslationRepository.TranslationUpdateProgress? = null,
     onSelection: (Translation) -> Unit
 ) {
     val translationsDownloadInProgressIds = translationsDownloadInProgress.map { it.id }.toSet()
@@ -352,7 +354,16 @@ fun TranslationDropdown(
 
                 Text(
                     text = if (isUpdatingInstalledTranslations) {
-                        stringResource(R.string.updating_translations)
+                        if (updateProgress != null) {
+                            stringResource(
+                                R.string.updating_translation_progress,
+                                updateProgress.currentIndex,
+                                updateProgress.totalCount,
+                                updateProgress.translationName
+                            )
+                        } else {
+                            stringResource(R.string.updating_translations)
+                        }
                     } else {
                         stringResource(R.string.translations_updates_available, updatesAvailableCount)
                     },

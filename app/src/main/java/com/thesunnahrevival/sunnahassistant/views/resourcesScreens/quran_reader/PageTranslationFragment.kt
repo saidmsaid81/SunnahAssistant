@@ -148,7 +148,8 @@ class PageTranslationFragment : MenuBarFragment() {
                                         },
                                         { translation ->
                                             viewModel.updateSingleInstalledTranslation(translation)
-                                        }
+                                        },
+                                        translationUiState.updateProgress
                                     ) { translation: Translation ->
                                         viewModel.toggleTranslationSelection(
                                             translation,

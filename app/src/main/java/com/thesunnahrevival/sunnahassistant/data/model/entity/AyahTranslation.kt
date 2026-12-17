@@ -3,10 +3,15 @@ package com.thesunnahrevival.sunnahassistant.data.model.entity
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "ayah_translations",
+    indices = [
+        Index(value = ["translation_id"]),
+        Index(value = ["ayah_id"])
+    ],
     foreignKeys = [
         ForeignKey(
             entity = Translation::class,
