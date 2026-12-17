@@ -107,6 +107,7 @@ class SettingsListFragment : SunnahAssistantFragment(), AdapterView.OnItemClickL
                         Toast.LENGTH_LONG
                     ).show()
             }
+            9 -> findNavController().navigate(R.id.aboutAppFragment)
         }
 
     }

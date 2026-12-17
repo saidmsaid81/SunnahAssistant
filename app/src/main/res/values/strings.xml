@@ -34,7 +34,7 @@
     <string name="value">Value</string>
     <string name="add_prayer_time">Activate automatic Salah(Prayer) time alerts</string>
     <string name="welcome">Welcome to Sunnah Assistant:</string>
-    <string name="tagline">Manage all your To-Dos and Tasks to help you become a Better and More Productive Muslim</string>
+    <string name="tagline">Your daily companion for a more productive Muslim life — tasks, prayer times, Sunnah habits, Quran &amp; adhkaar in one place.</string>
     <string name="quick_setup">Get Started</string>
     <string name="delete_to_do">To-Do Deleted</string>
     <string name="undo_delete">Undo</string>
@@ -537,6 +537,7 @@
         <item>Backup/ Restore Data (Experimental)</item>
         <item>Privacy Settings</item>
         <item>Contact Us</item>
+        <item>@string/about_app</item>
     </string-array>
     <string-array name="backup_restore_options">
         <item>Backup App Data to Internal Storage</item>
@@ -656,4 +657,39 @@
     <string name="surahs">Surahs</string>
     <string name="quran_page_of_total">of %1$s</string>
     <string name="back">Back</string>
+
+    <!-- About screen redesign -->
+    <string name="about_version_badge">Version %s</string>
+    <string name="about_brand_org">The Sunnah Revival</string>
+    <string name="about_hadith_arabic">أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ</string>
+    <string name="about_hadith_translation">“The most beloved deeds to Allah are those that are most consistent, even if they are small.”</string>
+    <string name="about_hadith_source">Sahih al-Bukhari &amp; Muslim</string>
+    <string name="about_share_subtitle">Spread khayr</string>
+    <string name="about_rate_title">Rate App</string>
+    <string name="about_rate_subtitle">Play Store</string>
+    <string name="about_contact_title">Contact Us</string>
+    <string name="about_contact_subtitle">Via e-mail</string>
+    <string name="about_section_developer">Developer</string>
+    <string name="about_developer_name">Said Muhammad</string>
+    <string name="about_developer_role">Developer</string>
+    <string name="about_section_community">Join The Sunnah Revival</string>
+    <string name="about_website_subtitle">Articles, Sunnah reminders &amp; resources</string>
+    <string name="about_lang_arabic">Arabic</string>
+    <string name="about_lang_indonesian">Indonesian</string>
+    <string name="about_translators_arabic">MalkAlashter313 &amp; Said</string>
+    <string name="about_translators_indonesian">Ilham Syahid S</string>
+    <string name="about_translate_subtitle">Bring Sunnah Assistant to your language</string>
+    <string name="about_contribute">Contribute</string>
+    <string name="about_section_credits">Credits &amp; Attributions</string>
+    <string name="about_credits_content_header">Content Sources</string>
+    <string name="about_credits_icons_header">Icons &amp; Artwork</string>
+    <string name="about_credit_quran_pages">Quran Madani Pages</string>
+    <string name="about_credit_quran_translations">Quran Translations</string>
+    <string name="about_credit_adhkaar">Adhkaar (Hisnul Muslim)</string>
+    <string name="about_credit_app_logo">App Logo</string>
+    <string name="about_credit_fasting_icon">Fasting Icon</string>
+    <string name="about_credit_dua_icon">Dua Icon</string>
+    <string name="about_credit_other_icons">Other Icons</string>
+    <string name="about_footer_dua_arabic">جَزَاكُمُ اللَّهُ خَيْرًا</string>
+    <string name="about_footer_note">Keep us in your du\'a</string>
 </resources>

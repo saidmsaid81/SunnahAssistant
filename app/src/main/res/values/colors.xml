@@ -19,4 +19,24 @@
     <color name="adhanUpcoming">#2E7D32</color>
     <color name="adhanWarning">#B45F00</color>
     <color name="quranDockColor">#FFFFFF</color>
+
+    <!-- About screen -->
+    <color name="about_bg">#F6F6F7</color>
+    <color name="about_card_bg">#FFFFFF</color>
+    <color name="about_card_border">#121C1F26</color>
+    <color name="about_text_primary">#1B1F27</color>
+    <color name="about_text_secondary">#5C6472</color>
+    <color name="about_text_tertiary">#8B92A0</color>
+    <color name="about_hero_start">#F07366</color>
+    <color name="about_hero_mid">#EC685B</color>
+    <color name="about_hero_end">#D95346</color>
+    <color name="about_hero_pill_bg">#33FFFFFF</color>
+    <color name="about_hero_pill_text">#FFFFFF</color>
+    <color name="about_hero_border">#00000000</color>
+    <color name="about_quote_bg">#FFF7F6</color>
+    <color name="about_brand_tint">#1AEC685B</color>
+    <color name="about_brand_border">#38EC685B</color>
+    <color name="about_social_bg">#F5F6F8</color>
+    <color name="about_social_icon">#3E4A61</color>
+    <color name="about_cta_banner_bg">#FFF4F2</color>
 </resources>

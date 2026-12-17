@@ -34,7 +34,7 @@
     <string name="value">القيمة</string>
     <string name="add_prayer_time">تفعيل التنبيهات الزمنية الخاصة بصلاة تلقائية</string>
     <string name="welcome">مرحبا بكم في مساعد السنة:</string>
-    <string name="tagline">إدارة جميع المهام الخاصة بك لمساعدتك على أن تصبح مسلمًا أفضل وأكثر إنتاجية</string>
+    <string name="tagline">رفيقك اليومي لحياة إسلامية أكثر إنتاجية — مهامك، مواقيت الصلاة، السنن اليومية، القرآن والأذكار في مكان واحد.</string>
     <string name="quick_setup">ابدأ الاستخدام</string>
     <string name="delete_to_do">تم حذف المهام</string>
     <string name="undo_delete">التراجع</string>
@@ -446,9 +446,11 @@
         <item>تخصيص فئات التذكير</item>
         <item>إعدادات الإشعارات</item>
         <item>إعدادات التخطيط والسمة</item>
+        <item>إعدادات الخط</item>
         <item>نسخة احتياطية/استعادة البيانات (تجريبية)</item>
         <item>إعدادات الخصوصية</item>
         <item>إتصل بنا</item>
+        <item>@string/about_app</item>
     </string-array>
     <string-array name="backup_restore_options">
         <item>النسخ الاحتياطي لبيانات التطبيق إلى التخزين الداخلي</item>
@@ -650,4 +652,39 @@
     <string name="surahs">السور</string>
     <string name="quran_page_of_total">من %1$s</string>
     <string name="back">رجوع</string>
+
+    <!-- About screen redesign -->
+    <string name="about_version_badge">الإصدار %s</string>
+    <string name="about_brand_org">إحياء السنة</string>
+    <string name="about_hadith_arabic">أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ</string>
+    <string name="about_hadith_translation">«أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ»</string>
+    <string name="about_hadith_source">متفق عليه (البخاري ومسلم)</string>
+    <string name="about_share_subtitle">انشر الخير</string>
+    <string name="about_rate_title">قيّم التطبيق</string>
+    <string name="about_rate_subtitle">متجر بلاي</string>
+    <string name="about_contact_title">تواصل معنا</string>
+    <string name="about_contact_subtitle">عبر البريد</string>
+    <string name="about_section_developer">المطوّر</string>
+    <string name="about_developer_name">سعيد محمد</string>
+    <string name="about_developer_role">مطوّر التطبيق</string>
+    <string name="about_section_community">انضم إلى إحياء السنة</string>
+    <string name="about_website_subtitle">مقالات وتذكيرات سنن وموارد إسلامية</string>
+    <string name="about_lang_arabic">العربية</string>
+    <string name="about_lang_indonesian">الإندونيسية</string>
+    <string name="about_translators_arabic">MalkAlashter313 وسعيد</string>
+    <string name="about_translators_indonesian">Ilham Syahid S</string>
+    <string name="about_translate_subtitle">ساهم في ترجمة التطبيق إلى لغتك</string>
+    <string name="about_contribute">ساهم</string>
+    <string name="about_section_credits">الشكر والتقدير</string>
+    <string name="about_credits_content_header">مصادر المحتوى</string>
+    <string name="about_credits_icons_header">الأيقونات والرسوم</string>
+    <string name="about_credit_quran_pages">صفحات المصحف المدني</string>
+    <string name="about_credit_quran_translations">ترجمات القرآن الكريم</string>
+    <string name="about_credit_adhkaar">الأذكار (حصن المسلم)</string>
+    <string name="about_credit_app_logo">شعار التطبيق</string>
+    <string name="about_credit_fasting_icon">أيقونة الصيام</string>
+    <string name="about_credit_dua_icon">أيقونة الدعاء</string>
+    <string name="about_credit_other_icons">أيقونات أخرى</string>
+    <string name="about_footer_dua_arabic">جَزَاكُمُ اللَّهُ خَيْرًا</string>
+    <string name="about_footer_note">لا تنسونا من صالح دعائكم</string>
 </resources>
