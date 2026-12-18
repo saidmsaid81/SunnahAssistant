@@ -66,7 +66,9 @@ data class AppSettings(
     @ColumnInfo(defaultValue = "null")
     var maghribCustomTime: String? = null,
     @ColumnInfo(defaultValue = "null")
-    var ishaCustomTime: String? = null
+    var ishaCustomTime: String? = null,
+    @ColumnInfo(defaultValue = "null")
+    var prayerNotificationTone: String? = null
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -119,6 +121,7 @@ data class AppSettings(
         if (asrCustomTime != other.asrCustomTime) return false
         if (maghribCustomTime != other.maghribCustomTime) return false
         if (ishaCustomTime != other.ishaCustomTime) return false
+        if (prayerNotificationTone != other.prayerNotificationTone) return false
 
         return true
     }
@@ -169,6 +172,7 @@ data class AppSettings(
         result = 31 * result + (asrCustomTime?.hashCode() ?: 0)
         result = 31 * result + (maghribCustomTime?.hashCode() ?: 0)
         result = 31 * result + (ishaCustomTime?.hashCode() ?: 0)
+        result = 31 * result + (prayerNotificationTone?.hashCode() ?: 0)
         return result
     }
 
@@ -176,5 +180,10 @@ data class AppSettings(
         const val THEME_MODE_LIGHT = 0
         const val THEME_MODE_DARK = 1
         const val THEME_MODE_FOLLOW_SYSTEM = 2
+
+        const val PRAYER_TONE_MAKKAH_SHORT = "adhan_makkah_short"
+        const val PRAYER_TONE_MAKKAH_FULL = "adhan_makkah_full"
+        const val PRAYER_TONE_MADINAH_SHORT = "adhan_madinah_short"
+        const val PRAYER_TONE_MADINAH_FULL = "adhan_madinah_full"
     }
 }

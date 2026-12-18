@@ -177,14 +177,24 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
                 val titleForNotification =
                     if (isAutomaticToDo) context.getString(R.string.suggested) else notificationTitle
 
+                val prayerCategory = context.resources.getStringArray(R.array.categories)[2]
+                val isPrayerNotification = category?.get(id) == prayerCategory
+                val channel = when {
+                    isAutomaticToDo -> getNudgeNotificationChannel(context)
+                    isPrayerNotification -> {
+                        val settings = runBlocking(Dispatchers.IO) {
+                            SunnahAssistantRepository.getInstance(context).getAppSettingsValue()
+                        }
+                        getPrayerNotificationChannel(context, settings)
+                    }
+                    else -> getToDoNotificationChannel(context)
+                }
+
                 notificationManager.notify(
                     id,
                     createNotification(
                         context = context,
-                        channel = if (isAutomaticToDo)
-                            getNudgeNotificationChannel(context)
-                        else
-                            getToDoNotificationChannel(context),
+                        channel = channel,
                         title = titleForNotification,
                         text = text,
                         pendingIntent = predefinedLinkIntent

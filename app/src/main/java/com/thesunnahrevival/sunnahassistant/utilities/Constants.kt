@@ -35,6 +35,7 @@ const val NOTIFICATION_DND_MINUTES =
 const val TODO_REMINDER_SCHEDULER_WORK_TAG = "todo_reminder_scheduler_work"
 
 const val TODO_NOTIFICATION_CHANNEL_PREFIX = "ToDo_"
+const val PRAYER_NOTIFICATION_CHANNEL_PREFIX = "PrayerTimes_"
 const val NUDGE_NOTIFICATION_CHANNEL_ID = "Nudges"
 
 const val DEVELOPER_MESSAGES_CHANNEL_ID = "Developer"

@@ -51,6 +51,10 @@
         name="timeModeOptions"
         type="java.lang.String[]"
         />
+    <variable
+        name="prayerNotificationTone"
+        type="java.lang.String"
+        />
   </data>
 
   <ScrollView
@@ -210,6 +214,35 @@
           android:textColor="@color/colorAccent"
           android:visibility="@{(settings.automaticPrayerAlertsEnabled &amp;&amp; settings.formattedAddress != null &amp;&amp; !settings.formattedAddress.trim().isEmpty()) ? View.VISIBLE : View.GONE}"
           />
+
+      <LinearLayout
+          android:id="@+id/prayer_notification_tone_settings"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/default_dimen"
+          android:background="?android:attr/selectableItemBackground"
+          android:clickable="true"
+          android:focusable="true"
+          android:orientation="vertical"
+          android:visibility="@{(settings.automaticPrayerAlertsEnabled &amp;&amp; settings.formattedAddress != null &amp;&amp; !settings.formattedAddress.trim().isEmpty()) ? View.VISIBLE : View.GONE}"
+          >
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.AppCompat.Widget.DropDownItem"
+            android:text="@string/notification_tone"
+            />
+
+        <TextView
+            android:id="@+id/prayer_notification_tone_value"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@{prayerNotificationTone}"
+            tools:text="Makkah Adhan (Short)"
+            />
+
+      </LinearLayout>
 
       <TextView
           android:id="@+id/disclaimer_text"

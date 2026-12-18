@@ -1,10 +1,15 @@
 package com.thesunnahrevival.sunnahassistant.views.settings
 
+import android.app.Activity
 import android.app.NotificationManager
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Paint
+import android.media.MediaPlayer
+import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -12,6 +17,9 @@ import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.databinding.DataBindingUtil
 import androidx.lifecycle.lifecycleScope
@@ -33,6 +41,8 @@ import com.thesunnahrevival.sunnahassistant.utilities.REQUEST_NOTIFICATION_PERMI
 import com.thesunnahrevival.sunnahassistant.utilities.TemplateToDos
 import com.thesunnahrevival.sunnahassistant.utilities.extractNumber
 import com.thesunnahrevival.sunnahassistant.utilities.getTimestampInSeconds
+import com.thesunnahrevival.sunnahassistant.utilities.resolvePrayerNotificationToneUri
+import com.thesunnahrevival.sunnahassistant.utilities.updatePrayerNotificationChannel
 import com.thesunnahrevival.sunnahassistant.views.FragmentWithPopups
 import com.thesunnahrevival.sunnahassistant.views.dialogs.ConfirmationDialogFragment
 import com.thesunnahrevival.sunnahassistant.views.dialogs.EnterLocationDialogFragment
@@ -53,6 +63,25 @@ open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListen
     private val yesNoOptions = arrayOf("", "")
     private var pendingPrayerAlertsActivation = false
     private var pendingCustomTimePrayerIndex = -1
+    private var previewPlayer: MediaPlayer? = null
+
+    private val ringtonePickerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val pickedUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            }
+            mainActivityViewModel.settingsValue?.let { settings ->
+                settings.prayerNotificationTone = pickedUri?.toString() ?: ""
+                updateSettings()
+                syncPrayerNotificationChannel(settings)
+            }
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -82,6 +111,7 @@ open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListen
                 )
                 binding.latitudeAdjustmentMethod =
                     resources.getStringArray(R.array.latitude_options)[it.latitudeAdjustmentMethod]
+                binding.prayerNotificationTone = getPrayerToneDisplayName(it)
             }
         }
 
@@ -139,6 +169,9 @@ open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListen
                     resources.getStringArray(R.array.do_not_disturb_minutes),
                     R.id.do_not_disturb_minutes, R.id.do_not_disturb
                 )
+        }
+        binding.prayerNotificationToneSettings.setOnClickListener {
+            showPrayerNotificationToneDialog()
         }
 
         binding.fajrNotificationSettings.setOnClickListener(this)
@@ -513,8 +546,165 @@ open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListen
         confirmationDialogFragment.show(requireActivity().supportFragmentManager, "dialog")
     }
 
+    private fun getPrayerToneDisplayName(settings: AppSettings): String {
+        val ctx = context ?: return ""
+        return when (val tone = settings.prayerNotificationTone) {
+            AppSettings.PRAYER_TONE_MAKKAH_SHORT -> getString(R.string.adhan_makkah_short)
+            AppSettings.PRAYER_TONE_MAKKAH_FULL -> getString(R.string.adhan_makkah_full)
+            AppSettings.PRAYER_TONE_MADINAH_SHORT -> getString(R.string.adhan_madinah_short)
+            AppSettings.PRAYER_TONE_MADINAH_FULL -> getString(R.string.adhan_madinah_full)
+            "" -> getString(R.string.silent)
+            null -> resolveRingtoneTitle(ctx, settings.notificationToneUri)
+            else -> resolveRingtoneTitle(ctx, Uri.parse(tone))
+        }
+    }
+
+    private fun resolveRingtoneTitle(context: Context, uri: Uri?): String {
+        if (uri == null || uri.toString().isBlank()) {
+            return getString(R.string.unavialable)
+        }
+        return RingtoneManager.getRingtone(context, uri)?.getTitle(context)
+            ?: getString(R.string.unavialable)
+    }
+
+    private fun showPrayerNotificationToneDialog() {
+        val settings = mainActivityViewModel.settingsValue ?: return
+        val options = arrayOf(
+            getString(R.string.adhan_makkah_short),
+            getString(R.string.adhan_makkah_full),
+            getString(R.string.adhan_madinah_short),
+            getString(R.string.adhan_madinah_full),
+            getString(R.string.phone_notification_sound)
+        )
+        var selectedIndex = when (settings.prayerNotificationTone) {
+            AppSettings.PRAYER_TONE_MAKKAH_SHORT -> 0
+            AppSettings.PRAYER_TONE_MAKKAH_FULL -> 1
+            AppSettings.PRAYER_TONE_MADINAH_SHORT -> 2
+            AppSettings.PRAYER_TONE_MADINAH_FULL -> 3
+            else -> 4
+        }
+
+        val dialog = AlertDialog.Builder(requireContext())
+            .setTitle(R.string.notification_tone)
+            .setSingleChoiceItems(options, selectedIndex) { d, which ->
+                selectedIndex = which
+                when (which) {
+                    0 -> playPreview(R.raw.adhan_makkah_short)
+                    1 -> playPreview(R.raw.adhan_makkah_full)
+                    2 -> playPreview(R.raw.adhan_madinah_short)
+                    3 -> playPreview(R.raw.adhan_madinah_full)
+                    else -> {
+                        stopPreview()
+                        d.dismiss()
+                        launchPhoneRingtonePicker(settings)
+                    }
+                }
+            }
+            .setPositiveButton(R.string.ok) { _, _ ->
+                stopPreview()
+                when (selectedIndex) {
+                    0 -> applyBuiltInPrayerTone(AppSettings.PRAYER_TONE_MAKKAH_SHORT)
+                    1 -> applyBuiltInPrayerTone(AppSettings.PRAYER_TONE_MAKKAH_FULL)
+                    2 -> applyBuiltInPrayerTone(AppSettings.PRAYER_TONE_MADINAH_SHORT)
+                    3 -> applyBuiltInPrayerTone(AppSettings.PRAYER_TONE_MADINAH_FULL)
+                    else -> launchPhoneRingtonePicker(settings)
+                }
+            }
+            .setNegativeButton(R.string.cancel) { _, _ ->
+                stopPreview()
+            }
+            .setOnDismissListener {
+                stopPreview()
+            }
+            .create()
+
+        val density = resources.displayMetrics.density
+        val creditView = TextView(requireContext()).apply {
+            setText(R.string.adhan_audio_credit)
+            textSize = 12f
+            setTextColor(ContextCompat.getColor(requireContext(), R.color.colorAccent))
+            paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
+            setPadding(
+                (24 * density).toInt(),
+                (12 * density).toInt(),
+                (24 * density).toInt(),
+                (8 * density).toInt()
+            )
+            setOnClickListener {
+                stopPreview()
+                val intent = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://archive.org/details/azaan-of-world-mosques-english")
+                )
+                startActivity(intent)
+            }
+        }
+        dialog.listView.addFooterView(creditView, null, false)
+        dialog.show()
+    }
+
+    private fun applyBuiltInPrayerTone(toneKey: String) {
+        mainActivityViewModel.settingsValue?.let { settings ->
+            settings.prayerNotificationTone = toneKey
+            updateSettings()
+            syncPrayerNotificationChannel(settings)
+        }
+    }
+
+    private fun launchPhoneRingtonePicker(settings: AppSettings) {
+        val currentPhoneUri: Uri? = when (val tone = settings.prayerNotificationTone) {
+            null -> settings.notificationToneUri
+            "",
+            AppSettings.PRAYER_TONE_MAKKAH_SHORT,
+            AppSettings.PRAYER_TONE_MAKKAH_FULL,
+            AppSettings.PRAYER_TONE_MADINAH_SHORT,
+            AppSettings.PRAYER_TONE_MADINAH_FULL -> settings.notificationToneUri
+            else -> Uri.parse(tone)
+        }
+        val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+            putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, currentPhoneUri)
+        }
+        ringtonePickerLauncher.launch(intent)
+    }
+
+    private fun syncPrayerNotificationChannel(settings: AppSettings) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            updatePrayerNotificationChannel(
+                requireContext(),
+                resolvePrayerNotificationToneUri(requireContext(), settings),
+                settings.isVibrate,
+                settings.priority
+            )
+        }
+    }
+
+    private fun playPreview(rawResId: Int) {
+        stopPreview()
+        previewPlayer = MediaPlayer.create(requireContext(), rawResId)?.apply {
+            setOnCompletionListener { stopPreview() }
+            start()
+        }
+    }
+
+    private fun stopPreview() {
+        previewPlayer?.let { player ->
+            try {
+                if (player.isPlaying) {
+                    player.stop()
+                }
+            } catch (_: IllegalStateException) {
+            }
+            player.release()
+        }
+        previewPlayer = null
+    }
+
     override fun onPause() {
         super.onPause()
+        stopPreview()
         if (mainActivityViewModel.isPrayerSettingsUpdated)
             mainActivityViewModel.updatePrayerTimesData()
     }

@@ -172,7 +172,8 @@ fun AboutAppScreen(
     val contentCredits = listOf(
         CreditEntry(R.string.about_credit_quran_pages, "quran.com-images", "https://github.com/quran/quran.com-images"),
         CreditEntry(R.string.about_credit_quran_translations, "Quranenc.com", "https://quranenc.com"),
-        CreditEntry(R.string.about_credit_adhkaar, "muslim-data-android", "https://github.com/my-prayers/muslim-data-android")
+        CreditEntry(R.string.about_credit_adhkaar, "muslim-data-android", "https://github.com/my-prayers/muslim-data-android"),
+        CreditEntry(R.string.about_credit_adhan_audio, "Internet Archive (Public Domain)", "https://archive.org/details/azaan-of-world-mosques-english")
     )
 
     val iconCredits = listOf(

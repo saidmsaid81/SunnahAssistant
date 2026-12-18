@@ -1,0 +1,46 @@
+# Prayer time notification tone picker: built-in Makkah & Madinah Adhan options + persistence.
+# Needs prayer alerts enabled (02_prayer_times).
+appId: com.thesunnahrevival.sunnahassistant.debug
+tags: [smoke]
+---
+- launchApp
+- tapOn:
+    id: "com.thesunnahrevival.sunnahassistant.debug:id/settings"
+- tapOn: "Prayer Time Settings"
+- scrollUntilVisible:
+    element:
+      id: "com.thesunnahrevival.sunnahassistant.debug:id/prayer_notification_tone_settings"
+    direction: DOWN
+- tapOn:
+    id: "com.thesunnahrevival.sunnahassistant.debug:id/prayer_notification_tone_settings"
+- assertVisible: "Makkah Adhan \\(Short\\)"
+- assertVisible: "Makkah Adhan \\(Full\\)"
+- assertVisible: "Madinah Adhan \\(Short\\)"
+- assertVisible: "Madinah Adhan \\(Full\\)"
+- assertVisible: "Phone notification sound"
+
+- tapOn: "Makkah Adhan \\(Short\\)"
+- tapOn: "OK"
+- assertVisible: "Makkah Adhan \\(Short\\)"
+
+- tapOn:
+    id: "com.thesunnahrevival.sunnahassistant.debug:id/prayer_notification_tone_settings"
+- tapOn: "Madinah Adhan \\(Full\\)"
+- tapOn: "OK"
+- assertVisible: "Madinah Adhan \\(Full\\)"
+
+# Cancel should keep the previous selection
+- tapOn:
+    id: "com.thesunnahrevival.sunnahassistant.debug:id/prayer_notification_tone_settings"
+- tapOn: "Makkah Adhan \\(Full\\)"
+- tapOn: "Cancel"
+- assertVisible: "Madinah Adhan \\(Full\\)"
+
+# Persists across screen exit and re-entry
+- back
+- tapOn: "Prayer Time Settings"
+- scrollUntilVisible:
+    element:
+      id: "com.thesunnahrevival.sunnahassistant.debug:id/prayer_notification_tone_settings"
+    direction: DOWN
+- assertVisible: "Madinah Adhan \\(Full\\)"

@@ -12,6 +12,7 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.views.MainActivity
 import java.time.LocalDate
@@ -65,6 +66,58 @@ fun getMainActivityPendingIntent(context: Context): PendingIntent? {
     val intent = Intent(context, MainActivity::class.java)
     val flag = PendingIntent.FLAG_IMMUTABLE
     return PendingIntent.getActivity(context, 0, intent, flag)
+}
+
+fun getPrayerNotificationChannel(
+    context: Context,
+    settings: AppSettings? = null
+): NotificationChannel? {
+    var notificationChannel: NotificationChannel? = null
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val manager = getNotificationManager(context)
+        notificationChannel = manager.notificationChannels
+            .find { it.id.startsWith(PRAYER_NOTIFICATION_CHANNEL_PREFIX) }
+
+        if (notificationChannel == null) {
+            val priority = settings?.priority ?: NotificationManager.IMPORTANCE_DEFAULT
+            notificationChannel = NotificationChannel(
+                PRAYER_NOTIFICATION_CHANNEL_PREFIX + System.currentTimeMillis(),
+                context.getString(R.string.prayer_times),
+                priority
+            )
+            if (settings != null) {
+                val attributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+                notificationChannel.setSound(
+                    resolvePrayerNotificationToneUri(context, settings),
+                    attributes
+                )
+                notificationChannel.enableVibration(settings.isVibrate)
+            }
+            manager.createNotificationChannel(notificationChannel)
+            return notificationChannel
+        }
+    }
+
+    return notificationChannel
+}
+
+fun resolvePrayerNotificationToneUri(context: Context, settings: AppSettings): Uri? {
+    return when (val tone = settings.prayerNotificationTone) {
+        null -> settings.notificationToneUri
+        "" -> null
+        AppSettings.PRAYER_TONE_MAKKAH_SHORT ->
+            Uri.parse("android.resource://${context.packageName}/${R.raw.adhan_makkah_short}")
+        AppSettings.PRAYER_TONE_MAKKAH_FULL ->
+            Uri.parse("android.resource://${context.packageName}/${R.raw.adhan_makkah_full}")
+        AppSettings.PRAYER_TONE_MADINAH_SHORT ->
+            Uri.parse("android.resource://${context.packageName}/${R.raw.adhan_madinah_short}")
+        AppSettings.PRAYER_TONE_MADINAH_FULL ->
+            Uri.parse("android.resource://${context.packageName}/${R.raw.adhan_madinah_full}")
+        else -> Uri.parse(tone)
+    }
 }
 
 fun getToDoNotificationChannel(context: Context): NotificationChannel? {
@@ -170,6 +223,7 @@ private fun deleteObsoleteNotificationChannels(notificationManager: Notification
         for (channel in it.notificationChannels) {
             if (
                 !channel.id.startsWith(TODO_NOTIFICATION_CHANNEL_PREFIX) &&
+                !channel.id.startsWith(PRAYER_NOTIFICATION_CHANNEL_PREFIX) &&
                 channel.id != NUDGE_NOTIFICATION_CHANNEL_ID &&
                 !channel.id.matches(DEVELOPER_MESSAGES_CHANNEL_ID.toRegex()) &&
                 !channel.id.matches(LOW_PRIORITY_MAINTENANCE_NOTIFICATION_CHANNEL_ID.toRegex())
@@ -197,6 +251,36 @@ fun updateToDoNotificationChannel(
         val notificationChannel = NotificationChannel(
             TODO_NOTIFICATION_CHANNEL_PREFIX + System.currentTimeMillis(),
             context.getString(R.string.to_dos),
+            priority
+        )
+
+        val attributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build()
+
+        notificationChannel.setSound(notificationToneUri, attributes)
+        notificationChannel.enableVibration(isVibrate)
+        notificationManager.createNotificationChannel(notificationChannel)
+    }
+}
+
+fun updatePrayerNotificationChannel(
+    context: Context,
+    notificationToneUri: Uri?,
+    isVibrate: Boolean,
+    priority: Int
+) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val notificationManager = getNotificationManager(context)
+
+        notificationManager.notificationChannels
+            .filter { it.id.startsWith(PRAYER_NOTIFICATION_CHANNEL_PREFIX) }
+            .forEach { notificationManager.deleteNotificationChannel(it.id) }
+
+        val notificationChannel = NotificationChannel(
+            PRAYER_NOTIFICATION_CHANNEL_PREFIX + System.currentTimeMillis(),
+            context.getString(R.string.prayer_times),
             priority
         )
 

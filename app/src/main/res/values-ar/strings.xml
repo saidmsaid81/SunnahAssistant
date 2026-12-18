@@ -681,10 +681,19 @@
     <string name="about_credit_quran_pages">صفحات المصحف المدني</string>
     <string name="about_credit_quran_translations">ترجمات القرآن الكريم</string>
     <string name="about_credit_adhkaar">الأذكار (حصن المسلم)</string>
+    <string name="about_credit_adhan_audio">صوت الأذان</string>
     <string name="about_credit_app_logo">شعار التطبيق</string>
     <string name="about_credit_fasting_icon">أيقونة الصيام</string>
     <string name="about_credit_dua_icon">أيقونة الدعاء</string>
     <string name="about_credit_other_icons">أيقونات أخرى</string>
     <string name="about_footer_dua_arabic">جَزَاكُمُ اللَّهُ خَيْرًا</string>
     <string name="about_footer_note">لا تنسونا من صالح دعائكم</string>
+    <string name="prayer_times">أوقات الصلاة</string>
+    <string name="adhan_makkah_short">أذان مكة (قصير)</string>
+    <string name="adhan_makkah_full">أذان مكة (كامل)</string>
+    <string name="adhan_madinah_short">أذان المدينة (قصير)</string>
+    <string name="adhan_madinah_full">أذان المدينة (كامل)</string>
+    <string name="phone_notification_sound">نغمة إشعارات الهاتف</string>
+    <string name="silent">صامت</string>
+    <string name="adhan_audio_credit">مصدر صوت الأذان: أرشيف الإنترنت (المجال العام)</string>
 </resources>

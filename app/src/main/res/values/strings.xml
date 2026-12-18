@@ -686,10 +686,19 @@
     <string name="about_credit_quran_pages">Quran Madani Pages</string>
     <string name="about_credit_quran_translations">Quran Translations</string>
     <string name="about_credit_adhkaar">Adhkaar (Hisnul Muslim)</string>
+    <string name="about_credit_adhan_audio">Adhan Audio</string>
     <string name="about_credit_app_logo">App Logo</string>
     <string name="about_credit_fasting_icon">Fasting Icon</string>
     <string name="about_credit_dua_icon">Dua Icon</string>
     <string name="about_credit_other_icons">Other Icons</string>
     <string name="about_footer_dua_arabic">جَزَاكُمُ اللَّهُ خَيْرًا</string>
     <string name="about_footer_note">Keep us in your du\'a</string>
+    <string name="prayer_times">Prayer Times</string>
+    <string name="adhan_makkah_short">Makkah Adhan (Short)</string>
+    <string name="adhan_makkah_full">Makkah Adhan (Full)</string>
+    <string name="adhan_madinah_short">Madinah Adhan (Short)</string>
+    <string name="adhan_madinah_full">Madinah Adhan (Full)</string>
+    <string name="phone_notification_sound">Phone notification sound</string>
+    <string name="silent">Silent</string>
+    <string name="adhan_audio_credit">Adhan audio source: Internet Archive (Public Domain)</string>
 </resources>
