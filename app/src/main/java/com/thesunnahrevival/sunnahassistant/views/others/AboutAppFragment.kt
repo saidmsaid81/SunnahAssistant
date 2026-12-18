@@ -8,7 +8,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -47,13 +46,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
@@ -256,7 +250,6 @@ private fun AboutHeroCard() {
     val heroBorder = colorResource(R.color.about_hero_border)
     val pillBg = colorResource(R.color.about_hero_pill_bg)
     val pillText = colorResource(R.color.about_hero_pill_text)
-    val patternColor = if (isDark) MaterialTheme.colors.primary.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.14f)
     val shape = RoundedCornerShape(24.dp)
 
     Box(
@@ -271,10 +264,6 @@ private fun AboutHeroCard() {
             )
             .border(BorderStroke(1.dp, heroBorder), shape)
     ) {
-        Canvas(modifier = Modifier.matchParentSize()) {
-            drawGeometricWatermark(patternColor)
-        }
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -356,31 +345,6 @@ private fun HeroPill(
             fontWeight = FontWeight.SemiBold,
             color = textColor
         )
-    }
-}
-
-private fun DrawScope.drawGeometricWatermark(color: Color) {
-    val tile = 64.dp.toPx()
-    val stroke = Stroke(width = 1.dp.toPx())
-    val cols = (size.width / tile).toInt() + 2
-    val rows = (size.height / tile).toInt() + 2
-    val squareSize = tile * 0.5f
-    val inset = (tile - squareSize) / 2f
-
-    for (r in 0 until rows) {
-        for (c in 0 until cols) {
-            val ox = c * tile
-            val oy = r * tile
-            val center = Offset(ox + tile / 2f, oy + tile / 2f)
-            val topLeft = Offset(ox + inset, oy + inset)
-            val rectSize = Size(squareSize, squareSize)
-
-            drawRect(color = color, topLeft = topLeft, size = rectSize, style = stroke)
-            rotate(degrees = 45f, pivot = center) {
-                drawRect(color = color, topLeft = topLeft, size = rectSize, style = stroke)
-            }
-            drawCircle(color = color, radius = tile * 0.11f, center = center, style = stroke)
-        }
     }
 }
 
