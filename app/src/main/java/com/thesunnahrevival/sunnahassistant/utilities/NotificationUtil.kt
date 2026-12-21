@@ -78,24 +78,24 @@ fun getPrayerNotificationChannel(
         notificationChannel = manager.notificationChannels
             .find { it.id.startsWith(PRAYER_NOTIFICATION_CHANNEL_PREFIX) }
 
-        if (notificationChannel == null) {
-            val priority = settings?.priority ?: NotificationManager.IMPORTANCE_DEFAULT
+        val expectedSound = settings?.let { resolvePrayerNotificationToneUri(context, it) }
+        // Recreate if missing or pointing at a stale/shifted numeric raw URI
+        if (notificationChannel == null || (settings != null && notificationChannel.sound != expectedSound)) {
+            if (settings != null) {
+                updatePrayerNotificationChannel(
+                    context,
+                    expectedSound,
+                    settings.isVibrate,
+                    settings.priority
+                )
+                return manager.notificationChannels
+                    .find { it.id.startsWith(PRAYER_NOTIFICATION_CHANNEL_PREFIX) }
+            }
             notificationChannel = NotificationChannel(
                 PRAYER_NOTIFICATION_CHANNEL_PREFIX + System.currentTimeMillis(),
                 context.getString(R.string.prayer_times),
-                priority
+                NotificationManager.IMPORTANCE_DEFAULT
             )
-            if (settings != null) {
-                val attributes = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build()
-                notificationChannel.setSound(
-                    resolvePrayerNotificationToneUri(context, settings),
-                    attributes
-                )
-                notificationChannel.enableVibration(settings.isVibrate)
-            }
             manager.createNotificationChannel(notificationChannel)
             return notificationChannel
         }
@@ -108,14 +108,10 @@ fun resolvePrayerNotificationToneUri(context: Context, settings: AppSettings): U
     return when (val tone = settings.prayerNotificationTone) {
         null -> settings.notificationToneUri
         "" -> null
-        AppSettings.PRAYER_TONE_MAKKAH_SHORT ->
-            Uri.parse("android.resource://${context.packageName}/${R.raw.adhan_makkah_short}")
-        AppSettings.PRAYER_TONE_MAKKAH_FULL ->
-            Uri.parse("android.resource://${context.packageName}/${R.raw.adhan_makkah_full}")
-        AppSettings.PRAYER_TONE_MADINAH_SHORT ->
-            Uri.parse("android.resource://${context.packageName}/${R.raw.adhan_madinah_short}")
-        AppSettings.PRAYER_TONE_MADINAH_FULL ->
-            Uri.parse("android.resource://${context.packageName}/${R.raw.adhan_madinah_full}")
+        AppSettings.PRAYER_TONE_MAKKAH_SHORT, "adhan_makkah_full" ->
+            Uri.parse("android.resource://${context.packageName}/raw/adhan_makkah_short")
+        AppSettings.PRAYER_TONE_MADINAH_SHORT, "adhan_madinah_full" ->
+            Uri.parse("android.resource://${context.packageName}/raw/adhan_madinah_short")
         else -> Uri.parse(tone)
     }
 }

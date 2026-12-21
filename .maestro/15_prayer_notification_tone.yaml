@@ -13,28 +13,26 @@ tags: [smoke]
     direction: DOWN
 - tapOn:
     id: "com.thesunnahrevival.sunnahassistant.debug:id/prayer_notification_tone_settings"
-- assertVisible: "Makkah Adhan \\(Short\\)"
-- assertVisible: "Makkah Adhan \\(Full\\)"
-- assertVisible: "Madinah Adhan \\(Short\\)"
-- assertVisible: "Madinah Adhan \\(Full\\)"
+- assertVisible: "Makkah Adhan"
+- assertVisible: "Madinah Adhan"
 - assertVisible: "Phone notification sound"
 
-- tapOn: "Makkah Adhan \\(Short\\)"
+- tapOn: "Makkah Adhan"
 - tapOn: "OK"
-- assertVisible: "Makkah Adhan \\(Short\\)"
+- assertVisible: "Makkah Adhan"
 
 - tapOn:
     id: "com.thesunnahrevival.sunnahassistant.debug:id/prayer_notification_tone_settings"
-- tapOn: "Madinah Adhan \\(Full\\)"
+- tapOn: "Madinah Adhan"
 - tapOn: "OK"
-- assertVisible: "Madinah Adhan \\(Full\\)"
+- assertVisible: "Madinah Adhan"
 
 # Cancel should keep the previous selection
 - tapOn:
     id: "com.thesunnahrevival.sunnahassistant.debug:id/prayer_notification_tone_settings"
-- tapOn: "Makkah Adhan \\(Full\\)"
+- tapOn: "Makkah Adhan"
 - tapOn: "Cancel"
-- assertVisible: "Madinah Adhan \\(Full\\)"
+- assertVisible: "Madinah Adhan"
 
 # Persists across screen exit and re-entry
 - back
@@ -43,4 +41,4 @@ tags: [smoke]
     element:
       id: "com.thesunnahrevival.sunnahassistant.debug:id/prayer_notification_tone_settings"
     direction: DOWN
-- assertVisible: "Madinah Adhan \\(Full\\)"
+- assertVisible: "Madinah Adhan"

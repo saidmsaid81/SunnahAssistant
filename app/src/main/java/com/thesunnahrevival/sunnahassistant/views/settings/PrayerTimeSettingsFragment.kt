@@ -549,10 +549,10 @@ open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListen
     private fun getPrayerToneDisplayName(settings: AppSettings): String {
         val ctx = context ?: return ""
         return when (val tone = settings.prayerNotificationTone) {
-            AppSettings.PRAYER_TONE_MAKKAH_SHORT -> getString(R.string.adhan_makkah_short)
-            AppSettings.PRAYER_TONE_MAKKAH_FULL -> getString(R.string.adhan_makkah_full)
-            AppSettings.PRAYER_TONE_MADINAH_SHORT -> getString(R.string.adhan_madinah_short)
-            AppSettings.PRAYER_TONE_MADINAH_FULL -> getString(R.string.adhan_madinah_full)
+            AppSettings.PRAYER_TONE_MAKKAH_SHORT, "adhan_makkah_full" ->
+                getString(R.string.adhan_makkah_short)
+            AppSettings.PRAYER_TONE_MADINAH_SHORT, "adhan_madinah_full" ->
+                getString(R.string.adhan_madinah_short)
             "" -> getString(R.string.silent)
             null -> resolveRingtoneTitle(ctx, settings.notificationToneUri)
             else -> resolveRingtoneTitle(ctx, Uri.parse(tone))
@@ -571,17 +571,13 @@ open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListen
         val settings = mainActivityViewModel.settingsValue ?: return
         val options = arrayOf(
             getString(R.string.adhan_makkah_short),
-            getString(R.string.adhan_makkah_full),
             getString(R.string.adhan_madinah_short),
-            getString(R.string.adhan_madinah_full),
             getString(R.string.phone_notification_sound)
         )
         var selectedIndex = when (settings.prayerNotificationTone) {
-            AppSettings.PRAYER_TONE_MAKKAH_SHORT -> 0
-            AppSettings.PRAYER_TONE_MAKKAH_FULL -> 1
-            AppSettings.PRAYER_TONE_MADINAH_SHORT -> 2
-            AppSettings.PRAYER_TONE_MADINAH_FULL -> 3
-            else -> 4
+            AppSettings.PRAYER_TONE_MAKKAH_SHORT, "adhan_makkah_full" -> 0
+            AppSettings.PRAYER_TONE_MADINAH_SHORT, "adhan_madinah_full" -> 1
+            else -> 2
         }
 
         val dialog = AlertDialog.Builder(requireContext())
@@ -590,9 +586,7 @@ open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListen
                 selectedIndex = which
                 when (which) {
                     0 -> playPreview(R.raw.adhan_makkah_short)
-                    1 -> playPreview(R.raw.adhan_makkah_full)
-                    2 -> playPreview(R.raw.adhan_madinah_short)
-                    3 -> playPreview(R.raw.adhan_madinah_full)
+                    1 -> playPreview(R.raw.adhan_madinah_short)
                     else -> {
                         stopPreview()
                         d.dismiss()
@@ -604,9 +598,7 @@ open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListen
                 stopPreview()
                 when (selectedIndex) {
                     0 -> applyBuiltInPrayerTone(AppSettings.PRAYER_TONE_MAKKAH_SHORT)
-                    1 -> applyBuiltInPrayerTone(AppSettings.PRAYER_TONE_MAKKAH_FULL)
-                    2 -> applyBuiltInPrayerTone(AppSettings.PRAYER_TONE_MADINAH_SHORT)
-                    3 -> applyBuiltInPrayerTone(AppSettings.PRAYER_TONE_MADINAH_FULL)
+                    1 -> applyBuiltInPrayerTone(AppSettings.PRAYER_TONE_MADINAH_SHORT)
                     else -> launchPhoneRingtonePicker(settings)
                 }
             }
@@ -656,9 +648,9 @@ open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListen
             null -> settings.notificationToneUri
             "",
             AppSettings.PRAYER_TONE_MAKKAH_SHORT,
-            AppSettings.PRAYER_TONE_MAKKAH_FULL,
+            "adhan_makkah_full",
             AppSettings.PRAYER_TONE_MADINAH_SHORT,
-            AppSettings.PRAYER_TONE_MADINAH_FULL -> settings.notificationToneUri
+            "adhan_madinah_full" -> settings.notificationToneUri
             else -> Uri.parse(tone)
         }
         val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {

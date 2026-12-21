@@ -694,10 +694,8 @@
     <string name="about_footer_dua_arabic">جَزَاكُمُ اللَّهُ خَيْرًا</string>
     <string name="about_footer_note">Keep us in your du\'a</string>
     <string name="prayer_times">Prayer Times</string>
-    <string name="adhan_makkah_short">Makkah Adhan (Short)</string>
-    <string name="adhan_makkah_full">Makkah Adhan (Full)</string>
-    <string name="adhan_madinah_short">Madinah Adhan (Short)</string>
-    <string name="adhan_madinah_full">Madinah Adhan (Full)</string>
+    <string name="adhan_makkah_short">Makkah Adhan</string>
+    <string name="adhan_madinah_short">Madinah Adhan</string>
     <string name="phone_notification_sound">Phone notification sound</string>
     <string name="silent">Silent</string>
     <string name="adhan_audio_credit">Adhan audio source: Internet Archive (Public Domain)</string>

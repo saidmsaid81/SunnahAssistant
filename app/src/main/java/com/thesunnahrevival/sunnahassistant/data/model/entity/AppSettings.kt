@@ -182,8 +182,6 @@ data class AppSettings(
         const val THEME_MODE_FOLLOW_SYSTEM = 2
 
         const val PRAYER_TONE_MAKKAH_SHORT = "adhan_makkah_short"
-        const val PRAYER_TONE_MAKKAH_FULL = "adhan_makkah_full"
         const val PRAYER_TONE_MADINAH_SHORT = "adhan_madinah_short"
-        const val PRAYER_TONE_MADINAH_FULL = "adhan_madinah_full"
     }
 }
