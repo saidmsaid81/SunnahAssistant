@@ -686,6 +686,17 @@
     <string name="about_credit_fasting_icon">أيقونة الصيام</string>
     <string name="about_credit_dua_icon">أيقونة الدعاء</string>
     <string name="about_credit_other_icons">أيقونات أخرى</string>
+    <string name="about_tab_overview">نظرة عامة</string>
+    <string name="about_tab_credits">الشكر والتقدير</string>
+    <string name="about_action_share">مشاركة</string>
+    <string name="about_action_rate">تقييم</string>
+    <string name="about_action_contact">تواصل</string>
+    <string name="about_credits_content_audio_header">المحتوى والصوتيات</string>
+    <string name="about_credits_libraries_header">المكتبات الأساسية</string>
+    <string name="about_credits_icons_flaticon_header">الأيقونات والرسوم (Flaticon)</string>
+    <string name="about_credit_hijri_calendar">التقويم الهجري دون إنترنت</string>
+    <string name="about_credit_prayer_times">أوقات الصلاة دون إنترنت</string>
+    <string name="about_translate_crowdin_link">ساهم في الترجمة عبر Crowdin</string>
     <string name="about_footer_dua_arabic">جَزَاكُمُ اللَّهُ خَيْرًا</string>
     <string name="about_footer_note">لا تنسونا من صالح دعائكم</string>
     <string name="prayer_times">أوقات الصلاة</string>

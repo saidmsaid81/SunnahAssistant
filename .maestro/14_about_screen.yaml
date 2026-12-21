@@ -1,4 +1,4 @@
-# About App redesign: hero, hadith card, quick actions, developer, community, translators, credits, and footer links.
+# About App redesign: compact header, Overview | Credits tabs, hadith link, actions, developer, community, credits, and legal links.
 appId: com.thesunnahrevival.sunnahassistant.debug
 tags: [smoke]
 ---
@@ -8,41 +8,48 @@ tags: [smoke]
 - tapOn: "About App"
 - waitForAnimationToEnd
 - assertVisible: "Sunnah Assistant"
-- assertVisible: "Version .*"
-- assertVisible: "The Sunnah Revival"
-- assertVisible: "Your daily companion for a more productive Muslim life.*"
+- assertVisible: "Version .* · The Sunnah Revival"
+- assertVisible: "Overview"
+- assertVisible: "Credits"
 - assertVisible: "Sahih al-Bukhari & Muslim"
-- assertVisible: "Share App"
-- assertVisible: "Rate App"
-- assertVisible: "Contact Us"
-- scrollUntilVisible:
-    element: "Said Muhammad"
-    direction: DOWN
-- assertVisible: "DEVELOPER"
-- assertVisible: "@saidmsaid81 ↗"
-- scrollUntilVisible:
-    element: "thesunnahrevival.com"
-    direction: DOWN
-- assertVisible: "WhatsApp"
-- assertVisible: "Telegram"
-- scrollUntilVisible:
-    element: "Help Translate App"
-    direction: DOWN
-- assertVisible: "MalkAlashter313 & Said"
-- assertVisible: "Ilham Syahid S"
+- assertVisible: "sunnah.com ↗"
+- assertVisible: "Share"
+- assertVisible: "Rate"
+- assertVisible: "Contact"
 - scrollUntilVisible:
     element: "Keep us in your du'a"
     direction: DOWN
-- assertVisible: "quran.com-images ↗"
-- assertVisible: "Quranenc.com ↗"
-- assertVisible: "muslim-data-android ↗"
+- assertVisible: "Said Muhammad"
+- assertVisible: "Developer · @saidmsaid81"
+- assertVisible: "thesunnahrevival.com"
+- assertVisible: "Help Translate App"
 - assertVisible: "Privacy Policy"
 - assertVisible: "Open Source Licenses"
 - tapOn: "Privacy Policy"
 - waitForAnimationToEnd
 - back
 - waitForAnimationToEnd
-- assertVisible: "Keep us in your du'a"
+- assertVisible: "Overview"
+# Switch to Credits tab
+- tapOn: "Credits"
+- waitForAnimationToEnd
+- assertVisible: "MalkAlashter313 & Said"
+- assertVisible: "Ilham Syahid S"
+- assertVisible: "Help translate on Crowdin"
+- scrollUntilVisible:
+    element: "quran.com-images"
+    direction: DOWN
+- assertVisible: "Quranenc.com"
+- assertVisible: "muslim-data-android"
+- scrollUntilVisible:
+    element: "ummalqura-calendar"
+    direction: DOWN
+- assertVisible: "adhan-java"
+- scrollUntilVisible:
+    element: "Freepik"
+    direction: DOWN
+- assertVisible: "sbts2018"
+- assertVisible: "Open Source Licenses"
 - back
 - waitForAnimationToEnd
 # Also reachable from Settings

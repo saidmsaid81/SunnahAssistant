@@ -691,6 +691,17 @@
     <string name="about_credit_fasting_icon">Fasting Icon</string>
     <string name="about_credit_dua_icon">Dua Icon</string>
     <string name="about_credit_other_icons">Other Icons</string>
+    <string name="about_tab_overview">Overview</string>
+    <string name="about_tab_credits">Credits</string>
+    <string name="about_action_share">Share</string>
+    <string name="about_action_rate">Rate</string>
+    <string name="about_action_contact">Contact</string>
+    <string name="about_credits_content_audio_header">Content &amp; Audio</string>
+    <string name="about_credits_libraries_header">Core Libraries</string>
+    <string name="about_credits_icons_flaticon_header">Icons &amp; Artwork (Flaticon)</string>
+    <string name="about_credit_hijri_calendar">Offline Hijri Calendar</string>
+    <string name="about_credit_prayer_times">Offline Prayer Times</string>
+    <string name="about_translate_crowdin_link">Help translate on Crowdin</string>
     <string name="about_footer_dua_arabic">جَزَاكُمُ اللَّهُ خَيْرًا</string>
     <string name="about_footer_note">Keep us in your du\'a</string>
     <string name="prayer_times">Prayer Times</string>
