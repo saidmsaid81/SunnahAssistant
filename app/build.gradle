@@ -1,5 +1,6 @@
 apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 apply plugin: 'com.google.android.gms.oss-licenses-plugin'
 apply plugin: 'com.google.gms.google-services'
 apply plugin: 'com.google.devtools.ksp'
@@ -16,17 +17,10 @@ android {
         versionCode 22
         versionName "2.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-
-        javaCompileOptions {
-            ksp {
-                arg('room.schemaLocation', "$projectDir/schemas")
-            }
-        }
-
     }
 
     buildFeatures {
-
+        buildConfig = true
         dataBinding = true
 
         //for view binding:
@@ -35,20 +29,11 @@ android {
         compose true
     }
 
-    composeOptions {
-        kotlinCompilerExtensionVersion '1.5.2'
-    }
-
-
-    kotlinOptions {
-        jvmTarget = '1.8'
-    }
-
     compileOptions {
         coreLibraryDesugaringEnabled true
 
-        sourceCompatibility = '1.8'
-        targetCompatibility = '1.8'
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     buildTypes {
@@ -86,6 +71,16 @@ android {
         }
     }
     namespace 'com.thesunnahrevival.sunnahassistant'
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+ksp {
+    arg('room.schemaLocation', "$projectDir/schemas")
 }
 
 dependencies {
