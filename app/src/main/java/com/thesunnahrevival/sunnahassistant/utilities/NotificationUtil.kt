@@ -221,10 +221,16 @@ private fun deleteObsoleteNotificationChannels(notificationManager: Notification
                 !channel.id.startsWith(TODO_NOTIFICATION_CHANNEL_PREFIX) &&
                 !channel.id.startsWith(PRAYER_NOTIFICATION_CHANNEL_PREFIX) &&
                 channel.id != NUDGE_NOTIFICATION_CHANNEL_ID &&
+                channel.id != DOWNLOADS_NOTIFICATION_CHANNEL_ID &&
+                channel.id != DOWNLOAD_COMPLETE_NOTIFICATION_CHANNEL_ID &&
                 !channel.id.matches(DEVELOPER_MESSAGES_CHANNEL_ID.toRegex()) &&
                 !channel.id.matches(LOW_PRIORITY_MAINTENANCE_NOTIFICATION_CHANNEL_ID.toRegex())
             ) {
-                notificationManager.deleteNotificationChannel(channel.id)
+                try {
+                    notificationManager.deleteNotificationChannel(channel.id)
+                } catch (_: SecurityException) {
+                    // Active foreground service owns this channel; skip deletion.
+                }
             }
         }
     }

@@ -54,7 +54,7 @@ private const val FILE_SIZE_DECIMAL_PLACES = 1
 private const val BYTES_IN_1_KB = 1024L
 private const val BYTES_IN_1_MB = 1048576L
 private const val PROGRESS_UPDATE_INTERVAL_MS = 3000L // 3 Seconds
-private const val BUFFER_SIZE = 4096
+private const val BUFFER_SIZE = 16384
 private const val MAX_RESUME_ATTEMPTS = 5
 
 private const val RESUME_ATTEMPTS_FLAG_KEY = "resume_attempts"
@@ -203,37 +203,43 @@ class DownloadWorker(context: Context, parameters: WorkerParameters) :
         var lastUpdateTime = System.currentTimeMillis()
 
         withContext(Dispatchers.IO) {
-            FileOutputStream(tempFile, isResume).use { output ->
-                responseBody.byteStream().use { input ->
-                    val buffer = ByteArray(BUFFER_SIZE)
-                    var bytesRead: Int
+            try {
+                FileOutputStream(tempFile, isResume).use { output ->
+                    responseBody.byteStream().use { input ->
+                        val buffer = ByteArray(BUFFER_SIZE)
+                        var bytesRead: Int
 
-                    while (input.read(buffer).also { bytesRead = it } != -1) {
-                        ensureActive()
+                        while (input.read(buffer).also { bytesRead = it } != -1) {
+                            ensureActive()
 
-                        output.write(buffer, 0, bytesRead)
-                        downloadedBytes += bytesRead
+                            output.write(buffer, 0, bytesRead)
+                            downloadedBytes += bytesRead
 
-                        // Save progress periodically for resume capability
-                        saveDownloadState(downloadedBytes)
+                            val currentTime = System.currentTimeMillis()
+                            if (currentTime - lastUpdateTime >= PROGRESS_UPDATE_INTERVAL_MS) {
+                                // Persist resume offset alongside periodic UI updates instead of per-chunk.
+                                saveDownloadState(downloadedBytes)
 
-                        val currentTime = System.currentTimeMillis()
-                        if (currentTime - lastUpdateTime >= PROGRESS_UPDATE_INTERVAL_MS) {
-                            val downloadedSize = if (unit == "KB") {
-                                (downloadedBytes.toFloat() / BYTES_IN_1_KB).roundTo(FILE_SIZE_DECIMAL_PLACES)
-                            } else {
-                                (downloadedBytes.toFloat() / BYTES_IN_1_MB).roundTo(FILE_SIZE_DECIMAL_PLACES)
+                                val downloadedSize = if (unit == "KB") {
+                                    (downloadedBytes.toFloat() / BYTES_IN_1_KB).roundTo(FILE_SIZE_DECIMAL_PLACES)
+                                } else {
+                                    (downloadedBytes.toFloat() / BYTES_IN_1_MB).roundTo(FILE_SIZE_DECIMAL_PLACES)
+                                }
+
+                                val currentProgress = Downloading(downloadedSize, totalSize, unit)
+                                setForeground(createForegroundInfo(currentProgress))
+                                downloadManager.updateUIProgress(currentProgress)
+                                lastUpdateTime = currentTime
                             }
-
-                            val currentProgress = Downloading(downloadedSize, totalSize, unit)
-                            setForeground(createForegroundInfo(currentProgress))
-                            downloadManager.updateUIProgress(currentProgress)
-                            lastUpdateTime = currentTime
                         }
                     }
                 }
+            } catch (e: IOException) {
+                saveDownloadState(downloadedBytes)
+                throw e
             }
         }
+        saveDownloadState(downloadedBytes)
 
         // Final progress update
         val finalDownloadedSize = if (unit == "KB") {
