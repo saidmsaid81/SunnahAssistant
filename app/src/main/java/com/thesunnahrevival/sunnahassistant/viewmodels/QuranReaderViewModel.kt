@@ -18,6 +18,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -36,6 +39,9 @@ class QuranReaderViewModel(application: Application) : AndroidViewModel(applicat
     val lines: List<Line>
         get() = _lines
 
+    private val _pageLinesFlow = MutableStateFlow<Pair<Int, List<Line>>?>(null)
+    val pageLinesFlow: StateFlow<Pair<Int, List<Line>>?> = _pageLinesFlow.asStateFlow()
+
     private var currentJob: Job? = null
     var hasSeenDownloadFilesDialog = false
     private var cachedHasSeenTapTutorial: Boolean? = null
@@ -48,6 +54,7 @@ class QuranReaderViewModel(application: Application) : AndroidViewModel(applicat
                 val result = quranPageRepository.getLinesByPageNumber(pageNumber)
                 if (result.isNotEmpty() || attempt == 2) {
                     _lines = result
+                    _pageLinesFlow.value = pageNumber to result
                     return@launch
                 }
                 if (attempt < 2) {

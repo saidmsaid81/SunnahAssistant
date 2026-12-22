@@ -1,7 +1,10 @@
 package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
 
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
 import android.app.NotificationManager
 import android.content.Context
+import android.graphics.RectF
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -9,10 +12,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
-import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -25,7 +28,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.snackbar.Snackbar
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Line
 import com.thesunnahrevival.sunnahassistant.databinding.FragmentQuranReaderBinding
@@ -62,8 +64,15 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
 
     private val viewmodel by viewModels<QuranReaderViewModel>()
 
-    private var tapTutorialSnackbar: Snackbar? = null
-    private var longPressTutorialSnackbar: Snackbar? = null
+    private enum class TutorialStep { NONE, TAP, LONG_PRESS }
+
+    private var activeTutorialStep = TutorialStep.NONE
+    private var tapTutorialDismissedThisVisit = false
+    private var longPressTutorialDismissedThisVisit = false
+    private var tutorialPageNumber: Int? = null
+    private var tapRippleAnimator: AnimatorSet? = null
+    private var coachHighlightOverlay: HighlightOverlayView? = null
+    private val loadedPages = mutableSetOf<Int>()
 
     private lateinit var quranPageAdapter: QuranPageAdapter
 
@@ -87,6 +96,7 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
         )
         observeQuranDataPrepopulation()
         observeActiveQuranPageProfile()
+        observePageLinesForTutorial()
         handleBackPressed()
 
         mainActivityViewModel.navBarHeight.observe(viewLifecycleOwner) { applyBottomInset() }
@@ -116,12 +126,20 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
     private val pageChangeCallback = object : ViewPager2.OnPageChangeCallback() {
         override fun onPageSelected(position: Int) {
             super.onPageSelected(position)
-            viewmodel.getLinesByPageNumber(position + 1)
-            mainActivityViewModel.updateCurrentPage(position + 1)
+            val newPage = position + 1
+            viewmodel.getLinesByPageNumber(newPage)
+            mainActivityViewModel.updateCurrentPage(newPage)
             val highlightOverlay: HighlightOverlayView? = quranReaderBinding?.viewPager
                 ?.findViewWithTag("overlay_$position")
             highlightOverlay?.clearHighlights()
-            updateDock(position + 1)
+            updateDock(newPage)
+
+            val previousTutorialPage = tutorialPageNumber
+            if (previousTutorialPage != null && previousTutorialPage != newPage) {
+                handleTutorialPageSwipe(newPage)
+            } else if (activeTutorialStep == TutorialStep.NONE && loadedPages.contains(newPage)) {
+                showTutorial()
+            }
         }
     }
 
@@ -131,14 +149,25 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
             return
         }
 
-        val hadTapTutorialSnackbar = tapTutorialSnackbar != null
-        tapTutorialSnackbar?.dismiss()
-        tapTutorialSnackbar = null
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewmodel.setHasSeenTapTutorial()
-            if (hadTapTutorialSnackbar) {
-                quranReaderBinding?.root?.let { rootView ->
-                    showLongPressTutorialIfNeeded(rootView)
+        val stepBeforeTap = activeTutorialStep
+        when (stepBeforeTap) {
+            TutorialStep.TAP -> {
+                dismissTapTutorial()
+                viewLifecycleOwner.lifecycleScope.launch {
+                    viewmodel.setHasSeenTapTutorial()
+                    showLongPressTutorialIfNeeded()
+                }
+            }
+            TutorialStep.LONG_PRESS -> {
+                dismissLongPressTutorial()
+                longPressTutorialDismissedThisVisit = true
+                viewLifecycleOwner.lifecycleScope.launch {
+                    viewmodel.recordLongPressTutorialGotIt()
+                }
+            }
+            TutorialStep.NONE -> {
+                viewLifecycleOwner.lifecycleScope.launch {
+                    viewmodel.setHasSeenTapTutorial()
                 }
             }
         }
@@ -155,8 +184,12 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
         view: View,
         highlightOverlay: HighlightOverlayView
     ) {
-        longPressTutorialSnackbar?.dismiss()
-        longPressTutorialSnackbar = null
+        if (activeTutorialStep == TutorialStep.TAP) {
+            dismissTapTutorial()
+        }
+        if (activeTutorialStep == TutorialStep.LONG_PRESS) {
+            dismissLongPressTutorial()
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             viewmodel.setHasSeenLongPressTutorial()
         }
@@ -190,6 +223,7 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
     override fun onPageNotFound(
         pageNumber: Int
     ) {
+        loadedPages.remove(pageNumber)
         lifecycleScope.launch(Dispatchers.IO) {
             if (!viewmodel.hasSeenDownloadFilesDialog &&
                 !viewmodel.isHideDownloadFilePrompt() &&
@@ -214,6 +248,7 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
             }
             withContext(Dispatchers.Main) {
                 if (downloadedProfile != null && quranPageAdapter.pageProfile != downloadedProfile) {
+                    loadedPages.clear()
                     quranPageAdapter.pageProfile = downloadedProfile
                     val currentPage = (quranReaderBinding?.viewPager?.currentItem ?: 0) + 1
                     viewmodel.getLinesByPageNumber(currentPage)
@@ -242,8 +277,21 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
     }
 
     override fun onPageLoaded(pageNumber: Int) {
+        loadedPages.add(pageNumber)
         if ((pageNumber - 1) == quranReaderBinding?.viewPager?.currentItem) {
             mainActivityViewModel.refreshSelectedAyahId()
+            quranReaderBinding?.viewPager?.post {
+                if (!isAdded || (pageNumber - 1) != quranReaderBinding?.viewPager?.currentItem) return@post
+                if (activeTutorialStep == TutorialStep.NONE) {
+                    showTutorial()
+                } else if (activeTutorialStep == TutorialStep.LONG_PRESS) {
+                    val cachedLines = viewmodel.pageLinesFlow.value
+                        ?.takeIf { it.first == pageNumber }
+                        ?.second
+                        ?: viewmodel.lines
+                    anchorLongPressCoachToCurrentPage(cachedLines)
+                }
+            }
         }
     }
 
@@ -317,10 +365,13 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
 
     override fun onDestroyView() {
         super.onDestroyView()
-        tapTutorialSnackbar?.dismiss()
-        longPressTutorialSnackbar?.dismiss()
-        tapTutorialSnackbar = null
-        longPressTutorialSnackbar = null
+        stopTapRippleAnimation()
+        clearCoachHighlight()
+        activeTutorialStep = TutorialStep.NONE
+        tutorialPageNumber = null
+        tapTutorialDismissedThisVisit = false
+        longPressTutorialDismissedThisVisit = false
+        loadedPages.clear()
         mainActivityViewModel.setSelectedAyahId(null)
         if (isViewPagerInitialized) {
             quranReaderBinding?.viewPager?.unregisterOnPageChangeCallback(pageChangeCallback)
@@ -609,60 +660,296 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
 
     private fun showTutorial() {
         viewLifecycleOwner.lifecycleScope.launch {
-            if (!isQuranDataReady || tapTutorialSnackbar != null || longPressTutorialSnackbar != null) {
+            if (!isQuranDataReady ||
+                activeTutorialStep != TutorialStep.NONE ||
+                !loadedPages.contains(currentPageNumber())
+            ) {
                 return@launch
             }
 
             val hasSeenTapTutorial = viewmodel.hasSeenTapTutorial()
             val hasSeenLongPressTutorial = viewmodel.hasSeenLongPressTutorial()
 
-            quranReaderBinding?.root?.let { view ->
-                if (!hasSeenTapTutorial) {
-                    tapTutorialSnackbar = showTutorialSnackbar(
-                        view,
-                        getString(R.string.tap_the_page_to_enter_leave_full_screen_mode)
-                    ) {
-                        if (tapTutorialSnackbar == null) return@showTutorialSnackbar
-                        tapTutorialSnackbar = null
-                        viewLifecycleOwner.lifecycleScope.launch {
-                            viewmodel.recordTapTutorialGotIt()
-                            showLongPressTutorialIfNeeded(view)
-                        }
-                    }
-                } else if (!hasSeenLongPressTutorial) {
-                    showLongPressTutorialIfNeeded(view)
-                }
+            if (!hasSeenTapTutorial && !tapTutorialDismissedThisVisit) {
+                showTapCoach()
+            } else if (!hasSeenLongPressTutorial && !longPressTutorialDismissedThisVisit) {
+                showLongPressTutorialIfNeeded()
             }
         }
     }
 
-    private suspend fun showLongPressTutorialIfNeeded(view: FrameLayout) {
-        if (!isAdded || longPressTutorialSnackbar != null) return
+    private suspend fun showLongPressTutorialIfNeeded() {
+        if (!isAdded ||
+            activeTutorialStep != TutorialStep.NONE ||
+            longPressTutorialDismissedThisVisit ||
+            !loadedPages.contains(currentPageNumber())
+        ) return
         if (!viewmodel.hasSeenLongPressTutorial()) {
-            longPressTutorialSnackbar = showTutorialSnackbar(
-                view,
-                getString(R.string.hold_long_tap_ayah_to_view_its_translation)
-            ) {
-                if (longPressTutorialSnackbar == null) return@showTutorialSnackbar
-                longPressTutorialSnackbar = null
+            showLongPressCoach()
+        }
+    }
+
+    private fun handleTutorialPageSwipe(newPage: Int) {
+        clearCoachHighlight()
+        when (activeTutorialStep) {
+            TutorialStep.TAP -> {
+                dismissTapTutorial()
+                tapTutorialDismissedThisVisit = true
+                viewLifecycleOwner.lifecycleScope.launch {
+                    viewmodel.recordTapTutorialGotIt()
+                    showLongPressTutorialIfNeeded()
+                }
+            }
+            TutorialStep.LONG_PRESS -> {
+                dismissLongPressTutorial()
+                longPressTutorialDismissedThisVisit = true
                 viewLifecycleOwner.lifecycleScope.launch {
                     viewmodel.recordLongPressTutorialGotIt()
                 }
             }
+            TutorialStep.NONE -> Unit
+        }
+        if (activeTutorialStep != TutorialStep.NONE) {
+            tutorialPageNumber = newPage
         }
     }
 
-    private fun showTutorialSnackbar(layout: FrameLayout, string: String, onAcknowledge: (View) -> Unit): Snackbar = Snackbar.make(
-        requireContext(),
-        layout,
-        string,
-        Snackbar.LENGTH_INDEFINITE
-    ).apply {
-        view.setBackgroundColor(ContextCompat.getColor(requireActivity(), R.color.fabColor))
-        setAction(getString(R.string.got_it), onAcknowledge)
-        setActionTextColor(ContextCompat.getColor(requireContext(), android.R.color.black))
-        quranReaderBinding?.quranDock?.takeIf { it.visibility == View.VISIBLE }?.let { anchorView = it }
-        show()
+    private fun showTapCoach() {
+        val binding = quranReaderBinding ?: return
+        activeTutorialStep = TutorialStep.TAP
+        tutorialPageNumber = currentPageNumber()
+
+        val coach = binding.tapTutorialCoach
+        coach.animate().cancel()
+        coach.alpha = 0f
+        coach.scaleX = 0.94f
+        coach.scaleY = 0.94f
+        coach.visibility = View.VISIBLE
+        coach.animate()
+            .alpha(1f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(COACH_FADE_IN_MS)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
+
+        startTapRippleAnimation()
+    }
+
+    private fun dismissTapTutorial() {
+        stopTapRippleAnimation()
+        if (activeTutorialStep == TutorialStep.TAP) {
+            activeTutorialStep = TutorialStep.NONE
+            tutorialPageNumber = null
+        }
+        val coach = quranReaderBinding?.tapTutorialCoach ?: return
+        coach.animate().cancel()
+        coach.animate()
+            .alpha(0f)
+            .scaleX(0.95f)
+            .scaleY(0.95f)
+            .setDuration(COACH_FADE_OUT_MS)
+            .withEndAction { coach.visibility = View.GONE }
+            .start()
+    }
+
+    private fun startTapRippleAnimation() {
+        stopTapRippleAnimation()
+        val binding = quranReaderBinding ?: return
+
+        fun ringAnim(target: View, delayMs: Long): AnimatorSet {
+            target.scaleX = 0.85f
+            target.scaleY = 0.85f
+            target.alpha = 0f
+            val sx = ObjectAnimator.ofFloat(target, View.SCALE_X, 0.85f, 1.55f).apply {
+                duration = TAP_RIPPLE_DURATION_MS
+                repeatCount = ObjectAnimator.INFINITE
+                repeatMode = ObjectAnimator.RESTART
+                interpolator = DecelerateInterpolator()
+            }
+            val sy = ObjectAnimator.ofFloat(target, View.SCALE_Y, 0.85f, 1.55f).apply {
+                duration = TAP_RIPPLE_DURATION_MS
+                repeatCount = ObjectAnimator.INFINITE
+                repeatMode = ObjectAnimator.RESTART
+                interpolator = DecelerateInterpolator()
+            }
+            val alpha = ObjectAnimator.ofFloat(target, View.ALPHA, 0.72f, 0f).apply {
+                duration = TAP_RIPPLE_DURATION_MS
+                repeatCount = ObjectAnimator.INFINITE
+                repeatMode = ObjectAnimator.RESTART
+                interpolator = DecelerateInterpolator()
+            }
+            return AnimatorSet().apply {
+                startDelay = delayMs
+                playTogether(sx, sy, alpha)
+            }
+        }
+
+        tapRippleAnimator = AnimatorSet().apply {
+            playTogether(
+                ringAnim(binding.tapRippleRing1, 0L),
+                ringAnim(binding.tapRippleRing2, TAP_RIPPLE_STAGGER_MS)
+            )
+            start()
+        }
+    }
+
+    private fun stopTapRippleAnimation() {
+        tapRippleAnimator?.cancel()
+        tapRippleAnimator = null
+    }
+
+    private fun showLongPressCoach() {
+        val binding = quranReaderBinding ?: return
+        activeTutorialStep = TutorialStep.LONG_PRESS
+        val page = currentPageNumber()
+        tutorialPageNumber = page
+
+        val coach = binding.longPressTutorialCoach
+        coach.animate().cancel()
+        coach.alpha = 0f
+        coach.visibility = View.VISIBLE
+
+        // Default fallback vertical position until ayah coordinates anchor it.
+        binding.tutorialOverlayContainer.post {
+            if (!isAdded || activeTutorialStep != TutorialStep.LONG_PRESS) return@post
+            if (coach.translationY == 0f) {
+                val containerHeight = binding.tutorialOverlayContainer.height
+                if (containerHeight > 0) {
+                    coach.translationY = containerHeight * 0.22f
+                }
+            }
+            coach.animate()
+                .alpha(1f)
+                .setDuration(COACH_FADE_IN_MS)
+                .setInterpolator(DecelerateInterpolator())
+                .start()
+        }
+
+        val currentLines = viewmodel.pageLinesFlow.value
+            ?.takeIf { it.first == page }
+            ?.second
+            ?: viewmodel.lines
+        anchorLongPressCoachToCurrentPage(currentLines)
+    }
+
+    private fun dismissLongPressTutorial() {
+        clearCoachHighlight()
+        if (activeTutorialStep == TutorialStep.LONG_PRESS) {
+            activeTutorialStep = TutorialStep.NONE
+            tutorialPageNumber = null
+        }
+        val coach = quranReaderBinding?.longPressTutorialCoach ?: return
+        coach.animate().cancel()
+        coach.animate()
+            .alpha(0f)
+            .setDuration(COACH_FADE_OUT_MS)
+            .withEndAction {
+                coach.visibility = View.GONE
+                coach.translationY = 0f
+            }
+            .start()
+    }
+
+    private fun clearCoachHighlight() {
+        coachHighlightOverlay?.clearCoachHighlight()
+        coachHighlightOverlay = null
+    }
+
+    private fun observePageLinesForTutorial() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewmodel.pageLinesFlow.collect { pair ->
+                    val (page, lines) = pair ?: return@collect
+                    if (activeTutorialStep == TutorialStep.LONG_PRESS && page == currentPageNumber()) {
+                        anchorLongPressCoachToCurrentPage(lines)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun anchorLongPressCoachToCurrentPage(
+        lines: List<Line>,
+        retryIfUnattached: Boolean = true
+    ) {
+        if (!isAdded || activeTutorialStep != TutorialStep.LONG_PRESS) return
+        if (lines.isEmpty()) return
+        val overlay = getHighlightOverlay()
+        if (overlay == null) {
+            if (retryIfUnattached) {
+                quranReaderBinding?.viewPager?.post {
+                    anchorLongPressCoachToCurrentPage(lines, retryIfUnattached = false)
+                }
+            }
+            return
+        }
+
+        // Prefer the 2nd ayah on the page so there is comfortable room above it for the callout.
+        val ayahGroups = lines.groupBy { it.ayahId }.values.toList()
+        val targetLines = ayahGroups.getOrNull(1) ?: ayahGroups.firstOrNull() ?: return
+        val coords = targetLines.map {
+            HighlightOverlayView.Coordinates(it.minX, it.minY, it.maxX, it.maxY)
+        }
+
+        if (coachHighlightOverlay != overlay) {
+            clearCoachHighlight()
+            coachHighlightOverlay = overlay
+        }
+
+        overlay.setCoachHighlightCoordinates(coords) { boundsInOverlay ->
+            positionLongPressBubble(overlay, boundsInOverlay)
+        }
+    }
+
+    private fun positionLongPressBubble(overlay: HighlightOverlayView, boundsInOverlay: RectF) {
+        val binding = quranReaderBinding ?: return
+        if (!isAdded || activeTutorialStep != TutorialStep.LONG_PRESS) return
+
+        val container = binding.tutorialOverlayContainer
+        val coach = binding.longPressTutorialCoach
+
+        coach.post {
+            if (!isAdded || activeTutorialStep != TutorialStep.LONG_PRESS) return@post
+            val containerHeight = container.height
+            val coachHeight = coach.height
+            val coachWidth = coach.width
+            if (containerHeight <= 0 || coachHeight <= 0 || coachWidth <= 0) return@post
+
+            val density = resources.displayMetrics.density
+            val gapPx = 8f * density
+            val topSafeMargin = 56f * density
+            val bottomSafeMargin = 72f * density
+
+            val containerLoc = IntArray(2)
+            val overlayLoc = IntArray(2)
+            container.getLocationInWindow(containerLoc)
+            overlay.getLocationInWindow(overlayLoc)
+
+            val offsetX = (overlayLoc[0] - containerLoc[0]).toFloat()
+            val offsetY = (overlayLoc[1] - containerLoc[1]).toFloat()
+
+            val ayahTop = offsetY + boundsInOverlay.top
+            val ayahBottom = offsetY + boundsInOverlay.bottom
+            val ayahCenterX = offsetX + boundsInOverlay.centerX()
+
+            val placeAbove = (ayahTop - coachHeight - gapPx) >= topSafeMargin
+            val rawTop = if (placeAbove) {
+                ayahTop - coachHeight - gapPx
+            } else {
+                ayahBottom + gapPx
+            }
+            val maxTop = (containerHeight - bottomSafeMargin - coachHeight).coerceAtLeast(topSafeMargin)
+            coach.translationY = rawTop.coerceIn(topSafeMargin, maxTop)
+
+            binding.longPressCaretBottom.visibility = if (placeAbove) View.VISIBLE else View.GONE
+            binding.longPressCaretTop.visibility = if (placeAbove) View.GONE else View.VISIBLE
+
+            val activeCaret = if (placeAbove) binding.longPressCaretBottom else binding.longPressCaretTop
+            val coachCenterX = coach.x + coachWidth / 2f
+            val maxCaretShift = (coachWidth / 2f - 28f * density).coerceAtLeast(0f)
+            activeCaret.translationX = (ayahCenterX - coachCenterX).coerceIn(-maxCaretShift, maxCaretShift)
+        }
     }
 
     private fun getSelectedLine(
@@ -723,6 +1010,7 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewmodel.getActiveQuranPageProfileFlow().collect { profile ->
                     if (isViewPagerInitialized && quranPageAdapter.pageProfile != profile) {
+                        loadedPages.clear()
                         quranPageAdapter.pageProfile = profile
                         val currentPage = (quranReaderBinding?.viewPager?.currentItem ?: 0) + 1
                         viewmodel.getLinesByPageNumber(currentPage)
@@ -776,7 +1064,6 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
             isViewPagerInitialized = true
             val currentPage = mainActivityViewModel.getCurrentQuranPage()
             viewPager.setCurrentItem(currentPage - 1, false)
-            showTutorial()
             maybeShowTallUpgradePrompt()
         }
     }
@@ -797,5 +1084,9 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
 
     companion object {
         private const val DOCK_FADE_MS = 150L
+        private const val COACH_FADE_IN_MS = 220L
+        private const val COACH_FADE_OUT_MS = 150L
+        private const val TAP_RIPPLE_DURATION_MS = 1800L
+        private const val TAP_RIPPLE_STAGGER_MS = 650L
     }
 }

@@ -1,6 +1,6 @@
-# Quran Reader tutorial snackbars:
-# 1. Performing the gesture permanently dismisses its snackbar even after tapping "Got it".
-# 2. Tapping "Got it" 3 times permanently dismisses a snackbar without performing the gesture.
+# Quran Reader spatial tutorial coaches (zero buttons, natural dismissal):
+# 1. Performing the tap gesture permanently dismisses the tap coach and advances to the long-press coach.
+# 2. Dismissing the long-press coach naturally (tapping away / swiping) 3 times retires it permanently.
 appId: com.thesunnahrevival.sunnahassistant.debug
 tags: [smoke, network]
 ---
@@ -20,21 +20,22 @@ tags: [smoke, network]
       visible: "Dismiss"
     commands:
       - tapOn: "Dismiss"
-# Visit 1: tap "Got it" on both snackbars, then tap the page to enter/leave fullscreen.
+# Visit 1: tap the page to enter fullscreen (permanently completes tap coach, reveals long-press coach),
+# then tap again to leave fullscreen (naturally dismisses long-press coach #1).
 - assertVisible: "Tap the page to enter/leave full screen mode"
-- tapOn: "GOT IT"
-- assertVisible: ".*Long Tap.*translation.*"
-- tapOn: "GOT IT"
 - extendedWaitUntil:
     visible: "1"
     timeout: 20000
 - tapOn:
     id: "com.thesunnahrevival.sunnahassistant.debug:id/quran_page"
 - assertVisible: "Juz 1"
+- assertNotVisible: "Tap the page to enter/leave full screen mode"
+- assertVisible: ".*Long Tap.*translation.*"
 - tapOn:
     id: "com.thesunnahrevival.sunnahassistant.debug:id/quran_page"
+- assertNotVisible: ".*Long Tap.*translation.*"
 - back
-# Visit 2: tap tutorial must stay gone; long-press tutorial still shows (dismiss #2).
+# Visit 2: tap coach must stay gone; long-press coach still shows (natural dismiss #2).
 - tapOn: "Suratul Fatiha"
 - extendedWaitUntil:
     visible: "1"
@@ -42,9 +43,11 @@ tags: [smoke, network]
 - waitForAnimationToEnd
 - assertNotVisible: "Tap the page to enter/leave full screen mode"
 - assertVisible: ".*Long Tap.*translation.*"
-- tapOn: "GOT IT"
+- tapOn:
+    id: "com.thesunnahrevival.sunnahassistant.debug:id/quran_page"
+- assertNotVisible: ".*Long Tap.*translation.*"
 - back
-# Visit 3: long-press tutorial still shows (dismiss #3 -> permanent).
+# Visit 3: long-press coach still shows (natural dismiss #3 -> permanent).
 - tapOn: "Suratul Fatiha"
 - extendedWaitUntil:
     visible: "1"
@@ -52,9 +55,11 @@ tags: [smoke, network]
 - waitForAnimationToEnd
 - assertNotVisible: "Tap the page to enter/leave full screen mode"
 - assertVisible: ".*Long Tap.*translation.*"
-- tapOn: "GOT IT"
+- tapOn:
+    id: "com.thesunnahrevival.sunnahassistant.debug:id/quran_page"
+- assertNotVisible: ".*Long Tap.*translation.*"
 - back
-# Visit 4: neither tutorial snackbar should appear again.
+# Visit 4: neither tutorial coach should appear again.
 - tapOn: "Suratul Fatiha"
 - extendedWaitUntil:
     visible: "1"

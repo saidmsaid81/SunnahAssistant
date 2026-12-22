@@ -459,7 +459,9 @@
     <string name="read_quran">Read Quran</string>
     <string name="read_adhkaar">Read Adhkaar</string>
     <string name="tap_the_page_to_enter_leave_full_screen_mode">Tap the page to enter/leave full screen mode</string>
+    <string name="quran_tap_tutorial_subtitle">Hides or shows the bottom bar</string>
     <string name="hold_long_tap_ayah_to_view_its_translation">Hold (Long Tap) ayah to view its translation</string>
+    <string name="quran_hold_tutorial_subtitle">Highlights the verse and opens its translation</string>
     <string name="got_it">Got it</string>
     <string name="swipe_to_navigate_between_adhkaar_chapters">Swipe to navigate between Adhkaar Chapters</string>
     <string name="suggested_actions">Suggested Actions</string>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="9dp"
+    android:viewportWidth="16"
+    android:viewportHeight="9">
+    <path
+        android:fillColor="@color/quranCoachBg"
+        android:pathData="M0,9 L16,9 L8,1 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M0.7,9 L8,1.4 L15.3,9"
+        android:strokeWidth="1.2"
+        android:strokeColor="@color/quranCoachBorder"
+        android:strokeLineJoin="round" />
+</vector>

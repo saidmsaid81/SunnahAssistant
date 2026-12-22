@@ -566,6 +566,7 @@
     <string name="footnote_text_font_size">حجم خط الحاشية</string>
     <string name="got_it">فهمت</string>
     <string name="hold_long_tap_ayah_to_view_its_translation">اضغط مطولًا على الآية لعرض ترجمتها</string>
+    <string name="quran_hold_tutorial_subtitle">يظلّل الآية ويعرض ترجمتها</string>
     <string name="icons">الأيقونات</string>
     <string name="large">كبير</string>
     <string name="morning_adhkaar_daily_reminder">تذكير يومي بأذكار الصباح</string>
@@ -613,6 +614,7 @@
     <string name="tap_here_to_read_more_on_morning_adhkaar">اضغط هنا لقراءة المزيد عن أهمية أذكار الصباح</string>
     <string name="tap_here_to_read_more_on_quran">اضغط هنا لقراءة المزيد عن أهمية قراءة القرآن</string>
     <string name="tap_the_page_to_enter_leave_full_screen_mode">اضغط على الصفحة للدخول أو الخروج من وضع ملء الشاشة</string>
+    <string name="quran_tap_tutorial_subtitle">لإخفاء أو إظهار الشريط السفلي</string>
     <string name="tap_to_view_all_adhkaar_chapters">اضغط لعرض جميع أبواب الأذكار</string>
     <string name="training_double_tap_to_pin_adhkaar">انقر نقرتين لتثبيت باب</string>
     <string name="training_double_tap_to_pin_surah">انقر نقرتين لتثبيت سورة</string>

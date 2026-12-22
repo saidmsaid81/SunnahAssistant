@@ -14,11 +14,6 @@ tags: [smoke, network]
       visible: "Dismiss"
     commands:
       - tapOn: "Dismiss"
-- runFlow:
-    when:
-      visible: "GOT IT"
-    commands:
-      - tapOn: "GOT IT"
 - tapOn:
     id: "com.thesunnahrevival.sunnahassistant.debug:id/dock_translations"
 - runFlow:

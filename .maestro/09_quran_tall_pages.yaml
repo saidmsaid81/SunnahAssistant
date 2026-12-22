@@ -15,16 +15,6 @@ tags: [smoke, network]
       visible: "Dismiss"
     commands:
       - tapOn: "Dismiss"
-- runFlow:
-    when:
-      visible: "GOT IT"
-    commands:
-      - tapOn: "GOT IT"
-- runFlow:
-    when:
-      visible: "GOT IT"
-    commands:
-      - tapOn: "GOT IT"
 - extendedWaitUntil:
     visible: "2"
     timeout: 20000

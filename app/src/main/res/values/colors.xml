@@ -19,6 +19,11 @@
     <color name="adhanUpcoming">#2E7D32</color>
     <color name="adhanWarning">#B45F00</color>
     <color name="quranDockColor">#FFFFFF</color>
+    <color name="quranCoachBg">#FFFFFF</color>
+    <color name="quranCoachBorder">#47EC685B</color>
+    <color name="quranCoachBadgeBg">#1CEC685B</color>
+    <color name="quranCoachRippleFill">#29EC685B</color>
+    <color name="quranCoachRippleStroke">#8CEC685B</color>
 
     <!-- About screen -->
     <color name="about_bg">#FAF9F7</color>
