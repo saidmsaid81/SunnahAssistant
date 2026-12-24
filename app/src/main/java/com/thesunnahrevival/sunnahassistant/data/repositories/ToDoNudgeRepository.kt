@@ -6,6 +6,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.dto.PrayerTimeCalculator
 import com.thesunnahrevival.sunnahassistant.utilities.EXERCISE_ID
 import com.thesunnahrevival.sunnahassistant.utilities.FASTING_MONDAYS_THURSDAYS_ID
 import com.thesunnahrevival.sunnahassistant.utilities.PRAYING_DHUHA_ID
+import com.thesunnahrevival.sunnahassistant.utilities.READING_DAILY_HADITH_ID
 import com.thesunnahrevival.sunnahassistant.utilities.READING_EVENING_ADHKAAR_ID
 import com.thesunnahrevival.sunnahassistant.utilities.READING_ID
 import com.thesunnahrevival.sunnahassistant.utilities.READING_MORNING_ADHKAAR_ID
@@ -106,7 +107,7 @@ class ToDoNudgeRepository private constructor(
             TAHAJJUD_ID, READING_SURATUL_MULK_ID, READING_SLEEPING_ADHKAAR_ID -> isIshaToFajr()
             READING_SURATUL_KAHF_ID -> isThursdayNightToFridayMaghrib()
             FASTING_MONDAYS_THURSDAYS_ID -> isSundayOrWednesday()
-            READING_QURAN_ID, READING_ID, EXERCISE_ID -> true
+            READING_QURAN_ID, READING_DAILY_HADITH_ID, READING_ID, EXERCISE_ID -> true
             else -> false
         }
     }

@@ -174,6 +174,17 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
                     null
                 }
 
+                val dailyHadithIntent = getDailyHadithIntent(context, id)
+                val openDailyHadithFragmentAction = if (dailyHadithIntent != null) {
+                    NotificationCompat.Action(
+                        R.drawable.ic_read,
+                        context.getString(R.string.read_daily_hadith),
+                        dailyHadithIntent
+                    )
+                } else {
+                    null
+                }
+
                 val titleForNotification =
                     if (isAutomaticToDo) context.getString(R.string.suggested) else notificationTitle
 
@@ -200,6 +211,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
                         pendingIntent = predefinedLinkIntent
                             ?: quranReaderIntent
                             ?: adhkaarReaderIntent
+                            ?: dailyHadithIntent
                             ?: getMainActivityPendingIntent(context),
                         actions = when {
                             isAutomaticToDo -> listOf(
@@ -214,6 +226,11 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
                             )
                             openAdhkaarReaderFragmentAction != null -> listOf(
                                 openAdhkaarReaderFragmentAction,
+                                snoozeNotificationAction,
+                                shareNotificationAction
+                            )
+                            openDailyHadithFragmentAction != null -> listOf(
+                                openDailyHadithFragmentAction,
                                 snoozeNotificationAction,
                                 shareNotificationAction
                             )
@@ -364,6 +381,18 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
             .setGraph(R.navigation.navigation)
             .setDestination(R.id.adhkaarReaderFragment)
             .setArguments(args = bundleOf(ADHKAAR_CHAPTER_FROM_NOTIFICATION to chapterId, NOTIFICATION_ID to notificationId))
+            .createPendingIntent()
+    }
+
+    private fun getDailyHadithIntent(context: Context, notificationId: Int): PendingIntent? {
+        if (notificationId != READING_DAILY_HADITH_ID) {
+            return null
+        }
+
+        return NavDeepLinkBuilder(context)
+            .setGraph(R.navigation.navigation)
+            .setDestination(R.id.dailyHadithFragment)
+            .setArguments(args = bundleOf(NOTIFICATION_ID to notificationId))
             .createPendingIntent()
     }
 }

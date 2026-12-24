@@ -1,5 +1,7 @@
 package com.thesunnahrevival.sunnahassistant.views.resourcesScreens
 
+import android.app.NotificationManager
+import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
@@ -12,17 +14,24 @@ import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.navigation.fragment.findNavController
 import androidx.paging.PagingData
 import com.google.android.material.snackbar.Snackbar
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.DailyHadith
 import com.thesunnahrevival.sunnahassistant.data.repositories.DailyHadithRepository
 import com.thesunnahrevival.sunnahassistant.databinding.FragmentDailyHadithBinding
+import com.thesunnahrevival.sunnahassistant.utilities.NOTIFICATION_ID
+import com.thesunnahrevival.sunnahassistant.utilities.READING_DAILY_HADITH_ID
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.viewmodels.DailyHadithViewModel
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
 import com.thesunnahrevival.sunnahassistant.views.adapters.DailyHadithAdapter
 import com.thesunnahrevival.sunnahassistant.views.reduceDragSensitivity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class DailyHadithFragment: SunnahAssistantFragment(), MenuProvider {
     private var _dailyHadithFragmentBinding: FragmentDailyHadithBinding? = null
@@ -39,6 +48,13 @@ class DailyHadithFragment: SunnahAssistantFragment(), MenuProvider {
         super.onCreateView(inflater, container, savedInstanceState)
         _dailyHadithFragmentBinding = FragmentDailyHadithBinding.inflate(inflater)
 
+        val notificationId = arguments?.getInt(NOTIFICATION_ID, -1) ?: -1
+        if (notificationId != -1) {
+            val notificationManager =
+                requireContext().getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            notificationManager.cancel(notificationId)
+        }
+
         val menuHost: MenuHost = requireActivity()
         menuHost.addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.STARTED)
 
@@ -50,7 +66,7 @@ class DailyHadithFragment: SunnahAssistantFragment(), MenuProvider {
     }
 
     override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-        menuInflater.inflate(R.menu.web_view_menu, menu)
+        menuInflater.inflate(R.menu.daily_hadith_menu, menu)
     }
 
     private fun showDailyHadith() {
@@ -188,7 +204,11 @@ class DailyHadithFragment: SunnahAssistantFragment(), MenuProvider {
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
         when (menuItem.itemId) {
-            R.id.share_page -> {
+            R.id.set_reminder -> {
+                openDailyHadithReminder()
+                return true
+            }
+            R.id.share_hadith -> {
 
                 if (dailyHadithFragmentBinding.viewPager.adapter is DailyHadithAdapter) {
                     val currentVisibleHadith =
@@ -220,5 +240,25 @@ class DailyHadithFragment: SunnahAssistantFragment(), MenuProvider {
         }
 
         return false
+    }
+
+    private fun openDailyHadithReminder() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val (selected, isTemplate) = withContext(Dispatchers.IO) {
+                val template = mainActivityViewModel.getTemplateToDos()[READING_DAILY_HADITH_ID]
+                    ?: return@withContext null
+                val existingToDo = mainActivityViewModel.getToDoById(template.second.id)
+                val toDo = existingToDo?.takeUnless { it.isAutomaticToDo } ?: template.second
+                toDo to (toDo === template.second)
+            } ?: return@launch
+
+            if (!isAdded) return@launch
+            mainActivityViewModel.isToDoTemplate = isTemplate
+            mainActivityViewModel.selectedToDo = selected
+            val navController = findNavController()
+            if (navController.currentDestination?.id != R.id.toDoDetailsFragment) {
+                navController.navigate(R.id.toDoDetailsFragment)
+            }
+        }
     }
 }

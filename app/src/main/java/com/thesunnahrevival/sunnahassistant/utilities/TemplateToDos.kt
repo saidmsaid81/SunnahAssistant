@@ -174,6 +174,15 @@ class TemplateToDos {
                 frequency = Frequency.Daily
             )
         )
+        toDoMap[READING_DAILY_HADITH_ID] = Pair(
+            R.drawable.ic_read,
+            createReminder(
+                id = READING_DAILY_HADITH_ID,
+                name = context.getString(R.string.reading_daily_hadith),
+                category = sunnah,
+                frequency = Frequency.Daily
+            )
+        )
         return toDoMap
     }
 

@@ -580,6 +580,8 @@
     <string name="preparing_quran_data_please_wait">يتم تجهيز بيانات القرآن للإعداد لأول مرة. الرجاء الانتظار.</string>
     <string name="preview">معاينة</string>
     <string name="read_adhkaar">اقرأ الأذكار</string>
+    <string name="read_daily_hadith">اقرأ الحديث اليومي</string>
+    <string name="reading_daily_hadith">قراءة الحديث اليومي</string>
     <string name="read_more_on_suratul_mulk">اضغط هنا لقراءة المزيد عن أهمية قراءة سورتي الملك والسجدة كل ليلة</string>
     <string name="read_quran">اقرأ القرآن</string>
     <string name="read_suratul_mulk">اقرأ سورة الملك</string>

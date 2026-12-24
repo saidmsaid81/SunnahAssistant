@@ -79,6 +79,7 @@ const val READING_SLEEPING_ADHKAAR_ID = -1010
 const val EXERCISE_ID = -1011
 const val PILL_ID = -1012
 const val DRINK_WATER_ID = -1013
+const val READING_DAILY_HADITH_ID = -1014
 
 const val QURAN_PAGE_FROM_NOTIFICATION = "quran_page_from_notification"
 const val ADHKAAR_CHAPTER_FROM_NOTIFICATION = "chapterId"
