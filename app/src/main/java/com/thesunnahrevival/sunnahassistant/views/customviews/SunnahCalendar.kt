@@ -1,5 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.views.customviews
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,8 +21,10 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,10 +62,13 @@ import java.util.Calendar
 import java.util.GregorianCalendar
 import java.util.Locale
 
-private val MIN_CALENDAR_YEAR_MONTH = YearMonth(1970, Month.JANUARY)
-private val MAX_CALENDAR_YEAR_MONTH = YearMonth(2069, Month.DECEMBER)
-private val MIN_CALENDAR_DATE: LocalDate = LocalDate.of(1970, 1, 1)
-private val MAX_CALENDAR_DATE: LocalDate = LocalDate.of(2069, 12, 31)
+const val MIN_CALENDAR_YEAR = 1970
+const val MAX_CALENDAR_YEAR = 2069
+
+private val MIN_CALENDAR_YEAR_MONTH = YearMonth(MIN_CALENDAR_YEAR, Month.JANUARY)
+private val MAX_CALENDAR_YEAR_MONTH = YearMonth(MAX_CALENDAR_YEAR, Month.DECEMBER)
+private val MIN_CALENDAR_DATE: LocalDate = LocalDate.of(MIN_CALENDAR_YEAR, 1, 1)
+private val MAX_CALENDAR_DATE: LocalDate = LocalDate.of(MAX_CALENDAR_YEAR, 12, 31)
 private val ONE_MONTH_YEAR_MONTH = YearMonth(2017, Month.JANUARY)
 
 fun clampCalendarDate(date: LocalDate, fallback: LocalDate = LocalDate.now()): LocalDate {
@@ -157,12 +163,13 @@ fun SunnahCalendar(
         outDateStyle = OutDateStyle.EndOfRow
     )
     val coroutineScope = rememberCoroutineScope()
+    val currentOnVisibleMonthChanged by rememberUpdatedState(onVisibleMonthChanged)
 
     LaunchedEffect(calendarState) {
         snapshotFlow { calendarState.firstVisibleMonth.yearMonth }
             .distinctUntilChanged()
             .collect { yearMonth ->
-                onVisibleMonthChanged(yearMonth.year, yearMonth.monthNumber)
+                currentOnVisibleMonthChanged(yearMonth.year, yearMonth.monthNumber)
             }
     }
 
@@ -261,6 +268,33 @@ private fun OneMonthHeader() {
 }
 
 @Composable
+private fun MonthNavigationArrow(
+    @DrawableRes iconRes: Int,
+    contentDescription: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    if (!enabled) {
+        Spacer(modifier = Modifier.size(48.dp))
+        return
+    }
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = contentDescription,
+            tint = MaterialTheme.extendedColors.infoIcon,
+            modifier = Modifier.size(48.dp)
+        )
+    }
+}
+
+@Composable
 private fun FullMonthHeader(
     month: CalendarMonth,
     todayYearMonth: YearMonth,
@@ -276,7 +310,8 @@ private fun FullMonthHeader(
     onGoToToday: () -> Unit
 ) {
     val extendedColors = MaterialTheme.extendedColors
-    val monthIndex = (month.yearMonth.monthNumber - 1).coerceIn(0, (gregorianMonthNames.size - 1).coerceAtLeast(0))
+    val monthIndex = (month.yearMonth.monthNumber - 1)
+        .coerceIn(0, (gregorianMonthNames.size - 1).coerceAtLeast(0))
     val gregorianMonthName = gregorianMonthNames.getOrElse(monthIndex) { "" }
     val gregorianYear = remember(month.yearMonth.year, locale) {
         String.format(locale, "%d", month.yearMonth.year)
@@ -295,26 +330,12 @@ private fun FullMonthHeader(
                 .padding(top = 8.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .clickable(
-                        enabled = canGoPrevious,
-                        role = Role.Button,
-                        onClick = onPreviousMonth
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                if (canGoPrevious) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_left),
-                        contentDescription = stringResource(R.string.scroll_to_previous_month),
-                        tint = extendedColors.infoIcon,
-                        modifier = Modifier.size(48.dp)
-                    )
-                }
-            }
+            MonthNavigationArrow(
+                iconRes = R.drawable.ic_arrow_left,
+                contentDescription = stringResource(R.string.scroll_to_previous_month),
+                enabled = canGoPrevious,
+                onClick = onPreviousMonth
+            )
 
             Column(
                 modifier = Modifier
@@ -324,7 +345,7 @@ private fun FullMonthHeader(
             ) {
                 Text(
                     text = "$gregorianMonthName $gregorianYear",
-                    fontSize = 16.sp,
+                    style = MaterialTheme.typography.subtitle1,
                     fontWeight = if (showHijriDate) FontWeight.Bold else FontWeight.Normal,
                     color = extendedColors.textPrimary,
                     maxLines = 1,
@@ -333,7 +354,7 @@ private fun FullMonthHeader(
                 if (showHijriDate) {
                     Text(
                         text = hijriHeader,
-                        fontSize = 14.sp,
+                        style = MaterialTheme.typography.body2,
                         fontWeight = FontWeight.Light,
                         color = extendedColors.textSecondary,
                         maxLines = 1,
@@ -342,32 +363,18 @@ private fun FullMonthHeader(
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .clickable(
-                        enabled = canGoNext,
-                        role = Role.Button,
-                        onClick = onNextMonth
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                if (canGoNext) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_right),
-                        contentDescription = stringResource(R.string.scroll_to_next_month_icon),
-                        tint = extendedColors.infoIcon,
-                        modifier = Modifier.size(48.dp)
-                    )
-                }
-            }
+            MonthNavigationArrow(
+                iconRes = R.drawable.ic_arrow_right,
+                contentDescription = stringResource(R.string.scroll_to_next_month_icon),
+                enabled = canGoNext,
+                onClick = onNextMonth
+            )
         }
 
         if (month.yearMonth != todayYearMonth) {
             Text(
                 text = stringResource(R.string.go_to_today),
-                fontSize = 14.sp,
+                style = MaterialTheme.typography.body2,
                 color = extendedColors.calendarAccent,
                 modifier = Modifier
                     .padding(bottom = 12.dp)
@@ -385,7 +392,7 @@ private fun FullMonthHeader(
             weekdayLabels.forEach { label ->
                 Text(
                     text = label,
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.caption,
                     fontWeight = FontWeight.Medium,
                     color = extendedColors.textSecondary,
                     textAlign = TextAlign.Center,
@@ -429,7 +436,7 @@ private fun CalendarDayCell(
     val hasEvent = !isOneMonth && javaDate in eventDates
 
     val cellBackground = if (isSelected) extendedColors.brand else extendedColors.calendarDayBackground
-    val textColor = if (isSelected) Color.White else extendedColors.textPrimary
+    val textColor = if (isSelected) MaterialTheme.colors.onPrimary else extendedColors.textPrimary
     val borderModifier = if (isToday && !isSelected) {
         Modifier.border(width = 1.dp, color = extendedColors.todayBackground)
     } else {
@@ -478,7 +485,7 @@ private fun CalendarDayCell(
             if (hijriText != null) {
                 Text(
                     text = hijriText,
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.caption,
                     fontWeight = FontWeight.Light,
                     color = textColor,
                     textAlign = TextAlign.Center,

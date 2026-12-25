@@ -24,8 +24,9 @@ class DatePickerFragment : BottomSheetDialogFragment() {
     override fun onStart() {
         super.onStart()
         // Forces the sheet to appear at max height even on landscape
-        val bottomSheetBehavior = BottomSheetBehavior.from(requireView().parent as View)
-        bottomSheetBehavior.state = BottomSheetBehavior.STATE_EXPANDED
+        (view?.parent as? View)?.let { parent ->
+            BottomSheetBehavior.from(parent).state = BottomSheetBehavior.STATE_EXPANDED
+        }
     }
 
     override fun onCreateView(
@@ -39,12 +40,13 @@ class DatePickerFragment : BottomSheetDialogFragment() {
         }
 
         val now = LocalDate.now()
-        val dayArgument = arguments?.getInt(DAY) ?: now.dayOfMonth
+        val args = arguments
+        val dayArgument = args?.getInt(DAY, now.dayOfMonth) ?: now.dayOfMonth
         // Plus one for month argument because previous date pickers were 0-indexed (0..11)
-        val monthArgument = arguments?.getInt(MONTH)?.plus(1) ?: now.monthValue
-        val yearArgument = arguments?.getInt(YEAR) ?: now.year
-        val showAllMonths = arguments?.getBoolean(SHOWALLMONTHS) ?: true
-        val showHijriDate = arguments?.getBoolean(SHOWHIJRIDATE) ?: true
+        val monthArgument = (args?.getInt(MONTH, now.monthValue - 1) ?: (now.monthValue - 1)) + 1
+        val yearArgument = args?.getInt(YEAR, now.year) ?: now.year
+        val showAllMonths = args?.getBoolean(SHOWALLMONTHS, true) ?: true
+        val showHijriDate = args?.getBoolean(SHOWHIJRIDATE, true) ?: true
 
         val month = if (monthArgument in 1..12) {
             monthArgument

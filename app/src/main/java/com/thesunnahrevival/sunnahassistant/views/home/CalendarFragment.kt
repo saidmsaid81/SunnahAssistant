@@ -20,15 +20,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.lifecycleScope
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.utilities.generateDateText
+import com.thesunnahrevival.sunnahassistant.views.customviews.MAX_CALENDAR_YEAR
+import com.thesunnahrevival.sunnahassistant.views.customviews.MIN_CALENDAR_YEAR
 import com.thesunnahrevival.sunnahassistant.views.customviews.SunnahCalendar
 import com.thesunnahrevival.sunnahassistant.views.customviews.clampCalendarDate
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
@@ -41,7 +41,6 @@ class CalendarFragment : TodayFragment() {
     private var eventDatesState by mutableStateOf<Set<LocalDate>>(emptySet())
     private var visibleMonthState by mutableStateOf(YearMonth.now())
     private var calendarUpdateNonce by mutableIntStateOf(0)
-    private var loadEventsJob: Job? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -75,7 +74,7 @@ class CalendarFragment : TodayFragment() {
                     var selectedDate by remember { mutableStateOf(initialSelectedDate) }
 
                     LaunchedEffect(visibleMonthState, calendarUpdateNonce) {
-                        loadEventsForSurroundingMonths(visibleMonthState)
+                        eventDatesState = loadEventsForSurroundingMonths(visibleMonthState)
                     }
 
                     Card(
@@ -105,19 +104,21 @@ class CalendarFragment : TodayFragment() {
         }
     }
 
-    private fun loadEventsForSurroundingMonths(centerMonth: YearMonth) {
-        loadEventsJob?.cancel()
-        loadEventsJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+    private suspend fun loadEventsForSurroundingMonths(centerMonth: YearMonth): Set<LocalDate> =
+        withContext(Dispatchers.IO) {
+            val minMonth = YearMonth.of(MIN_CALENDAR_YEAR, 1)
+            val maxMonth = YearMonth.of(MAX_CALENDAR_YEAR, 12)
             val monthsToLoad = listOfNotNull(
-                centerMonth.minusMonths(1).takeIf { !it.isBefore(YearMonth.of(1970, 1)) },
+                centerMonth.minusMonths(1).takeIf { !it.isBefore(minMonth) },
                 centerMonth,
-                centerMonth.plusMonths(1).takeIf { !it.isAfter(YearMonth.of(2069, 12)) }
+                centerMonth.plusMonths(1).takeIf { !it.isAfter(maxMonth) }
             )
             val calendar = Calendar.getInstance(Locale.US)
-            val foundDates = buildSet {
+            buildSet {
                 for (month in monthsToLoad) {
                     val daysInMonth = month.lengthOfMonth()
                     for (day in 1..daysInMonth) {
+                        ensureActive()
                         calendar.set(month.year, month.monthValue - 1, day)
                         val hasEvents = mainActivityViewModel.thereToDosOnDay(
                             calendar.get(Calendar.DAY_OF_WEEK).toString(),
@@ -131,14 +132,15 @@ class CalendarFragment : TodayFragment() {
                     }
                 }
             }
-            withContext(Dispatchers.Main) {
-                eventDatesState = foundDates
-            }
         }
-    }
 
     private fun onCalendarDateSelected(date: LocalDate) {
-        mainActivityViewModel.setToDoParameters(date = date.toEpochDay() * 86400000)
+        val localMidnightMillis = GregorianCalendar(
+            date.year,
+            date.monthValue - 1,
+            date.dayOfMonth
+        ).timeInMillis
+        mainActivityViewModel.setToDoParameters(date = localMidnightMillis)
         updateSelectedDateHeader(date)
     }
 

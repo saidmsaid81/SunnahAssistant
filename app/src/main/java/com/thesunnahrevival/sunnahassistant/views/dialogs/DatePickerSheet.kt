@@ -18,7 +18,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
@@ -76,7 +75,7 @@ fun DatePickerSheet(
             ) {
                 Text(
                     text = stringResource(R.string.cancel),
-                    fontSize = 16.sp,
+                    style = MaterialTheme.typography.subtitle1,
                     fontWeight = FontWeight.Bold,
                     color = extendedColors.brand,
                     modifier = Modifier
@@ -86,7 +85,7 @@ fun DatePickerSheet(
 
                 Text(
                     text = stringResource(R.string.ok),
-                    fontSize = 16.sp,
+                    style = MaterialTheme.typography.subtitle1,
                     fontWeight = FontWeight.Bold,
                     color = extendedColors.brand,
                     modifier = Modifier
