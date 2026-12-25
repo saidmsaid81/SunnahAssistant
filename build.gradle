@@ -58,7 +58,6 @@ ext {
     material_version = "1.9.0"
     oss_licenses_version = "17.0.1"
     legacy_support_version = "1.0.0"
-    taptargetview_version = "1.14.0"
     junit_version = "4.13.2"
     test_runner_version = "1.5.2"
     espresso_version = "3.5.1"

@@ -1,64 +1,71 @@
 package com.thesunnahrevival.sunnahassistant.views.home
 
-import android.animation.ObjectAnimator
-import android.animation.PropertyValuesHolder
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.CompoundButton
+import androidx.compose.material.SnackbarDuration
+import androidx.compose.material.SnackbarHostState
+import androidx.compose.material.SnackbarResult
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
-import androidx.core.text.HtmlCompat
-import androidx.core.view.isVisible
-import androidx.databinding.DataBindingUtil
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
-import androidx.paging.CombinedLoadStates
-import androidx.paging.PagingData
-import androidx.recyclerview.widget.ConcatAdapter
-import androidx.recyclerview.widget.ItemTouchHelper
-import com.google.android.material.chip.Chip
-import com.google.android.material.snackbar.Snackbar
-import com.sergivonavi.materialbanner.BannerInterface
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.thesunnahrevival.sunnahassistant.BuildConfig
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository
-import com.thesunnahrevival.sunnahassistant.databinding.FragmentTodayBinding
+import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.cancelNotificationIfCompletedToday
+import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.generateDateText
+import com.thesunnahrevival.sunnahassistant.utilities.generateLocalDatefromDate
+import com.thesunnahrevival.sunnahassistant.utilities.isReminderDisabled
 import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
-import com.thesunnahrevival.sunnahassistant.views.MainActivity
-import com.thesunnahrevival.sunnahassistant.views.SwipeGesturesCallback
-import com.thesunnahrevival.sunnahassistant.views.adapters.ToDoListAdapter
+import com.thesunnahrevival.sunnahassistant.views.customviews.clampCalendarDate
 import com.thesunnahrevival.sunnahassistant.views.dialogs.DeleteToDoFragment
 import com.thesunnahrevival.sunnahassistant.views.listeners.ToDoItemInteractionListener
-import com.thesunnahrevival.sunnahassistant.views.showBanner
-import com.thesunnahrevival.sunnahassistant.views.utilities.ShowcaseView
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.util.Date
+import java.util.GregorianCalendar
 import java.util.TreeSet
 
 open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
 
-    lateinit var mBinding: FragmentTodayBinding
-    private lateinit var concatAdapter: ConcatAdapter
-    private var fabAnimator: ObjectAnimator? = null
     private val todayViewModel: TodayViewModel by viewModels()
+    private var appBannerState by mutableStateOf<AppBannerState?>(null)
+    private var showOnboardingCoach by mutableStateOf(false)
+    private var snackbarHostState: SnackbarHostState? = null
+
+    protected open val showCalendar: Boolean = false
+    protected open val calendarEventDates: Set<LocalDate> = emptySet()
+
+    protected open fun onCalendarDateSelected(date: LocalDate) = Unit
+    protected open fun onCalendarVisibleMonthChanged(year: Int, monthNumber: Int) = Unit
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -66,58 +73,226 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
         savedInstanceState: Bundle?
     ): View {
         super.onCreateView(inflater, container, savedInstanceState)
-        mBinding = DataBindingUtil.inflate(
-            inflater, R.layout.fragment_today, container, false
-        )
 
-        mBinding.lifecycleOwner = viewLifecycleOwner
-        mBinding.toDoInteractionListener = this
-        setupTheRecyclerView()
-        getSettings()
-
-
-        lifecycleScope.launch(Dispatchers.IO) {
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             checkIfThereAreMalformedToDos()
             showNotificationRequestBanner()
         }
 
-        if (this !is CalendarFragment) {
-            observeNudge()
-        }
+        val appContext = requireContext().applicationContext
+        val hostState = SnackbarHostState()
+        snackbarHostState = hostState
 
-        return mBinding.root
-    }
-
-    private fun observeNudge() {
-        lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                todayViewModel.nudge.collectLatest { nudge ->
-                    if (nudge != null) {
-                        displayNudge(nudge)
-                    } else {
-                        mBinding.nudgeContainer.visibility = View.GONE
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                SunnahAssistantTheme {
+                    val settings by mainActivityViewModel.getSettings().observeAsState(
+                        initial = mainActivityViewModel.settingsValue
+                    )
+                    val reminderParams by mainActivityViewModel.reminderParametersFlow.collectAsState()
+                    val selectedDate = remember(reminderParams.first) {
+                        generateLocalDatefromDate(Date(reminderParams.first))
                     }
+                    val selectedCategory = reminderParams.second
+
+                    val nudge by todayViewModel.nudge.collectAsState()
+                    val incompleteToDos = mainActivityViewModel.incompleteToDosFlow.collectAsLazyPagingItems()
+                    val completeToDos = mainActivityViewModel.completeToDosFlow.collectAsLazyPagingItems()
+
+                    LaunchedEffect(settings) {
+                        settings?.let { currentSettings ->
+                            handleSettingsUpdate(currentSettings)
+                        }
+                    }
+
+                    val sunriseTimeMillis = remember(settings, selectedDate) {
+                        if (settings?.isAutomaticPrayerAlertsEnabled == true) {
+                            mainActivityViewModel.getSunriseTime(settings = settings, date = selectedDate)
+                        } else {
+                            null
+                        }
+                    }
+                    val sunriseTimeText = remember(sunriseTimeMillis) {
+                        sunriseTimeMillis?.let { formatTimeInMilliseconds(appContext, it) }
+                    }
+                    val adhanTimes = remember(settings, selectedDate) {
+                        mainActivityViewModel.getAdhanTimes(settings = settings, date = selectedDate)
+                    }
+
+                    var currentTimeMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+                    val lifecycleOwner = viewLifecycleOwner
+                    LaunchedEffect(lifecycleOwner, adhanTimes) {
+                        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                            while (true) {
+                                val now = System.currentTimeMillis()
+                                currentTimeMillis = now
+                                val untilNextMinute = 60_000L - (now % 60_000L)
+                                delay(untilNextMinute + 50L)
+                            }
+                        }
+                    }
+
+                    val categories = remember(settings) {
+                        buildCategoryChips(settings)
+                    }
+
+                    val includeHijriDate = settings?.isDisplayHijriDate ?: true
+                    val todayDate = remember(currentTimeMillis) { LocalDate.now() }
+                    val dateHeaderHtml = remember(includeHijriDate, todayDate) {
+                        if (!showCalendar) {
+                            getString(
+                                R.string.hijri_date,
+                                generateDateText(includeHijriDate = includeHijriDate)
+                            )
+                        } else {
+                            ""
+                        }
+                    }
+
+                    val selectedDateText = remember(selectedDate, includeHijriDate, showCalendar) {
+                        if (showCalendar) {
+                            val gregorianCalendar = GregorianCalendar(
+                                selectedDate.year,
+                                selectedDate.month.ordinal,
+                                selectedDate.dayOfMonth
+                            )
+                            generateDateText(gregorianCalendar, includeHijriDate)
+                        } else {
+                            ""
+                        }
+                    }
+
+                    val nudgeText = remember(nudge, showCalendar) {
+                        if (showCalendar || nudge == null) {
+                            null
+                        } else if (nudge!!.textArg != null) {
+                            getString(nudge!!.textResId, nudge!!.textArg)
+                        } else {
+                            getString(nudge!!.textResId)
+                        }
+                    }
+
+                    val uiState = TodayUiState(
+                        showCalendar = showCalendar,
+                        dateHeaderHtml = dateHeaderHtml,
+                        isHijriDateShown = includeHijriDate,
+                        selectedDateText = selectedDateText,
+                        categories = categories,
+                        selectedCategory = selectedCategory,
+                        nudgeText = nudgeText,
+                        banner = appBannerState,
+                        sunriseTimeText = sunriseTimeText,
+                        adhanTimes = adhanTimes,
+                        currentTimeMillis = currentTimeMillis,
+                        showOnboardingCoach = showOnboardingCoach && !showCalendar,
+                        calendarSelectedDate = clampCalendarDate(selectedDate, todayDate),
+                        calendarToday = todayDate,
+                        includeHijriDateInCalendar = settings?.includeHijriDateInCalendar ?: true,
+                        calendarEventDates = calendarEventDates
+                    )
+
+                    TodayScreen(
+                        uiState = uiState,
+                        incompleteToDos = incompleteToDos,
+                        completeToDos = completeToDos,
+                        snackbarHostState = hostState,
+                        formatTime = { millis -> formatTimeInMilliseconds(appContext, millis) },
+                        isReminderDisabled = { toDo -> isReminderDisabled(appContext, toDo) },
+                        formatAdhanCountdown = { minutes ->
+                            getString(R.string.adhan_in, formatDuration(minutes))
+                        },
+                        onCategorySelected = { category ->
+                            mainActivityViewModel.setToDoParameters(category = category)
+                        },
+                        onNudgeClick = {
+                            nudge?.let { handleNudgeAction(it) }
+                        },
+                        onNudgeDismiss = {
+                            todayViewModel.dismissNudgesForToday()
+                        },
+                        onToDoClick = { toDo ->
+                            openToDoDetails(toDo)
+                        },
+                        onToDoToggleComplete = { toDo, isChecked ->
+                            onMarkAsComplete(userInitiated = true, isChecked = isChecked, toDo = toDo)
+                        },
+                        onToDoSwipeComplete = { toDo ->
+                            onSwipeToMarkAsComplete(toDo)
+                        },
+                        onToDoSwipeDelete = { toDo ->
+                            onSwipeToDelete(0, toDo)
+                        },
+                        onAddToDoClick = {
+                            openToDoDetails(null)
+                        },
+                        onOnboardingFinish = {
+                            showOnboardingCoach = false
+                            if (incompleteToDos.itemCount > 0) {
+                                incompleteToDos.peek(0)?.let { demoToDo ->
+                                    onSwipeToDelete(0, demoToDo)
+                                }
+                            }
+                        },
+                        onCalendarDateSelected = ::onCalendarDateSelected,
+                        onCalendarVisibleMonthChanged = ::onCalendarVisibleMonthChanged
+                    )
                 }
             }
         }
     }
 
-    private fun displayNudge(nudge: ToDoNudgeRepository.Nudge) {
-        mBinding.nudgeContainer.visibility = View.VISIBLE
+    override fun onDestroyView() {
+        snackbarHostState = null
+        super.onDestroyView()
+    }
 
-        val nudgeText = if (nudge.textArg != null) {
-            getString(nudge.textResId, nudge.textArg)
-        } else {
-            getString(nudge.textResId)
+    private fun handleSettingsUpdate(settings: AppSettings) {
+        mAppSettings = settings
+        mainActivityViewModel.settingsValue = settings
+
+        todayViewModel.updateSettings(
+            isPrayerAlertsEnabled = settings.isAutomaticPrayerAlertsEnabled,
+            hasLocation = !settings.formattedAddress.isNullOrBlank()
+        )
+
+        if (!showCalendar) {
+            val navController = findNavController()
+            when {
+                settings.isFirstLaunch -> {
+                    if (navController.currentDestination?.id == R.id.todayFragment) {
+                        navController.navigate(R.id.welcomeFragment)
+                    }
+                }
+                settings.appVersionCode < BuildConfig.VERSION_CODE -> {
+                    if (navController.currentDestination?.id == R.id.todayFragment) {
+                        navController.navigate(R.id.changelogFragment)
+                    }
+                }
+                settings.showOnBoardingTutorial -> {
+                    showOnboardingCoach = true
+                    val updated = settings.copy(showOnBoardingTutorial = false)
+                    mAppSettings = updated
+                    mainActivityViewModel.settingsValue = updated
+                    mainActivityViewModel.updateSettings(updated)
+                }
+            }
         }
-        mBinding.nudgeText.text = nudgeText
+    }
 
-        mBinding.nudgeText.setOnClickListener {
-            handleNudgeAction(nudge)
-        }
+    private fun buildCategoryChips(settings: AppSettings?): List<CategoryChipItem> {
+        val categories = settings?.categories ?: return emptyList()
+        val displayAllLabel = getString(R.string.display_all)
+        val prayerCategory = resources.getStringArray(R.array.categories)[2]
 
-        mBinding.nudgeDismiss.setOnClickListener {
-            todayViewModel.dismissNudgesForToday()
+        return buildList {
+            add(CategoryChipItem(label = displayAllLabel, filterValue = ""))
+            add(CategoryChipItem(label = prayerCategory, filterValue = prayerCategory))
+            for (category in categories) {
+                if (category != prayerCategory) {
+                    add(CategoryChipItem(label = category, filterValue = category))
+                }
+            }
         }
     }
 
@@ -139,185 +314,12 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
         }
     }
 
-    private fun getSettings() {
-        mainActivityViewModel.getSettings().observe(viewLifecycleOwner) { settings: AppSettings? ->
-            if (settings != null) {
-                mAppSettings = settings
-                mainActivityViewModel.settingsValue = settings
-                concatAdapter.adapters.getOrNull(0)?.let {
-                    (it as ToDoListAdapter).setSunriseTime(mainActivityViewModel.getSunriseTime())
-                }
-                concatAdapter.adapters.getOrNull(1)?.let {
-                    (it as ToDoListAdapter).setSunriseTime(mainActivityViewModel.getSunriseTime())
-                }
-                updateAdhanTimes()
-                setupCategoryChips()
-                mBinding.toDoList.visibility = View.VISIBLE
-
-                todayViewModel.updateSettings(
-                    isPrayerAlertsEnabled = settings.isAutomaticPrayerAlertsEnabled,
-                    hasLocation = !settings.formattedAddress.isNullOrBlank()
-                )
-
-                if (this !is CalendarFragment) {
-                    when {
-                        settings.isFirstLaunch -> findNavController().navigate(R.id.welcomeFragment)
-                        settings.appVersionCode < BuildConfig.VERSION_CODE ->
-                            findNavController().navigate(R.id.changelogFragment)
-                        else -> {
-                            if (settings.showOnBoardingTutorial) {
-                                ShowcaseView().showOnBoardingTutorial(
-                                    (activity as MainActivity),
-                                    concatAdapter
-                                )
-                                settings.showOnBoardingTutorial = false
-                                mainActivityViewModel.updateSettings(settings)
-                            }
-                        }
-                    }
-                    displayHijriDate()
-                }
-            }
-        }
+    fun showAppBanner(banner: AppBannerState) {
+        appBannerState = banner
     }
 
-    private fun setupCategoryChips() {
-        mBinding.categoryChips.removeAllViews()
-        val categories = mAppSettings?.categories
-        if (categories != null) {
-            val displayAllCategoriesChip = createCategoryChip(getString(R.string.display_all))
-            displayAllCategoriesChip.isChecked = mainActivityViewModel.categoryToDisplay.isBlank()
-            mBinding.categoryChips.addView(displayAllCategoriesChip)
-
-            val prayerCategory = resources.getStringArray(R.array.categories)[2]
-            val prayerCategoryChip = createCategoryChip(prayerCategory)
-            mBinding.categoryChips.addView(prayerCategoryChip)
-
-            for (category in categories) {
-                if (!category.matches(prayerCategory.toRegex())) {
-                    val categoryChip = createCategoryChip(category)
-                    mBinding.categoryChips.addView(categoryChip)
-                }
-            }
-        }
-    }
-
-    private fun createCategoryChip(category: String): Chip {
-        val categoryChip =
-            layoutInflater.inflate(R.layout.choice_chip, mBinding.categoryChips, false) as Chip
-        categoryChip.isChecked = mainActivityViewModel.categoryToDisplay.matches(category.toRegex())
-        categoryChip.text = category
-        categoryChip.setOnCheckedChangeListener { button: CompoundButton, isChecked: Boolean ->
-            if (button.isPressed && isChecked) {
-                val categoryToDisplay =
-                    if (category.matches(getString(R.string.display_all).toRegex()))
-                        ""
-                    else
-                        category
-                mainActivityViewModel.setToDoParameters(category = categoryToDisplay)
-            }
-        }
-        return categoryChip
-    }
-
-    private fun setupTheRecyclerView() {
-        val toDoRecyclerView = mBinding.toDoList
-
-        //Setup the RecyclerView Adapter
-        val config = ConcatAdapter.Config.Builder().setIsolateViewTypes(true).build()
-        concatAdapter = ConcatAdapter(config)
-
-        val incompleteToDoRecyclerAdapter = ToDoListAdapter(requireContext())
-        setUpAdapter(incompleteToDoRecyclerAdapter)
-        val completeToDoRecyclerAdapter = ToDoListAdapter(requireContext(), true)
-        setUpAdapter(completeToDoRecyclerAdapter)
-
-        toDoRecyclerView.adapter = concatAdapter
-
-        //Set the swipe gestures
-        val itemTouchHelper = ItemTouchHelper(
-            SwipeGesturesCallback(requireContext())
-        )
-        itemTouchHelper.attachToRecyclerView(null)
-        itemTouchHelper.attachToRecyclerView(toDoRecyclerView)
-
-        mainActivityViewModel.getIncompleteToDos()
-            .observe(viewLifecycleOwner) { toDos: PagingData<ToDo> ->
-                if (mAppSettings?.isAutomaticPrayerAlertsEnabled == true)
-                    incompleteToDoRecyclerAdapter.setSunriseTime(mainActivityViewModel.getSunriseTime())
-                // The rows are about to be replaced, so don't re-bind the old ones
-                incompleteToDoRecyclerAdapter.setAdhanTimes(
-                    mainActivityViewModel.getAdhanTimes(), rebind = false
-                )
-                incompleteToDoRecyclerAdapter.submitData(viewLifecycleOwner.lifecycle, toDos)
-                if (this !is CalendarFragment)
-                    displayHijriDate()
-            }
-
-        mainActivityViewModel.getCompleteToDos()
-            .observe(viewLifecycleOwner) { toDos: PagingData<ToDo> ->
-                if (mAppSettings?.isAutomaticPrayerAlertsEnabled == true)
-                    completeToDoRecyclerAdapter.setSunriseTime(mainActivityViewModel.getSunriseTime())
-                completeToDoRecyclerAdapter.submitData(viewLifecycleOwner.lifecycle, toDos)
-                if (this !is CalendarFragment)
-                    displayHijriDate()
-            }
-    }
-
-    private fun setUpAdapter(adapter: ToDoListAdapter) {
-        adapter.setOnItemInteractionListener(this)
-        adapter.addLoadStateListener { loadState: CombinedLoadStates ->
-            if (loadState.append.endOfPaginationReached) {
-                if (concatAdapter.itemCount < 1) {
-                    mBinding.toDoList.visibility = View.GONE
-                    mBinding.noTasksView.root.visibility = View.VISIBLE
-                    mBinding.appBar.setExpanded(true)
-                } else {
-                    mBinding.noTasksView.root.visibility = View.GONE
-                    mBinding.toDoList.visibility = View.VISIBLE
-                }
-
-                animateAddToDoButton()
-                mBinding.progressBar.visibility = View.GONE
-            }
-        }
-        concatAdapter.addAdapter(adapter)
-    }
-
-    private fun displayHijriDate() {
-        val includeHijriDate = mainActivityViewModel.settingsValue?.isDisplayHijriDate ?: true
-        mBinding.date.text = HtmlCompat.fromHtml(
-            getString(
-                R.string.hijri_date,
-                generateDateText(
-                    includeHijriDate = includeHijriDate
-                )
-            ),
-            HtmlCompat.FROM_HTML_MODE_LEGACY
-        )
-        mBinding.date.visibility = View.VISIBLE
-        if (!includeHijriDate) {
-            mBinding.date.textSize = 14F
-        }
-    }
-
-    private fun animateAddToDoButton() {
-        if (fabAnimator == null) {
-            fabAnimator = ObjectAnimator.ofPropertyValuesHolder(
-                mBinding.fab,
-                PropertyValuesHolder.ofFloat("scaleX", 1.2f),
-                PropertyValuesHolder.ofFloat("scaleY", 1.2f)
-            )
-
-            fabAnimator?.duration = 310
-            fabAnimator?.repeatCount = ObjectAnimator.INFINITE
-            fabAnimator?.repeatMode = ObjectAnimator.REVERSE
-        }
-
-        if (mBinding.noTasksView.root.isVisible)
-            fabAnimator?.start()
-        else
-            fabAnimator?.cancel()
+    fun dismissAppBanner() {
+        appBannerState = null
     }
 
     override fun onSwipeToDelete(position: Int, toDo: ToDo) {
@@ -330,42 +332,28 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
     }
 
     override fun showUndoDeleteSnackbar(toDo: ToDo) {
-        Snackbar.make(
-            mBinding.root, getString(R.string.delete_to_do),
-            Snackbar.LENGTH_LONG
-        ).apply {
-            view.setBackgroundColor(
-                ContextCompat.getColor(
-                    requireContext(),
-                    R.color.fabColor
-                )
+        val hostState = snackbarHostState ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            hostState.currentSnackbarData?.dismiss()
+            val result = hostState.showSnackbar(
+                message = getString(R.string.delete_to_do),
+                actionLabel = getString(R.string.undo_delete),
+                duration = SnackbarDuration.Long
             )
-            setAction(getString(R.string.undo_delete)) {
-                val newToDo = toDo.copy()
-                mainActivityViewModel.insertToDo(newToDo)
+            if (result == SnackbarResult.ActionPerformed) {
+                mainActivityViewModel.insertToDo(toDo.copy())
             }
-            setActionTextColor(
-                ContextCompat.getColor(
-                    requireContext(),
-                    android.R.color.black
-                )
-            )
-            show()
         }
     }
 
     override fun showPrayerTimeDeletionError() {
-        Snackbar.make(
-            mBinding.root, getString(R.string.cannot_delete_prayer_time),
-            Snackbar.LENGTH_LONG
-        ).apply {
-            view.setBackgroundColor(
-                ContextCompat.getColor(
-                    requireContext(),
-                    R.color.fabColor
-                )
+        val hostState = snackbarHostState ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            hostState.currentSnackbarData?.dismiss()
+            hostState.showSnackbar(
+                message = getString(R.string.cannot_delete_prayer_time),
+                duration = SnackbarDuration.Long
             )
-            show()
         }
     }
 
@@ -374,38 +362,43 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
         isChecked: Boolean?,
         toDo: ToDo
     ) {
-        if (userInitiated) {
-            val completedDates = TreeSet<String>()
-            completedDates.addAll(toDo.completedDates)
-            if (isChecked == true)
-                completedDates.add(mainActivityViewModel.selectedToDoDate.toString())
-            else if (isChecked == false)
-                completedDates.remove(mainActivityViewModel.selectedToDoDate.toString())
-            else {
-                if (completedDates.contains(mainActivityViewModel.selectedToDoDate.toString()))
-                    completedDates.remove(mainActivityViewModel.selectedToDoDate.toString())
-                else
-                    completedDates.add(mainActivityViewModel.selectedToDoDate.toString())
+        if (!userInitiated) return
+        val completedDates = TreeSet(toDo.completedDates)
+        val dateKey = mainActivityViewModel.selectedToDoDate.toString()
+        when (isChecked) {
+            true -> completedDates.add(dateKey)
+            false -> completedDates.remove(dateKey)
+            null -> {
+                if (completedDates.contains(dateKey)) {
+                    completedDates.remove(dateKey)
+                } else {
+                    completedDates.add(dateKey)
+                }
             }
-
-            val toDoCopy = toDo.copy(completedDates = completedDates)
-            mainActivityViewModel.updateToDo(toDoCopy)
-            cancelNotificationIfCompletedToday(requireContext(), toDoCopy)
         }
+
+        val toDoCopy = toDo.copy(completedDates = completedDates)
+        mainActivityViewModel.updateToDo(toDoCopy)
+        cancelNotificationIfCompletedToday(requireContext(), toDoCopy)
     }
 
     override fun launchToDoDetailsFragment(v: View, toDo: ToDo?) {
+        openToDoDetails(toDo)
+    }
+
+    private fun openToDoDetails(toDo: ToDo?) {
         val categoriesTreeSet = mAppSettings?.categories
         val uncategorized = resources.getStringArray(R.array.categories).getOrNull(0)
-        val category = if (mainActivityViewModel.categoryToDisplay.isBlank())
+        val category = if (mainActivityViewModel.categoryToDisplay.isBlank()) {
             categoriesTreeSet?.find { it == uncategorized }
-        else {
+        } else {
             categoriesTreeSet?.find { it == mainActivityViewModel.categoryToDisplay } ?: uncategorized
         }
         if (category != null) {
             mainActivityViewModel.selectedToDo = toDo
                 ?: ToDo(
-                    name = "", frequency = Frequency.OneTime,
+                    name = "",
+                    frequency = Frequency.OneTime,
                     category = category,
                     day = mainActivityViewModel.selectedToDoDate.dayOfMonth,
                     month = mainActivityViewModel.selectedToDoDate.month.ordinal,
@@ -414,21 +407,24 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
 
             findNavController().navigate(R.id.toDoDetailsFragment)
         }
-
     }
 
     private suspend fun checkIfThereAreMalformedToDos() {
         val malformedToDos = mainActivityViewModel.getMalformedToDos().firstOrNull()
         if (!malformedToDos.isNullOrEmpty()) {
             withContext(Dispatchers.Main) {
-                findNavController().navigate(R.id.resolveMalformedToDosFragment)
+                if (isAdded) {
+                    findNavController().navigate(R.id.resolveMalformedToDosFragment)
+                }
             }
         }
     }
 
     private suspend fun showNotificationRequestBanner() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ContextCompat.checkSelfPermission(
-                requireContext(),
+        val ctx = context ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                ctx,
                 android.Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_DENIED
         ) {
@@ -436,67 +432,45 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
                 mainActivityViewModel.getNotificationPermissionRequestsCount()
             if (notificationPermissionRequestsCount > 0) {
                 withContext(Dispatchers.Main) {
-                    val openSettingsListener = BannerInterface.OnClickListener {
-                        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                            putExtra(Settings.EXTRA_APP_PACKAGE, requireActivity().packageName)
-                        }
-                        startActivity(intent)
-                        mBinding.banner.dismiss()
-                    }
-
-                    val hideBannerListener = BannerInterface.OnClickListener {
-                        mainActivityViewModel.hideFixNotificationsBanner()
-                        mBinding.banner.dismiss()
-                    }
-
-                    showBanner(
-                        mBinding.banner,
-                        getString(R.string.fix_notifications),
-                        R.drawable.ic_notifications_banner,
-                        getString(R.string.go_to_settings),
-                        openSettingsListener,
-                        getString(R.string.don_t_show_this),
-                        hideBannerListener
+                    if (!isAdded) return@withContext
+                    showAppBanner(
+                        AppBannerState(
+                            message = getString(R.string.fix_notifications),
+                            iconRes = R.drawable.ic_notifications_banner,
+                            positiveLabel = getString(R.string.go_to_settings),
+                            negativeLabel = getString(R.string.don_t_show_this),
+                            onPositiveClick = {
+                                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                    putExtra(Settings.EXTRA_APP_PACKAGE, requireActivity().packageName)
+                                }
+                                startActivity(intent)
+                                dismissAppBanner()
+                            },
+                            onNegativeClick = {
+                                mainActivityViewModel.hideFixNotificationsBanner()
+                                dismissAppBanner()
+                            }
+                        )
                     )
                 }
             }
         }
     }
 
+    private fun formatDuration(totalMinutes: Int): String {
+        val hours = totalMinutes / 60
+        val minutes = totalMinutes % 60
+        return when {
+            hours == 0 -> getString(R.string.duration_minutes, minutes)
+            minutes == 0 -> getString(R.string.duration_hours, hours)
+            else -> getString(R.string.duration_hours_minutes, hours, minutes)
+        }
+    }
 
     override fun onResume() {
         super.onResume()
-        if (this !is CalendarFragment) {
+        if (!showCalendar) {
             mainActivityViewModel.setToDoParameters(System.currentTimeMillis())
-        }
-        adhanStatusTicker.run()
-    }
-
-    override fun onPause() {
-        super.onPause()
-        adhanStatusHandler.removeCallbacks(adhanStatusTicker)
-    }
-
-    private fun updateAdhanTimes() {
-        if (!::concatAdapter.isInitialized) return
-        val incomplete = concatAdapter.adapters
-            .filterIsInstance<ToDoListAdapter>()
-            .filterNot { it.isCompletedToDos }
-        if (incomplete.isEmpty()) return
-        val adhanTimes = mainActivityViewModel.getAdhanTimes()
-        incomplete.forEach { it.setAdhanTimes(adhanTimes) }
-    }
-
-    private val adhanStatusHandler = Handler(Looper.getMainLooper())
-
-    private val adhanStatusTicker = object : Runnable {
-        override fun run() {
-            if (::concatAdapter.isInitialized) {
-                concatAdapter.adapters.forEach { (it as? ToDoListAdapter)?.refreshAdhanStatus() }
-            }
-            val untilNextMinute = 60_000L - System.currentTimeMillis() % 60_000L
-            adhanStatusHandler.removeCallbacks(this)
-            adhanStatusHandler.postDelayed(this, untilNextMinute + 50)
         }
     }
 }

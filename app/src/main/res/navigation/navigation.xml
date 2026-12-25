@@ -8,8 +8,7 @@
   <fragment
       android:id="@+id/todayFragment"
       android:name="com.thesunnahrevival.sunnahassistant.views.home.TodayFragment"
-      android:label="@string/app_name"
-      tools:layout="@layout/fragment_today">
+      android:label="@string/app_name">
     <action
         android:id="@+id/action_todayFragment_to_settingsFragment"
         app:destination="@id/settingsListFragment" />
@@ -27,8 +26,7 @@
   <fragment
       android:id="@+id/calendarFragment"
       android:name="com.thesunnahrevival.sunnahassistant.views.home.CalendarFragment"
-      android:label="@string/app_name"
-      tools:layout="@layout/fragment_today">
+      android:label="@string/app_name">
 
   </fragment>
 
