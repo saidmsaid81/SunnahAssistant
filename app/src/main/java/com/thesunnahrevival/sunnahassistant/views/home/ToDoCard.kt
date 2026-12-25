@@ -1,7 +1,17 @@
 package com.thesunnahrevival.sunnahassistant.views.home
 
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.rememberSplineBasedDecay
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.DraggableAnchors
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.anchoredDraggable
+import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,9 +19,9 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,31 +30,33 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Card
 import androidx.compose.material.Checkbox
 import androidx.compose.material.CheckboxDefaults
-import androidx.compose.material.DismissDirection
-import androidx.compose.material.DismissValue
-import androidx.compose.material.ExperimentalMaterialApi
-import androidx.compose.material.FractionalThreshold
 import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
-import androidx.compose.material.SwipeToDismiss
 import androidx.compose.material.Text
-import androidx.compose.material.rememberDismissState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import kotlinx.coroutines.delay
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @Immutable
 data class AdhanColumnUiModel(
@@ -68,7 +80,13 @@ data class ToDoCardUiModel(
     val adhanColumn: AdhanColumnUiModel?
 )
 
-@OptIn(ExperimentalMaterialApi::class)
+private enum class SwipeAnchor {
+    Start,
+    Settled,
+    End
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ToDoSwipeCard(
     item: ToDoCardUiModel,
@@ -80,64 +98,97 @@ fun ToDoSwipeCard(
 ) {
     val currentOnSwipeComplete by rememberUpdatedState(onSwipeComplete)
     val currentOnSwipeDelete by rememberUpdatedState(onSwipeDelete)
+    val density = LocalDensity.current
+    val decaySpec = rememberSplineBasedDecay<Float>()
+    val extendedColors = MaterialTheme.extendedColors
 
-    val dismissState = rememberDismissState(
-        confirmStateChange = { targetValue ->
-            when (targetValue) {
-                DismissValue.DismissedToEnd -> {
-                    currentOnSwipeComplete()
-                    false
-                }
-                DismissValue.DismissedToStart -> {
-                    currentOnSwipeDelete()
-                    false
-                }
-                DismissValue.Default -> true
+    val swipeState = remember(item.id, item.isComplete, density) {
+        AnchoredDraggableState(
+            initialValue = SwipeAnchor.Settled,
+            positionalThreshold = { totalDistance: Float -> totalDistance * 0.5f },
+            velocityThreshold = { with(density) { 1000.dp.toPx() } },
+            snapAnimationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+            decayAnimationSpec = decaySpec
+        )
+    }
+
+    LaunchedEffect(swipeState.settledValue) {
+        when (swipeState.settledValue) {
+            SwipeAnchor.End -> {
+                currentOnSwipeComplete()
+                delay(150)
+                swipeState.animateTo(SwipeAnchor.Settled)
             }
+            SwipeAnchor.Start -> {
+                currentOnSwipeDelete()
+                delay(150)
+                swipeState.animateTo(SwipeAnchor.Settled)
+            }
+            SwipeAnchor.Settled -> Unit
         }
-    )
+    }
 
-    SwipeToDismiss(
-        state = dismissState,
+    val currentOffset = if (swipeState.offset.isNaN()) 0f else swipeState.offset
+    val isSwiping = abs(currentOffset) > 1f
+    val isCompleteSwipe = currentOffset > 0f
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        directions = setOf(DismissDirection.StartToEnd, DismissDirection.EndToStart),
-        dismissThresholds = { FractionalThreshold(0.35f) },
-        background = {
-            val direction = dismissState.dismissDirection
-            val extendedColors = MaterialTheme.extendedColors
-            if (direction != null) {
-                val isCompleteSwipe = direction == DismissDirection.StartToEnd
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (isCompleteSwipe) extendedColors.brand else extendedColors.danger)
-                        .padding(horizontal = 20.dp),
-                    contentAlignment = if (isCompleteSwipe) Alignment.CenterStart else Alignment.CenterEnd
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            id = if (isCompleteSwipe) R.drawable.ic_mark_as_complete else R.drawable.ic_delete
-                        ),
-                        contentDescription = stringResource(
-                            id = if (isCompleteSwipe) R.string.mark_as_complete else R.string.delete
-                        ),
-                        tint = MaterialTheme.colors.onPrimary,
-                        modifier = Modifier.size(32.dp)
+            .padding(horizontal = 22.dp, vertical = 3.dp)
+            .height(IntrinsicSize.Min)
+            .onSizeChanged { size ->
+                val widthPx = size.width.toFloat()
+                if (widthPx > 0f) {
+                    swipeState.updateAnchors(
+                        DraggableAnchors {
+                            SwipeAnchor.Start at -widthPx
+                            SwipeAnchor.Settled at 0f
+                            SwipeAnchor.End at widthPx
+                        }
                     )
                 }
             }
-        },
-        dismissContent = {
-            ToDoCard(
-                item = item,
-                onClick = onClick,
-                onToggleComplete = onToggleComplete
-            )
+    ) {
+        if (isSwiping) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (isCompleteSwipe) extendedColors.brand else extendedColors.danger)
+                    .padding(horizontal = 20.dp),
+                contentAlignment = if (isCompleteSwipe) {
+                    androidx.compose.ui.AbsoluteAlignment.CenterLeft
+                } else {
+                    androidx.compose.ui.AbsoluteAlignment.CenterRight
+                }
+            ) {
+                Icon(
+                    painter = painterResource(
+                        id = if (isCompleteSwipe) R.drawable.ic_mark_as_complete else R.drawable.ic_delete
+                    ),
+                    contentDescription = stringResource(
+                        id = if (isCompleteSwipe) R.string.mark_as_complete else R.string.delete
+                    ),
+                    tint = MaterialTheme.colors.onPrimary,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
         }
-    )
+
+        ToDoCard(
+            item = item,
+            onClick = onClick,
+            onToggleComplete = onToggleComplete,
+            modifier = Modifier
+                .offset { IntOffset(x = currentOffset.roundToInt(), y = 0) }
+                .anchoredDraggable(
+                    state = swipeState,
+                    orientation = Orientation.Horizontal
+                )
+        )
+    }
 }
 
 @Composable
@@ -326,7 +377,7 @@ fun ToDoCard(
 
 @Composable
 private fun StatusIcon(
-    @androidx.annotation.DrawableRes iconRes: Int,
+    @DrawableRes iconRes: Int,
     contentDescription: String
 ) {
     Icon(

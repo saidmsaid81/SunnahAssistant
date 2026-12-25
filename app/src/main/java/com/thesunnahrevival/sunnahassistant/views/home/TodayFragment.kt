@@ -338,7 +338,7 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
             val result = hostState.showSnackbar(
                 message = getString(R.string.delete_to_do),
                 actionLabel = getString(R.string.undo_delete),
-                duration = SnackbarDuration.Long
+                duration = SnackbarDuration.Short
             )
             if (result == SnackbarResult.ActionPerformed) {
                 mainActivityViewModel.insertToDo(toDo.copy())
@@ -352,7 +352,7 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
             hostState.currentSnackbarData?.dismiss()
             hostState.showSnackbar(
                 message = getString(R.string.cannot_delete_prayer_time),
-                duration = SnackbarDuration.Long
+                duration = SnackbarDuration.Short
             )
         }
     }

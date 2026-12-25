@@ -185,7 +185,7 @@ fun TodayScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 88.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     if (uiState.showCalendar) {
                         item(key = "calendar_card") {
@@ -360,7 +360,7 @@ fun TodayScreen(
                         snackbarData = data,
                         backgroundColor = extendedColors.brand,
                         contentColor = MaterialTheme.colors.onPrimary,
-                        actionColor = extendedColors.onBrandAction
+                        actionColor = MaterialTheme.colors.onPrimary
                     )
                 }
             )
