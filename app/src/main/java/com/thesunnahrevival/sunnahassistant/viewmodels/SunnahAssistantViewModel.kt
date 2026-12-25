@@ -18,13 +18,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.asLiveData
-import androidx.lifecycle.switchMap
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
-import androidx.paging.liveData
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
 import com.thesunnahrevival.sunnahassistant.data.model.dto.GeocodingData
@@ -52,6 +50,13 @@ import com.thesunnahrevival.sunnahassistant.utilities.TemplateToDos
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.generateLocalDatefromDate
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -92,21 +97,16 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     val messages = MutableLiveData<String>()
     var isPrayerSettingsUpdated = false
     var hasShownTallQuranUpgradePromptThisSession = false
-    private val mutableReminderParameters =
-        MutableLiveData(Pair(System.currentTimeMillis(), ""))
+    private val _reminderParametersFlow =
+        MutableStateFlow(Pair(System.currentTimeMillis(), ""))
+    val reminderParametersFlow: StateFlow<Pair<Long, String>> =
+        _reminderParametersFlow.asStateFlow()
 
     val selectedToDoDate: LocalDate
-        get() {
-            return generateLocalDatefromDate(
-                Date(
-                    mutableReminderParameters.value?.first ?: System.currentTimeMillis()
-                )
-            )
-        }
+        get() = generateLocalDatefromDate(Date(_reminderParametersFlow.value.first))
+
     val categoryToDisplay: String
-        get() {
-            return mutableReminderParameters.value?.second ?: ""
-        }
+        get() = _reminderParametersFlow.value.second
 
     val triggerCalendarUpdate = MutableLiveData<Boolean>()
     val statusBarHeight = MutableLiveData(0)
@@ -131,11 +131,8 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     }
 
     fun setToDoParameters(date: Long? = null, category: String? = null) {
-        val currentDateParameter =
-            mutableReminderParameters.value?.first ?: System.currentTimeMillis()
-        val currentCategoryParameter = mutableReminderParameters.value?.second ?: ""
-        mutableReminderParameters.value =
-            Pair(date ?: currentDateParameter, category ?: currentCategoryParameter)
+        val current = _reminderParametersFlow.value
+        _reminderParametersFlow.value = Pair(date ?: current.first, category ?: current.second)
     }
 
     fun insertToDo(toDo: ToDo) {
@@ -187,27 +184,37 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
 
     fun getMalformedToDos() = mRepository.getMalformedToDos()
 
-    fun getIncompleteToDos(): LiveData<PagingData<ToDo>> {
-        return mutableReminderParameters.switchMap { (dateOfReminders, category) ->
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val incompleteToDosFlow: Flow<PagingData<ToDo>> = _reminderParametersFlow
+        .distinctUntilChanged { old, new ->
+            old.second == new.second &&
+                generateLocalDatefromDate(Date(old.first)) == generateLocalDatefromDate(Date(new.first))
+        }
+        .flatMapLatest { (dateOfReminders, category) ->
             Pager(
                 PagingConfig(15),
                 pagingSourceFactory = {
                     mRepository.getIncompleteToDosOnDay(Date(dateOfReminders), category)
                 }
-            ).liveData.cachedIn(viewModelScope)
+            ).flow
         }
-    }
+        .cachedIn(viewModelScope)
 
-    fun getCompleteToDos(): LiveData<PagingData<ToDo>> {
-        return mutableReminderParameters.switchMap { (dateOfReminders, category) ->
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val completeToDosFlow: Flow<PagingData<ToDo>> = _reminderParametersFlow
+        .distinctUntilChanged { old, new ->
+            old.second == new.second &&
+                generateLocalDatefromDate(Date(old.first)) == generateLocalDatefromDate(Date(new.first))
+        }
+        .flatMapLatest { (dateOfReminders, category) ->
             Pager(
                 PagingConfig(15),
                 pagingSourceFactory = {
                     mRepository.getCompleteToDosOnDay(Date(dateOfReminders), category)
                 }
-            ).liveData.cachedIn(viewModelScope)
+            ).flow
         }
-    }
+        .cachedIn(viewModelScope)
 
     fun getSunriseTime(): Long? {
         val settings = settingsValue

@@ -418,7 +418,7 @@ open class MainActivity : AppCompatActivity() {
                 if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     val activeFragment = getActiveFragment()
                     if (activeFragment is TodayFragment) {
-                        activeFragment.mBinding.banner.dismiss()
+                        activeFragment.dismissAppBanner()
                     }
                     showAlarmPermissionDialogIfNeeded()
                 }
