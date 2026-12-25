@@ -8,25 +8,38 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.CompoundButton
-import androidx.databinding.DataBindingUtil
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import com.thesunnahrevival.sunnahassistant.R
-import com.thesunnahrevival.sunnahassistant.data.model.dto.NotificationSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
-import com.thesunnahrevival.sunnahassistant.databinding.FragmentNotificationSettingsBinding
+import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.resolvePrayerNotificationToneUri
 import com.thesunnahrevival.sunnahassistant.utilities.updateNudgeNotificationChannel
 import com.thesunnahrevival.sunnahassistant.utilities.updatePrayerNotificationChannel
 import com.thesunnahrevival.sunnahassistant.utilities.updateToDoNotificationChannel
-import com.thesunnahrevival.sunnahassistant.views.FragmentWithPopups
+import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
 
-class NotificationSettingsFragment : FragmentWithPopups(), View.OnClickListener,
-    CompoundButton.OnCheckedChangeListener {
+class NotificationSettingsFragment : SunnahAssistantFragment() {
 
     private var isSettingsUpdated = false
+
+    private val ringtonePickerLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                val pickedUri = extractPickedRingtoneUri(result.data)
+                val currentSettings = mainActivityViewModel.settingsValue ?: return@registerForActivityResult
+                val updated = currentSettings.copy(notificationToneUri = pickedUri)
+                mainActivityViewModel.settingsValue = updated
+                mainActivityViewModel.updateSettings(updated)
+                isSettingsUpdated = true
+            }
+        }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -34,124 +47,128 @@ class NotificationSettingsFragment : FragmentWithPopups(), View.OnClickListener,
         savedInstanceState: Bundle?
     ): View {
         super.onCreateView(inflater, container, savedInstanceState)
-        val binding: FragmentNotificationSettingsBinding = DataBindingUtil.inflate(
-            inflater, R.layout.fragment_notification_settings, container, false
-        )
 
-        val options = resources.getStringArray(R.array.priority_options)
-        mainActivityViewModel.getSettings().observe(viewLifecycleOwner) {
-            if (it != null) {
-                mainActivityViewModel.settingsValue = it
-                binding.settings = it
-                val toneName =
-                    if (it.notificationToneUri.toString().isNotBlank())
-                        RingtoneManager.getRingtone(context, it.notificationToneUri)
-                            .getTitle(context)
-                    else
-                        getString(R.string.unavialable)
-                binding.notificationSettings = NotificationSettings(
-                    toneName,
-                    it.isVibrate,
-                    when (it.priority) {
-                        NotificationManager.IMPORTANCE_HIGH -> options[3]
-                        NotificationManager.IMPORTANCE_DEFAULT -> options[2]
-                        NotificationManager.IMPORTANCE_LOW -> options[1]
-                        NotificationManager.IMPORTANCE_MIN -> options[0]
-                        else -> options[2]
+        val vibrationOptions = resources.getStringArray(R.array.vibration_options).toList()
+        val priorityOptions = resources.getStringArray(R.array.priority_options).toList()
+        val showImportance = Build.VERSION.SDK_INT > Build.VERSION_CODES.N
+
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                val settings by mainActivityViewModel.getSettings().observeAsState()
+                LaunchedEffect(settings) {
+                    if (settings != null) {
+                        mainActivityViewModel.settingsValue = settings
                     }
-                )
-            }
-        }
+                }
 
-        binding.notificationToneSettings.setOnClickListener(this)
-        binding.notificationPrioritySettings.setOnClickListener(this)
-        binding.notificationVibrationSettings.setOnClickListener(this)
-        binding.useReliableAlarms.setOnCheckedChangeListener(this)
+                val currentSettings = settings
+                val toneLabel = resolveToneTitle(currentSettings?.notificationToneUri)
 
-        return binding.root
-    }
-
-    override fun onClick(v: View?) {
-        when (v?.id) {
-            R.id.notification_vibration_settings ->
-                showPopup(
-                    resources.getStringArray(R.array.vibration_options),
-                    R.id.vibration, R.id.notification_vibration_settings
-                )
-            R.id.notification_priority_settings ->
-                showPopup(
-                    resources.getStringArray(R.array.priority_options),
-                    R.id.importance, R.id.notification_priority_settings
-                )
-            R.id.notification_tone_settings -> {
-                val currentRingtone: Uri? = mainActivityViewModel.settingsValue?.notificationToneUri
-                val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
-                intent.putExtra(
-                    RingtoneManager.EXTRA_RINGTONE_TYPE,
-                    RingtoneManager.TYPE_NOTIFICATION
-                )
-                intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                intent.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, currentRingtone)
-                startActivityForResult(intent, 1)
-            }
-        }
-    }
-
-    override fun onMenuItemClick(item: MenuItem?): Boolean {
-        isSettingsUpdated = true
-        return when (item?.groupId) {
-            R.id.notification_vibration_settings -> {
-                mainActivityViewModel.settingsValue?.isVibrate = item.title.toString().matches("On".toRegex())
-                mainActivityViewModel.settingsValue?.let { mainActivityViewModel.updateSettings(it) }
-                true
-            }
-            R.id.notification_priority_settings -> {
-                mainActivityViewModel.settingsValue?.priority = item.order + 1
-                mainActivityViewModel.settingsValue?.let { mainActivityViewModel.updateSettings(it) }
-                true
-            }
-            else -> false
-        }
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (requestCode == 1 && resultCode == Activity.RESULT_OK) {
-            mainActivityViewModel.settingsValue?.notificationToneUri =
-                data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
-            mainActivityViewModel.settingsValue?.let { mainActivityViewModel.updateSettings(it) }
-            isSettingsUpdated = true
-        }
-    }
-
-    override fun onPause() {
-        super.onPause()
-        if (isSettingsUpdated) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                mainActivityViewModel.settingsValue?.let { settings: AppSettings ->
-                    updateToDoNotificationChannel(
-                        requireContext(), settings.notificationToneUri, settings.isVibrate, settings.priority
-                    )
-                    updateNudgeNotificationChannel(
-                        requireContext(), settings.notificationToneUri, settings.isVibrate, settings.priority
-                    )
-                    updatePrayerNotificationChannel(
-                        requireContext(),
-                        resolvePrayerNotificationToneUri(requireContext(), settings),
-                        settings.isVibrate,
-                        settings.priority
+                SunnahAssistantTheme {
+                    NotificationSettingsScreen(
+                        uiState = NotificationSettingsUiState(
+                            notificationToneLabel = toneLabel,
+                            isVibrate = currentSettings?.isVibrate ?: false,
+                            vibrationOptions = vibrationOptions,
+                            showImportance = showImportance,
+                            selectedPriorityIndex = mapPriorityToIndex(
+                                currentSettings?.priority ?: NotificationManager.IMPORTANCE_DEFAULT
+                            ),
+                            priorityOptions = priorityOptions,
+                            useReliableAlarms = currentSettings?.useReliableAlarms ?: true
+                        ),
+                        onNotificationToneClick = { launchRingtonePicker() },
+                        onVibrationOptionSelected = { index ->
+                            val latest = settings ?: mainActivityViewModel.settingsValue
+                                ?: return@NotificationSettingsScreen
+                            val updated = latest.copy(isVibrate = index == 0)
+                            mainActivityViewModel.settingsValue = updated
+                            mainActivityViewModel.updateSettings(updated)
+                            isSettingsUpdated = true
+                        },
+                        onPriorityOptionSelected = { index ->
+                            val latest = settings ?: mainActivityViewModel.settingsValue
+                                ?: return@NotificationSettingsScreen
+                            val updated = latest.copy(priority = index + 1)
+                            mainActivityViewModel.settingsValue = updated
+                            mainActivityViewModel.updateSettings(updated)
+                            isSettingsUpdated = true
+                        },
+                        onUseReliableAlarmsChange = { isChecked ->
+                            val latest = settings ?: mainActivityViewModel.settingsValue
+                                ?: return@NotificationSettingsScreen
+                            val updated = latest.copy(useReliableAlarms = isChecked)
+                            mainActivityViewModel.settingsValue = updated
+                            mainActivityViewModel.updateSettings(updated)
+                        }
                     )
                 }
             }
         }
     }
 
-    override fun onCheckedChanged(buttonView: CompoundButton, isChecked: Boolean) {
-        if (buttonView.isPressed) {
-            if (buttonView.id == R.id.use_reliable_alarms) {
-                mainActivityViewModel.settingsValue?.useReliableAlarms = isChecked
+    private fun resolveToneTitle(uri: Uri?): String {
+        if (uri == null || uri.toString().isBlank()) {
+            return getString(R.string.unavialable)
+        }
+        return runCatching {
+            RingtoneManager.getRingtone(requireContext(), uri)?.getTitle(requireContext())
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: getString(R.string.unavialable)
+    }
+
+    private fun mapPriorityToIndex(priority: Int): Int {
+        return when (priority) {
+            NotificationManager.IMPORTANCE_MIN -> 0
+            NotificationManager.IMPORTANCE_LOW -> 1
+            NotificationManager.IMPORTANCE_DEFAULT -> 2
+            NotificationManager.IMPORTANCE_HIGH -> 3
+            else -> 2
+        }
+    }
+
+    private fun launchRingtonePicker() {
+        val currentRingtone: Uri? = mainActivityViewModel.settingsValue?.notificationToneUri
+        val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+            putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, currentRingtone)
+        }
+        ringtonePickerLauncher.launch(intent)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun extractPickedRingtoneUri(data: Intent?): Uri? {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+        } else {
+            data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (isSettingsUpdated && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            mainActivityViewModel.settingsValue?.let { settings: AppSettings ->
+                updateToDoNotificationChannel(
+                    requireContext(),
+                    settings.notificationToneUri,
+                    settings.isVibrate,
+                    settings.priority
+                )
+                updateNudgeNotificationChannel(
+                    requireContext(),
+                    settings.notificationToneUri,
+                    settings.isVibrate,
+                    settings.priority
+                )
+                updatePrayerNotificationChannel(
+                    requireContext(),
+                    resolvePrayerNotificationToneUri(requireContext(), settings),
+                    settings.isVibrate,
+                    settings.priority
+                )
             }
-            mainActivityViewModel.settingsValue?.let { mainActivityViewModel.updateSettings(it) }
         }
     }
 }

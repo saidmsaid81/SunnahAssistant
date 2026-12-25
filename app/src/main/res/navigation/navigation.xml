@@ -138,13 +138,11 @@
   <fragment
       android:id="@+id/customizeCategoriesFragment"
       android:name="com.thesunnahrevival.sunnahassistant.views.settings.CustomizeCategoriesFragment"
-      android:label="@string/customize_categories"
-      tools:layout="@layout/fragment_customize_categories" />
+      android:label="@string/customize_categories" />
   <fragment
       android:id="@+id/notificationSettingsFragment"
       android:name="com.thesunnahrevival.sunnahassistant.views.settings.NotificationSettingsFragment"
-      android:label="@string/notification_settings"
-      tools:layout="@layout/fragment_notification_settings" />
+      android:label="@string/notification_settings" />
   <fragment
       android:id="@+id/layoutSettingsFragment"
       android:name="com.thesunnahrevival.sunnahassistant.views.settings.LayoutSettingsFragment"
@@ -163,8 +161,7 @@
   <fragment
       android:id="@+id/fontSettingsFragment"
       android:name="com.thesunnahrevival.sunnahassistant.views.settings.FontSettingsFragment"
-      android:label="@string/font_settings"
-      tools:layout="@layout/fragment_font_settings" />
+      android:label="@string/font_settings" />
 
   <fragment
       android:id="@+id/webviewFragment"

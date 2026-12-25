@@ -33,6 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -159,6 +161,37 @@ fun SettingsNavigationRow(
 }
 
 @Composable
+fun SettingsClickableRow(
+    title: String,
+    value: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    val extendedColors = MaterialTheme.extendedColors
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = title,
+            color = if (enabled) extendedColors.textPrimary else extendedColors.textTertiary,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium
+        )
+        Text(
+            text = value,
+            color = if (enabled) extendedColors.textSecondary else extendedColors.textTertiary,
+            fontSize = 14.sp
+        )
+    }
+}
+
+@Composable
 fun SettingsDropdownRow(
     title: String,
     selectedValue: String,
@@ -212,7 +245,8 @@ fun SettingsDropdownRow(
                         Text(
                             text = option,
                             color = extendedColors.textPrimary,
-                            fontWeight = if (index == selectedIndex) FontWeight.SemiBold else FontWeight.Normal
+                            fontWeight = if (index == selectedIndex) FontWeight.SemiBold else FontWeight.Normal,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                         if (index == selectedIndex) {
                             Spacer(modifier = Modifier.width(12.dp))
@@ -273,9 +307,12 @@ fun SettingsRadioOptionRow(
 fun SettingsInfoNote(
     text: String,
     modifier: Modifier = Modifier,
+    icon: ImageVector = Icons.Outlined.Info,
+    iconTint: Color = MaterialTheme.extendedColors.infoIcon,
+    textColor: Color = MaterialTheme.extendedColors.textSecondary,
+    fontWeight: FontWeight = FontWeight.Normal,
     onClick: (() -> Unit)? = null
 ) {
-    val extendedColors = MaterialTheme.extendedColors
     val clickableModifier = if (onClick != null) {
         Modifier.clickable(onClick = onClick)
     } else {
@@ -291,17 +328,18 @@ fun SettingsInfoNote(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Icon(
-            imageVector = Icons.Outlined.Info,
+            imageVector = icon,
             contentDescription = null,
-            tint = extendedColors.infoIcon,
+            tint = iconTint,
             modifier = Modifier
                 .padding(top = 1.dp)
                 .size(20.dp)
         )
         Text(
             text = text,
-            color = extendedColors.textSecondary,
+            color = textColor,
             fontSize = 13.5.sp,
+            fontWeight = fontWeight,
             modifier = Modifier.weight(1f)
         )
     }

@@ -40,9 +40,14 @@ class AddCategoryDialogFragment : DialogFragment() {
                 if (settingsValue != null) {
                     val categoryEditText = view.findViewById<EditText>(R.id.category)
                     if (categoryEditText.text.isNotBlank()) {
-                        settingsValue.categories?.add(categoryEditText.text.toString())
-                        mViewModel.updateSettings(settingsValue)
-                        category.value = categoryEditText.text.toString()
+                        val newCategory = categoryEditText.text.toString()
+                        val updatedCategories = java.util.TreeSet(settingsValue.categories ?: emptySet()).apply {
+                            add(newCategory)
+                        }
+                        val updatedSettings = settingsValue.copy(categories = updatedCategories)
+                        mViewModel.settingsValue = updatedSettings
+                        mViewModel.updateSettings(updatedSettings)
+                        category.value = newCategory
                         dismiss()
                     } else {
                         view.findViewById<TextView>(R.id.category_error).visibility = View.VISIBLE

@@ -1,7 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.views.others
 
 import android.content.Intent
-import android.graphics.Bitmap
 import android.net.MailTo
 import android.net.Uri
 import android.os.Bundle
@@ -11,13 +10,12 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.webkit.WebResourceRequest
-import android.webkit.WebView
-import android.webkit.WebViewClient
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.thesunnahrevival.sunnahassistant.R
-import com.thesunnahrevival.sunnahassistant.databinding.FragmentWebViewBinding
+import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.InAppBrowser
 import com.thesunnahrevival.sunnahassistant.utilities.PREDEFINED_TO_DO_ID
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
@@ -25,63 +23,54 @@ import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
 
 open class WebViewFragment : SunnahAssistantFragment() {
 
-    private var _webViewFragmentBinding: FragmentWebViewBinding? = null
-    private val webViewFragmentBinding get() = _webViewFragmentBinding!!
     private var predefinedToDoId: Int? = null
 
     override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
+        inflater: LayoutInflater,
+        container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
         super.onCreateView(inflater, container, savedInstanceState)
-        _webViewFragmentBinding = FragmentWebViewBinding.inflate(inflater)
+        @Suppress("DEPRECATION")
         setHasOptionsMenu(true)
-        // Inflate the layout for this fragment
-        return webViewFragmentBinding.root
-    }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
         predefinedToDoId = if (arguments?.containsKey(PREDEFINED_TO_DO_ID) == true) {
             arguments?.getInt(PREDEFINED_TO_DO_ID)
         } else {
             null
         }
-        webViewFragmentBinding.webview.webViewClient = object : WebViewClient() {
-            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                webViewFragmentBinding.progressBar.visibility = View.VISIBLE
-                webViewFragmentBinding.webview.visibility = View.GONE
-            }
 
-            override fun onPageFinished(view: WebView?, url: String?) {
-                webViewFragmentBinding.progressBar.visibility = View.GONE
-                webViewFragmentBinding.webview.visibility = View.VISIBLE
-            }
+        val targetUrl = getLink().toString()
 
-            override fun shouldOverrideUrlLoading(
-                view: WebView?,
-                request: WebResourceRequest?
-            ): Boolean {
-                val url = request?.url.toString() ?: ""
-                if (url.startsWith("mailto:")) {
-                    val mailTo = MailTo.parse(url)
-                    val intent = Intent(Intent.ACTION_SENDTO)
-                    intent.data = Uri.parse("mailto:")
-                    intent.putExtra(Intent.EXTRA_EMAIL, arrayOf(mailTo.to))
-                    view?.context?.startActivity(intent)
-                    return true
-                } else {
-                    InAppBrowser(requireContext(), lifecycleScope).launchInAppBrowser(
-                        url,
-                        findNavController(),
-                        false
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                SunnahAssistantTheme {
+                    WebViewScreen(
+                        url = targetUrl,
+                        onMailToClick = { mailToUrl -> handleMailTo(mailToUrl) },
+                        onExternalUrlClick = { externalUrl -> handleExternalUrl(externalUrl) }
                     )
-                    return true
                 }
-                return false
             }
         }
-        webViewFragmentBinding.webview.loadUrl(getLink().toString())
+    }
+
+    private fun handleMailTo(mailToUrl: String) {
+        val mailTo = MailTo.parse(mailToUrl)
+        val intent = Intent(Intent.ACTION_SENDTO).apply {
+            data = Uri.parse("mailto:")
+            putExtra(Intent.EXTRA_EMAIL, arrayOf(mailTo.to))
+        }
+        startActivity(intent)
+    }
+
+    private fun handleExternalUrl(externalUrl: String) {
+        InAppBrowser(requireContext(), lifecycleScope).launchInAppBrowser(
+            externalUrl,
+            findNavController(),
+            false
+        )
     }
 
     @Deprecated("Deprecated in Java")
@@ -105,13 +94,17 @@ open class WebViewFragment : SunnahAssistantFragment() {
                 return true
             }
             R.id.share_page -> {
-                val intent = Intent(Intent.ACTION_SEND)
-                intent.type = "text/plain"
-                intent.putExtra(
-                    Intent.EXTRA_TEXT,
-                    "${getLink()} \n\n" +
-                            getString(R.string.app_promotional_message, getSunnahAssistantAppLink(utmCampaign = "Share-Page-Link"))
-                )
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(
+                        Intent.EXTRA_TEXT,
+                        "${getLink()} \n\n" +
+                            getString(
+                                R.string.app_promotional_message,
+                                getSunnahAssistantAppLink(utmCampaign = "Share-Page-Link")
+                            )
+                    )
+                }
                 startActivity(
                     Intent.createChooser(
                         intent,
@@ -121,14 +114,9 @@ open class WebViewFragment : SunnahAssistantFragment() {
                 return true
             }
         }
+        @Suppress("DEPRECATION")
         return super.onOptionsItemSelected(item)
     }
 
     open fun getLink() = arguments?.get("link") ?: "https://thesunnahrevival.com"
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _webViewFragmentBinding = null
-    }
-
 }
