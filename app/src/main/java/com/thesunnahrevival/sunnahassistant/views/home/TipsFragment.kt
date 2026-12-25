@@ -7,27 +7,29 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.Tip
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
-import com.thesunnahrevival.sunnahassistant.databinding.FragmentTipsBinding
+import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.DONATION_APPEALS
 import com.thesunnahrevival.sunnahassistant.utilities.InAppBrowser
 import com.thesunnahrevival.sunnahassistant.utilities.TIP_ISLAMIC_RELIEF_GAZA_APPEAL_ID
 import com.thesunnahrevival.sunnahassistant.utilities.TIP_PRAYER_TIME_ALERTS_ID
 import com.thesunnahrevival.sunnahassistant.utilities.TIP_PRCS_PALESTINE_APPEAL_ID
 import com.thesunnahrevival.sunnahassistant.utilities.TIP_UNRWA_GAZA_APPEAL_ID
-import com.thesunnahrevival.sunnahassistant.views.adapters.TipsAdapter
 import java.net.MalformedURLException
 
-class TipsFragment : MenuBarFragment(), TipsAdapter.TipsItemInteractionListener {
+class TipsFragment : MenuBarFragment() {
 
     private lateinit var browser: InAppBrowser
     private var templateToDos: Map<Int, Pair<Int, ToDo>>? = null
-    private var _tipsFragmentBinding: FragmentTipsBinding? = null
-    private val tipsFragmentBinding get() = _tipsFragmentBinding!!
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -35,50 +37,61 @@ class TipsFragment : MenuBarFragment(), TipsAdapter.TipsItemInteractionListener 
         savedInstanceState: Bundle?
     ): View {
         super.onCreateView(inflater, container, savedInstanceState)
-        _tipsFragmentBinding = FragmentTipsBinding.inflate(inflater)
         browser = InAppBrowser(requireContext(), viewLifecycleOwner.lifecycleScope)
-        return tipsFragmentBinding.root
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        val adapter = TipsAdapter(this)
-        val tips = arrayListOf(getDonationAppeal())
-
         templateToDos = mainActivityViewModel.getTemplateToDos()
 
-        mainActivityViewModel.getTemplateToDoIds().observe(viewLifecycleOwner) { toDoIdsInDB: List<Int> ->
-            val templates = templateToDos
-            templates?.let {
-                for (template in it.values) {
-                    if (!toDoIdsInDB.contains(template.second.id)) {
-                        tips.add(
-                            Tip(
-                                template.second.id,
-                                template.second.name ?: "",
-                                template.first,
-                                template.second.predefinedToDoLink,
-                                R.id.toDoDetailsFragment,
-                                template.second.id
-                            )
-                        )
+        val donationAppeal = getDonationAppeal()
+
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                SunnahAssistantTheme {
+                    val toDoIdsInDB by mainActivityViewModel.getTemplateToDoIds().observeAsState(emptyList())
+
+                    val tips = remember(toDoIdsInDB) {
+                        val result = arrayListOf(donationAppeal)
+                        val templates = templateToDos
+                        templates?.let {
+                            for (template in it.values) {
+                                if (!toDoIdsInDB.contains(template.second.id)) {
+                                    result.add(
+                                        Tip(
+                                            template.second.id,
+                                            template.second.name ?: "",
+                                            template.first,
+                                            template.second.predefinedToDoLink,
+                                            R.id.toDoDetailsFragment,
+                                            template.second.id
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                        val allTips = getTips().apply {
+                            addAll(result.distinct())
+                        }
+                        allTips
                     }
+
+                    TipsScreen(
+                        tips = tips,
+                        onSetupClick = { launchFragment, toDoId ->
+                            onSetupClickListener(launchFragment, toDoId)
+                        },
+                        onInfoClick = { link, toDoId, tipId ->
+                            onInfoClickListener(link, toDoId, tipId)
+                        }
+                    )
                 }
             }
-            val adapterData = getTips().apply {
-                addAll(tips.distinct().shuffled())
-            }
-            adapter.setData(adapterData)
         }
-
-        tipsFragmentBinding.recyclerView.adapter = adapter
     }
 
     private fun getTips(): ArrayList<Tip> {
         val tips = arrayListOf<Tip>()
         if (mainActivityViewModel.settingsValue?.isAutomaticPrayerAlertsEnabled == false ||
             mainActivityViewModel.settingsValue?.formattedAddress?.isBlank() == true
-        )
+        ) {
             tips.add(
                 Tip(
                     TIP_PRAYER_TIME_ALERTS_ID,
@@ -89,6 +102,7 @@ class TipsFragment : MenuBarFragment(), TipsAdapter.TipsItemInteractionListener 
                     null
                 )
             )
+        }
         return tips
     }
 
@@ -122,7 +136,7 @@ class TipsFragment : MenuBarFragment(), TipsAdapter.TipsItemInteractionListener 
         return donationAppeals.random()
     }
 
-    override fun onSetupClickListener(launchFragment: Int, toDoId: Int?) {
+    private fun onSetupClickListener(launchFragment: Int, toDoId: Int?) {
         if (launchFragment == R.id.toDoDetailsFragment && toDoId != null) {
             templateToDos?.getOrDefault(toDoId, null)?.let {
                 mainActivityViewModel.selectedToDo = it.second
@@ -132,7 +146,7 @@ class TipsFragment : MenuBarFragment(), TipsAdapter.TipsItemInteractionListener 
         findNavController().navigate(launchFragment)
     }
 
-    override fun onInfoClickListener(link: String, toDoId: Int?, tipId: Int) {
+    private fun onInfoClickListener(link: String, toDoId: Int?, tipId: Int) {
         if (tipId in DONATION_APPEALS) {
             showDonationDisclosure(link)
             return
@@ -149,7 +163,6 @@ class TipsFragment : MenuBarFragment(), TipsAdapter.TipsItemInteractionListener 
             Toast.makeText(requireContext(), getString(R.string.something_wrong), Toast.LENGTH_LONG)
                 .show()
         }
-
     }
 
     private fun showDonationDisclosure(link: String) {
@@ -177,10 +190,4 @@ class TipsFragment : MenuBarFragment(), TipsAdapter.TipsItemInteractionListener 
                 .show()
         }
     }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _tipsFragmentBinding = null
-    }
-
 }
