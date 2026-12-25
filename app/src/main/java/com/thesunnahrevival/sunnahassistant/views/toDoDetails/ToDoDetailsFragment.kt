@@ -1,7 +1,5 @@
 package com.thesunnahrevival.sunnahassistant.views.toDoDetails
 
-import android.app.AlertDialog
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -14,20 +12,26 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
-import androidx.databinding.DataBindingUtil
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
-import com.google.android.material.snackbar.BaseTransientBottomBar.LENGTH_SHORT
-import com.google.android.material.snackbar.Snackbar
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
+import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.InAppBrowser
 import com.thesunnahrevival.sunnahassistant.utilities.REQUEST_NOTIFICATION_PERMISSION_CODE
 import com.thesunnahrevival.sunnahassistant.utilities.SUPPORT_EMAIL
@@ -38,8 +42,8 @@ import com.thesunnahrevival.sunnahassistant.utilities.getFormattedOffset
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.utilities.getTimestampInSeconds
-import com.thesunnahrevival.sunnahassistant.views.FragmentWithPopups
 import com.thesunnahrevival.sunnahassistant.views.MainActivity
+import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
 import com.thesunnahrevival.sunnahassistant.views.dialogs.AddCategoryDialogFragment
 import com.thesunnahrevival.sunnahassistant.views.dialogs.DatePickerFragment
 import com.thesunnahrevival.sunnahassistant.views.dialogs.DeleteToDoFragment
@@ -55,20 +59,50 @@ import java.util.Date
 import java.util.GregorianCalendar
 import java.util.TreeSet
 
-open class ToDoDetailsFragment : FragmentWithPopups(), View.OnClickListener,
-    SelectDaysDialogFragment.SelectDaysDialogListener, DatePickerFragment.OnDateSelectedListener,
-    TimePickerFragment.OnTimeSetListener, MenuProvider,
+open class ToDoDetailsFragment : SunnahAssistantFragment(),
+    SelectDaysDialogFragment.SelectDaysDialogListener,
+    DatePickerFragment.OnDateSelectedListener,
+    TimePickerFragment.OnTimeSetListener,
+    MenuProvider,
     EnterOffsetFragment.EnterOffsetFragmentListener {
 
-    private lateinit var mBinding: com.thesunnahrevival.sunnahassistant.databinding.FragmentToDoDetailsBinding
     private lateinit var mToDo: ToDo
-    private var mToDoCategories: ArrayList<String> = arrayListOf()
-    private var mCustomScheduleDays: TreeSet<Int> = TreeSet()
-    private var mTimeString: String? = null
-    private var mDay: Int = LocalDate.now().dayOfMonth
-    private var mMonth: Int = LocalDate.now().month.ordinal
-    private var mYear: Int = LocalDate.now().year
     private var inAppBrowser: InAppBrowser? = null
+    private var hasInitializedForm = false
+    private var nextSnackbarId = 1
+
+    private var name by mutableStateOf("")
+    private var additionalInfo by mutableStateOf("")
+    private var frequency by mutableStateOf(Frequency.OneTime)
+    private var category by mutableStateOf("")
+    private var day by mutableIntStateOf(LocalDate.now().dayOfMonth)
+    private var month by mutableIntStateOf(LocalDate.now().month.ordinal)
+    private var year by mutableIntStateOf(LocalDate.now().year)
+    private var customScheduleDays by mutableStateOf<Set<Int>>(emptySet())
+    private var timeString by mutableStateOf("")
+    private var isReminderEnabled by mutableStateOf(false)
+    private var offsetInMinutes by mutableIntStateOf(0)
+    private var isComplete by mutableStateOf(false)
+    private var showDeleteOneTimeDialog by mutableStateOf(false)
+    private var snackbarMessage by mutableStateOf<SnackbarMessage?>(null)
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (!hasInitializedForm) return
+        outState.putString(STATE_NAME, name)
+        outState.putString(STATE_ADDITIONAL_INFO, additionalInfo)
+        outState.putInt(STATE_FREQUENCY, frequency.ordinal)
+        outState.putString(STATE_CATEGORY, category)
+        outState.putInt(STATE_DAY, day)
+        outState.putInt(STATE_MONTH, month)
+        outState.putInt(STATE_YEAR, year)
+        outState.putIntArray(STATE_CUSTOM_DAYS, customScheduleDays.sorted().toIntArray())
+        outState.putString(STATE_TIME_STRING, timeString)
+        outState.putBoolean(STATE_REMINDER_ENABLED, isReminderEnabled)
+        outState.putInt(STATE_OFFSET_MINUTES, offsetInMinutes)
+        outState.putBoolean(STATE_IS_COMPLETE, isComplete)
+        outState.putBoolean(STATE_SHOW_DELETE_DIALOG, showDeleteOneTimeDialog)
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -77,23 +111,164 @@ open class ToDoDetailsFragment : FragmentWithPopups(), View.OnClickListener,
     ): View {
         super.onCreateView(inflater, container, savedInstanceState)
 
-        mBinding = DataBindingUtil.inflate(
-            inflater, R.layout.fragment_to_do_details, container, false
-        )
-
         mToDo = mainActivityViewModel.selectedToDo
         (requireActivity() as MainActivity).supportActionBar?.setTitle(
-            if (mToDo.id == 0)
-                R.string.add_new_to_do
-            else
-                R.string.edit_to_do
+            if (mToDo.id == 0) R.string.add_new_to_do else R.string.edit_to_do
         )
-        mCustomScheduleDays.clear()
-        mToDo.customScheduleDays?.let {
-            mCustomScheduleDays.addAll(it)
+
+        if (!hasInitializedForm) {
+            initializeFormState(savedInstanceState)
+            hasInitializedForm = true
         }
 
-        return mBinding.root
+        val frequencyOptions = resources.getStringArray(R.array.frequency).toList()
+        val notifyOptions = resources.getStringArray(R.array.notify_options)
+        val notifyOptionsList = notifyOptions.toList()
+        val offsetOptions = resources.getStringArray(R.array.offset_options)
+        val markAsCompleteOptions = resources.getStringArray(R.array.mark_as_complete_options).toList()
+        val createNewCategoryLabel = getString(R.string.create_new_categories)
+        val timeNotSetLabel = getString(R.string.time_not_set)
+        val hoursLabel = getString(R.string.hours)
+        val minutesLabel = getString(R.string.minutes)
+        val onTimeLabel = notifyOptions.getOrElse(1) { "" }
+        val selectAtLeastOneDayLabel = getString(R.string.select_atleast_one_day)
+        val settingsLiveData = mainActivityViewModel.getSettings()
+        val isAutomaticPrayer = mToDo.isAutomaticPrayerTime()
+        val tipInfo = buildTipInfo(isAutomaticPrayer)
+
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                val settings by settingsLiveData.observeAsState(
+                    initial = mainActivityViewModel.settingsValue
+                )
+                LaunchedEffect(settings) {
+                    if (settings != null) {
+                        mainActivityViewModel.settingsValue = settings
+                    }
+                }
+
+                val currentSettings = settings ?: mainActivityViewModel.settingsValue
+                val categoryOptions = remember(currentSettings?.categories, createNewCategoryLabel) {
+                    buildCategoryOptions(currentSettings?.categories, createNewCategoryLabel)
+                }
+
+                val isTimeSet = timeString != timeNotSetLabel && timeString.isNotBlank()
+                val dateLabel = remember(frequency, day, month, year) {
+                    formatDateLabel(frequency, day, month, year)
+                }
+                val selectedDaysLabel = remember(frequency, customScheduleDays) {
+                    formatSelectedDaysLabel(frequency, customScheduleDays, selectAtLeastOneDayLabel)
+                }
+                val notifyLabel = remember(isReminderEnabled, offsetInMinutes) {
+                    formatNotifyLabel(
+                        isEnabled = isReminderEnabled,
+                        offset = offsetInMinutes,
+                        notifyOptions = notifyOptions,
+                        offsetOptions = offsetOptions,
+                        hoursLabel = hoursLabel,
+                        minutesLabel = minutesLabel,
+                        onTimeLabel = onTimeLabel
+                    )
+                }
+                val selectedNotifyOptionIndex = remember(isReminderEnabled, offsetInMinutes) {
+                    mapNotifyOptionIndex(isReminderEnabled, offsetInMinutes)
+                }
+
+                val uiState = ToDoDetailsUiState(
+                    name = name,
+                    additionalInfo = additionalInfo,
+                    frequency = frequency,
+                    frequencyOptions = frequencyOptions,
+                    category = category,
+                    categoryOptions = categoryOptions,
+                    dateLabel = dateLabel,
+                    selectedDaysLabel = selectedDaysLabel,
+                    timeLabel = timeString,
+                    isTimeSet = isTimeSet,
+                    notifyLabel = notifyLabel,
+                    notifyOptions = notifyOptionsList,
+                    selectedNotifyOptionIndex = selectedNotifyOptionIndex,
+                    isComplete = isComplete,
+                    markAsCompleteOptions = markAsCompleteOptions,
+                    isAutomaticPrayerTime = isAutomaticPrayer,
+                    tipText = tipInfo.first,
+                    isTipClickable = tipInfo.second,
+                    showDeleteOneTimeDialog = showDeleteOneTimeDialog,
+                    snackbarMessage = snackbarMessage
+                )
+
+                SunnahAssistantTheme {
+                    ToDoDetailsScreen(
+                        uiState = uiState,
+                        onNameChange = { name = it },
+                        onFrequencySelected = { index ->
+                            val selected = Frequency.values().getOrNull(index)
+                                ?: return@ToDoDetailsScreen
+                            frequency = selected
+                            normalizeDateForFrequency(selected, day, month, year)
+                        },
+                        onDisabledFrequencyClick = {
+                            showToast(R.string.repeat_cannot_be_changed)
+                        },
+                        onCategorySelected = { index ->
+                            val selected = categoryOptions.getOrNull(index)
+                                ?: return@ToDoDetailsScreen
+                            if (selected == createNewCategoryLabel) {
+                                AddCategoryDialogFragment().show(
+                                    requireActivity().supportFragmentManager,
+                                    "addCategoryDialog"
+                                )
+                            } else {
+                                category = selected
+                            }
+                        },
+                        onDisabledCategoryClick = {
+                            showToast(R.string.category_cannot_be_changed)
+                        },
+                        onDateClick = {
+                            showDatePicker(
+                                showHijriDate = currentSettings?.includeHijriDateInCalendar ?: true
+                            )
+                        },
+                        onSelectDaysClick = {
+                            showSelectDaysDialog()
+                        },
+                        onTimeClick = {
+                            if (isAutomaticPrayer) {
+                                showToast(R.string.time_cannot_be_changed)
+                            } else {
+                                showTimePicker()
+                            }
+                        },
+                        onNotifyOptionSelected = { index ->
+                            handleNotifyOptionSelected(index)
+                        },
+                        onMarkAsCompleteSelected = { index ->
+                            isComplete = index == 1
+                        },
+                        onAdditionalInfoChange = { additionalInfo = it },
+                        onTipClick = {
+                            handleTipClick(isAutomaticPrayer)
+                        },
+                        onConfirmDeleteOneTime = {
+                            showDeleteOneTimeDialog = false
+                            mainActivityViewModel.deleteToDo(mToDo)
+                            showToast(R.string.delete_to_do)
+                            findNavController().navigateUp()
+                        },
+                        onDismissDeleteOneTime = {
+                            showDeleteOneTimeDialog = false
+                        },
+                        onSnackbarShown = { shownId ->
+                            if (snackbarMessage?.id == shownId) {
+                                snackbarMessage = null
+                            }
+                        }
+                    )
+                }
+            }
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -102,21 +277,22 @@ open class ToDoDetailsFragment : FragmentWithPopups(), View.OnClickListener,
         val menuHost: MenuHost = requireActivity()
         menuHost.addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.STARTED)
 
-        mBinding.toDosName = mToDo.name
-        mBinding.toDosAdditionalInfo = mToDo.additionalInfo
-        mBinding.offsetInMinutes = mToDo.offsetInMinutes
-        mBinding.lifecycleOwner = viewLifecycleOwner
-
-        updateView()
+        if (savedInstanceState == null) {
+            AddCategoryDialogFragment.category.value = ""
+        }
+        AddCategoryDialogFragment.category.observe(viewLifecycleOwner) { createdCategory ->
+            if (!createdCategory.isNullOrBlank()) {
+                category = createdCategory
+                AddCategoryDialogFragment.category.value = ""
+            }
+        }
 
         if (mToDo.predefinedToDoInfo.isNotBlank()) {
             inAppBrowser = InAppBrowser(requireContext(), lifecycleScope)
         }
 
         if (mToDo.isAutomaticPrayerTime()) {
-            automaticPrayerTimeView()
-        } else {
-            mBinding.isAutomaticPrayerTime = false
+            observeAutomaticPrayerToDo()
         }
 
         if (savedInstanceState == null && mainActivityViewModel.isToDoTemplate) {
@@ -124,474 +300,350 @@ open class ToDoDetailsFragment : FragmentWithPopups(), View.OnClickListener,
         }
     }
 
-    private fun automaticPrayerTimeView() {
-        mBinding.isAutomaticPrayerTime = true
+    override fun onDestroyView() {
+        super.onDestroyView()
+        inAppBrowser = null
+    }
 
-        val timeInMillis = GregorianCalendar.getInstance()
-            .apply { set(mToDo.year, mToDo.month, mToDo.day) }
-            .timeInMillis
-
-        val formattedDate = SimpleDateFormat("EEEE d MMMM, yyyy", getLocale())
-            .format(Date(timeInMillis))
-
-        mBinding.tip.text = getString(
-            R.string.automatic_prayer_time_info,
-            mToDo.name,
-            formattedDate
-        )
-        mBinding.tip.setOnClickListener {
-            findNavController().navigate(R.id.prayerTimeSettingsFragment)
+    private fun initializeFormState(savedInstanceState: Bundle?) {
+        if (savedInstanceState != null) {
+            name = savedInstanceState.getString(STATE_NAME, mToDo.name.orEmpty())
+            additionalInfo =
+                savedInstanceState.getString(STATE_ADDITIONAL_INFO, mToDo.additionalInfo.orEmpty())
+            val savedFreqOrdinal = savedInstanceState.getInt(
+                STATE_FREQUENCY,
+                mToDo.frequency?.ordinal ?: Frequency.OneTime.ordinal
+            )
+            frequency = Frequency.values().getOrElse(savedFreqOrdinal) { Frequency.OneTime }
+            category = savedInstanceState.getString(STATE_CATEGORY, mToDo.category.orEmpty())
+            day = savedInstanceState.getInt(STATE_DAY, mToDo.day)
+            month = savedInstanceState.getInt(STATE_MONTH, mToDo.month)
+            year = savedInstanceState.getInt(STATE_YEAR, mToDo.year)
+            customScheduleDays =
+                savedInstanceState.getIntArray(STATE_CUSTOM_DAYS)?.toSet() ?: emptySet()
+            timeString = savedInstanceState.getString(
+                STATE_TIME_STRING,
+                formatTimeInMilliseconds(requireContext(), mToDo.timeInMilliseconds)
+            )
+            isReminderEnabled = savedInstanceState.getBoolean(STATE_REMINDER_ENABLED, false)
+            offsetInMinutes = savedInstanceState.getInt(STATE_OFFSET_MINUTES, mToDo.offsetInMinutes)
+            isComplete = savedInstanceState.getBoolean(STATE_IS_COMPLETE, false)
+            showDeleteOneTimeDialog = savedInstanceState.getBoolean(STATE_SHOW_DELETE_DIALOG, false)
+            return
         }
-        mainActivityViewModel.getToDoLiveData(mainActivityViewModel.selectedToDo.id).observe(viewLifecycleOwner) {
-            if (it != null) {
-                val timeString = formatTimeInMilliseconds(requireContext(), it.timeInMilliseconds)
-                updateToDoTimeView(timeString)
-                updateNotifyView(it)
-                mBinding.offsetInMinutes = it.offsetInMinutes
+
+        name = mToDo.name.orEmpty()
+        additionalInfo = mToDo.additionalInfo.orEmpty()
+        frequency = mToDo.frequency ?: Frequency.OneTime
+        category = mToDo.category.orEmpty()
+        customScheduleDays = mToDo.customScheduleDays?.toSet() ?: emptySet()
+        normalizeDateForFrequency(frequency, mToDo.day, mToDo.month, mToDo.year)
+        timeString = formatTimeInMilliseconds(requireContext(), mToDo.timeInMilliseconds)
+        if (mToDo.id == 0) {
+            isReminderEnabled = false
+            offsetInMinutes = 0
+        } else {
+            isReminderEnabled = mToDo.isReminderEnabled || mToDo.offsetInMinutes != 0
+            offsetInMinutes = mToDo.offsetInMinutes
+        }
+        isComplete = mToDo.isComplete(mainActivityViewModel.selectedToDoDate)
+    }
+
+    private fun observeAutomaticPrayerToDo() {
+        mainActivityViewModel.getToDoLiveData(mToDo.id).observe(viewLifecycleOwner) { liveToDo ->
+            if (liveToDo != null) {
+                timeString = formatTimeInMilliseconds(requireContext(), liveToDo.timeInMilliseconds)
+                isReminderEnabled = liveToDo.isReminderEnabled
+                offsetInMinutes = liveToDo.offsetInMinutes
             } else {
                 findNavController().navigate(R.id.todayFragment)
-                Toast.makeText(
-                    requireContext(),
-                    R.string.automatic_prayer_alerts_disabled,
-                    Toast.LENGTH_LONG
-                )
-                    .show()
+                showToast(R.string.automatic_prayer_alerts_disabled)
             }
         }
     }
 
-
-    private fun updateView() {
-        mBinding.toDoNameLayout.setOnClickListener(this)
-        mBinding.moreDetailsLayout.setOnClickListener(this)
-        updateToDoFrequencyView(mToDo.frequency?.ordinal ?: 0)
-        updateToDoCategoryView(mToDo.category)
-        updateToDoTimeView(formatTimeInMilliseconds(context, mToDo.timeInMilliseconds))
-        updateNotifyView()
-        updateMarkAsCompleteView(if (mToDo.isComplete(mainActivityViewModel.selectedToDoDate)) 1 else 0)
-        updateTipView()
-    }
-
-    private fun updateToDoFrequencyView(frequencyOrdinal: Int) {
-        mBinding.toDoFrequencyValue.text =
-            resources.getStringArray(R.array.frequency)[frequencyOrdinal]
-        mBinding.selectedFrequency = frequencyOrdinal
-        mBinding.toDoFrequency.setOnClickListener(this)
-
-        updateToDoDateView(mToDo.day, mToDo.month, mToDo.year)
-        updateSelectedDaysView()
-    }
-
-
-    private fun updateToDoFrequencyView(frequencyString: String) {
-        val ordinal = resources.getStringArray(R.array.frequency).indexOf(frequencyString)
-        updateToDoFrequencyView(ordinal)
-    }
-
-    private fun updateToDoCategoryView(selectedCategory: String?) {
-        mBinding.toDoCategoryValue.text = selectedCategory
-        AddCategoryDialogFragment.category.value = ""
-        AddCategoryDialogFragment.category.observe(viewLifecycleOwner) {
-            if (it.isNotBlank())
-                mBinding.toDoCategoryValue.text = it
+    private fun buildCategoryOptions(
+        categories: TreeSet<String>?,
+        createNewCategoryLabel: String
+    ): List<String> {
+        val result = ArrayList<String>(categories ?: emptySet())
+        if (result.lastOrNull() != createNewCategoryLabel) {
+            result.add(createNewCategoryLabel)
         }
-        mBinding.toDoCategory.setOnClickListener(this)
+        return result
     }
 
-    private fun updateToDoDateView(day: Int, month: Int, year: Int) {
-        mBinding.toDoDate.setOnClickListener(this)
-        when (Frequency.values()[mBinding.selectedFrequency]) {
-            Frequency.OneTime -> {//No repeat
-                mMonth = if (month in 0..11) month else LocalDate.now().month.ordinal
-                if (year >= 1970)
-                    mYear = year
-                else {
-                    mMonth = LocalDate.now().month.ordinal
-                    mDay = LocalDate.now().dayOfMonth
-                    mYear = LocalDate.now().year
-                    updateNoRepeatDate()
-                    return
-                }
-                val lengthOfMonth = LocalDate.of(mYear, mMonth + 1, 1).lengthOfMonth()
-                mDay = if (day in 1..lengthOfMonth) day else 1
-                updateNoRepeatDate()
-            }
-            Frequency.Monthly -> { //Monthly
-                mDay = if (day in 1..31) day else LocalDate.now().dayOfMonth
-                updateMonthlyDate()
-            }
-            else -> {}
-        }
-    }
-
-    private fun updateNoRepeatDate() {
-        val dateString = "$mDay/${mMonth + 1}/$mYear"
-        val simpleDateFormat = SimpleDateFormat("", getLocale())
-        simpleDateFormat.applyPattern("dd/MM/yyyy")
-        val date = try {
-            simpleDateFormat.parse(dateString) ?: Date()
-        } catch (exception: ParseException) {
-            Date()
-        }
-
-        simpleDateFormat.applyPattern("d")
-        val dayDateFormatted = simpleDateFormat.format(date)
-        simpleDateFormat.applyPattern("MMM, yyyy")
-        mBinding.toDoDateValue.text =
-            getString(
-                R.string.one_time_frequency_display,
-                "${daySuffixes[dayDateFormatted.toInt()]} ${simpleDateFormat.format(date)}"
+    private fun buildTipInfo(isAutomaticPrayer: Boolean): Pair<String, Boolean> {
+        if (isAutomaticPrayer) {
+            val timeInMillis = GregorianCalendar.getInstance()
+                .apply { set(mToDo.year, mToDo.month, mToDo.day) }
+                .timeInMillis
+            val formattedDate = SimpleDateFormat("EEEE d MMMM, yyyy", getLocale())
+                .format(Date(timeInMillis))
+            val text = getString(
+                R.string.automatic_prayer_time_info,
+                mToDo.name.orEmpty(),
+                formattedDate
             )
-    }
-
-    private fun updateMonthlyDate() {
-        val dateString = "$mDay/01/2017"
-
-        val simpleDateFormat = SimpleDateFormat("", getLocale())
-        simpleDateFormat.applyPattern("dd/MM/yyyy")
-        val date = try {
-            simpleDateFormat.parse(dateString) ?: Date()
-        } catch (exception: ParseException) {
-            Date()
+            return text to true
         }
-
-        simpleDateFormat.applyPattern("d")
-        val dayDateFormatted = simpleDateFormat.format(date)
-        mBinding.toDoDateValue.text =
-            getString(
-                R.string.monthly_frequency_display,
-                daySuffixes[dayDateFormatted.toInt()]
-            )
-    }
-
-    private fun updateSelectedDaysView() {
-        val frequencyOrdinal = mBinding.selectedFrequency
-
-        if (Frequency.values()[frequencyOrdinal] == Frequency.Weekly) {
-            val stringBuilder = StringBuilder()
-            for (day in mCustomScheduleDays) {
-                stringBuilder.append(DateFormatSymbols.getInstance(getLocale()).shortWeekdays[day])
-                if (day != mCustomScheduleDays.last())
-                    stringBuilder.append(", ")
-            }
-            if (stringBuilder.isBlank())
-                mBinding.selectDaysValue.text = getString(R.string.select_atleast_one_day)
-            else
-                mBinding.selectDaysValue.text = stringBuilder.toString()
-
-            mBinding.selectDays.setOnClickListener(this)
-        }
-    }
-
-    private fun updateToDoTimeView(timeString: String) {
-
-        if (timeString.matches(getString(R.string.time_not_set).toRegex())) {
-            mBinding.notify.isEnabled = false
-            mBinding.notifyLabel.isEnabled = false
-            mBinding.notifyValue.isEnabled = false
-        } else {
-            mBinding.notify.isEnabled = true
-            mBinding.notifyLabel.isEnabled = true
-            mBinding.notifyValue.isEnabled = true
-        }
-
-        if (mTimeString?.matches(getString(R.string.time_not_set).toRegex()) == true && mTimeString != timeString)
-            mBinding.notifyValue.text =
-                resources.getStringArray(R.array.notify_options).getOrElse(1) { "" }
-        else if (mToDo.isReminderEnabled)
-            updateNotifyView(mToDo)
-
-        mTimeString = timeString
-        mBinding.toDoTimeValue.text = timeString
-        mBinding.toDoTime.setOnClickListener(this)
-    }
-
-    private fun updateNotifyView(toDo: ToDo = mToDo) {
-        val notifyOptions = resources.getStringArray(R.array.notify_options)
-
-        if (toDo.id == 0) {
-            mBinding.notifyValue.text = notifyOptions.getOrElse(0) { "" }
-        } else {
-            when (toDo.offsetInMinutes) {
-                -30 -> mBinding.notifyValue.text = notifyOptions.getOrElse(4) { "" }
-                -15 -> mBinding.notifyValue.text = notifyOptions.getOrElse(3) { "" }
-                -5 -> mBinding.notifyValue.text = notifyOptions.getOrElse(2) { "" }
-                0 -> {
-                    if (mToDo.isReminderEnabled)
-                        mBinding.notifyValue.text = notifyOptions.getOrElse(1) { "" }
-                    else
-                        mBinding.notifyValue.text = notifyOptions.getOrElse(0) { "" }
-                }
-                else -> {
-                    val offsetOptions = resources.getStringArray(R.array.offset_options)
-                    mBinding.notifyValue.text = getFormattedOffset(
-                        toDo.offsetInMinutes,
-                        offsetOptions,
-                        getString(R.string.hours),
-                        getString(R.string.minutes),
-                        notifyOptions[1]
-                    )
-                }
-            }
-        }
-
-        mBinding.notify.setOnClickListener(this)
-    }
-
-    private fun updateMarkAsCompleteView(markAsCompleteString: String) {
-        mBinding.markAsCompleteValue.text = markAsCompleteString
-        mBinding.markAsComplete.setOnClickListener(this)
-    }
-
-    private fun updateMarkAsCompleteView(markAsCompleteOption: Int) {
-        val markAsCompleteString =
-            resources.getStringArray(R.array.mark_as_complete_options)[markAsCompleteOption]
-        updateMarkAsCompleteView(markAsCompleteString)
-    }
-
-    private fun updateTipView() {
         if (mToDo.predefinedToDoInfo.isNotBlank()) {
-            mBinding.tip.text = mToDo.predefinedToDoInfo
-            if (Patterns.WEB_URL.matcher(mToDo.predefinedToDoLink).matches())
-                mBinding.tipView.setOnClickListener(this)
-
-        } else if (!mToDo.isAutomaticPrayerTime())
-            mBinding.tipView.visibility = View.GONE
+            val clickable = Patterns.WEB_URL.matcher(mToDo.predefinedToDoLink).matches()
+            return mToDo.predefinedToDoInfo to clickable
+        }
+        return "" to false
     }
 
-    override fun onClick(v: View?) {
-        when (v?.id) {
-            R.id.to_do_name_layout -> {
-                val inputMethodManager =
-                    requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-                mBinding.toDoNameValue.requestFocus()
-                inputMethodManager.showSoftInput(mBinding.toDoNameValue, 0)
-            }
-            R.id.to_do_frequency -> {
-                if (!isAutomaticPrayerTime(R.string.repeat_cannot_be_changed))
-                    showPopup(
-                        resources.getStringArray(R.array.frequency), R.id.to_do_frequency_value,
-                        R.id.to_do_frequency
-                    )
-            }
-            R.id.to_do_category -> {
-                if (!isAutomaticPrayerTime(R.string.category_cannot_be_changed))
-                    mainActivityViewModel.settingsValue?.categories?.let {
-                        mToDoCategories.clear()
-                        mToDoCategories.addAll(it)
-                        val createNewCategory = getString(R.string.create_new_categories)
-                        if (!mToDoCategories.last().matches(createNewCategory.toRegex())) {
-                            mToDoCategories.add(createNewCategory)
-                        }
-                        showPopup(
-                            mToDoCategories.toTypedArray(),
-                            R.id.to_do_category_value, R.id.to_do_category
-                        )
-                    }
-            }
-            R.id.to_do_date -> {
-                val datePickerFragment = DatePickerFragment()
-                val bundle = Bundle().apply {
-                    putInt(DatePickerFragment.DAY, mDay)
-                    putInt(DatePickerFragment.MONTH, mMonth)
-                    putInt(DatePickerFragment.YEAR, mYear)
-                    putBoolean(
-                        DatePickerFragment.SHOWALLMONTHS,
-                        mBinding.selectedFrequency == Frequency.OneTime.ordinal
-                    )
-                    putBoolean(
-                        DatePickerFragment.SHOWHIJRIDATE,
-                        mainActivityViewModel.settingsValue?.includeHijriDateInCalendar ?: true
-                    )
-                }
-                datePickerFragment.arguments = bundle
-                datePickerFragment.setListener(this)
-                val fragmentManager = requireActivity().supportFragmentManager
-                datePickerFragment.show(fragmentManager, "datePicker")
-            }
-            R.id.select_days -> {
-                val dialogFragment = SelectDaysDialogFragment()
-                val bundle = Bundle().apply {
-                    putSerializable(SelectDaysDialogFragment.DAYS, mCustomScheduleDays)
-                }
-                dialogFragment.arguments = bundle
-                dialogFragment.setListener(this)
-                dialogFragment.show(requireActivity().supportFragmentManager, "selectDays")
-            }
-            R.id.to_do_time -> {
-                if (!isAutomaticPrayerTime(R.string.time_cannot_be_changed)) {
-                    showTimePicker()
+    private fun normalizeDateForFrequency(
+        targetFrequency: Frequency,
+        candidateDay: Int,
+        candidateMonth: Int,
+        candidateYear: Int
+    ) {
+        val today = LocalDate.now()
+        when (targetFrequency) {
+            Frequency.OneTime -> {
+                if (candidateYear >= 1970) {
+                    val normalizedMonth =
+                        if (candidateMonth in 0..11) candidateMonth else today.month.ordinal
+                    val lengthOfMonth =
+                        LocalDate.of(candidateYear, normalizedMonth + 1, 1).lengthOfMonth()
+                    year = candidateYear
+                    month = normalizedMonth
+                    day = if (candidateDay in 1..lengthOfMonth) candidateDay else 1
+                } else {
+                    day = today.dayOfMonth
+                    month = today.month.ordinal
+                    year = today.year
                 }
             }
-            R.id.mark_as_complete -> {
-                showPopup(
-                    resources.getStringArray(R.array.mark_as_complete_options),
-                    R.id.mark_as_complete_value, R.id.mark_as_complete
+            Frequency.Monthly -> {
+                day = if (candidateDay in 1..31) candidateDay else today.dayOfMonth
+            }
+            Frequency.Daily, Frequency.Weekly -> Unit
+        }
+    }
+
+    private fun formatDateLabel(
+        currentFrequency: Frequency,
+        currentDay: Int,
+        currentMonth: Int,
+        currentYear: Int
+    ): String {
+        val locale = getLocale()
+        val parser = SimpleDateFormat("dd/MM/yyyy", locale)
+        return when (currentFrequency) {
+            Frequency.OneTime -> {
+                val date = try {
+                    parser.parse("$currentDay/${currentMonth + 1}/$currentYear") ?: Date()
+                } catch (_: ParseException) {
+                    Date()
+                }
+                val dayNum = SimpleDateFormat("d", locale).format(date).toIntOrNull()
+                    ?.coerceIn(0, daySuffixes.lastIndex) ?: 1
+                val monthYear = SimpleDateFormat("MMM, yyyy", locale).format(date)
+                getString(R.string.one_time_frequency_display, "${daySuffixes[dayNum]} $monthYear")
+            }
+            Frequency.Monthly -> {
+                val date = try {
+                    parser.parse("$currentDay/01/2017") ?: Date()
+                } catch (_: ParseException) {
+                    Date()
+                }
+                val dayNum = SimpleDateFormat("d", locale).format(date).toIntOrNull()
+                    ?.coerceIn(0, daySuffixes.lastIndex) ?: 1
+                getString(R.string.monthly_frequency_display, daySuffixes[dayNum])
+            }
+            Frequency.Daily, Frequency.Weekly -> ""
+        }
+    }
+
+    private fun formatSelectedDaysLabel(
+        currentFrequency: Frequency,
+        days: Set<Int>,
+        emptyPrompt: String
+    ): String {
+        if (currentFrequency != Frequency.Weekly) return ""
+        val sortedDays = days.sorted()
+        if (sortedDays.isEmpty()) return emptyPrompt
+        val shortWeekdays = DateFormatSymbols.getInstance(getLocale()).shortWeekdays
+        return sortedDays.mapNotNull { dayIndex ->
+            shortWeekdays.getOrNull(dayIndex)?.takeIf { it.isNotBlank() }
+        }.joinToString(", ").ifBlank { emptyPrompt }
+    }
+
+    private fun formatNotifyLabel(
+        isEnabled: Boolean,
+        offset: Int,
+        notifyOptions: Array<String>,
+        offsetOptions: Array<String>,
+        hoursLabel: String,
+        minutesLabel: String,
+        onTimeLabel: String
+    ): String {
+        if (!isEnabled) {
+            return notifyOptions.getOrElse(0) { "" }
+        }
+        return when (offset) {
+            0 -> notifyOptions.getOrElse(1) { "" }
+            -5 -> notifyOptions.getOrElse(2) { "" }
+            -15 -> notifyOptions.getOrElse(3) { "" }
+            -30 -> notifyOptions.getOrElse(4) { "" }
+            else -> getFormattedOffset(offset, offsetOptions, hoursLabel, minutesLabel, onTimeLabel)
+        }
+    }
+
+    private fun mapNotifyOptionIndex(isEnabled: Boolean, offset: Int): Int {
+        if (!isEnabled) return 0
+        return when (offset) {
+            0 -> 1
+            -5 -> 2
+            -15 -> 3
+            -30 -> 4
+            else -> 5
+        }
+    }
+
+    private fun handleNotifyOptionSelected(optionIndex: Int) {
+        when (optionIndex) {
+            0 -> {
+                isReminderEnabled = false
+                offsetInMinutes = 0
+            }
+            1 -> {
+                isReminderEnabled = true
+                offsetInMinutes = 0
+            }
+            2 -> {
+                isReminderEnabled = true
+                offsetInMinutes = -5
+            }
+            3 -> {
+                isReminderEnabled = true
+                offsetInMinutes = -15
+            }
+            4 -> {
+                isReminderEnabled = true
+                offsetInMinutes = -30
+            }
+            else -> {
+                val enterOffsetFragment = EnterOffsetFragment()
+                enterOffsetFragment.setListener(this, -1)
+                enterOffsetFragment.arguments = Bundle().apply {
+                    putInt(EnterOffsetFragment.CURRENT_VALUE, offsetInMinutes)
+                }
+                enterOffsetFragment.show(requireActivity().supportFragmentManager, "$-1")
+            }
+        }
+    }
+
+    private fun handleTipClick(isAutomaticPrayer: Boolean) {
+        if (isAutomaticPrayer) {
+            findNavController().navigate(R.id.prayerTimeSettingsFragment)
+            return
+        }
+        if (mToDo.predefinedToDoInfo.isNotBlank() &&
+            Patterns.WEB_URL.matcher(mToDo.predefinedToDoLink).matches()
+        ) {
+            try {
+                inAppBrowser?.launchInAppBrowser(
+                    mToDo.predefinedToDoLink,
+                    findNavController(),
+                    predefinedToDoId = mToDo.id
                 )
-            }
-            R.id.tip_view ->
-                try {
-                    inAppBrowser?.launchInAppBrowser(
-                        mToDo.predefinedToDoLink,
-                        findNavController(),
-                        predefinedToDoId = mToDo.id
-                    )
-                } catch (exception: MalformedURLException) {
-                    Log.e("MalformedURLException", exception.message.toString())
-                    Toast.makeText(
-                        requireContext(),
-                        getString(R.string.something_wrong),
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            R.id.notify -> {
-                onNotifyClick()
-            }
-            R.id.more_details_layout -> {
-                val inputMethodManager =
-                    requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-                mBinding.moreDetailsValue.requestFocus()
-                inputMethodManager.showSoftInput(mBinding.moreDetailsValue, 0)
+            } catch (exception: MalformedURLException) {
+                Log.e("MalformedURLException", exception.message.toString())
+                showToast(R.string.something_wrong)
             }
         }
     }
 
-    protected open fun onNotifyClick() {
-        val notifyOptions = resources.getStringArray(R.array.notify_options)
-        showPopup(
-            notifyOptions,
-            R.id.notify_value, R.id.notify
-        )
+    private fun showDatePicker(showHijriDate: Boolean) {
+        val datePickerFragment = DatePickerFragment().apply {
+            arguments = Bundle().apply {
+                putInt(DatePickerFragment.DAY, day)
+                putInt(DatePickerFragment.MONTH, month)
+                putInt(DatePickerFragment.YEAR, year)
+                putBoolean(DatePickerFragment.SHOWALLMONTHS, frequency == Frequency.OneTime)
+                putBoolean(DatePickerFragment.SHOWHIJRIDATE, showHijriDate)
+            }
+            setListener(this@ToDoDetailsFragment)
+        }
+        datePickerFragment.show(requireActivity().supportFragmentManager, "datePicker")
     }
 
-    override fun onMenuItemClick(item: MenuItem?): Boolean {
-        return when (item?.groupId) {
-            R.id.to_do_frequency -> {
-                updateToDoFrequencyView(item.title.toString())
-                true
-            }
-            R.id.to_do_category -> {
-                val createNewCategory = getString(R.string.create_new_categories)
-                if (item.title.toString().matches(createNewCategory.toRegex())) {
-                    val dialogFragment = AddCategoryDialogFragment()
-                    dialogFragment.show(
-                        requireActivity().supportFragmentManager,
-                        "addCategoryDialog"
-                    )
-                } else
-                    updateToDoCategoryView(item.title.toString())
-
-                return true
-            }
-            R.id.mark_as_complete -> {
-                updateMarkAsCompleteView(item.title.toString())
-                true
-            }
-            R.id.notify -> {
-                onNotifyMenuItemClick(item)
-                true
-            }
-            else -> false
-        }
+    private fun showSelectDaysDialog() {
+        val dialogFragment = SelectDaysDialogFragment.newInstance(TreeSet(customScheduleDays))
+        dialogFragment.setListener(this)
+        dialogFragment.show(requireActivity().supportFragmentManager, "selectDays")
     }
 
-    protected open fun onNotifyMenuItemClick(item: MenuItem) {
-        val custom = resources.getStringArray(R.array.notify_options).getOrElse(5) { "Custom" }
-        if (!item.title.toString().matches(custom.toRegex())) {
-            mBinding.notifyValue.text = item.title.toString()
-        } else {
-            val enterOffsetFragment = EnterOffsetFragment()
-            enterOffsetFragment.setListener(this, -1)
-            enterOffsetFragment.arguments = Bundle().apply {
-                putInt(
-                    EnterOffsetFragment.CURRENT_VALUE,
-                    mToDo.offsetInMinutes
-                )
-            }
-            enterOffsetFragment.show(
-                requireActivity().supportFragmentManager,
-                "$-1"
-            )
-        }
-
+    private fun showTimePicker() {
+        val timePickerFragment = TimePickerFragment.newInstance(timeString)
+        timePickerFragment.setListener(this)
+        val fragmentManager = activity?.supportFragmentManager ?: return
+        timePickerFragment.show(fragmentManager, "timePicker")
     }
 
     override fun onSelectDaysDialogPositiveClick(checkedDays: TreeSet<Int>) {
         if (checkedDays.isNotEmpty()) {
-            mCustomScheduleDays.clear()
-            mCustomScheduleDays.addAll(checkedDays)
+            customScheduleDays = checkedDays.toSet()
         }
-        updateSelectedDaysView()
-    }
-
-    private fun isAutomaticPrayerTime(stringId: Int): Boolean {
-        if (mBinding.isAutomaticPrayerTime) {
-            Toast.makeText(
-                requireContext(),
-                stringId,
-                Toast.LENGTH_LONG
-            ).show()
-            return true
-        }
-        return false
     }
 
     override fun onDateSelected(day: Int, month: Int, year: Int) {
-        updateToDoDateView(day, month, year)
+        normalizeDateForFrequency(frequency, day, month, year)
     }
 
     override fun onTimeSet(timeString: String) {
-        updateToDoTimeView(timeString)
+        val timeNotSetLabel = getString(R.string.time_not_set)
+        val wasTimeNotSet = this.timeString == timeNotSetLabel
+        this.timeString = timeString
+        if (wasTimeNotSet && timeString != timeNotSetLabel) {
+            isReminderEnabled = true
+            offsetInMinutes = 0
+        }
+    }
+
+    override fun onOffsetSave(offsetInMinutes: Int, index: Int) {
+        this.isReminderEnabled = true
+        this.offsetInMinutes = offsetInMinutes
     }
 
     private fun shareToDoText(): String {
+        val frequencyOptions = resources.getStringArray(R.array.frequency)
+        val frequencyValue = frequencyOptions.getOrElse(frequency.ordinal) { "" }
+        val dateText = when (frequency) {
+            Frequency.OneTime, Frequency.Monthly -> formatDateLabel(frequency, day, month, year)
+            Frequency.Daily -> frequencyValue
+            Frequency.Weekly -> formatSelectedDaysLabel(
+                frequency,
+                customScheduleDays,
+                getString(R.string.select_atleast_one_day)
+            )
+        }
+        val completedText = resources.getStringArray(R.array.mark_as_complete_options)
+            .getOrElse(if (isComplete) 1 else 0) { "" }
 
-        val toDoName = mBinding.toDoNameValue.text.toString()
-        val frequencies = resources.getStringArray(R.array.frequency)
-        val frequencyValue = mBinding.toDoFrequencyValue.text
-
-        val date = if (frequencies.indexOf(frequencyValue) == Frequency.OneTime.ordinal)
-            mBinding.toDoDateValue.text
-        else if (frequencies.indexOf(frequencyValue) == Frequency.Daily.ordinal)
-            frequencyValue
-        else if (frequencies.indexOf(frequencyValue) == Frequency.Weekly.ordinal)
-            mBinding.selectDaysValue.text
-        else if (frequencies.indexOf(frequencyValue) == Frequency.Monthly.ordinal)
-            mBinding.toDoDateValue.text
-        else
-            ""
-
-        val time = mBinding.toDoTimeValue.text
-        val category = mBinding.toDoCategoryValue.text
-        val completed = mBinding.markAsCompleteValue.text
-
-
-        return "${getString(R.string.to_do)}: $toDoName\n" +
-                "${getString(R.string.to_do_category)}: $category\n" +
-                "${getString(R.string.date)}: $date\n" +
-                "${getString(R.string.time_label)}: $time\n" +
-                "${getString(R.string.completed)}: $completed\n\n" +
-                getString(R.string.app_promotional_message, getSunnahAssistantAppLink(utmCampaign = "Share-To-Do"))
-
+        return "${getString(R.string.to_do)}: $name\n" +
+            "${getString(R.string.to_do_category)}: $category\n" +
+            "${getString(R.string.date)}: $dateText\n" +
+            "${getString(R.string.time_label)}: $timeString\n" +
+            "${getString(R.string.completed)}: $completedText\n\n" +
+            getString(
+                R.string.app_promotional_message,
+                getSunnahAssistantAppLink(utmCampaign = "Share-To-Do")
+            )
     }
 
     private fun deleteToDo() {
-        if (mToDo.frequency == Frequency.OneTime)
-            AlertDialog.Builder(requireContext())
-                .setTitle(R.string.delete_to_do_title)
-                .setMessage(R.string.delete_to_do_confirmation)
-                .setPositiveButton(R.string.yes) { _, _ ->
-                    mainActivityViewModel.deleteToDo(mToDo)
-                    Toast.makeText(requireContext(), R.string.delete_to_do, Toast.LENGTH_LONG)
-                        .show()
-                    findNavController().navigateUp()
+        if (mToDo.frequency == Frequency.OneTime) {
+            showDeleteOneTimeDialog = true
+        } else {
+            val dialogFragment = DeleteToDoFragment().apply {
+                arguments = Bundle().apply {
+                    putSerializable(DeleteToDoFragment.TODO, mToDo)
                 }
-                .setNegativeButton(R.string.no) { _, _ -> }
-                .show()
-        else {
-            val dialogFragment = DeleteToDoFragment()
-            dialogFragment.arguments = Bundle().apply {
-                putSerializable(DeleteToDoFragment.TODO, mToDo)
             }
             dialogFragment.show(requireActivity().supportFragmentManager, "dialog")
             dialogFragment.setOnDismissListener(object : DeleteToDoFragment.OnDismissListener {
@@ -600,12 +652,11 @@ open class ToDoDetailsFragment : FragmentWithPopups(), View.OnClickListener,
                 }
             })
         }
-
     }
 
     private fun saveToDo(): Boolean {
         val newToDo = createNewToDo() ?: return false
-        if (mToDo.isAutomaticPrayerTime()) { //Automatic prayer time
+        if (mToDo.isAutomaticPrayerTime()) {
             if (newToDo.additionalInfo != mToDo.additionalInfo ||
                 mToDo.isReminderEnabled != newToDo.isReminderEnabled ||
                 mToDo.offsetInMinutes != newToDo.offsetInMinutes ||
@@ -613,26 +664,20 @@ open class ToDoDetailsFragment : FragmentWithPopups(), View.OnClickListener,
             ) {
                 mainActivityViewModel.updatePrayerTimeDetails(mToDo, newToDo)
                 cancelNotificationIfCompletedToday(requireContext(), newToDo)
-                Toast.makeText(
-                    requireContext(), R.string.successfully_updated, Toast.LENGTH_LONG
-                )
-                    .show()
+                showToast(R.string.successfully_updated)
             }
         } else if (mToDo != newToDo || mainActivityViewModel.isToDoTemplate) {
             mainActivityViewModel.insertToDo(newToDo)
             cancelNotificationIfCompletedToday(requireContext(), newToDo)
             if (newToDo.id == 0 || mainActivityViewModel.isToDoTemplate) {
                 mainActivityViewModel.isToDoTemplate = false
-                Toast.makeText(
-                    requireContext(), R.string.successfuly_added_sunnah_to_dos, Toast.LENGTH_LONG
-                ).show()
+                showToast(R.string.successfuly_added_sunnah_to_dos)
             } else {
-                Toast.makeText(
-                    requireContext(), R.string.successfully_updated, Toast.LENGTH_LONG
-                ).show()
+                showToast(R.string.successfully_updated)
             }
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ContextCompat.checkSelfPermission(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(
                     requireContext(),
                     android.Manifest.permission.POST_NOTIFICATIONS
                 ) == PackageManager.PERMISSION_DENIED
@@ -649,46 +694,50 @@ open class ToDoDetailsFragment : FragmentWithPopups(), View.OnClickListener,
     }
 
     private fun createNewToDo(): ToDo? {
-        val frequency = Frequency.values()[mBinding.selectedFrequency]
-        if (frequency == Frequency.Weekly && mCustomScheduleDays.isEmpty()) {
-            showSnackbar(R.string.select_atleast_one_day)
+        if (frequency == Frequency.Weekly && customScheduleDays.isEmpty()) {
+            showValidationSnackbar(R.string.select_atleast_one_day)
             return null
         }
 
-        val toDoName = mBinding.toDoNameValue.text.toString()
-        if (toDoName.isBlank()) {
-            showSnackbar(R.string.name_cannot_be_empty)
+        if (name.isBlank()) {
+            showValidationSnackbar(R.string.name_cannot_be_empty)
             return null
         }
 
-        val completedDates = TreeSet<String>()
-        completedDates.addAll(mToDo.completedDates)
-        if (resources.getStringArray(R.array.mark_as_complete_options)
-                .indexOf(mBinding.markAsCompleteValue.text) == 1
-        ) {
-            //Marked as Yes
-            completedDates.add(mainActivityViewModel.selectedToDoDate.toString())
-        } else
-            completedDates.remove(mainActivityViewModel.selectedToDoDate.toString())
+        val completedDates = TreeSet(mToDo.completedDates)
+        val selectedDateKey = mainActivityViewModel.selectedToDoDate.toString()
+        if (isComplete) {
+            completedDates.add(selectedDateKey)
+        } else {
+            completedDates.remove(selectedDateKey)
+        }
 
-        try {
-            return ToDo(
-                toDoName,
-                mBinding.moreDetailsValue.text.toString(),
-                getTimestampInSeconds(requireContext(), mTimeString),
-                mBinding.toDoCategoryValue.text.toString(),
-                frequency,
-                isToDoEnabled(),
-                mDay,
-                mMonth,
-                mYear,
-                calculateOffsetForToDo(),
-                mToDo.id,
-                mCustomScheduleDays,
-                completedDates,
-                mToDo.predefinedToDoInfo,
-                mToDo.predefinedToDoLink,
-                mToDo.repeatsFromDate
+        val timeNotSetLabel = getString(R.string.time_not_set)
+        val isTimeSet = timeString != timeNotSetLabel && timeString.isNotBlank()
+        val effectiveReminderEnabled = isTimeSet && isReminderEnabled
+        val effectiveOffset = if (effectiveReminderEnabled) offsetInMinutes else 0
+
+        return try {
+            ToDo(
+                name = name,
+                additionalInfo = additionalInfo,
+                timeInSeconds = getTimestampInSeconds(requireContext(), timeString),
+                category = category,
+                frequency = frequency,
+                isReminderEnabled = effectiveReminderEnabled,
+                day = day,
+                month = month,
+                year = year,
+                offsetInMinutes = effectiveOffset,
+                id = mToDo.id,
+                customScheduleDays = TreeSet(customScheduleDays),
+                completedDates = completedDates,
+                predefinedToDoInfo = mToDo.predefinedToDoInfo,
+                predefinedToDoLink = mToDo.predefinedToDoLink,
+                repeatsFromDate = mToDo.repeatsFromDate,
+                endsOnDate = mToDo.endsOnDate,
+                deletedDates = TreeSet(mToDo.deletedDates),
+                isAutomaticToDo = mToDo.isAutomaticToDo
             )
         } catch (exception: IllegalArgumentException) {
             Log.e("Exception", exception.toString())
@@ -696,79 +745,27 @@ open class ToDoDetailsFragment : FragmentWithPopups(), View.OnClickListener,
                 requireContext(),
                 getString(R.string.an_error_occurred, SUPPORT_EMAIL),
                 Toast.LENGTH_LONG
-            )
-                .show()
-            return null
+            ).show()
+            null
         }
     }
 
-    private fun showSnackbar(stringId: Int) {
-        Snackbar.make(
-            requireContext(),
-            mBinding.root,
-            getString(stringId),
-            LENGTH_SHORT
-        ).apply {
-            view.setBackgroundColor(ContextCompat.getColor(requireActivity(), R.color.fabColor))
-            show()
-        }
-    }
-
-    protected open fun isToDoEnabled(): Boolean {
-        return !mBinding.notifyValue.text.matches(
-            resources.getStringArray(R.array.notify_options).getOrElse(0) { "" }.toRegex()
+    private fun showValidationSnackbar(stringResId: Int) {
+        snackbarMessage = SnackbarMessage(
+            id = nextSnackbarId++,
+            message = getString(stringResId)
         )
     }
 
-    protected open fun calculateOffsetForToDo(): Int {
-        val selectedItem = mBinding.notifyValue.text.toString()
-        return when (resources.getStringArray(R.array.notify_options).indexOf(selectedItem)) {
-            0 -> 0
-            1 -> 0
-            2 -> -5
-            3 -> -15
-            4 -> -30
-            else -> {
-                val isBefore =
-                    selectedItem.contains(resources.getStringArray(R.array.offset_options)[0])
-                val selectedItemString = if (isBefore)
-                    selectedItem.replace(resources.getStringArray(R.array.offset_options)[0], "")
-                else
-                    selectedItem.replace(resources.getStringArray(R.array.offset_options)[1], "")
-                val replaceHours = selectedItemString.replace(getString(R.string.hours), ":")
-                val timeString = replaceHours.replace(
-                    getString(R.string.minutes),
-                    ""
-                ).filter { !it.isWhitespace() }
-
-                if (timeString.contains(":".toRegex())) {
-                    val timeArray = timeString.split(":")
-                    if (timeArray.size == 2) {
-                        if (timeArray[0].isNotBlank() && timeArray[1].isNotBlank()) {
-                            //Contains hours and minutes
-                            val offsetInMinutes =
-                                (timeArray[0].toInt() * 60) + timeArray[1].toInt()
-                            return if (isBefore) -offsetInMinutes else offsetInMinutes
-                        } else if (timeArray[0].isNotBlank() && timeArray[1].isBlank()) {
-                            //Contains hours but not minutes
-                            val offsetInMinutes = timeArray[0].toInt() * 60
-                            return if (isBefore) -offsetInMinutes else offsetInMinutes
-                        }
-                    }
-                } else if (timeString.isNotBlank()) { //No hours
-                    val offsetInMinutes = timeString.toInt()
-                    return if (isBefore) -offsetInMinutes else offsetInMinutes
-                }
-                0
-            }
-        }
+    private fun showToast(stringResId: Int) {
+        Toast.makeText(requireContext(), stringResId, Toast.LENGTH_LONG).show()
     }
-
 
     override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
         menuInflater.inflate(R.menu.to_do_menu, menu)
-        if (mToDo.id == 0 || mToDo.isAutomaticPrayerTime()) //New or Automatic prayer time
+        if (mToDo.id == 0 || mToDo.isAutomaticPrayerTime()) {
             menu.findItem(R.id.delete_to_do).title = getString(R.string.cancel)
+        }
     }
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
@@ -776,8 +773,9 @@ open class ToDoDetailsFragment : FragmentWithPopups(), View.OnClickListener,
             R.id.delete_to_do -> {
                 if (mToDo.isAutomaticPrayerTime() || mToDo.id == 0) {
                     findNavController().navigateUp()
-                } else
+                } else {
                     deleteToDo()
+                }
                 true
             }
             R.id.save_to_do -> {
@@ -786,11 +784,10 @@ open class ToDoDetailsFragment : FragmentWithPopups(), View.OnClickListener,
             }
             R.id.share_to_do -> {
                 if (saveToDo()) {
-                    val shareIntent = Intent(Intent.ACTION_SEND)
-                    shareIntent.type = "text/plain"
-                    shareIntent.putExtra(
-                        Intent.EXTRA_TEXT, shareToDoText()
-                    )
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, shareToDoText())
+                    }
                     val chooserIntent = Intent.createChooser(
                         shareIntent,
                         getString(R.string.share_to_do)
@@ -799,29 +796,23 @@ open class ToDoDetailsFragment : FragmentWithPopups(), View.OnClickListener,
                 }
                 true
             }
-
             else -> false
         }
     }
 
-    override fun onOffsetSave(offsetInMinutes: Int, index: Int) {
-        val offsetOptions = resources.getStringArray(R.array.offset_options)
-        mBinding.notifyValue.text = getFormattedOffset(
-            offsetInMinutes,
-            offsetOptions,
-            getString(R.string.hours),
-            getString(R.string.minutes),
-            resources.getStringArray(R.array.notify_options)[1]
-        )
-    }
-
-    private fun showTimePicker() {
-        val timePickerFragment = TimePickerFragment()
-        timePickerFragment.arguments =
-            Bundle().apply { putString(TimePickerFragment.TIMESET, mTimeString) }
-
-        timePickerFragment.setListener(this)
-        val fragmentManager = activity?.supportFragmentManager ?: return
-        timePickerFragment.show(fragmentManager, "timePicker")
+    companion object {
+        private const val STATE_NAME = "todo_name"
+        private const val STATE_ADDITIONAL_INFO = "todo_additional_info"
+        private const val STATE_FREQUENCY = "todo_frequency"
+        private const val STATE_CATEGORY = "todo_category"
+        private const val STATE_DAY = "todo_day"
+        private const val STATE_MONTH = "todo_month"
+        private const val STATE_YEAR = "todo_year"
+        private const val STATE_CUSTOM_DAYS = "todo_custom_days"
+        private const val STATE_TIME_STRING = "todo_time_string"
+        private const val STATE_REMINDER_ENABLED = "todo_reminder_enabled"
+        private const val STATE_OFFSET_MINUTES = "todo_offset_minutes"
+        private const val STATE_IS_COMPLETE = "todo_is_complete"
+        private const val STATE_SHOW_DELETE_DIALOG = "todo_show_delete_dialog"
     }
 }
