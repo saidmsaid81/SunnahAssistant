@@ -1,19 +1,24 @@
 package com.thesunnahrevival.sunnahassistant.views.dialogs
 
-import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
-import android.widget.EditText
-import android.widget.TextView
+import android.view.ViewGroup
+import android.view.Window
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.ViewModelProvider
+import com.thesunnahrevival.sunnahassistant.BuildConfig
 import com.thesunnahrevival.sunnahassistant.R
-import com.thesunnahrevival.sunnahassistant.databinding.FragmentAddLocationBinding
+import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
-
 
 class EnterLocationDialogFragment : DialogFragment() {
 
@@ -25,33 +30,85 @@ class EnterLocationDialogFragment : DialogFragment() {
     private var mViewModel: SunnahAssistantViewModel? = null
     private var listener: EnterLocationDialogListener? = null
 
-    private var _enterLocationDialogFragmentBinding: FragmentAddLocationBinding? = null
-    private val enterLocationDialogFragmentBinding get() = _enterLocationDialogFragmentBinding!!
-
     fun setListener(listener: EnterLocationDialogListener) {
         this.listener = listener
     }
 
-    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        mViewModel = ViewModelProvider(requireActivity()).get(SunnahAssistantViewModel::class.java)
-
-        val builder = context?.let { AlertDialog.Builder(it) }
-        val inflater = requireActivity().layoutInflater
-        _enterLocationDialogFragmentBinding = FragmentAddLocationBinding.inflate(inflater)
-        val view = enterLocationDialogFragmentBinding.root
-        val settings = mViewModel?.settingsValue
-        if (settings != null)
-            enterLocationDialogFragmentBinding.location.setText(settings.formattedAddress)
-        builder?.setView(view)
-            ?.setPositiveButton(R.string.save, null)
-            ?.setNegativeButton(R.string.cancel) { dialog, _ -> dialog.cancel() }
-            ?.setTitle(getString(R.string.location_hint))
-        val dialog = builder?.create()
-
-        dialog?.setOnShowListener {
-            handleDialogButtonClicks(dialog, view, mViewModel)
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        dialog?.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            requestFeature(Window.FEATURE_NO_TITLE)
         }
-        return dialog ?: super.onCreateDialog(savedInstanceState)
+
+        mViewModel = ViewModelProvider(requireActivity())[SunnahAssistantViewModel::class.java]
+
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                SunnahAssistantTheme {
+                    val initialLocation = mViewModel?.settingsValue?.formattedAddress ?: ""
+                    var locationInput by rememberSaveable { mutableStateOf(initialLocation) }
+                    var statusMessage by rememberSaveable { mutableStateOf<String?>(null) }
+                    var isError by rememberSaveable { mutableStateOf(false) }
+                    var isLoading by rememberSaveable { mutableStateOf(false) }
+
+                    EnterLocationDialog(
+                        locationInput = locationInput,
+                        statusMessage = statusMessage,
+                        isError = isError,
+                        isLoading = isLoading,
+                        locationTestTag = "${BuildConfig.APPLICATION_ID}:id/location",
+                        onLocationInputChange = {
+                            locationInput = it
+                            if (isError) {
+                                isError = false
+                                statusMessage = null
+                            }
+                        },
+                        onSave = {
+                            if (locationInput.isBlank()) {
+                                statusMessage = getString(R.string.location_cannot_be_empty)
+                                isError = true
+                                return@EnterLocationDialog
+                            }
+                            val vm = mViewModel
+                            if (vm?.isDeviceOffline == false) {
+                                isLoading = true
+                                isError = false
+                                statusMessage = getString(R.string.updating)
+                                vm.getGeocodingData(locationInput.trim())
+                                vm.messages.observe(viewLifecycleOwner) { message: String ->
+                                    if (message.matches("Successful".toRegex())) {
+                                        Toast.makeText(
+                                            requireContext(),
+                                            R.string.location_updated_successfully,
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                        listener?.onLocationSaved()
+                                        dismiss()
+                                    } else {
+                                        isLoading = false
+                                        isError = true
+                                        statusMessage = message
+                                    }
+                                }
+                            } else {
+                                isError = true
+                                statusMessage = getString(R.string.error_updating_location)
+                            }
+                        },
+                        onCancel = {
+                            listener?.onLocationDialogCancelled()
+                            dismiss()
+                        }
+                    )
+                }
+            }
+        }
     }
 
     override fun onCancel(dialog: DialogInterface) {
@@ -59,41 +116,11 @@ class EnterLocationDialogFragment : DialogFragment() {
         listener?.onLocationDialogCancelled()
     }
 
-    private fun handleDialogButtonClicks(dialog: AlertDialog, view: View, viewModel: SunnahAssistantViewModel?) {
-        val positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-        positiveButton.setOnClickListener {
-            val location = view.findViewById<EditText>(R.id.location).text.toString()
-            val messagesTextView = view.findViewById<TextView>(R.id.location_fetch_messages)
-            messagesTextView.visibility = View.VISIBLE
-            if (location.isBlank() || location.isEmpty()) {
-                messagesTextView.text = getString(R.string.location_cannot_be_empty)
-                return@setOnClickListener
-            }
-            if (viewModel?.isDeviceOffline == false) {
-                messagesTextView.text = getString(R.string.updating)
-                viewModel.getGeocodingData(location)
-                viewModel.messages.observe(this) { message: String ->
-                    if (message.matches("Successful".toRegex())) {
-                        Toast.makeText(
-                            requireContext(),
-                            R.string.location_updated_successfully,
-                            Toast.LENGTH_LONG
-                        ).show()
-                        listener?.onLocationSaved()
-                        dialog.dismiss()
-                    } else {
-                        messagesTextView.text = message
-                    }
-                }
-            }
-            else {
-                messagesTextView.text = getString(R.string.error_updating_location)
-            }
-
-        }
+    override fun onStart() {
+        super.onStart()
+        dialog?.window?.setLayout(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
     }
-
 }
-
-
-

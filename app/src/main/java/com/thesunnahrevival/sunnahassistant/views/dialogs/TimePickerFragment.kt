@@ -10,41 +10,41 @@ import android.widget.TimePicker
 import androidx.fragment.app.DialogFragment
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.getTimestampInSeconds
-import java.util.*
+import java.util.Calendar
 
 class TimePickerFragment : DialogFragment(), OnTimeSetListener {
 
     private var mListener: OnTimeSetListener? = null
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-
         if (mListener == null) {
-            Log.e("Date Picker Error", "Please implement TimePickerFragment.OnTimeSetListener ")
+            Log.e(TAG, "Please implement TimePickerFragment.OnTimeSetListener")
             dismiss()
         }
 
-        // Use the current time as the default values for the picker
         val calendar = Calendar.getInstance()
         var hour = calendar[Calendar.HOUR_OF_DAY]
         var minute = calendar[Calendar.MINUTE]
 
         val timeSet = arguments?.getString(TIMESET)
-        if (timeSet != null) {
+        if (!timeSet.isNullOrBlank()) {
             try {
-                val strings = timeSet.split(":").toTypedArray()
-                hour = strings[0].toInt()
-                minute = strings[1].toInt()
-
+                val parts = timeSet.split(":")
+                if (parts.size >= 2) {
+                    hour = parts[0].trim().toInt()
+                    minute = parts[1].trim().take(2).toInt()
+                }
             } catch (e: NumberFormatException) {
-                Log.e("TimePickerFragment", "String cannot be converted to  valid time")
+                Log.e(TAG, "String cannot be converted to valid time: $timeSet", e)
             }
         }
 
-
-        // Create a new instance of TimePickerDialog and return it
         return TimePickerDialog(
-            activity, this, hour, minute,
-            DateFormat.is24HourFormat(activity)
+            requireContext(),
+            this,
+            hour,
+            minute,
+            DateFormat.is24HourFormat(requireContext())
         )
     }
 
@@ -55,27 +55,19 @@ class TimePickerFragment : DialogFragment(), OnTimeSetListener {
         if (view.is24HourView) {
             hour = hourOfDay.toString()
             amOrPm = ""
-
-        } else if (!view.is24HourView && hourOfDay < 12) {
-            hour = hourOfDay.toString()
+        } else if (hourOfDay < 12) {
+            hour = if (hourOfDay == 0) "12" else hourOfDay.toString()
             amOrPm = " am"
         } else {
-            hour = (hourOfDay - 12).toString()
+            hour = if (hourOfDay == 12) "12" else (hourOfDay - 12).toString()
             amOrPm = " pm"
         }
 
+        val formattedHour = if (hour.length == 1) "0$hour" else hour
+        val formattedMinute = if (minute < 10) "0$minute" else minute.toString()
+        val timeString = "$formattedHour:$formattedMinute$amOrPm"
 
-        val time = StringBuilder()
-        if (hourOfDay < 10) {
-            time.append("0")
-        }
-        time.append(hour)
-        time.append(":")
-        if (minute < 10)
-            time.append("0")
-        time.append(minute)
-        time.append(amOrPm)
-        val timeInMilliseconds = getTimestampInSeconds(time.toString()) * 1000
+        val timeInMilliseconds = getTimestampInSeconds(timeString) * 1000
         mListener?.onTimeSet(formatTimeInMilliseconds(requireContext(), timeInMilliseconds))
     }
 
@@ -88,6 +80,15 @@ class TimePickerFragment : DialogFragment(), OnTimeSetListener {
     }
 
     companion object {
+        private const val TAG = "TimePickerFragment"
         const val TIMESET = "TIMESET"
+
+        fun newInstance(timeSet: String?): TimePickerFragment {
+            return TimePickerFragment().apply {
+                arguments = Bundle().apply {
+                    putString(TIMESET, timeSet)
+                }
+            }
+        }
     }
 }

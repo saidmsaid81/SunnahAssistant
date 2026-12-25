@@ -1,62 +1,86 @@
 package com.thesunnahrevival.sunnahassistant.views.dialogs
 
-import android.app.Dialog
-import android.content.DialogInterface
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
-import android.widget.EditText
-import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
+import android.view.ViewGroup
+import android.view.Window
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModelProvider
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import java.util.TreeSet
 
 class AddCategoryDialogFragment : DialogFragment() {
     private lateinit var mViewModel: SunnahAssistantViewModel
 
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        dialog?.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            requestFeature(Window.FEATURE_NO_TITLE)
+        }
 
-    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        val builder = AlertDialog.Builder(requireContext())
-        mViewModel =
-            ViewModelProvider(requireActivity()).get(SunnahAssistantViewModel::class.java)
+        mViewModel = ViewModelProvider(requireActivity())[SunnahAssistantViewModel::class.java]
 
-        // Get the layout inflater
-        val inflater = requireActivity().layoutInflater
-        val view = inflater.inflate(R.layout.fragment_add_category_dialog, null)
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                SunnahAssistantTheme {
+                    var categoryName by rememberSaveable { mutableStateOf("") }
+                    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
-        builder.setView(view) // Add action buttons
-            .setPositiveButton(R.string.save, null)
-            .setNegativeButton(R.string.cancel) { dialog: DialogInterface, _: Int -> dialog.cancel() }
-            .setTitle(getString(R.string.add_new_category))
-
-        val dialog = builder.create()
-        dialog.setOnShowListener {
-            val positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-            positiveButton.setOnClickListener {
-                val settingsValue = mViewModel.settingsValue
-
-                if (settingsValue != null) {
-                    val categoryEditText = view.findViewById<EditText>(R.id.category)
-                    if (categoryEditText.text.isNotBlank()) {
-                        val newCategory = categoryEditText.text.toString()
-                        val updatedCategories = java.util.TreeSet(settingsValue.categories ?: emptySet()).apply {
-                            add(newCategory)
-                        }
-                        val updatedSettings = settingsValue.copy(categories = updatedCategories)
-                        mViewModel.settingsValue = updatedSettings
-                        mViewModel.updateSettings(updatedSettings)
-                        category.value = newCategory
-                        dismiss()
-                    } else {
-                        view.findViewById<TextView>(R.id.category_error).visibility = View.VISIBLE
-                        return@setOnClickListener
-                    }
+                    AddCategoryDialog(
+                        categoryName = categoryName,
+                        errorMessage = errorMessage,
+                        onCategoryNameChange = {
+                            categoryName = it
+                            if (!errorMessage.isNullOrBlank()) {
+                                errorMessage = null
+                            }
+                        },
+                        onSave = {
+                            if (categoryName.isBlank()) {
+                                errorMessage = getString(R.string.category_cannot_be_blank)
+                                return@AddCategoryDialog
+                            }
+                            val settingsValue = mViewModel.settingsValue
+                            if (settingsValue != null) {
+                                val trimmed = categoryName.trim()
+                                val updatedCategories = TreeSet(settingsValue.categories ?: emptySet()).apply {
+                                    add(trimmed)
+                                }
+                                val updatedSettings = settingsValue.copy(categories = updatedCategories)
+                                mViewModel.settingsValue = updatedSettings
+                                mViewModel.updateSettings(updatedSettings)
+                                category.value = trimmed
+                                dismiss()
+                            }
+                        },
+                        onCancel = { dismiss() }
+                    )
                 }
             }
         }
-        return dialog
+    }
+
+    override fun onStart() {
+        super.onStart()
+        dialog?.window?.setLayout(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
     }
 
     companion object {

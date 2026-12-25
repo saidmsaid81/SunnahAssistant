@@ -5,45 +5,65 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.thesunnahrevival.sunnahassistant.R
-import com.thesunnahrevival.sunnahassistant.databinding.FragmentEnterDecryptionPasswordBinding
+import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
+import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 
 class EnterDecryptionPasswordFragment : BottomSheetDialogFragment() {
 
     private var mListener: EnterDecryptionPasswordFragmentListener? = null
     private var mUri: Uri? = null
-    private var _enterDecryptionPasswordFragmentBinding: FragmentEnterDecryptionPasswordBinding? =
-        null
-    private val enterDecryptionPasswordFragmentBinding get() = _enterDecryptionPasswordFragmentBinding!!
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _enterDecryptionPasswordFragmentBinding =
-            FragmentEnterDecryptionPasswordBinding.inflate(inflater)
         isCancelable = false
-        return enterDecryptionPasswordFragmentBinding.root
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        if (mListener == null || mUri == null)
+        if (mListener == null || mUri == null) {
             dismiss()
-        enterDecryptionPasswordFragmentBinding.restoreData.setOnClickListener {
-            val passwordInput = enterDecryptionPasswordFragmentBinding.password.text.toString()
-            if (passwordInput.isBlank())
-                enterDecryptionPasswordFragmentBinding.password.error =
-                    getString(R.string.password_cannot_be_blank)
-            else {
-                mListener?.onRestoreEncryptedDataClick(mUri, passwordInput)
-                dismiss()
-            }
         }
-        enterDecryptionPasswordFragmentBinding.cancel.setOnClickListener {
-            mListener?.onRestoreEncryptedDataClick(null, "")
-            dismiss()
+
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                SunnahAssistantTheme {
+                    var password by rememberSaveable { mutableStateOf("") }
+                    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+
+                    Surface(color = MaterialTheme.extendedColors.cardBackground) {
+                        EnterDecryptionPasswordSheet(
+                            password = password,
+                            errorMessage = errorMessage,
+                            onPasswordChange = {
+                                password = it
+                                if (errorMessage != null) errorMessage = null
+                            },
+                            onRestoreClick = {
+                                if (password.isBlank()) {
+                                    errorMessage = getString(R.string.password_cannot_be_blank)
+                                } else {
+                                    mListener?.onRestoreEncryptedDataClick(mUri, password)
+                                    dismiss()
+                                }
+                            },
+                            onCancelClick = {
+                                mListener?.onRestoreEncryptedDataClick(null, "")
+                                dismiss()
+                            }
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -53,11 +73,6 @@ class EnterDecryptionPasswordFragment : BottomSheetDialogFragment() {
 
     fun setDataUri(uri: Uri?) {
         mUri = uri
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _enterDecryptionPasswordFragmentBinding = null
     }
 
     interface EnterDecryptionPasswordFragmentListener {
