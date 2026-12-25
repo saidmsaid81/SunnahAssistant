@@ -448,10 +448,13 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         val result = data.results[0]
 
         if (tempSettings != null) {
-            tempSettings.formattedAddress = result.formattedAddress
-            tempSettings.latitude = result.geometry.location.lat
-            tempSettings.longitude = result.geometry.location.lng
-            updateSettings(tempSettings)
+            val updatedSettings = tempSettings.copy(
+                formattedAddress = result.formattedAddress,
+                latitude = result.geometry.location.lat,
+                longitude = result.geometry.location.lng
+            )
+            settingsValue = updatedSettings
+            updateSettings(updatedSettings)
             isPrayerSettingsUpdated = true
         }
     }

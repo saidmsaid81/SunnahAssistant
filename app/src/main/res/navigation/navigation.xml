@@ -129,7 +129,6 @@
   <fragment
       android:id="@+id/prayerTimeSettingsFragment"
       android:name="com.thesunnahrevival.sunnahassistant.views.settings.PrayerTimeSettingsFragment"
-      tools:layout="@layout/fragment_prayer_time_settings"
       android:label="@string/prayer_time_settings" />
   <fragment
       android:id="@+id/customizeCategoriesFragment"
