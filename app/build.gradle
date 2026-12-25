@@ -14,9 +14,21 @@ android {
         applicationId "com.thesunnahrevival.sunnahassistant"
         minSdkVersion rootProject.minSdkVersion
         targetSdkVersion rootProject.targetSdkVersion
-        versionCode 22
+        def ciVersionCode = providers.gradleProperty("ciVersionCode").orNull
+        versionCode ciVersionCode ? ciVersionCode.toInteger() : 22
         versionName "2.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        // Shared dummy debug keystore so local, remote agent, and CI debug builds
+        // sign with the same certificate and install cleanly as in-place updates.
+        debug {
+            storeFile file("debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
     }
 
     buildFeatures {
@@ -45,6 +57,11 @@ android {
         debug {
             debuggable true
             applicationIdSuffix ".debug"
+            signingConfig signingConfigs.debug
+            def debugVersionNameSuffix = providers.gradleProperty("debugVersionNameSuffix").orNull
+            if (debugVersionNameSuffix) {
+                versionNameSuffix "-$debugVersionNameSuffix"
+            }
         }
         // The next release, for daily use on a developer's phone next to the Play Store app:
         // release settings (R8, shrinking), its own package, signed with the debug key.
