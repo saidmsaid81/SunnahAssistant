@@ -1,8 +1,8 @@
 package com.thesunnahrevival.sunnahassistant.views.home
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -30,7 +30,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.Tip
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
@@ -56,13 +55,13 @@ fun TipsScreen(
                 style = MaterialTheme.typography.h6,
                 fontWeight = FontWeight.Bold,
                 color = extendedColors.textPrimary,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)
+                modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp)
             )
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(tips, key = { it.id }) { tip ->
                     TipCard(
@@ -86,16 +85,15 @@ fun TipCard(
     val extendedColors = MaterialTheme.extendedColors
 
     Card(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(4.dp),
         backgroundColor = extendedColors.cardBackground,
-        elevation = 2.dp,
-        border = BorderStroke(1.dp, extendedColors.cardBorder),
+        elevation = 4.dp,
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (tip.icon != null) {
@@ -104,53 +102,78 @@ fun TipCard(
                     contentDescription = null,
                     modifier = Modifier.size(36.dp)
                 )
-                Spacer(modifier = Modifier.width(12.dp))
+            } else {
+                Spacer(modifier = Modifier.size(36.dp))
             }
+
+            Spacer(modifier = Modifier.width(16.dp))
 
             Text(
                 text = tip.title,
                 style = MaterialTheme.typography.subtitle1,
-                fontWeight = FontWeight.Medium,
                 color = extendedColors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(4f)
             )
 
-            if (tip.launchFragment != null) {
-                TextButton(
-                    onClick = { onSetupClick(tip.launchFragment, tip.toDoId) }
-                ) {
-                    Text(
-                        text = stringResource(R.string.setup).uppercase(),
-                        color = MaterialTheme.colors.primary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
-                }
-            } else if (tip.id in DONATION_APPEALS) {
-                TextButton(
-                    onClick = { onInfoClick(tip.infoLink, tip.toDoId, tip.id) }
-                ) {
-                    Text(
-                        text = stringResource(R.string.donate).uppercase(),
-                        color = MaterialTheme.colors.primary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
+            Spacer(modifier = Modifier.width(8.dp))
+
+            // Dedicated CTA column (weight 2f) centered, matching original XML layout_weight="2"
+            Box(
+                modifier = Modifier.weight(2f),
+                contentAlignment = Alignment.Center
+            ) {
+                if (tip.launchFragment != null) {
+                    TextButton(
+                        onClick = { onSetupClick(tip.launchFragment, tip.toDoId) },
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.setup).uppercase(),
+                            color = MaterialTheme.colors.primary,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.button,
+                            maxLines = 1
+                        )
+                    }
+                } else if (tip.id in DONATION_APPEALS) {
+                    TextButton(
+                        onClick = { onInfoClick(tip.infoLink, tip.toDoId, tip.id) },
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.donate).uppercase(),
+                            color = MaterialTheme.colors.primary,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.button,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
 
-            if (tip.id !in DONATION_APPEALS && isValidUrl(tip.infoLink)) {
-                IconButton(
-                    onClick = { onInfoClick(tip.infoLink, tip.toDoId, tip.id) }
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_info),
-                        contentDescription = stringResource(R.string.info),
-                        tint = extendedColors.infoIcon,
-                        modifier = Modifier.size(22.dp)
-                    )
+            Spacer(modifier = Modifier.width(8.dp))
+
+            // Dedicated info slot (always 24dp wide, matching original XML INVISIBLE behavior)
+            // Ensures CTA stays in the exact same column across all cards regardless of whether info is present
+            val hasInfo = tip.id !in DONATION_APPEALS && isValidUrl(tip.infoLink)
+            Box(
+                modifier = Modifier.size(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                if (hasInfo) {
+                    IconButton(
+                        onClick = { onInfoClick(tip.infoLink, tip.toDoId, tip.id) },
+                        modifier = Modifier.size(24.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_info),
+                            contentDescription = stringResource(R.string.info),
+                            tint = extendedColors.infoIcon,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
         }

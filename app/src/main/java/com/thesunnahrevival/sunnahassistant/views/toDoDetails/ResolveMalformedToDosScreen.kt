@@ -1,7 +1,7 @@
 package com.thesunnahrevival.sunnahassistant.views.toDoDetails
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -72,8 +72,8 @@ fun ResolveMalformedToDosScreen(
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(malformedToDos, key = { it.id }) { toDo ->
                     MalformedToDoCard(
@@ -100,13 +100,12 @@ fun MalformedToDoCard(
         shape = RoundedCornerShape(4.dp),
         backgroundColor = extendedColors.cardBackground,
         elevation = 4.dp,
-        border = BorderStroke(1.dp, extendedColors.cardBorder),
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -116,29 +115,47 @@ fun MalformedToDoCard(
                 color = extendedColors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(4f)
             )
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            TextButton(onClick = { onFixClick(toDo) }) {
-                Text(
-                    text = stringResource(R.string.fix).uppercase(),
-                    color = MaterialTheme.colors.primary,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.button
-                )
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                TextButton(
+                    onClick = { onFixClick(toDo) },
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.fix).uppercase(),
+                        color = MaterialTheme.colors.primary,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.button,
+                        maxLines = 1
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(4.dp))
 
-            TextButton(onClick = { onDeleteClick(toDo) }) {
-                Text(
-                    text = stringResource(R.string.delete).uppercase(),
-                    color = extendedColors.danger,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.button
-                )
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                TextButton(
+                    onClick = { onDeleteClick(toDo) },
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.delete).uppercase(),
+                        color = extendedColors.danger,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.button,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }
