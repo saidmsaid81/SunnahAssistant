@@ -542,6 +542,7 @@
         <item>Privacy Settings</item>
         <item>Contact Us</item>
         <item>@string/about_app</item>
+        <item>@string/what_s_new</item>
     </string-array>
     <string-array name="backup_restore_options">
         <item>Backup App Data to Internal Storage</item>

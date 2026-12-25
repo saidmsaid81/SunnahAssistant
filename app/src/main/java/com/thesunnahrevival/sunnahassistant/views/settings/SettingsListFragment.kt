@@ -68,6 +68,7 @@ class SettingsListFragment : SunnahAssistantFragment() {
                 }
             }
             9 -> findNavController().navigate(R.id.aboutAppFragment)
+            10 -> findNavController().navigate(R.id.changelogFragment)
         }
     }
 

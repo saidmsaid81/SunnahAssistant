@@ -451,6 +451,7 @@
         <item>إعدادات الخصوصية</item>
         <item>إتصل بنا</item>
         <item>@string/about_app</item>
+        <item>@string/what_s_new</item>
     </string-array>
     <string-array name="backup_restore_options">
         <item>النسخ الاحتياطي لبيانات التطبيق إلى التخزين الداخلي</item>

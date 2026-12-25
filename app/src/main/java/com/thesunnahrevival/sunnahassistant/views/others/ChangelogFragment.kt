@@ -26,18 +26,23 @@ class ChangelogFragment : SunnahAssistantFragment() {
         super.onCreateView(inflater, container, savedInstanceState)
 
         mainActivityViewModel.settingsValue?.let { currentSettings ->
-            val updatedCategories = currentSettings.categories?.let { existing ->
-                java.util.TreeSet(existing).apply {
-                    addAll(requireContext().resources.getStringArray(R.array.categories))
+            if (
+                currentSettings.appVersionCode < BuildConfig.VERSION_CODE ||
+                currentSettings.appVersion != BuildConfig.VERSION_NAME
+            ) {
+                val updatedCategories = currentSettings.categories?.let { existing ->
+                    java.util.TreeSet(existing).apply {
+                        addAll(requireContext().resources.getStringArray(R.array.categories))
+                    }
                 }
+                val updatedSettings = currentSettings.copy(
+                    appVersion = BuildConfig.VERSION_NAME,
+                    appVersionCode = BuildConfig.VERSION_CODE,
+                    categories = updatedCategories
+                )
+                mainActivityViewModel.settingsValue = updatedSettings
+                mainActivityViewModel.updateSettings(updatedSettings)
             }
-            val updatedSettings = currentSettings.copy(
-                appVersion = BuildConfig.VERSION_NAME,
-                appVersionCode = BuildConfig.VERSION_CODE,
-                categories = updatedCategories
-            )
-            mainActivityViewModel.settingsValue = updatedSettings
-            mainActivityViewModel.updateSettings(updatedSettings)
         }
 
         val versionLabel = getString(R.string.version, BuildConfig.VERSION_NAME)

@@ -20,7 +20,7 @@ import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
 import java.net.MalformedURLException
 
 private const val UMM_AL_QURA_INFO_URL =
-    "https://en.wikipedia.org/wiki/Islamic_calendar#Saudi_Arabia's_Umm_al-Qura_calendar"
+    "https://ummulqura.org.sa/en/about-calendar"
 
 class HijriDateSettingsFragment : SunnahAssistantFragment() {
 

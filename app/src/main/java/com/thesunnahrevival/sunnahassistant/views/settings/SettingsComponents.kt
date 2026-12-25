@@ -286,7 +286,7 @@ fun SettingsInfoNote(
         modifier = modifier
             .fillMaxWidth()
             .then(clickableModifier)
-            .padding(vertical = 10.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -295,14 +295,13 @@ fun SettingsInfoNote(
             contentDescription = null,
             tint = extendedColors.infoIcon,
             modifier = Modifier
-                .padding(top = 2.dp)
+                .padding(top = 1.dp)
                 .size(20.dp)
         )
         Text(
             text = text,
             color = extendedColors.textSecondary,
-            fontSize = 13.sp,
-            lineHeight = 19.sp,
+            fontSize = 13.5.sp,
             modifier = Modifier.weight(1f)
         )
     }
