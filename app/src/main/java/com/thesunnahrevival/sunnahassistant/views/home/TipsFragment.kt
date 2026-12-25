@@ -41,36 +41,36 @@ class TipsFragment : MenuBarFragment() {
         templateToDos = mainActivityViewModel.getTemplateToDos()
 
         val donationAppeal = getDonationAppeal()
+        val shuffledCandidates = buildList {
+            add(donationAppeal)
+            templateToDos?.values?.forEach { template ->
+                add(
+                    Tip(
+                        template.second.id,
+                        template.second.name ?: "",
+                        template.first,
+                        template.second.predefinedToDoLink,
+                        R.id.toDoDetailsFragment,
+                        template.second.id
+                    )
+                )
+            }
+        }.distinct().shuffled()
 
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 SunnahAssistantTheme {
-                    val toDoIdsInDB by mainActivityViewModel.getTemplateToDoIds().observeAsState(emptyList())
+                    val toDoIdsInDB by mainActivityViewModel.getTemplateToDoIds().observeAsState()
 
                     val tips = remember(toDoIdsInDB) {
-                        val result = arrayListOf(donationAppeal)
-                        val templates = templateToDos
-                        templates?.let {
-                            for (template in it.values) {
-                                if (!toDoIdsInDB.contains(template.second.id)) {
-                                    result.add(
-                                        Tip(
-                                            template.second.id,
-                                            template.second.name ?: "",
-                                            template.first,
-                                            template.second.predefinedToDoLink,
-                                            R.id.toDoDetailsFragment,
-                                            template.second.id
-                                        )
-                                    )
-                                }
-                            }
+                        val existingIds = toDoIdsInDB ?: return@remember emptyList()
+                        val filtered = shuffledCandidates.filter { tip ->
+                            tip.toDoId == null || !existingIds.contains(tip.toDoId)
                         }
-                        val allTips = getTips().apply {
-                            addAll(result.distinct())
+                        getTips().apply {
+                            addAll(filtered)
                         }
-                        allTips
                     }
 
                     TipsScreen(
