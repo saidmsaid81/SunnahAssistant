@@ -114,6 +114,7 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
         val hoursLabel = getString(R.string.hours)
         val minutesLabel = getString(R.string.minutes)
         val notifyOptions = resources.getStringArray(R.array.notify_options)
+        val notifyOptionsList = notifyOptions.toList()
         val onTimeLabel = notifyOptions.getOrElse(1) { "" }
         val timeModeOptions = resources.getStringArray(R.array.prayer_time_mode_options).toList()
         val calculationMethodOptions = resources.getStringArray(R.array.calculation_methods).toList()
@@ -123,11 +124,14 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
         val showDoNotDisturb = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
         val noNotificationLabel = getString(R.string.no_notification)
         val emptyLocationLabel = getString(R.string.location_cannot_be_empty)
+        val settingsLiveData = mainActivityViewModel.getSettings()
 
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                val settings by mainActivityViewModel.getSettings().observeAsState()
+                val settings by settingsLiveData.observeAsState(
+                    initial = mainActivityViewModel.settingsValue
+                )
                 LaunchedEffect(settings) {
                     if (settings != null) {
                         mainActivityViewModel.settingsValue = settings
@@ -135,13 +139,16 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
                 }
 
                 val currentSettings = settings ?: mainActivityViewModel.settingsValue
-                val uiState = remember(
-                    currentSettings,
-                    isDndPolicyGranted,
-                    showToneDialog
+                val toneLabel = remember(
+                    currentSettings?.prayerNotificationTone,
+                    currentSettings?.notificationToneUri
                 ) {
+                    currentSettings?.let { getPrayerToneDisplayName(it) } ?: ""
+                }
+                val baseUiState = remember(currentSettings, toneLabel) {
                     buildUiState(
                         settings = currentSettings,
+                        prayerNotificationToneLabel = toneLabel,
                         prayerNames = prayerNames,
                         offsetOptions = offsetOptions,
                         hoursLabel = hoursLabel,
@@ -150,56 +157,63 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
                         noNotificationLabel = noNotificationLabel,
                         emptyLocationLabel = emptyLocationLabel,
                         timeModeOptions = timeModeOptions,
-                        notifyOptions = notifyOptions.toList(),
+                        notifyOptions = notifyOptionsList,
                         calculationMethodOptions = calculationMethodOptions,
                         asrMethodOptions = asrMethodOptions,
                         highLatitudeOptions = highLatitudeOptions,
                         dndOptions = dndOptions,
                         showDoNotDisturb = showDoNotDisturb,
-                        isDndGranted = isDndPolicyGranted,
-                        isToneDialogVisible = showToneDialog
+                        isDndGranted = false,
+                        isToneDialogVisible = false
                     )
+                }
+                val uiState = remember(baseUiState, isDndPolicyGranted, showToneDialog) {
+                    baseUiState.copy(
+                        isDndPolicyGranted = isDndPolicyGranted,
+                        showToneDialog = showToneDialog
+                    )
+                }
+
+                fun withLatestSettings(block: (AppSettings) -> Unit) {
+                    val latest = settings ?: mainActivityViewModel.settingsValue ?: return
+                    block(latest)
                 }
 
                 SunnahAssistantTheme {
                     PrayerTimeSettingsScreen(
                         uiState = uiState,
                         onAutomaticPrayerAlertsToggle = { isChecked ->
-                            val latest = settings ?: mainActivityViewModel.settingsValue
-                                ?: return@PrayerTimeSettingsScreen
-                            if (isChecked && latest.formattedAddress.isNullOrBlank()) {
-                                pendingPrayerAlertsActivation = true
-                                showLocationDialog(attachListener = true)
-                            } else {
-                                activatePrayerTimeAlerts(latest, isChecked)
+                            withLatestSettings { latest ->
+                                if (isChecked && latest.formattedAddress.isNullOrBlank()) {
+                                    pendingPrayerAlertsActivation = true
+                                    showLocationDialog(attachListener = true)
+                                } else {
+                                    activatePrayerTimeAlerts(latest, isChecked)
+                                }
                             }
                         },
                         onLocationClick = {
                             showLocationDialog(attachListener = false)
                         },
                         onCalculationMethodSelected = { index ->
-                            val latest = settings ?: mainActivityViewModel.settingsValue
-                                ?: return@PrayerTimeSettingsScreen
-                            val method = CalculationMethod.values().getOrNull(index)
-                                ?: return@PrayerTimeSettingsScreen
-                            persistSettings(latest.copy(calculationMethod = method))
+                            withLatestSettings { latest ->
+                                val method = CalculationMethod.values().getOrNull(index) ?: return@withLatestSettings
+                                persistSettings(latest.copy(calculationMethod = method))
+                            }
                         },
                         onAsrMethodSelected = { index ->
-                            val latest = settings ?: mainActivityViewModel.settingsValue
-                                ?: return@PrayerTimeSettingsScreen
-                            val madhab = Madhab.values().getOrNull(index)
-                                ?: return@PrayerTimeSettingsScreen
-                            persistSettings(latest.copy(asrCalculationMethod = madhab))
+                            withLatestSettings { latest ->
+                                val madhab = Madhab.values().getOrNull(index) ?: return@withLatestSettings
+                                persistSettings(latest.copy(asrCalculationMethod = madhab))
+                            }
                         },
                         onHighLatitudeMethodSelected = { index ->
-                            val latest = settings ?: mainActivityViewModel.settingsValue
-                                ?: return@PrayerTimeSettingsScreen
-                            persistSettings(latest.copy(latitudeAdjustmentMethod = index))
+                            withLatestSettings { latest ->
+                                persistSettings(latest.copy(latitudeAdjustmentMethod = index))
+                            }
                         },
                         onNotificationToneClick = {
-                            if ((settings ?: mainActivityViewModel.settingsValue) != null) {
-                                showToneDialog = true
-                            }
+                            withLatestSettings { showToneDialog = true }
                         },
                         onPreviewBuiltInTone = { optionIndex ->
                             val rawRes = if (optionIndex == 0) {
@@ -217,16 +231,16 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
                             } else {
                                 AppSettings.PRAYER_TONE_MADINAH_SHORT
                             }
-                            val latest = settings ?: mainActivityViewModel.settingsValue
-                                ?: return@PrayerTimeSettingsScreen
-                            applyBuiltInPrayerTone(latest, toneKey)
+                            withLatestSettings { latest ->
+                                applyBuiltInPrayerTone(latest, toneKey)
+                            }
                         },
                         onPickPhoneRingtone = {
                             stopPreview()
                             showToneDialog = false
-                            val latest = settings ?: mainActivityViewModel.settingsValue
-                                ?: return@PrayerTimeSettingsScreen
-                            launchPhoneRingtonePicker(latest)
+                            withLatestSettings { latest ->
+                                launchPhoneRingtonePicker(latest)
+                            }
                         },
                         onOpenAdhanAudioCredit = {
                             stopPreview()
@@ -234,36 +248,36 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
                                 Intent.ACTION_VIEW,
                                 Uri.parse(ADHAN_AUDIO_CREDIT_URL)
                             )
-                            startActivity(intent)
+                            runCatching { startActivity(intent) }
                         },
                         onDismissToneDialog = {
                             stopPreview()
                             showToneDialog = false
                         },
                         onPrayerTimeModeSelected = { prayerIndex, optionIndex ->
-                            val latest = settings ?: mainActivityViewModel.settingsValue
-                                ?: return@PrayerTimeSettingsScreen
-                            if (optionIndex == 0) {
-                                persistSettings(copyWithCustomTime(latest, prayerIndex, null))
-                            } else if (optionIndex == 1) {
-                                showCustomTimePicker(latest, prayerIndex)
+                            withLatestSettings { latest ->
+                                if (optionIndex == 0) {
+                                    persistSettings(copyWithCustomTime(latest, prayerIndex, null))
+                                } else if (optionIndex == 1) {
+                                    showCustomTimePicker(latest, prayerIndex)
+                                }
                             }
                         },
                         onPrayerCustomTimeClick = { prayerIndex ->
-                            val latest = settings ?: mainActivityViewModel.settingsValue
-                                ?: return@PrayerTimeSettingsScreen
-                            showCustomTimePicker(latest, prayerIndex)
+                            withLatestSettings { latest ->
+                                showCustomTimePicker(latest, prayerIndex)
+                            }
                         },
                         onPrayerNotifyOptionSelected = { prayerIndex, optionIndex ->
-                            val latest = settings ?: mainActivityViewModel.settingsValue
-                                ?: return@PrayerTimeSettingsScreen
-                            handlePrayerNotifyOptionSelected(latest, prayerIndex, optionIndex)
+                            withLatestSettings { latest ->
+                                handlePrayerNotifyOptionSelected(latest, prayerIndex, optionIndex)
+                            }
                         },
                         onDoNotDisturbSelected = { index ->
-                            val latest = settings ?: mainActivityViewModel.settingsValue
-                                ?: return@PrayerTimeSettingsScreen
-                            val minutes = dndOptions.getOrNull(index)?.extractNumber() ?: 0
-                            persistSettings(latest.copy(doNotDisturbMinutes = minutes))
+                            withLatestSettings { latest ->
+                                val minutes = dndOptions.getOrNull(index)?.extractNumber() ?: 0
+                                persistSettings(latest.copy(doNotDisturbMinutes = minutes))
+                            }
                         },
                         onRequestDndPermission = {
                             showDndPermissionDialog()
@@ -294,6 +308,7 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
 
     private fun buildUiState(
         settings: AppSettings?,
+        prayerNotificationToneLabel: String,
         prayerNames: Array<String>,
         offsetOptions: Array<String>,
         hoursLabel: String,
@@ -313,7 +328,7 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
     ): PrayerTimeSettingsUiState {
         val address = settings?.formattedAddress
         val hasValidLocation = !address.isNullOrBlank()
-        val locationLabel = if (address.isNullOrEmpty()) emptyLocationLabel else address
+        val locationLabel = if (address.isNullOrBlank()) emptyLocationLabel else address
         val alerts = settings?.enablePrayerTimeAlertsFor ?: BooleanArray(5) { true }
         val offsets = settings?.prayerTimeOffsetsInMinutes ?: IntArray(5) { 0 }
 
@@ -353,7 +368,7 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
             highLatitudeOptions = highLatitudeOptions,
             selectedHighLatitudeIndex = (settings?.latitudeAdjustmentMethod ?: 2)
                 .coerceIn(0, (highLatitudeOptions.size - 1).coerceAtLeast(0)),
-            prayerNotificationToneLabel = settings?.let { getPrayerToneDisplayName(it) } ?: "",
+            prayerNotificationToneLabel = prayerNotificationToneLabel,
             selectedToneOptionIndex = mapToneOptionIndex(settings?.prayerNotificationTone),
             timeModeOptions = timeModeOptions,
             notifyOptions = notifyOptions,
@@ -797,6 +812,10 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
         stopPreview()
         previewPlayer = MediaPlayer.create(requireContext(), rawResId)?.apply {
             setOnCompletionListener { stopPreview() }
+            setOnErrorListener { _, _, _ ->
+                stopPreview()
+                true
+            }
             start()
         }
     }
