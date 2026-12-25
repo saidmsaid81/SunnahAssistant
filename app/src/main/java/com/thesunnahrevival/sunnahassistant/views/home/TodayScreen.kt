@@ -358,9 +358,9 @@ fun TodayScreen(
                 snackbar = { data ->
                     Snackbar(
                         snackbarData = data,
-                        backgroundColor = extendedColors.brand,
-                        contentColor = MaterialTheme.colors.onPrimary,
-                        actionColor = MaterialTheme.colors.onPrimary
+                        backgroundColor = extendedColors.snackbarBackground,
+                        contentColor = extendedColors.snackbarContent,
+                        actionColor = extendedColors.snackbarAction
                     )
                 }
             )

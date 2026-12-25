@@ -91,7 +91,10 @@ data class SunnahAssistantExtendedColors(
     val calendarDayBackground: Color,
     val todayBackground: Color,
     val calendarAccent: Color,
-    val onBrandAction: Color
+    val onBrandAction: Color,
+    val snackbarBackground: Color,
+    val snackbarContent: Color,
+    val snackbarAction: Color
 )
 
 private val LightExtendedColors = SunnahAssistantExtendedColors(
@@ -117,7 +120,10 @@ private val LightExtendedColors = SunnahAssistantExtendedColors(
     calendarDayBackground = Color(0xFFFBFBFB),
     todayBackground = Color(0xFFBFBDBD),
     calendarAccent = Color(0xFF33B5E5),
-    onBrandAction = Color.Black
+    onBrandAction = Color.Black,
+    snackbarBackground = Color(0xFF323232),
+    snackbarContent = Color.White,
+    snackbarAction = Color(0xFFFF8A7E)
 )
 
 private val DarkExtendedColors = SunnahAssistantExtendedColors(
@@ -143,7 +149,10 @@ private val DarkExtendedColors = SunnahAssistantExtendedColors(
     calendarDayBackground = Color(0xFF383838),
     todayBackground = Color(0xFF858585),
     calendarAccent = Color(0xFF33B5E5),
-    onBrandAction = Color.Black
+    onBrandAction = Color.Black,
+    snackbarBackground = Color(0xFFF2F2F2),
+    snackbarContent = Color(0xFF1F1F1F),
+    snackbarAction = Color(0xFFC63D31)
 )
 
 val LocalSunnahAssistantColors = staticCompositionLocalOf { LightExtendedColors }
