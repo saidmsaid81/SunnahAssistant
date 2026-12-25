@@ -1,76 +1,88 @@
 package com.thesunnahrevival.sunnahassistant.views.dialogs
 
-import android.app.AlertDialog
-import android.app.Dialog
-import android.content.DialogInterface
 import android.os.Bundle
-import android.text.Editable
+import android.view.LayoutInflater
 import android.view.View
-import android.widget.ArrayAdapter
-import android.widget.EditText
-import android.widget.Spinner
+import android.view.ViewGroup
+import android.view.Window
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.DialogFragment
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
+import kotlin.math.abs
 
 class EnterOffsetFragment : DialogFragment() {
     private var index: Int? = null
     private var listener: EnterOffsetFragmentListener? = null
 
-    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-
-        if (listener == null)
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        if (listener == null) {
             dismiss()
+        }
 
-        // Get the layout inflater
-        val inflater = requireActivity().layoutInflater
-        val view = inflater.inflate(R.layout.fragment_enter_offset, null)
+        dialog?.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            requestFeature(Window.FEATURE_NO_TITLE)
+        }
 
         val currentValue = arguments?.getInt(CURRENT_VALUE) ?: 0
-        val hours = currentValue / 60
-        val minutes = currentValue % 60
-        val selection = if (currentValue < 1) 0 else 1
+        val initialHours = (abs(currentValue) / 60).toString()
+        val initialMinutes = (abs(currentValue) % 60).toString()
+        val initialIsBefore = currentValue < 1
 
-        view.findViewById<EditText>(R.id.hours_value).text =
-            Editable.Factory.getInstance().newEditable(hours.toUnsignedInt().toString())
-        view.findViewById<EditText>(R.id.minutes_value).text =
-            Editable.Factory.getInstance().newEditable(minutes.toUnsignedInt().toString())
+        val offsetOptions = resources.getStringArray(R.array.offset_options).toList()
 
-        val adapter = ArrayAdapter.createFromResource(
-            requireContext(), R.array.offset_options, android.R.layout.simple_spinner_item
-        )
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        val offsetSpinner = view.findViewById<Spinner>(R.id.offset_spinner)
-        offsetSpinner.adapter = adapter
-        offsetSpinner.setSelection(selection)
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                SunnahAssistantTheme {
+                    var hours by rememberSaveable { mutableStateOf(initialHours) }
+                    var minutes by rememberSaveable { mutableStateOf(initialMinutes) }
+                    var isBefore by rememberSaveable { mutableStateOf(initialIsBefore) }
 
-        val dialog = AlertDialog.Builder(requireContext())
-            .setView(view)
-            .setPositiveButton(R.string.save) { _: DialogInterface?, _: Int ->
-                onPositiveButtonClick(view)
+                    EnterOffsetDialog(
+                        hours = hours,
+                        minutes = minutes,
+                        isBefore = isBefore,
+                        options = offsetOptions,
+                        onHoursChange = { hours = it },
+                        onMinutesChange = { minutes = it },
+                        onOffsetTypeChange = { isBefore = it },
+                        onSave = {
+                            val h = hours.toIntOrNull() ?: 0
+                            val m = minutes.toIntOrNull() ?: 0
+                            val offset = (h * 60) + m
+                            val finalOffset = if (isBefore) -offset else offset
+                            listener?.onOffsetSave(finalOffset, index ?: -1)
+                            dismiss()
+                        },
+                        onCancel = { dismiss() }
+                    )
+                }
             }
-            .setNegativeButton(R.string.cancel)
-            { dialog: DialogInterface, _: Int -> dialog.dismiss() }
-            .setTitle(getString(R.string.custom_reminder_offset))
-        return dialog.create()
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        dialog?.window?.setLayout(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
     }
 
     fun setListener(listener: EnterOffsetFragmentListener, index: Int) {
         this.listener = listener
         this.index = index
-    }
-
-    private fun onPositiveButtonClick(view: View) {
-        try {
-            val hoursInput = view.findViewById<EditText>(R.id.hours_value)?.text.toString()
-            val hours = if (hoursInput.isNotBlank()) hoursInput.toInt() else 0
-            val minutesInput = view.findViewById<EditText>(R.id.minutes_value)?.text.toString()
-            val minutes = if (minutesInput.isNotBlank()) minutesInput.toInt() else 0
-            val isBefore = view.findViewById<Spinner>(R.id.offset_spinner).selectedItemPosition == 0
-            val offsetInMinutes = (hours * 60) + minutes
-            listener?.onOffsetSave(if (isBefore) -offsetInMinutes else offsetInMinutes, index ?: -1)
-        } catch (exception: NumberFormatException) {
-            listener?.onOffsetSave(0, index ?: -1)
-        }
     }
 
     interface EnterOffsetFragmentListener {
@@ -80,11 +92,4 @@ class EnterOffsetFragment : DialogFragment() {
     companion object {
         const val CURRENT_VALUE = "currentValue"
     }
-
-}
-
-private fun Int.toUnsignedInt(): Int {
-    if (this < 0)
-        return this - (this * 2)
-    return this
 }

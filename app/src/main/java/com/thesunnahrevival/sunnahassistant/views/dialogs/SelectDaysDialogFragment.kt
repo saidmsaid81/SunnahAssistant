@@ -1,16 +1,15 @@
 package com.thesunnahrevival.sunnahassistant.views.dialogs
 
-import android.app.AlertDialog
 import android.app.Dialog
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import java.text.DateFormatSymbols
-import java.util.*
-
+import java.util.TreeSet
 
 class SelectDaysDialogFragment : DialogFragment(), View.OnClickListener {
 
@@ -18,17 +17,18 @@ class SelectDaysDialogFragment : DialogFragment(), View.OnClickListener {
     private var checkedDaysSet = TreeSet<Int>()
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        if (listener == null)
+        if (listener == null) {
             dismiss()
+        }
 
         initializeCheckedDays()
 
-        val booleanArrayOfCheckedDays = BooleanArray(7) {
-            false
-        }
+        val booleanArrayOfCheckedDays = BooleanArray(7) { false }
 
-        checkedDaysSet.forEach {
-            booleanArrayOfCheckedDays[it - 1] = true
+        checkedDaysSet.forEach { dayIndex ->
+            if (dayIndex in 1..7) {
+                booleanArrayOfCheckedDays[dayIndex - 1] = true
+            }
         }
 
         val weekdays = DateFormatSymbols.getInstance(getLocale()).weekdays
@@ -38,10 +38,12 @@ class SelectDaysDialogFragment : DialogFragment(), View.OnClickListener {
         val dialog = AlertDialog.Builder(requireContext())
             .setTitle(R.string.select_atleast_one_day)
             .setMultiChoiceItems(weekdays, booleanArrayOfCheckedDays) { _, which, isChecked ->
-                if (isChecked)
-                    checkedDaysSet.add(which + 1)
-                else if (checkedDaysSet.contains(which + 1))
-                    checkedDaysSet.remove(which + 1)
+                val day = which + 1
+                if (isChecked) {
+                    checkedDaysSet.add(day)
+                } else {
+                    checkedDaysSet.remove(day)
+                }
             }
             .setPositiveButton(R.string.ok, null)
             .setNegativeButton(R.string.cancel) { _, _ ->
@@ -50,9 +52,8 @@ class SelectDaysDialogFragment : DialogFragment(), View.OnClickListener {
             .create()
 
         dialog.setOnShowListener {
-            val positiveButton =
-                dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
-            positiveButton.setOnClickListener(this)
+            val positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            positiveButton?.setOnClickListener(this)
         }
 
         return dialog
@@ -61,10 +62,11 @@ class SelectDaysDialogFragment : DialogFragment(), View.OnClickListener {
     private fun initializeCheckedDays() {
         val daysArgument = arguments?.getSerializable(DAYS)
 
-        val checkedDaysList = if (daysArgument is TreeSet<*>)
+        val checkedDaysList = if (daysArgument is TreeSet<*>) {
             daysArgument.filterIsInstance<Int>()
-        else
-            listOf()
+        } else {
+            emptyList()
+        }
 
         checkedDaysSet = TreeSet<Int>().apply {
             addAll(checkedDaysList)
@@ -91,6 +93,13 @@ class SelectDaysDialogFragment : DialogFragment(), View.OnClickListener {
 
     companion object {
         const val DAYS = "days"
-    }
 
+        fun newInstance(days: TreeSet<Int>): SelectDaysDialogFragment {
+            return SelectDaysDialogFragment().apply {
+                arguments = Bundle().apply {
+                    putSerializable(DAYS, days)
+                }
+            }
+        }
+    }
 }
