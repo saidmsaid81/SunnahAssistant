@@ -443,17 +443,17 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         }
     }
 
-    private fun updateLocationDetails(data: GeocodingData) {
-        val tempSettings = settingsValue
+    private suspend fun updateLocationDetails(data: GeocodingData) {
+        val tempSettings = settingsValue ?: return
         val result = data.results[0]
-
-        if (tempSettings != null) {
-            tempSettings.formattedAddress = result.formattedAddress
-            tempSettings.latitude = result.geometry.location.lat
-            tempSettings.longitude = result.geometry.location.lng
-            updateSettings(tempSettings)
-            isPrayerSettingsUpdated = true
-        }
+        val updatedSettings = tempSettings.copy(
+            formattedAddress = result.formattedAddress,
+            latitude = result.geometry.location.lat,
+            longitude = result.geometry.location.lng
+        )
+        settingsValue = updatedSettings
+        mRepository.updateAppSettings(updatedSettings)
+        isPrayerSettingsUpdated = true
     }
 
     fun refreshScheduledReminders() {

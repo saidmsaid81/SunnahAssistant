@@ -12,9 +12,9 @@ class ConfirmationDialogFragment : DialogFragment() {
     var mListener: DialogInterface.OnClickListener? = null
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        val dialogTitle = arguments?.getString(ARG_TITLE) ?: title
-        val dialogMessage = arguments?.getString(ARG_MESSAGE) ?: text
-        val dialogPositiveLabel = arguments?.getString(ARG_POSITIVE_LABEL) ?: positiveLabel
+        val dialogTitle = arguments?.getString(ARG_TITLE).orEmpty()
+        val dialogMessage = arguments?.getString(ARG_MESSAGE).orEmpty()
+        val dialogPositiveLabel = arguments?.getString(ARG_POSITIVE_LABEL).orEmpty()
 
         val builder = AlertDialog.Builder(requireContext())
             .setTitle(dialogTitle)
@@ -32,11 +32,6 @@ class ConfirmationDialogFragment : DialogFragment() {
         const val ARG_TITLE = "title"
         const val ARG_MESSAGE = "text"
         const val ARG_POSITIVE_LABEL = "positiveLabel"
-
-        // Retained for backward-compatibility with legacy caller PrayerTimeSettingsFragment until Slice 7a
-        var title = ""
-        var text = ""
-        var positiveLabel = ""
 
         fun newInstance(
             title: String,

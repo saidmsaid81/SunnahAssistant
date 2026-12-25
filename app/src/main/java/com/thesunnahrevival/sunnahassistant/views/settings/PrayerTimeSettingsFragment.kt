@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Paint
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
@@ -14,14 +13,18 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.LayoutInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
-import androidx.databinding.DataBindingUtil
 import androidx.lifecycle.lifecycleScope
 import com.batoulapps.adhan.CalculationMethod
 import com.batoulapps.adhan.Madhab
@@ -29,7 +32,7 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.PrayerTimeCalculator
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
-import com.thesunnahrevival.sunnahassistant.databinding.FragmentPrayerTimeSettingsBinding
+import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.FASTING_MONDAYS_THURSDAYS_ID
 import com.thesunnahrevival.sunnahassistant.utilities.PRAYING_DHUHA_ID
 import com.thesunnahrevival.sunnahassistant.utilities.READING_EVENING_ADHKAAR_ID
@@ -40,10 +43,11 @@ import com.thesunnahrevival.sunnahassistant.utilities.READING_SURATUL_MULK_ID
 import com.thesunnahrevival.sunnahassistant.utilities.REQUEST_NOTIFICATION_PERMISSION_CODE
 import com.thesunnahrevival.sunnahassistant.utilities.TemplateToDos
 import com.thesunnahrevival.sunnahassistant.utilities.extractNumber
+import com.thesunnahrevival.sunnahassistant.utilities.getFormattedOffset
 import com.thesunnahrevival.sunnahassistant.utilities.getTimestampInSeconds
 import com.thesunnahrevival.sunnahassistant.utilities.resolvePrayerNotificationToneUri
 import com.thesunnahrevival.sunnahassistant.utilities.updatePrayerNotificationChannel
-import com.thesunnahrevival.sunnahassistant.views.FragmentWithPopups
+import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
 import com.thesunnahrevival.sunnahassistant.views.dialogs.ConfirmationDialogFragment
 import com.thesunnahrevival.sunnahassistant.views.dialogs.EnterLocationDialogFragment
 import com.thesunnahrevival.sunnahassistant.views.dialogs.EnterOffsetFragment
@@ -51,36 +55,49 @@ import com.thesunnahrevival.sunnahassistant.views.dialogs.EnterOffsetFragment.Co
 import com.thesunnahrevival.sunnahassistant.views.dialogs.TimePickerFragment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.util.Date
+import java.util.Locale
 import java.util.TreeSet
 
-open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListener,
+open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
     EnterOffsetFragment.EnterOffsetFragmentListener,
     EnterLocationDialogFragment.EnterLocationDialogListener,
     TimePickerFragment.OnTimeSetListener {
 
-    private val yesNoOptions = arrayOf("", "")
     private var pendingPrayerAlertsActivation = false
     private var pendingCustomTimePrayerIndex = -1
     private var previewPlayer: MediaPlayer? = null
+    private var isDndPolicyGranted by mutableStateOf(false)
+    private var showToneDialog by mutableStateOf(false)
 
     private val ringtonePickerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            val pickedUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
-            } else {
-                @Suppress("DEPRECATION")
-                result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
-            }
-            mainActivityViewModel.settingsValue?.let { settings ->
-                settings.prayerNotificationTone = pickedUri?.toString() ?: ""
-                updateSettings()
-                syncPrayerNotificationChannel(settings)
-            }
+            val pickedUri = extractPickedRingtoneUri(result.data)
+            val currentSettings = mainActivityViewModel.settingsValue ?: return@registerForActivityResult
+            val updated = currentSettings.copy(prayerNotificationTone = pickedUri?.toString() ?: "")
+            persistSettings(updated)
+            syncPrayerNotificationChannel(updated)
         }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            pendingPrayerAlertsActivation =
+                savedInstanceState.getBoolean(STATE_PENDING_ACTIVATION, false)
+            pendingCustomTimePrayerIndex =
+                savedInstanceState.getInt(STATE_PENDING_CUSTOM_TIME_INDEX, -1)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_PENDING_ACTIVATION, pendingPrayerAlertsActivation)
+        outState.putInt(STATE_PENDING_CUSTOM_TIME_INDEX, pendingCustomTimePrayerIndex)
     }
 
     override fun onCreateView(
@@ -89,207 +106,427 @@ open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListen
         savedInstanceState: Bundle?
     ): View {
         super.onCreateView(inflater, container, savedInstanceState)
-        val binding: FragmentPrayerTimeSettingsBinding = DataBindingUtil.inflate(
-            inflater, R.layout.fragment_prayer_time_settings, container, false
-        )
-
         mainActivityViewModel.isPrayerSettingsUpdated = false
-        binding.prayers = resources.getStringArray(R.array.prayer_names)
-        binding.offsetOptions = resources.getStringArray(R.array.offset_options)
-        binding.hoursLabel = getString(R.string.hours)
-        binding.minutesLabel = getString(R.string.minutes)
-        binding.onTimeLabel = resources.getStringArray(R.array.notify_options)[1]
-        binding.timeModeOptions = resources.getStringArray(R.array.prayer_time_mode_options)
+        isDndPolicyGranted = checkNotificationPolicyGranted()
 
-        mainActivityViewModel.getSettings().observe(viewLifecycleOwner) {
-            if (it != null) {
-                mainActivityViewModel.settingsValue = it
-                binding.settings = it
-                binding.setCalculationMethod(resources.getStringArray(R.array.calculation_methods)[it.calculationMethod.ordinal])
-                binding.setAsrCalculationMethod(
-                    resources.getStringArray(R.array.asr_juristic_method)[it.asrCalculationMethod.ordinal]
+        val prayerNames = resources.getStringArray(R.array.prayer_names)
+        val offsetOptions = resources.getStringArray(R.array.offset_options)
+        val hoursLabel = getString(R.string.hours)
+        val minutesLabel = getString(R.string.minutes)
+        val notifyOptions = resources.getStringArray(R.array.notify_options)
+        val notifyOptionsList = notifyOptions.toList()
+        val onTimeLabel = notifyOptions.getOrElse(1) { "" }
+        val timeModeOptions = resources.getStringArray(R.array.prayer_time_mode_options).toList()
+        val calculationMethodOptions = resources.getStringArray(R.array.calculation_methods).toList()
+        val asrMethodOptions = resources.getStringArray(R.array.asr_juristic_method).toList()
+        val highLatitudeOptions = resources.getStringArray(R.array.latitude_options).toList()
+        val dndOptions = resources.getStringArray(R.array.do_not_disturb_minutes).toList()
+        val showDoNotDisturb = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+        val noNotificationLabel = getString(R.string.no_notification)
+        val emptyLocationLabel = getString(R.string.location_cannot_be_empty)
+        val settingsLiveData = mainActivityViewModel.getSettings()
+
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                val settings by settingsLiveData.observeAsState(
+                    initial = mainActivityViewModel.settingsValue
                 )
-                binding.latitudeAdjustmentMethod =
-                    resources.getStringArray(R.array.latitude_options)[it.latitudeAdjustmentMethod]
-                binding.prayerNotificationTone = getPrayerToneDisplayName(it)
-            }
-        }
-
-        binding.activatePrayerTimeAlerts.setOnCheckedChangeListener { buttonView, isChecked ->
-            if (buttonView.isPressed) {
-                val settingsValue = mainActivityViewModel.settingsValue ?: return@setOnCheckedChangeListener
-
-                if (isChecked && settingsValue.formattedAddress.isNullOrBlank()) {
-                    // Location not set - show dialog first
-                    pendingPrayerAlertsActivation = true
-                    binding.activatePrayerTimeAlerts.isChecked = false
-                    val dialogFragment = EnterLocationDialogFragment()
-                    dialogFragment.setListener(this)
-                    dialogFragment.show(requireActivity().supportFragmentManager, "location_dialog")
-                    return@setOnCheckedChangeListener
+                LaunchedEffect(settings) {
+                    if (settings != null) {
+                        mainActivityViewModel.settingsValue = settings
+                    }
                 }
 
-                activatePrayerTimeAlerts(settingsValue, isChecked)
+                val currentSettings = settings ?: mainActivityViewModel.settingsValue
+                val toneLabel = remember(
+                    currentSettings?.prayerNotificationTone,
+                    currentSettings?.notificationToneUri
+                ) {
+                    currentSettings?.let { getPrayerToneDisplayName(it) } ?: ""
+                }
+                val baseUiState = remember(currentSettings, toneLabel) {
+                    buildUiState(
+                        settings = currentSettings,
+                        prayerNotificationToneLabel = toneLabel,
+                        prayerNames = prayerNames,
+                        offsetOptions = offsetOptions,
+                        hoursLabel = hoursLabel,
+                        minutesLabel = minutesLabel,
+                        onTimeLabel = onTimeLabel,
+                        noNotificationLabel = noNotificationLabel,
+                        emptyLocationLabel = emptyLocationLabel,
+                        timeModeOptions = timeModeOptions,
+                        notifyOptions = notifyOptionsList,
+                        calculationMethodOptions = calculationMethodOptions,
+                        asrMethodOptions = asrMethodOptions,
+                        highLatitudeOptions = highLatitudeOptions,
+                        dndOptions = dndOptions,
+                        showDoNotDisturb = showDoNotDisturb,
+                        isDndGranted = false,
+                        isToneDialogVisible = false
+                    )
+                }
+                val uiState = remember(baseUiState, isDndPolicyGranted, showToneDialog) {
+                    baseUiState.copy(
+                        isDndPolicyGranted = isDndPolicyGranted,
+                        showToneDialog = showToneDialog
+                    )
+                }
+
+                fun withLatestSettings(block: (AppSettings) -> Unit) {
+                    val latest = settings ?: mainActivityViewModel.settingsValue ?: return
+                    block(latest)
+                }
+
+                SunnahAssistantTheme {
+                    PrayerTimeSettingsScreen(
+                        uiState = uiState,
+                        onAutomaticPrayerAlertsToggle = { isChecked ->
+                            withLatestSettings { latest ->
+                                if (isChecked && latest.formattedAddress.isNullOrBlank()) {
+                                    pendingPrayerAlertsActivation = true
+                                    showLocationDialog(attachListener = true)
+                                } else {
+                                    activatePrayerTimeAlerts(latest, isChecked)
+                                }
+                            }
+                        },
+                        onLocationClick = {
+                            showLocationDialog(attachListener = false)
+                        },
+                        onCalculationMethodSelected = { index ->
+                            withLatestSettings { latest ->
+                                val method = CalculationMethod.values().getOrNull(index) ?: return@withLatestSettings
+                                persistSettings(latest.copy(calculationMethod = method))
+                            }
+                        },
+                        onAsrMethodSelected = { index ->
+                            withLatestSettings { latest ->
+                                val madhab = Madhab.values().getOrNull(index) ?: return@withLatestSettings
+                                persistSettings(latest.copy(asrCalculationMethod = madhab))
+                            }
+                        },
+                        onHighLatitudeMethodSelected = { index ->
+                            withLatestSettings { latest ->
+                                persistSettings(latest.copy(latitudeAdjustmentMethod = index))
+                            }
+                        },
+                        onNotificationToneClick = {
+                            withLatestSettings { showToneDialog = true }
+                        },
+                        onPreviewBuiltInTone = { optionIndex ->
+                            val rawRes = if (optionIndex == 0) {
+                                R.raw.adhan_makkah_short
+                            } else {
+                                R.raw.adhan_madinah_short
+                            }
+                            playPreview(rawRes)
+                        },
+                        onConfirmBuiltInTone = { optionIndex ->
+                            stopPreview()
+                            showToneDialog = false
+                            val toneKey = if (optionIndex == 0) {
+                                AppSettings.PRAYER_TONE_MAKKAH_SHORT
+                            } else {
+                                AppSettings.PRAYER_TONE_MADINAH_SHORT
+                            }
+                            withLatestSettings { latest ->
+                                applyBuiltInPrayerTone(latest, toneKey)
+                            }
+                        },
+                        onPickPhoneRingtone = {
+                            stopPreview()
+                            showToneDialog = false
+                            withLatestSettings { latest ->
+                                launchPhoneRingtonePicker(latest)
+                            }
+                        },
+                        onOpenAdhanAudioCredit = {
+                            stopPreview()
+                            val intent = Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse(ADHAN_AUDIO_CREDIT_URL)
+                            )
+                            runCatching { startActivity(intent) }
+                        },
+                        onDismissToneDialog = {
+                            stopPreview()
+                            showToneDialog = false
+                        },
+                        onPrayerTimeModeSelected = { prayerIndex, optionIndex ->
+                            withLatestSettings { latest ->
+                                if (optionIndex == 0) {
+                                    persistSettings(copyWithCustomTime(latest, prayerIndex, null))
+                                } else if (optionIndex == 1) {
+                                    showCustomTimePicker(latest, prayerIndex)
+                                }
+                            }
+                        },
+                        onPrayerCustomTimeClick = { prayerIndex ->
+                            withLatestSettings { latest ->
+                                showCustomTimePicker(latest, prayerIndex)
+                            }
+                        },
+                        onPrayerNotifyOptionSelected = { prayerIndex, optionIndex ->
+                            withLatestSettings { latest ->
+                                handlePrayerNotifyOptionSelected(latest, prayerIndex, optionIndex)
+                            }
+                        },
+                        onDoNotDisturbSelected = { index ->
+                            withLatestSettings { latest ->
+                                val minutes = dndOptions.getOrNull(index)?.extractNumber() ?: 0
+                                persistSettings(latest.copy(doNotDisturbMinutes = minutes))
+                            }
+                        },
+                        onRequestDndPermission = {
+                            showDndPermissionDialog()
+                        }
+                    )
+                }
             }
         }
-
-        setOnClickListeners(binding)
-        return binding.root
     }
 
-    private fun setOnClickListeners(binding: FragmentPrayerTimeSettingsBinding) {
-        yesNoOptions[0] = getString(R.string.yes)
-        yesNoOptions[1] = getString(R.string.no)
-
-        binding.locationDetails.setOnClickListener {
-            val dialogFragment = EnterLocationDialogFragment()
-            dialogFragment.show(requireActivity().supportFragmentManager, "dialog")
-        }
-        binding.calculationDetails.setOnClickListener {
-            showPopup(
-                resources.getStringArray(R.array.calculation_methods),
-                R.id.calculation_method, it.id
-            )
-        }
-        binding.asrCalculationDetails.setOnClickListener {
-            showPopup(
-                resources.getStringArray(R.array.asr_juristic_method),
-                R.id.asr_calculation_method, it.id
-            )
-        }
-        binding.higherLatitudeDetails.setOnClickListener {
-            showPopup(
-                resources.getStringArray(R.array.latitude_options),
-                R.id.higher_latitude_method, it.id
-            )
-        }
-        binding.doNotDisturb.setOnClickListener {
-            if (isNotificationPolicyGranted())
-                showPopup(
-                    resources.getStringArray(R.array.do_not_disturb_minutes),
-                    R.id.do_not_disturb_minutes, R.id.do_not_disturb
-                )
-        }
-        binding.prayerNotificationToneSettings.setOnClickListener {
-            showPrayerNotificationToneDialog()
-        }
-
-        binding.fajrNotificationSettings.setOnClickListener(this)
-        binding.dhuhrNotificationSettings.setOnClickListener(this)
-        binding.asrNotificationSettings.setOnClickListener(this)
-        binding.maghribNotificationSettings.setOnClickListener(this)
-        binding.ishaNotificationSettings.setOnClickListener(this)
-
-        binding.fajrTimeModeSettings.setOnClickListener(this)
-        binding.dhuhrTimeModeSettings.setOnClickListener(this)
-        binding.asrTimeModeSettings.setOnClickListener(this)
-        binding.maghribTimeModeSettings.setOnClickListener(this)
-        binding.ishaTimeModeSettings.setOnClickListener(this)
-
-        binding.fajrCustomTimeSettings.setOnClickListener(this)
-        binding.dhuhrCustomTimeSettings.setOnClickListener(this)
-        binding.asrCustomTimeSettings.setOnClickListener(this)
-        binding.maghribCustomTimeSettings.setOnClickListener(this)
-        binding.ishaCustomTimeSettings.setOnClickListener(this)
+    override fun onResume() {
+        super.onResume()
+        isDndPolicyGranted = checkNotificationPolicyGranted()
     }
 
-    override fun onClick(view: View?) {
-        if (view == null) {
-            return
+    override fun onPause() {
+        super.onPause()
+        stopPreview()
+        if (mainActivityViewModel.isPrayerSettingsUpdated) {
+            mainActivityViewModel.updatePrayerTimesData()
         }
-        when (view.id) {
-            R.id.fajr_time_mode_settings -> showTimeModePopup(0, view.id)
-            R.id.dhuhr_time_mode_settings -> showTimeModePopup(1, view.id)
-            R.id.asr_time_mode_settings -> showTimeModePopup(2, view.id)
-            R.id.maghrib_time_mode_settings -> showTimeModePopup(3, view.id)
-            R.id.isha_time_mode_settings -> showTimeModePopup(4, view.id)
-            R.id.fajr_custom_time_settings -> showCustomTimePicker(0)
-            R.id.dhuhr_custom_time_settings -> showCustomTimePicker(1)
-            R.id.asr_custom_time_settings -> showCustomTimePicker(2)
-            R.id.maghrib_custom_time_settings -> showCustomTimePicker(3)
-            R.id.isha_custom_time_settings -> showCustomTimePicker(4)
-            else -> {
-                val notifyOptions = resources.getStringArray(R.array.notify_options)
-                showPopup(notifyOptions, view.id, view.id)
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        stopPreview()
+    }
+
+    private fun buildUiState(
+        settings: AppSettings?,
+        prayerNotificationToneLabel: String,
+        prayerNames: Array<String>,
+        offsetOptions: Array<String>,
+        hoursLabel: String,
+        minutesLabel: String,
+        onTimeLabel: String,
+        noNotificationLabel: String,
+        emptyLocationLabel: String,
+        timeModeOptions: List<String>,
+        notifyOptions: List<String>,
+        calculationMethodOptions: List<String>,
+        asrMethodOptions: List<String>,
+        highLatitudeOptions: List<String>,
+        dndOptions: List<String>,
+        showDoNotDisturb: Boolean,
+        isDndGranted: Boolean,
+        isToneDialogVisible: Boolean
+    ): PrayerTimeSettingsUiState {
+        val address = settings?.formattedAddress
+        val hasValidLocation = !address.isNullOrBlank()
+        val locationLabel = if (address.isNullOrBlank()) emptyLocationLabel else address
+        val alerts = settings?.enablePrayerTimeAlertsFor ?: BooleanArray(5) { true }
+        val offsets = settings?.prayerTimeOffsetsInMinutes ?: IntArray(5) { 0 }
+
+        val prayers = (0 until 5).map { index ->
+            val customTime = getCustomTimeForPrayer(settings, index)
+            val alertEnabled = alerts.getOrElse(index) { true }
+            val offset = offsets.getOrElse(index) { 0 }
+            val notificationLabel = if (!alertEnabled) {
+                noNotificationLabel
+            } else {
+                getFormattedOffset(offset, offsetOptions, hoursLabel, minutesLabel, onTimeLabel)
             }
+            PrayerConfigUiModel(
+                index = index,
+                prayerName = prayerNames.getOrElse(index) { "" },
+                isCustomTimeMode = customTime != null,
+                customTime = customTime,
+                notificationValueLabel = notificationLabel,
+                selectedNotifyOptionIndex = mapNotifyOptionIndex(alertEnabled, offset)
+            )
+        }
+
+        val dndMinutes = settings?.doNotDisturbMinutes ?: 0
+        val selectedDndIndex = dndOptions.indexOfFirst { it.extractNumber() == dndMinutes }
+            .coerceAtLeast(0)
+
+        return PrayerTimeSettingsUiState(
+            isAutomaticPrayerAlertsEnabled = settings?.isAutomaticPrayerAlertsEnabled ?: false,
+            hasValidLocation = hasValidLocation,
+            locationLabel = locationLabel,
+            calculationMethodOptions = calculationMethodOptions,
+            selectedCalculationMethodIndex = settings?.calculationMethod?.ordinal
+                ?.coerceIn(0, (calculationMethodOptions.size - 1).coerceAtLeast(0)) ?: 0,
+            asrMethodOptions = asrMethodOptions,
+            selectedAsrMethodIndex = settings?.asrCalculationMethod?.ordinal
+                ?.coerceIn(0, (asrMethodOptions.size - 1).coerceAtLeast(0)) ?: 0,
+            highLatitudeOptions = highLatitudeOptions,
+            selectedHighLatitudeIndex = (settings?.latitudeAdjustmentMethod ?: 2)
+                .coerceIn(0, (highLatitudeOptions.size - 1).coerceAtLeast(0)),
+            prayerNotificationToneLabel = prayerNotificationToneLabel,
+            selectedToneOptionIndex = mapToneOptionIndex(settings?.prayerNotificationTone),
+            timeModeOptions = timeModeOptions,
+            notifyOptions = notifyOptions,
+            prayers = prayers,
+            showDoNotDisturb = showDoNotDisturb,
+            doNotDisturbValueLabel = getString(R.string.dnd_minutes, dndMinutes),
+            doNotDisturbOptions = dndOptions,
+            selectedDoNotDisturbIndex = selectedDndIndex,
+            isDndPolicyGranted = isDndGranted,
+            showToneDialog = isToneDialogVisible
+        )
+    }
+
+    private fun mapNotifyOptionIndex(alertEnabled: Boolean, offsetInMinutes: Int): Int {
+        if (!alertEnabled) return 0
+        return when (offsetInMinutes) {
+            0 -> 1
+            -5 -> 2
+            -15 -> 3
+            -30 -> 4
+            else -> 5
         }
     }
 
-    private fun showTimeModePopup(prayerIndex: Int, viewId: Int) {
-        pendingCustomTimePrayerIndex = prayerIndex
-        val timeModeOptions = resources.getStringArray(R.array.prayer_time_mode_options)
-        showPopup(timeModeOptions, viewId, viewId)
+    private fun mapToneOptionIndex(tone: String?): Int {
+        return when (tone) {
+            AppSettings.PRAYER_TONE_MAKKAH_SHORT, LEGACY_MAKKAH_FULL -> 0
+            AppSettings.PRAYER_TONE_MADINAH_SHORT, LEGACY_MADINAH_FULL -> 1
+            else -> 2
+        }
     }
 
-    private fun showCustomTimePicker(prayerIndex: Int) {
-        pendingCustomTimePrayerIndex = prayerIndex
-        val currentTime = getCustomTimeForPrayer(prayerIndex)
-        val timePickerFragment = TimePickerFragment()
-        timePickerFragment.arguments = Bundle().apply {
-            putString(TimePickerFragment.TIMESET, currentTime)
+    private fun showLocationDialog(attachListener: Boolean) {
+        val dialogFragment = EnterLocationDialogFragment()
+        if (attachListener) {
+            dialogFragment.setListener(this)
         }
+        dialogFragment.show(
+            requireActivity().supportFragmentManager,
+            if (attachListener) "location_dialog" else "dialog"
+        )
+    }
+
+    private fun showCustomTimePicker(settings: AppSettings, prayerIndex: Int) {
+        pendingCustomTimePrayerIndex = prayerIndex
+        val currentTime = getCustomTimeForPrayer(settings, prayerIndex)
+        val timePickerFragment = TimePickerFragment.newInstance(currentTime)
         timePickerFragment.setListener(this)
         timePickerFragment.show(requireActivity().supportFragmentManager, "customTimePicker")
     }
 
-    private fun getCustomTimeForPrayer(prayerIndex: Int): String? {
+    private fun getCustomTimeForPrayer(settings: AppSettings?, prayerIndex: Int): String? {
         return when (prayerIndex) {
-            0 -> mainActivityViewModel.settingsValue?.fajrCustomTime
-            1 -> mainActivityViewModel.settingsValue?.dhuhrCustomTime
-            2 -> mainActivityViewModel.settingsValue?.asrCustomTime
-            3 -> mainActivityViewModel.settingsValue?.maghribCustomTime
-            4 -> mainActivityViewModel.settingsValue?.ishaCustomTime
+            0 -> settings?.fajrCustomTime
+            1 -> settings?.dhuhrCustomTime
+            2 -> settings?.asrCustomTime
+            3 -> settings?.maghribCustomTime
+            4 -> settings?.ishaCustomTime
             else -> null
         }
     }
 
+    private fun copyWithCustomTime(
+        settings: AppSettings,
+        prayerIndex: Int,
+        time: String?
+    ): AppSettings {
+        return when (prayerIndex) {
+            0 -> settings.copy(fajrCustomTime = time)
+            1 -> settings.copy(dhuhrCustomTime = time)
+            2 -> settings.copy(asrCustomTime = time)
+            3 -> settings.copy(maghribCustomTime = time)
+            4 -> settings.copy(ishaCustomTime = time)
+            else -> settings
+        }
+    }
+
     override fun onTimeSet(timeString: String) {
-        if (pendingCustomTimePrayerIndex >= 0) {
-            val timeIn24Hour = convertTo24HourFormat(timeString)
-            setCustomTimeForPrayer(pendingCustomTimePrayerIndex, timeIn24Hour)
+        val prayerIndex = pendingCustomTimePrayerIndex
+        if (prayerIndex >= 0) {
             pendingCustomTimePrayerIndex = -1
-            updateSettings()
+            val latest = mainActivityViewModel.settingsValue ?: return
+            val timeIn24Hour = convertTo24HourFormat(timeString)
+            persistSettings(copyWithCustomTime(latest, prayerIndex, timeIn24Hour))
         }
     }
 
     private fun convertTo24HourFormat(timeString: String): String {
         return try {
-            if (timeString.contains("am", ignoreCase = true) || timeString.contains("pm", ignoreCase = true)) {
-                val inputFormat = java.text.SimpleDateFormat("hh:mm a", java.util.Locale.ENGLISH)
-                val outputFormat = java.text.SimpleDateFormat("HH:mm", java.util.Locale.ENGLISH)
+            if (timeString.contains("am", ignoreCase = true) ||
+                timeString.contains("pm", ignoreCase = true)
+            ) {
+                val inputFormat = SimpleDateFormat("hh:mm a", Locale.ENGLISH)
+                val outputFormat = SimpleDateFormat("HH:mm", Locale.ENGLISH)
                 val date = inputFormat.parse(timeString)
-                if (date != null) {
-                    outputFormat.format(date)
-                } else {
-                    timeString
-                }
+                if (date != null) outputFormat.format(date) else timeString
             } else {
                 timeString
             }
         } catch (_: Exception) {
-            timeString.replace(" am", "").replace(" pm", "").replace(" AM", "").replace(" PM", "")
+            timeString.replace(" am", "")
+                .replace(" pm", "")
+                .replace(" AM", "")
+                .replace(" PM", "")
         }
     }
 
-    private fun setCustomTimeForPrayer(prayerIndex: Int, time: String?) {
-        when (prayerIndex) {
-            0 -> mainActivityViewModel.settingsValue?.fajrCustomTime = time
-            1 -> mainActivityViewModel.settingsValue?.dhuhrCustomTime = time
-            2 -> mainActivityViewModel.settingsValue?.asrCustomTime = time
-            3 -> mainActivityViewModel.settingsValue?.maghribCustomTime = time
-            4 -> mainActivityViewModel.settingsValue?.ishaCustomTime = time
+    private fun handlePrayerNotifyOptionSelected(
+        settings: AppSettings,
+        prayerIndex: Int,
+        optionIndex: Int
+    ) {
+        if (optionIndex == 5) {
+            showEnterOffsetFragment(settings, prayerIndex)
+            return
         }
+
+        val updatedAlerts = settings.enablePrayerTimeAlertsFor.copyOf()
+        val updatedOffsets = settings.prayerTimeOffsetsInMinutes.copyOf()
+        if (prayerIndex !in updatedAlerts.indices || prayerIndex !in updatedOffsets.indices) {
+            return
+        }
+
+        when (optionIndex) {
+            0 -> updatedAlerts[prayerIndex] = false
+            1 -> {
+                updatedAlerts[prayerIndex] = true
+                updatedOffsets[prayerIndex] = 0
+            }
+            2 -> {
+                updatedAlerts[prayerIndex] = true
+                updatedOffsets[prayerIndex] = -5
+            }
+            3 -> {
+                updatedAlerts[prayerIndex] = true
+                updatedOffsets[prayerIndex] = -15
+            }
+            4 -> {
+                updatedAlerts[prayerIndex] = true
+                updatedOffsets[prayerIndex] = -30
+            }
+        }
+
+        persistSettings(
+            settings.copy(
+                enablePrayerTimeAlertsFor = updatedAlerts,
+                prayerTimeOffsetsInMinutes = updatedOffsets
+            )
+        )
     }
 
-    private fun showEnterOffsetFragment(prayerOffsetIndex: Int) {
+    private fun showEnterOffsetFragment(settings: AppSettings, prayerOffsetIndex: Int) {
         val enterOffsetFragment = EnterOffsetFragment()
         enterOffsetFragment.setListener(this, prayerOffsetIndex)
         enterOffsetFragment.arguments = Bundle().apply {
             putInt(
                 CURRENT_VALUE,
-                mainActivityViewModel.settingsValue?.prayerTimeOffsetsInMinutes?.getOrNull(
-                    prayerOffsetIndex
-                ) ?: 0
+                settings.prayerTimeOffsetsInMinutes.getOrNull(prayerOffsetIndex) ?: 0
             )
         }
         enterOffsetFragment.show(
@@ -298,81 +535,45 @@ open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListen
         )
     }
 
-    override fun onMenuItemClick(item: MenuItem?): Boolean {
-        val calculationMethodsStrings = resources.getStringArray(R.array.calculation_methods)
-        val asrMethods = resources.getStringArray(R.array.asr_juristic_method)
-        val latitudeMethods = resources.getStringArray(R.array.latitude_options)
-
-        when (item?.groupId) {
-            R.id.calculation_details -> {
-                mainActivityViewModel.settingsValue?.calculationMethod =
-                    CalculationMethod.values()[calculationMethodsStrings.indexOf(item.title.toString())]
+    override fun onOffsetSave(offsetInMinutes: Int, index: Int) {
+        val latest = mainActivityViewModel.settingsValue ?: return
+        if (index in latest.prayerTimeOffsetsInMinutes.indices &&
+            index in latest.enablePrayerTimeAlertsFor.indices
+        ) {
+            val updatedAlerts = latest.enablePrayerTimeAlertsFor.copyOf().apply {
+                this[index] = true
             }
-            R.id.asr_calculation_details -> {
-                mainActivityViewModel.settingsValue?.asrCalculationMethod =
-                    Madhab.values()[asrMethods.indexOf(item.title.toString())]
+            val updatedOffsets = latest.prayerTimeOffsetsInMinutes.copyOf().apply {
+                this[index] = offsetInMinutes
             }
-            R.id.higher_latitude_details -> {
-                mainActivityViewModel.settingsValue?.latitudeAdjustmentMethod =
-                    latitudeMethods.indexOf(item.title.toString())
-            }
-            R.id.do_not_disturb -> {
-                mainActivityViewModel.settingsValue?.doNotDisturbMinutes = item.title?.extractNumber() ?: 0
-            }
-            R.id.fajr_notification_settings -> setPrayerOffset(0, item)
-            R.id.dhuhr_notification_settings -> setPrayerOffset(1, item)
-            R.id.asr_notification_settings -> setPrayerOffset(2, item)
-            R.id.maghrib_notification_settings -> setPrayerOffset(3, item)
-            R.id.isha_notification_settings -> setPrayerOffset(4, item)
-            R.id.fajr_time_mode_settings,
-            R.id.dhuhr_time_mode_settings,
-            R.id.asr_time_mode_settings,
-            R.id.maghrib_time_mode_settings,
-            R.id.isha_time_mode_settings -> {
-                handleTimeModeSelection(item)
-            }
-        }
-        updateSettings()
-        return true
-    }
-
-    private fun handleTimeModeSelection(item: MenuItem) {
-        val timeModeOptions = resources.getStringArray(R.array.prayer_time_mode_options)
-        val selectedIndex = timeModeOptions.indexOf(item.title.toString())
-        if (selectedIndex == 0) {
-            setCustomTimeForPrayer(pendingCustomTimePrayerIndex, null)
-        } else if (selectedIndex == 1) {
-            showCustomTimePicker(pendingCustomTimePrayerIndex)
+            persistSettings(
+                latest.copy(
+                    enablePrayerTimeAlertsFor = updatedAlerts,
+                    prayerTimeOffsetsInMinutes = updatedOffsets
+                )
+            )
         }
     }
 
-    private fun setPrayerOffset(prayerTimeIndex: Int, item: MenuItem) {
-        val notifyOptions = resources.getStringArray(R.array.notify_options)
-        mainActivityViewModel.settingsValue?.enablePrayerTimeAlertsFor?.set(prayerTimeIndex, true)
-
-        when (notifyOptions.indexOf(item.title)) {
-            0 -> mainActivityViewModel.settingsValue?.enablePrayerTimeAlertsFor?.set(prayerTimeIndex, false)
-            1 -> mainActivityViewModel.settingsValue?.prayerTimeOffsetsInMinutes?.set(prayerTimeIndex, 0)
-            2 -> mainActivityViewModel.settingsValue?.prayerTimeOffsetsInMinutes?.set(prayerTimeIndex, -5)
-            3 -> mainActivityViewModel.settingsValue?.prayerTimeOffsetsInMinutes?.set(prayerTimeIndex, -15)
-            4 -> mainActivityViewModel.settingsValue?.prayerTimeOffsetsInMinutes?.set(prayerTimeIndex, -30)
-            else -> showEnterOffsetFragment(prayerTimeIndex)
-        }
-    }
-
-    private fun updateSettings() {
-        mainActivityViewModel.settingsValue?.let {
-            mainActivityViewModel.updateSettings(it)
-            mainActivityViewModel.isPrayerSettingsUpdated = true
-        }
+    private fun persistSettings(updated: AppSettings) {
+        mainActivityViewModel.settingsValue = updated
+        mainActivityViewModel.updateSettings(updated)
+        mainActivityViewModel.isPrayerSettingsUpdated = true
     }
 
     private fun activatePrayerTimeAlerts(settingsValue: AppSettings, isChecked: Boolean) {
-        settingsValue.isAutomaticPrayerAlertsEnabled = isChecked
+        val updated = if (isChecked) {
+            settingsValue.copy(
+                isAutomaticPrayerAlertsEnabled = true,
+                generatePrayerToDosAfter = Date(System.currentTimeMillis() - ONE_DAY_MILLIS)
+            )
+        } else {
+            settingsValue.copy(isAutomaticPrayerAlertsEnabled = false)
+        }
+
         if (isChecked) {
-            settingsValue.generatePrayerToDosAfter =
-                Date(System.currentTimeMillis() - 86400000)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ContextCompat.checkSelfPermission(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(
                     requireContext(),
                     android.Manifest.permission.POST_NOTIFICATIONS
                 ) == PackageManager.PERMISSION_DENIED
@@ -383,16 +584,21 @@ open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListen
                     REQUEST_NOTIFICATION_PERMISSION_CODE
                 )
             }
-            createAutomaticSunnahToDos(settingsValue)
+            createAutomaticSunnahToDos(updated)
         }
-        updateSettings()
+        persistSettings(updated)
     }
 
     private fun createAutomaticSunnahToDos(settingsValue: AppSettings) {
+        val appContext = requireContext().applicationContext
+        val prayerNames = resources.getStringArray(R.array.prayer_names)
+        val categoryName = resources.getStringArray(R.array.categories).getOrNull(2) ?: return
+
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            val prayerTimes = getPrayerTimesForToday(settingsValue) ?: return@launch
+            val prayerTimes = getPrayerTimesForToday(settingsValue, prayerNames, categoryName)
+                ?: return@launch
             val today = LocalDate.now()
-            val templateToDos = TemplateToDos().getTemplateToDos(requireContext())
+            val templateToDos = TemplateToDos().getTemplateToDos(appContext)
 
             val fajrTime = prayerTimes[0]
             val dhuhrTime = prayerTimes[1]
@@ -440,9 +646,11 @@ open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListen
         }
     }
 
-    private fun getPrayerTimesForToday(settingsValue: AppSettings): List<Long>? {
-        val prayerNames = resources.getStringArray(R.array.prayer_names)
-        val categoryName = resources.getStringArray(R.array.categories).getOrNull(2) ?: return null
+    private fun getPrayerTimesForToday(
+        settingsValue: AppSettings,
+        prayerNames: Array<String>,
+        categoryName: String
+    ): List<Long>? {
         val calculator = PrayerTimeCalculator(settingsValue, prayerNames, categoryName)
         val today = LocalDate.now()
         val prayerToDos = calculator.getPrayerTimeToDos(
@@ -464,11 +672,7 @@ open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListen
 
     private fun getDhuhaTime(fajrTime: Long, dhuhrTime: Long): Long? {
         val eightAmTime = getTimestampInSeconds("08:00")
-        return if (eightAmTime in fajrTime..dhuhrTime) {
-            eightAmTime
-        } else {
-            null
-        }
+        return if (eightAmTime in fajrTime..dhuhrTime) eightAmTime else null
     }
 
     private fun calculateEndsOnDate(
@@ -511,47 +715,38 @@ open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListen
         pendingPrayerAlertsActivation = false
     }
 
-
-    private fun isNotificationPolicyGranted(): Boolean {
+    private fun checkNotificationPolicyGranted(): Boolean {
+        val ctx = context ?: return false
         val notificationManager =
-            requireContext().getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            // Check if the notification policy access has been granted for the app.
-            return if (!notificationManager.isNotificationPolicyAccessGranted) {
-                showConfirmationDialog()
-                false
-            } else
-                true
+            ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            notificationManager.isNotificationPolicyAccessGranted
+        } else {
+            false
         }
-
-        return false
     }
 
-    private fun showConfirmationDialog() {
-
-        ConfirmationDialogFragment.title = getString(R.string.dnd_dialog_title)
-        ConfirmationDialogFragment.text = getString(R.string.dnd_message)
-        ConfirmationDialogFragment.positiveLabel = getString(R.string.go_to_settings)
-
-        val confirmationDialogFragment = ConfirmationDialogFragment()
+    private fun showDndPermissionDialog() {
+        val confirmationDialogFragment = ConfirmationDialogFragment.newInstance(
+            title = getString(R.string.dnd_dialog_title),
+            message = getString(R.string.dnd_message),
+            positiveLabel = getString(R.string.go_to_settings)
+        )
         confirmationDialogFragment.mListener = DialogInterface.OnClickListener { dialog, _ ->
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                val intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
-                startActivity(intent)
+                startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
                 dialog.dismiss()
             }
         }
-
         confirmationDialogFragment.show(requireActivity().supportFragmentManager, "dialog")
     }
 
     private fun getPrayerToneDisplayName(settings: AppSettings): String {
         val ctx = context ?: return ""
         return when (val tone = settings.prayerNotificationTone) {
-            AppSettings.PRAYER_TONE_MAKKAH_SHORT, "adhan_makkah_full" ->
+            AppSettings.PRAYER_TONE_MAKKAH_SHORT, LEGACY_MAKKAH_FULL ->
                 getString(R.string.adhan_makkah_short)
-            AppSettings.PRAYER_TONE_MADINAH_SHORT, "adhan_madinah_full" ->
+            AppSettings.PRAYER_TONE_MADINAH_SHORT, LEGACY_MADINAH_FULL ->
                 getString(R.string.adhan_madinah_short)
             "" -> getString(R.string.silent)
             null -> resolveRingtoneTitle(ctx, settings.notificationToneUri)
@@ -563,94 +758,25 @@ open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListen
         if (uri == null || uri.toString().isBlank()) {
             return getString(R.string.unavialable)
         }
-        return RingtoneManager.getRingtone(context, uri)?.getTitle(context)
-            ?: getString(R.string.unavialable)
+        return runCatching {
+            RingtoneManager.getRingtone(context, uri)?.getTitle(context)
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: getString(R.string.unavialable)
     }
 
-    private fun showPrayerNotificationToneDialog() {
-        val settings = mainActivityViewModel.settingsValue ?: return
-        val options = arrayOf(
-            getString(R.string.adhan_makkah_short),
-            getString(R.string.adhan_madinah_short),
-            getString(R.string.phone_notification_sound)
-        )
-        var selectedIndex = when (settings.prayerNotificationTone) {
-            AppSettings.PRAYER_TONE_MAKKAH_SHORT, "adhan_makkah_full" -> 0
-            AppSettings.PRAYER_TONE_MADINAH_SHORT, "adhan_madinah_full" -> 1
-            else -> 2
-        }
-
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.notification_tone)
-            .setSingleChoiceItems(options, selectedIndex) { d, which ->
-                selectedIndex = which
-                when (which) {
-                    0 -> playPreview(R.raw.adhan_makkah_short)
-                    1 -> playPreview(R.raw.adhan_madinah_short)
-                    else -> {
-                        stopPreview()
-                        d.dismiss()
-                        launchPhoneRingtonePicker(settings)
-                    }
-                }
-            }
-            .setPositiveButton(R.string.ok) { _, _ ->
-                stopPreview()
-                when (selectedIndex) {
-                    0 -> applyBuiltInPrayerTone(AppSettings.PRAYER_TONE_MAKKAH_SHORT)
-                    1 -> applyBuiltInPrayerTone(AppSettings.PRAYER_TONE_MADINAH_SHORT)
-                    else -> launchPhoneRingtonePicker(settings)
-                }
-            }
-            .setNegativeButton(R.string.cancel) { _, _ ->
-                stopPreview()
-            }
-            .setOnDismissListener {
-                stopPreview()
-            }
-            .create()
-
-        val density = resources.displayMetrics.density
-        val creditView = TextView(requireContext()).apply {
-            setText(R.string.adhan_audio_credit)
-            textSize = 12f
-            setTextColor(ContextCompat.getColor(requireContext(), R.color.colorAccent))
-            paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
-            setPadding(
-                (24 * density).toInt(),
-                (12 * density).toInt(),
-                (24 * density).toInt(),
-                (8 * density).toInt()
-            )
-            setOnClickListener {
-                stopPreview()
-                val intent = Intent(
-                    Intent.ACTION_VIEW,
-                    Uri.parse("https://archive.org/details/azaan-of-world-mosques-english")
-                )
-                startActivity(intent)
-            }
-        }
-        dialog.listView.addFooterView(creditView, null, false)
-        dialog.show()
-    }
-
-    private fun applyBuiltInPrayerTone(toneKey: String) {
-        mainActivityViewModel.settingsValue?.let { settings ->
-            settings.prayerNotificationTone = toneKey
-            updateSettings()
-            syncPrayerNotificationChannel(settings)
-        }
+    private fun applyBuiltInPrayerTone(settings: AppSettings, toneKey: String) {
+        val updated = settings.copy(prayerNotificationTone = toneKey)
+        persistSettings(updated)
+        syncPrayerNotificationChannel(updated)
     }
 
     private fun launchPhoneRingtonePicker(settings: AppSettings) {
         val currentPhoneUri: Uri? = when (val tone = settings.prayerNotificationTone) {
-            null -> settings.notificationToneUri
+            null,
             "",
             AppSettings.PRAYER_TONE_MAKKAH_SHORT,
-            "adhan_makkah_full",
+            LEGACY_MAKKAH_FULL,
             AppSettings.PRAYER_TONE_MADINAH_SHORT,
-            "adhan_madinah_full" -> settings.notificationToneUri
+            LEGACY_MADINAH_FULL -> settings.notificationToneUri
             else -> Uri.parse(tone)
         }
         val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
@@ -660,6 +786,15 @@ open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListen
             putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, currentPhoneUri)
         }
         ringtonePickerLauncher.launch(intent)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun extractPickedRingtoneUri(data: Intent?): Uri? {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+        } else {
+            data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+        }
     }
 
     private fun syncPrayerNotificationChannel(settings: AppSettings) {
@@ -677,6 +812,10 @@ open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListen
         stopPreview()
         previewPlayer = MediaPlayer.create(requireContext(), rawResId)?.apply {
             setOnCompletionListener { stopPreview() }
+            setOnErrorListener { _, _, _ ->
+                stopPreview()
+                true
+            }
             start()
         }
     }
@@ -694,22 +833,13 @@ open class PrayerTimeSettingsFragment : FragmentWithPopups(), View.OnClickListen
         previewPlayer = null
     }
 
-    override fun onPause() {
-        super.onPause()
-        stopPreview()
-        if (mainActivityViewModel.isPrayerSettingsUpdated)
-            mainActivityViewModel.updatePrayerTimesData()
-    }
-
-    override fun onOffsetSave(offsetInMinutes: Int, index: Int) {
-        val prayerTimeOffsetsInMinutes =
-            mainActivityViewModel.settingsValue?.prayerTimeOffsetsInMinutes ?: return
-        if (index in prayerTimeOffsetsInMinutes.indices) {
-            mainActivityViewModel.settingsValue?.let {
-                prayerTimeOffsetsInMinutes[index] = offsetInMinutes
-                mainActivityViewModel.updateSettings(it)
-                mainActivityViewModel.isPrayerSettingsUpdated = true
-            }
-        }
+    companion object {
+        private const val ONE_DAY_MILLIS = 86_400_000L
+        private const val LEGACY_MAKKAH_FULL = "adhan_makkah_full"
+        private const val LEGACY_MADINAH_FULL = "adhan_madinah_full"
+        private const val ADHAN_AUDIO_CREDIT_URL =
+            "https://archive.org/details/azaan-of-world-mosques-english"
+        private const val STATE_PENDING_ACTIVATION = "pending_prayer_alerts_activation"
+        private const val STATE_PENDING_CUSTOM_TIME_INDEX = "pending_custom_time_prayer_index"
     }
 }
