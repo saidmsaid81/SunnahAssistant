@@ -3,6 +3,7 @@ package com.thesunnahrevival.sunnahassistant.views.home
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -14,10 +15,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -38,6 +38,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,8 +49,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.paging.LoadState
@@ -135,20 +137,39 @@ fun TodayScreen(
     var fabBounds by remember { mutableStateOf<Rect?>(null) }
     var firstCardBounds by remember { mutableStateOf<Rect?>(null) }
 
+    val rootBoundsModifier = if (uiState.showOnboardingCoach) {
+        Modifier.onGloballyPositioned { coords ->
+            if (coords.isAttached) {
+                rootCoords = coords
+            }
+        }
+    } else {
+        Modifier
+    }
+
+    val fabBoundsModifier = if (uiState.showOnboardingCoach) {
+        Modifier.onGloballyPositioned { coords ->
+            val root = rootCoords
+            if (root != null && root.isAttached && coords.isAttached) {
+                fabBounds = root.localBoundingBoxOf(coords, clipBounds = false)
+            }
+        }
+    } else {
+        Modifier
+    }
+
+    var snackbarHeightPx by remember { mutableIntStateOf(0) }
+    val isSnackbarVisible = snackbarHostState.currentSnackbarData != null
+    val fabLiftPx by animateIntAsState(
+        targetValue = if (isSnackbarVisible) snackbarHeightPx else 0,
+        animationSpec = tween(durationMillis = 200),
+        label = "fab_snackbar_lift"
+    )
+
     Surface(
         modifier = modifier.fillMaxSize(),
         color = extendedColors.screenBackground
     ) {
-        val rootBoundsModifier = if (uiState.showOnboardingCoach) {
-            Modifier.onGloballyPositioned { coords ->
-                if (coords.isAttached) {
-                    rootCoords = coords
-                }
-            }
-        } else {
-            Modifier
-        }
-
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -315,21 +336,12 @@ fun TodayScreen(
                 }
             }
 
-            val fabBoundsModifier = if (uiState.showOnboardingCoach) {
-                Modifier.onGloballyPositioned { coords ->
-                    if (coords.isAttached) {
-                        fabBounds = coords.boundsInParent()
-                    }
-                }
-            } else {
-                Modifier
-            }
-
             PulsingAddToDoFab(
                 shouldPulse = isEmpty,
                 onClick = onAddToDoClick,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
+                    .offset { IntOffset(x = 0, y = -fabLiftPx) }
                     .padding(16.dp)
                     .then(fabBoundsModifier)
             )
@@ -338,7 +350,11 @@ fun TodayScreen(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 8.dp),
+                    .onSizeChanged { size ->
+                        if (size.height > 0) {
+                            snackbarHeightPx = size.height
+                        }
+                    },
                 snackbar = { data ->
                     Snackbar(
                         snackbarData = data,
