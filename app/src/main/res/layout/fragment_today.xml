@@ -38,17 +38,10 @@
           app:layout_scrollFlags="scroll|enterAlwaysCollapsed"
           >
 
-        <com.thesunnahrevival.sunnahassistant.views.customviews.CalendarView
-            android:id="@+id/calendar_view"
+        <androidx.compose.ui.platform.ComposeView
+            android:id="@+id/calendar_compose_view"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cv_orientation="horizontal"
-            app:cv_scrollMode="paged"
-            android:layout_margin="@dimen/default_dimen"
-            android:background="@color/calendar_bg_color"
-            android:elevation="4dp"
-            app:cv_monthHeaderResource="@layout/calendar_month_header_layout"
-            app:cv_dayViewResource="@layout/calendar_day_layout"
             app:layout_collapseMode="pin"
             android:fitsSystemWindows="true"
             android:visibility="gone"

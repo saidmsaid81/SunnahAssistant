@@ -143,9 +143,9 @@ dependencies {
     //Material Banner
     implementation 'com.github.saidmsaid81:MaterialBanner:2.0.1'
 
-    //CalendarView
+    //Calendar
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.3'
-    implementation 'com.github.kizitonwose:CalendarView:1.0.4'
+    implementation 'com.kizitonwose.calendar:compose-multiplatform:2.6.2'
 
     //In-app browser
     implementation "androidx.browser:browser:1.5.0"
