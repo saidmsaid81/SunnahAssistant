@@ -1,0 +1,86 @@
+name: Debug Build & Firebase Distribution
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: Optional notes on what to test in this build
+        required: false
+        type: string
+
+concurrency:
+  group: debug-distribution-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-distribute:
+    name: Build devDebug & Upload to Firebase
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Compute build metadata
+        id: meta
+        shell: bash
+        env:
+          CUSTOM_RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: |
+          ci_version_code=$((1000 + GITHUB_RUN_NUMBER))
+          short_sha="${GITHUB_SHA::7}"
+          delimiter="RELEASE_NOTES_EOF_${GITHUB_RUN_ID}"
+          {
+            echo "ci_version_code=${ci_version_code}"
+            echo "short_sha=${short_sha}"
+            echo "release_notes<<${delimiter}"
+            echo "Branch: ${GITHUB_REF_NAME} (${short_sha})"
+            if [ -n "$CUSTOM_RELEASE_NOTES" ]; then
+              echo ""
+              echo "$CUSTOM_RELEASE_NOTES"
+            fi
+            echo ""
+            git log -1 --pretty=%B
+            echo "${delimiter}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build devDebug APK
+        run: |
+          bash ./gradlew assembleDevDebug \
+            -PciVersionCode="${{ steps.meta.outputs.ci_version_code }}" \
+            -PdebugVersionNameSuffix="debug-${{ steps.meta.outputs.short_sha }}" \
+            --no-daemon
+
+      - name: Verify Firebase secrets
+        env:
+          FIREBASE_DEBUG_APP_ID: ${{ secrets.FIREBASE_DEBUG_APP_ID }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          missing=()
+          [ -z "$FIREBASE_DEBUG_APP_ID" ] && missing+=("FIREBASE_DEBUG_APP_ID")
+          [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ] && missing+=("FIREBASE_SERVICE_ACCOUNT_JSON")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Missing required GitHub Actions secrets: ${missing[*]}"
+            exit 1
+          fi
+
+      - name: Upload to Firebase App Distribution
+        uses: wzieba/Firebase-Distribution-Github-Action@v1
+        with:
+          appId: ${{ secrets.FIREBASE_DEBUG_APP_ID }}
+          serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          groups: ${{ vars.FIREBASE_TESTER_GROUPS || 'testers' }}
+          file: app/build/outputs/apk/dev/debug/app-dev-debug.apk
+          releaseNotes: ${{ steps.meta.outputs.release_notes }}
