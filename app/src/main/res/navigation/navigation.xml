@@ -35,8 +35,7 @@
   <fragment
       android:id="@+id/tipsFragment"
       android:name="com.thesunnahrevival.sunnahassistant.views.home.TipsFragment"
-      android:label="@string/app_name"
-      tools:layout="@layout/fragment_tips">
+      android:label="@string/app_name">
 
   </fragment>
 
@@ -71,8 +70,7 @@
   <fragment
       android:id="@+id/dailyHadithFragment"
       android:name="com.thesunnahrevival.sunnahassistant.views.resourcesScreens.DailyHadithFragment"
-      android:label="@string/daily_hadith"
-      tools:layout="@layout/fragment_daily_hadith">
+      android:label="@string/daily_hadith">
 
   </fragment>
 

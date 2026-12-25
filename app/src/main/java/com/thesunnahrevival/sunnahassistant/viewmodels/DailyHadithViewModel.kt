@@ -9,6 +9,7 @@ import androidx.paging.*
 import com.thesunnahrevival.sunnahassistant.data.model.entity.DailyHadith
 import com.thesunnahrevival.sunnahassistant.data.repositories.DailyHadithRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -18,6 +19,13 @@ class DailyHadithViewModel(application: Application) : AndroidViewModel(applicat
         DailyHadithRepository.getInstance(application)
 
     val dailyHadithFetchingStatus = MutableLiveData<DailyHadithRepository.DailyHadithFetchingStatus?>(null)
+
+    val dailyHadithFlow: Flow<PagingData<DailyHadith>> = Pager(
+        PagingConfig(3),
+        pagingSourceFactory = {
+            mRepository.getDailyHadithFromTheSunnahRevivalBlog()
+        }
+    ).flow.cachedIn(viewModelScope)
 
     fun getDailyHadithList(): LiveData<PagingData<DailyHadith>> {
         return Pager(
