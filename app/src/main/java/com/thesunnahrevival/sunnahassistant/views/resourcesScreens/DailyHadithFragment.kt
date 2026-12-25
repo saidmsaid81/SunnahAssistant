@@ -152,8 +152,8 @@ class DailyHadithFragment : SunnahAssistantFragment(), MenuProvider {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && networkCallback != null) {
             try {
                 val connectivityManager =
-                    requireActivity().getSystemService(ConnectivityManager::class.java)
-                connectivityManager.unregisterNetworkCallback(networkCallback!!)
+                    context?.getSystemService(ConnectivityManager::class.java)
+                networkCallback?.let { connectivityManager?.unregisterNetworkCallback(it) }
             } catch (_: Exception) {
             } finally {
                 networkCallback = null

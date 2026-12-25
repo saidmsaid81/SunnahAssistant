@@ -2,7 +2,6 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import androidx.paging.*
@@ -26,15 +25,6 @@ class DailyHadithViewModel(application: Application) : AndroidViewModel(applicat
             mRepository.getDailyHadithFromTheSunnahRevivalBlog()
         }
     ).flow.cachedIn(viewModelScope)
-
-    fun getDailyHadithList(): LiveData<PagingData<DailyHadith>> {
-        return Pager(
-            PagingConfig(3),
-            pagingSourceFactory = {
-                mRepository.getDailyHadithFromTheSunnahRevivalBlog()
-            }
-        ).liveData.cachedIn(viewModelScope)
-    }
 
     fun fetchDailyHadith() {
         viewModelScope.launch(Dispatchers.IO) {

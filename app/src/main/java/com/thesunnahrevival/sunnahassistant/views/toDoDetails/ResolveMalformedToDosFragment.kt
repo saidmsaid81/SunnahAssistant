@@ -44,7 +44,7 @@ class ResolveMalformedToDosFragment : SunnahAssistantFragment() {
 
                     LaunchedEffect(malformedToDos) {
                         if (malformedToDos != null && malformedToDos!!.isEmpty()) {
-                            findNavController().navigate(R.id.todayFragment)
+                            findNavController().navigateUp()
                         }
                     }
 

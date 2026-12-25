@@ -151,6 +151,13 @@ fun DailyHadithPage(
             modifier = Modifier.padding(bottom = 16.dp)
         )
 
+        val spannedContent = remember(hadith.content) {
+            HtmlCompat.fromHtml(
+                hadith.content,
+                HtmlCompat.FROM_HTML_MODE_LEGACY
+            )
+        }
+
         AndroidView(
             factory = { context ->
                 TextView(context).apply {
@@ -161,10 +168,7 @@ fun DailyHadithPage(
             },
             update = { textView ->
                 textView.setTextColor(contentTextColor)
-                textView.text = HtmlCompat.fromHtml(
-                    hadith.content,
-                    HtmlCompat.FROM_HTML_MODE_LEGACY
-                )
+                textView.text = spannedContent
             },
             modifier = Modifier.fillMaxWidth()
         )
