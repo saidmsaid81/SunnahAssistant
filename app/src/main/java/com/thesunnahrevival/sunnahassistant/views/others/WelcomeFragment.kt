@@ -6,16 +6,23 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.navigation.fragment.findNavController
+import com.thesunnahrevival.sunnahassistant.BuildConfig
 import com.thesunnahrevival.sunnahassistant.R
-import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
-import com.thesunnahrevival.sunnahassistant.databinding.FragmentWelcomeBinding
+import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.views.MainActivity
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
-class WelcomeFragment : SunnahAssistantFragment() {
 
-    private var _welcomeFragmentBinding: FragmentWelcomeBinding? = null
-    private val welcomeFragmentBinding get() = _welcomeFragmentBinding!!
+class WelcomeFragment : SunnahAssistantFragment() {
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -23,50 +30,60 @@ class WelcomeFragment : SunnahAssistantFragment() {
         savedInstanceState: Bundle?
     ): View {
         super.onCreateView(inflater, container, savedInstanceState)
-        _welcomeFragmentBinding = FragmentWelcomeBinding.inflate(inflater)
-        return welcomeFragmentBinding.root
-    }
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                val settings by mainActivityViewModel.getSettings().observeAsState()
+                var shareUsageData by rememberSaveable { mutableStateOf(true) }
+                var isSettingUp by rememberSaveable { mutableStateOf(false) }
+                var hasNavigated by remember { mutableStateOf(false) }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        mainActivityViewModel.getSettings().observe(viewLifecycleOwner) { settings: AppSettings? ->
-            if (settings?.isFirstLaunch == false) {
-                findNavController().navigate(R.id.todayFragment)
-            }
-
-            welcomeFragmentBinding.quickSetupButton.setOnClickListener {
-                if (settings != null) {
-                    welcomeFragmentBinding.checkbox.visibility = View.INVISIBLE
-                    welcomeFragmentBinding.privacyPolicy.visibility = View.INVISIBLE
-                    welcomeFragmentBinding.readPrivacyPolicy.visibility = View.INVISIBLE
-                    welcomeFragmentBinding.progressBar.visibility = View.VISIBLE
-                    try {
-                        settings.notificationToneUri =
-                            RingtoneManager.getActualDefaultRingtoneUri(
-                                context, RingtoneManager.TYPE_NOTIFICATION
-                            )
-                    } catch (exception: SecurityException) {
-                        Log.i("Info", "Notification tone set to default")
+                LaunchedEffect(settings?.isFirstLaunch) {
+                    if (settings?.isFirstLaunch == false && !hasNavigated) {
+                        hasNavigated = true
+                        findNavController().navigate(R.id.todayFragment)
                     }
+                }
 
-                    settings.isFirstLaunch = false
-                    settings.shareAnonymousUsageData = welcomeFragmentBinding.checkbox.isChecked
-                    (requireActivity() as MainActivity).firebaseAnalytics.setAnalyticsCollectionEnabled(
-                        welcomeFragmentBinding.checkbox.isChecked
+                SunnahAssistantTheme {
+                    WelcomeScreen(
+                        uiState = WelcomeUiState(
+                            shareAnonymousUsageData = shareUsageData,
+                            isSettingUp = isSettingUp,
+                            isReady = settings != null
+                        ),
+                        onShareUsageDataChange = { checked ->
+                            shareUsageData = checked
+                        },
+                        onGetStartedClick = {
+                            val currentSettings = settings ?: return@WelcomeScreen
+                            isSettingUp = true
+                            val toneUri = try {
+                                RingtoneManager.getActualDefaultRingtoneUri(
+                                    context,
+                                    RingtoneManager.TYPE_NOTIFICATION
+                                )
+                            } catch (exception: SecurityException) {
+                                Log.i("Info", "Notification tone set to default")
+                                currentSettings.notificationToneUri
+                            }
+                            val updatedSettings = currentSettings.copy(
+                                notificationToneUri = toneUri,
+                                isFirstLaunch = false,
+                                shareAnonymousUsageData = shareUsageData
+                            )
+                            (requireActivity() as MainActivity).firebaseAnalytics
+                                .setAnalyticsCollectionEnabled(shareUsageData)
+                            mainActivityViewModel.settingsValue = updatedSettings
+                            mainActivityViewModel.updateSettings(updatedSettings)
+                        },
+                        onReadPrivacyPolicyClick = {
+                            findNavController().navigate(R.id.privacyPolicyFragment)
+                        },
+                        checkboxResourceId = "${BuildConfig.APPLICATION_ID}:id/checkbox"
                     )
-                    mainActivityViewModel.updateSettings(settings)
                 }
             }
         }
-
-        welcomeFragmentBinding.readPrivacyPolicy.setOnClickListener {
-            findNavController().navigate(R.id.privacyPolicyFragment)
-        }
-
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _welcomeFragmentBinding = null
     }
 }

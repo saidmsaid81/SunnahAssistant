@@ -4,10 +4,13 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.navigation.fragment.findNavController
 import com.thesunnahrevival.sunnahassistant.BuildConfig
 import com.thesunnahrevival.sunnahassistant.R
-import com.thesunnahrevival.sunnahassistant.databinding.FragmentChangelogBinding
+import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.generateEmailIntent
 import com.thesunnahrevival.sunnahassistant.utilities.openPlayStore
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
@@ -15,47 +18,60 @@ import com.thesunnahrevival.sunnahassistant.views.translateLink
 
 class ChangelogFragment : SunnahAssistantFragment() {
 
-    private var _changelogFragmentBinding: FragmentChangelogBinding? = null
-    private val changelogFragmentBinding get() = _changelogFragmentBinding!!
-
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
         super.onCreateView(inflater, container, savedInstanceState)
-        _changelogFragmentBinding = FragmentChangelogBinding.inflate(inflater)
-        val view = changelogFragmentBinding.root
 
+        mainActivityViewModel.settingsValue?.let { currentSettings ->
+            val updatedCategories = currentSettings.categories?.let { existing ->
+                java.util.TreeSet(existing).apply {
+                    addAll(requireContext().resources.getStringArray(R.array.categories))
+                }
+            }
+            val updatedSettings = currentSettings.copy(
+                appVersion = BuildConfig.VERSION_NAME,
+                appVersionCode = BuildConfig.VERSION_CODE,
+                categories = updatedCategories
+            )
+            mainActivityViewModel.settingsValue = updatedSettings
+            mainActivityViewModel.updateSettings(updatedSettings)
+        }
 
-        mainActivityViewModel.settingsValue?.appVersion = BuildConfig.VERSION_NAME
-        mainActivityViewModel.settingsValue?.appVersionCode = BuildConfig.VERSION_CODE
-        mainActivityViewModel.settingsValue?.categories?.addAll(requireContext().resources.getStringArray(R.array.categories))
-        mainActivityViewModel.settingsValue?.let { mainActivityViewModel.updateSettings(it) }
+        val versionLabel = getString(R.string.version, BuildConfig.VERSION_NAME)
 
-        return view
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                SunnahAssistantTheme {
+                    ChangelogScreen(
+                        uiState = ChangelogUiState(versionLabel = versionLabel),
+                        onHelpTranslateClick = { translateLink(this@ChangelogFragment) },
+                        onSendFeedbackClick = { openFeedbackEmail() },
+                        onRateAppClick = {
+                            openPlayStore(requireActivity(), requireActivity().packageName)
+                        },
+                        onPrivacyPolicyClick = {
+                            findNavController().navigate(R.id.privacyPolicyFragment)
+                        }
+                    )
+                }
+            }
+        }
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        changelogFragmentBinding.changelogVersion.text = getString(R.string.version, BuildConfig.VERSION_NAME)
-        changelogFragmentBinding.helpTranslateApp.setOnClickListener {
-            translateLink(this)
-        }
-        changelogFragmentBinding.sendFeedback.setOnClickListener {
-            startActivity(generateEmailIntent())
-        }
-        changelogFragmentBinding.rateThisApp.setOnClickListener {
-            openPlayStore(requireActivity(), requireActivity().packageName)
-        }
-        changelogFragmentBinding.privacyPolicy.setOnClickListener {
-            findNavController().navigate(R.id.privacyPolicyFragment)
+    private fun openFeedbackEmail() {
+        val intent = generateEmailIntent()
+        if (intent.resolveActivity(requireActivity().packageManager) != null) {
+            startActivity(intent)
+        } else {
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.no_email_app_installed),
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _changelogFragmentBinding = null
-    }
-
 }
