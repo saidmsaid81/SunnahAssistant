@@ -1,10 +1,12 @@
 name: Debug Build & Firebase Distribution
 
 on:
-  push:
-    branches:
-      - develop
   workflow_dispatch:
+    inputs:
+      release_notes:
+        description: Optional notes on what to test in this build
+        required: false
+        type: string
 
 concurrency:
   group: debug-distribution-${{ github.ref }}
@@ -20,20 +22,22 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Compute build metadata
         id: meta
         shell: bash
+        env:
+          CUSTOM_RELEASE_NOTES: ${{ inputs.release_notes }}
         run: |
           ci_version_code=$((1000 + GITHUB_RUN_NUMBER))
           short_sha="${GITHUB_SHA::7}"
@@ -43,6 +47,10 @@ jobs:
             echo "short_sha=${short_sha}"
             echo "release_notes<<${delimiter}"
             echo "Branch: ${GITHUB_REF_NAME} (${short_sha})"
+            if [ -n "$CUSTOM_RELEASE_NOTES" ]; then
+              echo ""
+              echo "$CUSTOM_RELEASE_NOTES"
+            fi
             echo ""
             git log -1 --pretty=%B
             echo "${delimiter}"
