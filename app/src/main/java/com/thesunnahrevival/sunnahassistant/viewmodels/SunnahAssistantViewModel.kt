@@ -216,28 +216,31 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         }
         .cachedIn(viewModelScope)
 
-    fun getSunriseTime(): Long? {
-        val settings = settingsValue
+    fun getSunriseTime(
+        settings: AppSettings? = settingsValue,
+        date: LocalDate = selectedToDoDate
+    ): Long? {
         if (settings != null) {
             return mRepository.getSunriseTime(
                 settings = settings,
-                selectedToDoDate.dayOfMonth,
-                selectedToDoDate.month.ordinal,
-                selectedToDoDate.year
+                date.dayOfMonth,
+                date.month.ordinal,
+                date.year
             )
         }
         return null
-
     }
 
-    fun getAdhanTimes(): AdhanTimes? {
-        val settings = settingsValue ?: return null
-        if (!settings.isAutomaticPrayerAlertsEnabled) return null
+    fun getAdhanTimes(
+        settings: AppSettings? = settingsValue,
+        date: LocalDate = selectedToDoDate
+    ): AdhanTimes? {
+        if (settings == null || !settings.isAutomaticPrayerAlertsEnabled) return null
         return mRepository.getAdhanTimes(
             settings = settings,
-            selectedToDoDate.dayOfMonth,
-            selectedToDoDate.month.ordinal,
-            selectedToDoDate.year
+            date.dayOfMonth,
+            date.month.ordinal,
+            date.year
         )
     }
 

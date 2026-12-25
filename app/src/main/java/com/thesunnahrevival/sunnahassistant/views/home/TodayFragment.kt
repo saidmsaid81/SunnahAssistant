@@ -60,7 +60,6 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
     private var appBannerState by mutableStateOf<AppBannerState?>(null)
     private var showOnboardingCoach by mutableStateOf(false)
     private var snackbarHostState: SnackbarHostState? = null
-    private var firstIncompleteToDoProvider: (() -> ToDo?)? = null
 
     protected open val showCalendar: Boolean = false
     protected open val calendarEventDates: Set<LocalDate> = emptySet()
@@ -81,6 +80,8 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
         }
 
         val appContext = requireContext().applicationContext
+        val hostState = SnackbarHostState()
+        snackbarHostState = hostState
 
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -99,12 +100,6 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
                     val incompleteToDos = mainActivityViewModel.incompleteToDosFlow.collectAsLazyPagingItems()
                     val completeToDos = mainActivityViewModel.completeToDosFlow.collectAsLazyPagingItems()
 
-                    val hostState = remember { SnackbarHostState() }
-                    snackbarHostState = hostState
-                    firstIncompleteToDoProvider = {
-                        if (incompleteToDos.itemCount > 0) incompleteToDos.peek(0) else null
-                    }
-
                     LaunchedEffect(settings) {
                         settings?.let { currentSettings ->
                             handleSettingsUpdate(currentSettings)
@@ -113,7 +108,7 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
 
                     val sunriseTimeMillis = remember(settings, selectedDate) {
                         if (settings?.isAutomaticPrayerAlertsEnabled == true) {
-                            mainActivityViewModel.getSunriseTime()
+                            mainActivityViewModel.getSunriseTime(settings = settings, date = selectedDate)
                         } else {
                             null
                         }
@@ -122,7 +117,7 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
                         sunriseTimeMillis?.let { formatTimeInMilliseconds(appContext, it) }
                     }
                     val adhanTimes = remember(settings, selectedDate) {
-                        mainActivityViewModel.getAdhanTimes()
+                        mainActivityViewModel.getAdhanTimes(settings = settings, date = selectedDate)
                     }
 
                     var currentTimeMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -143,7 +138,8 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
                     }
 
                     val includeHijriDate = settings?.isDisplayHijriDate ?: true
-                    val dateHeaderHtml = remember(includeHijriDate, currentTimeMillis) {
+                    val todayDate = remember(currentTimeMillis) { LocalDate.now() }
+                    val dateHeaderHtml = remember(includeHijriDate, todayDate) {
                         if (!showCalendar) {
                             getString(
                                 R.string.hijri_date,
@@ -177,7 +173,6 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
                         }
                     }
 
-                    val todayDate = remember(currentTimeMillis) { LocalDate.now() }
                     val uiState = TodayUiState(
                         showCalendar = showCalendar,
                         dateHeaderHtml = dateHeaderHtml,
@@ -233,8 +228,10 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
                         },
                         onOnboardingFinish = {
                             showOnboardingCoach = false
-                            firstIncompleteToDoProvider?.invoke()?.let { demoToDo ->
-                                onSwipeToDelete(0, demoToDo)
+                            if (incompleteToDos.itemCount > 0) {
+                                incompleteToDos.peek(0)?.let { demoToDo ->
+                                    onSwipeToDelete(0, demoToDo)
+                                }
                             }
                         },
                         onCalendarDateSelected = ::onCalendarDateSelected,
@@ -247,7 +244,6 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
 
     override fun onDestroyView() {
         snackbarHostState = null
-        firstIncompleteToDoProvider = null
         super.onDestroyView()
     }
 
@@ -261,10 +257,18 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
         )
 
         if (!showCalendar) {
+            val navController = findNavController()
             when {
-                settings.isFirstLaunch -> findNavController().navigate(R.id.welcomeFragment)
-                settings.appVersionCode < BuildConfig.VERSION_CODE ->
-                    findNavController().navigate(R.id.changelogFragment)
+                settings.isFirstLaunch -> {
+                    if (navController.currentDestination?.id == R.id.todayFragment) {
+                        navController.navigate(R.id.welcomeFragment)
+                    }
+                }
+                settings.appVersionCode < BuildConfig.VERSION_CODE -> {
+                    if (navController.currentDestination?.id == R.id.todayFragment) {
+                        navController.navigate(R.id.changelogFragment)
+                    }
+                }
                 settings.showOnBoardingTutorial -> {
                     showOnboardingCoach = true
                     val updated = settings.copy(showOnBoardingTutorial = false)

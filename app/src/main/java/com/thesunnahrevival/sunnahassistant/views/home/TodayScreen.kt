@@ -46,7 +46,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInParent
@@ -140,10 +139,20 @@ fun TodayScreen(
         modifier = modifier.fillMaxSize(),
         color = extendedColors.screenBackground
     ) {
+        val rootBoundsModifier = if (uiState.showOnboardingCoach) {
+            Modifier.onGloballyPositioned { coords ->
+                if (coords.isAttached) {
+                    rootCoords = coords
+                }
+            }
+        } else {
+            Modifier
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .onGloballyPositioned { rootCoords = it }
+                .then(rootBoundsModifier)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 AnimatedVisibility(visible = uiState.banner != null) {
@@ -257,9 +266,10 @@ fun TodayScreen(
                                 isReminderDisabled = isReminderDisabled,
                                 formatAdhanCountdown = formatAdhanCountdown
                             )
-                            val boundsModifier = if (index == 0) {
+                            val boundsModifier = if (uiState.showOnboardingCoach && index == 0) {
                                 Modifier.onGloballyPositioned { coords ->
-                                    rootCoords?.let { root ->
+                                    val root = rootCoords
+                                    if (root != null && root.isAttached && coords.isAttached) {
                                         firstCardBounds = root.localBoundingBoxOf(coords, clipBounds = false)
                                     }
                                 }
@@ -305,15 +315,23 @@ fun TodayScreen(
                 }
             }
 
+            val fabBoundsModifier = if (uiState.showOnboardingCoach) {
+                Modifier.onGloballyPositioned { coords ->
+                    if (coords.isAttached) {
+                        fabBounds = coords.boundsInParent()
+                    }
+                }
+            } else {
+                Modifier
+            }
+
             PulsingAddToDoFab(
                 shouldPulse = isEmpty,
                 onClick = onAddToDoClick,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(16.dp)
-                    .onGloballyPositioned { coords ->
-                        fabBounds = coords.boundsInParent()
-                    }
+                    .then(fabBoundsModifier)
             )
 
             SnackbarHost(
@@ -326,7 +344,7 @@ fun TodayScreen(
                         snackbarData = data,
                         backgroundColor = extendedColors.brand,
                         contentColor = MaterialTheme.colors.onPrimary,
-                        actionColor = Color.Black
+                        actionColor = extendedColors.onBrandAction
                     )
                 }
             )
@@ -394,7 +412,7 @@ private fun CategoryChipRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(categories, key = { it.label }) { chip ->
+        items(categories, key = { it.filterValue }) { chip ->
             val isSelected = selectedCategory == chip.filterValue
             Surface(
                 shape = RoundedCornerShape(50),

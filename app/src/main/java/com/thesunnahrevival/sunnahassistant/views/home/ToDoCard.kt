@@ -216,6 +216,7 @@ fun ToDoCard(
                         fontSize = 13.sp,
                         color = secondaryTextColor,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(end = 8.dp)
                     )
 
@@ -325,7 +326,7 @@ fun ToDoCard(
 
 @Composable
 private fun StatusIcon(
-    iconRes: Int,
+    @androidx.annotation.DrawableRes iconRes: Int,
     contentDescription: String
 ) {
     Icon(

@@ -59,7 +59,7 @@ class CalendarFragment : TodayFragment() {
 
     override fun onCalendarVisibleMonthChanged(year: Int, monthNumber: Int) {
         val newMonth = YearMonth.of(year, monthNumber)
-        if (newMonth != visibleMonth || eventDatesState.isEmpty()) {
+        if (newMonth != visibleMonth) {
             visibleMonth = newMonth
             refreshEventDates(newMonth)
         }

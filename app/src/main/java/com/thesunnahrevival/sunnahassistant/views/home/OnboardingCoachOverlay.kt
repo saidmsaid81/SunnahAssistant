@@ -46,7 +46,8 @@ private data class CoachMarkStep(
     val title: String,
     val description: String,
     val targetRect: Rect?,
-    val alignCardTop: Boolean
+    val isCircularTarget: Boolean,
+    val centerCard: Boolean
 )
 
 @Composable
@@ -62,25 +63,29 @@ fun OnboardingCoachOverlay(
             title = stringResource(R.string.add_new_to_do).trim(),
             description = stringResource(R.string.add_new_to_do_description).trim(),
             targetRect = fabBounds,
-            alignCardTop = true
+            isCircularTarget = true,
+            centerCard = true
         ),
         CoachMarkStep(
             title = stringResource(R.string.edit_to_do).trim(),
             description = stringResource(R.string.edit_to_do_description).trim(),
             targetRect = firstCardBounds,
-            alignCardTop = false
+            isCircularTarget = false,
+            centerCard = false
         ),
         CoachMarkStep(
             title = stringResource(R.string.gestures_demo).trim(),
             description = stringResource(R.string.gestures_description).trim(),
             targetRect = firstCardBounds,
-            alignCardTop = false
+            isCircularTarget = false,
+            centerCard = false
         ),
         CoachMarkStep(
             title = stringResource(R.string.change_theme).trim(),
             description = stringResource(R.string.change_theme_description).trim(),
             targetRect = null,
-            alignCardTop = true
+            isCircularTarget = false,
+            centerCard = true
         )
     )
 
@@ -114,30 +119,32 @@ fun OnboardingCoachOverlay(
 
             currentStep.targetRect?.let { rect ->
                 val pad = 8.dp.toPx()
-                val left = (rect.left - pad).coerceAtLeast(0f)
-                val top = (rect.top - pad).coerceAtLeast(0f)
-                val width = (rect.width + pad * 2).coerceAtMost(size.width - left)
-                val height = (rect.height + pad * 2).coerceAtMost(size.height - top)
-                val corner = if (stepIndex == 0) width / 2f else 12.dp.toPx()
+                val left = (rect.left - pad).coerceIn(0f, size.width)
+                val top = (rect.top - pad).coerceIn(0f, size.height)
+                val width = (rect.width + pad * 2).coerceIn(0f, (size.width - left).coerceAtLeast(0f))
+                val height = (rect.height + pad * 2).coerceIn(0f, (size.height - top).coerceAtLeast(0f))
+                val corner = if (currentStep.isCircularTarget) width / 2f else 12.dp.toPx()
 
-                drawRoundRect(
-                    color = Color.Transparent,
-                    topLeft = Offset(left, top),
-                    size = Size(width, height),
-                    cornerRadius = CornerRadius(corner, corner),
-                    blendMode = BlendMode.Clear
-                )
-                drawRoundRect(
-                    color = extendedColors.brand,
-                    topLeft = Offset(left, top),
-                    size = Size(width, height),
-                    cornerRadius = CornerRadius(corner, corner),
-                    style = Stroke(width = 2.5.dp.toPx())
-                )
+                if (width > 0f && height > 0f) {
+                    drawRoundRect(
+                        color = Color.Transparent,
+                        topLeft = Offset(left, top),
+                        size = Size(width, height),
+                        cornerRadius = CornerRadius(corner, corner),
+                        blendMode = BlendMode.Clear
+                    )
+                    drawRoundRect(
+                        color = extendedColors.brand,
+                        topLeft = Offset(left, top),
+                        size = Size(width, height),
+                        cornerRadius = CornerRadius(corner, corner),
+                        style = Stroke(width = 2.5.dp.toPx())
+                    )
+                }
             }
         }
 
-        val cardAlignment = if (currentStep.alignCardTop) {
+        val cardAlignment = if (currentStep.centerCard) {
             Alignment.Center
         } else {
             Alignment.BottomCenter

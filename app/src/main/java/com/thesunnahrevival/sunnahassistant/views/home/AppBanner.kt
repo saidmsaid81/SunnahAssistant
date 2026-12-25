@@ -21,7 +21,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -103,7 +102,7 @@ private fun BannerActionLabel(
         text = label.uppercase(),
         style = MaterialTheme.typography.button,
         fontWeight = FontWeight.Bold,
-        color = Color.Black,
+        color = MaterialTheme.extendedColors.onBrandAction,
         modifier = Modifier
             .clip(RoundedCornerShape(4.dp))
             .clickable(role = Role.Button, onClick = onClick)
