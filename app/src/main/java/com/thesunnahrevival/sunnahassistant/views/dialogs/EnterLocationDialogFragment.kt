@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.ViewModelProvider
-import com.thesunnahrevival.sunnahassistant.BuildConfig
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
@@ -61,7 +60,6 @@ class EnterLocationDialogFragment : DialogFragment() {
                         statusMessage = statusMessage,
                         isError = isError,
                         isLoading = isLoading,
-                        locationTestTag = "${BuildConfig.APPLICATION_ID}:id/location",
                         onLocationInputChange = {
                             locationInput = it
                             if (isError) {

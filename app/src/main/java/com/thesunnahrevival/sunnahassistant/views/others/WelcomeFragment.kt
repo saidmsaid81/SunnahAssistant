@@ -16,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.navigation.fragment.findNavController
-import com.thesunnahrevival.sunnahassistant.BuildConfig
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.views.MainActivity
@@ -79,8 +78,7 @@ class WelcomeFragment : SunnahAssistantFragment() {
                         },
                         onReadPrivacyPolicyClick = {
                             findNavController().navigate(R.id.privacyPolicyFragment)
-                        },
-                        checkboxResourceId = "${BuildConfig.APPLICATION_ID}:id/checkbox"
+                        }
                     )
                 }
             }

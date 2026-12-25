@@ -20,13 +20,9 @@ import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -40,21 +36,17 @@ data class WelcomeUiState(
     val isReady: Boolean = false
 )
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun WelcomeScreen(
     uiState: WelcomeUiState,
     onShareUsageDataChange: (Boolean) -> Unit,
     onGetStartedClick: () -> Unit,
-    onReadPrivacyPolicyClick: () -> Unit,
-    checkboxResourceId: String = "checkbox"
+    onReadPrivacyPolicyClick: () -> Unit
 ) {
     val extendedColors = MaterialTheme.extendedColors
 
     Surface(
-        modifier = Modifier
-            .fillMaxSize()
-            .semantics { testTagsAsResourceId = true },
+        modifier = Modifier.fillMaxSize(),
         color = extendedColors.screenBackground
     ) {
         Box(
@@ -119,8 +111,7 @@ fun WelcomeScreen(
                             colors = CheckboxDefaults.colors(
                                 checkedColor = MaterialTheme.colors.primary,
                                 checkmarkColor = Color.White
-                            ),
-                            modifier = Modifier.testTag(checkboxResourceId)
+                            )
                         )
                         Text(
                             text = stringResource(R.string.share_anonymous_usage_data_string),
