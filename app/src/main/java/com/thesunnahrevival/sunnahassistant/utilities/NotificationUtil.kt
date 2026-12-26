@@ -267,6 +267,14 @@ fun updateToDoNotificationChannel(
     }
 }
 
+fun updatePrayerNotificationChannel(context: Context, settings: AppSettings) =
+    updatePrayerNotificationChannel(
+        context,
+        resolvePrayerNotificationToneUri(context, settings),
+        settings.isVibrate,
+        settings.priority
+    )
+
 fun updatePrayerNotificationChannel(
     context: Context,
     notificationToneUri: Uri?,

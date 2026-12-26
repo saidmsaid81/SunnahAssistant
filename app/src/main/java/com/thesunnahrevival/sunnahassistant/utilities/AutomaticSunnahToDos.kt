@@ -1,0 +1,74 @@
+package com.thesunnahrevival.sunnahassistant.utilities
+
+import android.content.Context
+import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.PrayerTimeCalculator
+import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
+import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
+import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
+import java.time.LocalDate
+import java.util.TreeSet
+
+private const val MINUTE_IN_SECONDS = 60L
+private const val OCCURRENCES = 3
+
+/** The to-dos suggested when prayer alerts are turned on, at times that follow today's prayers. */
+fun getAutomaticSunnahToDos(context: Context, settings: AppSettings): List<ToDo> {
+    val today = LocalDate.now()
+    val prayerTimes = getPrayerTimesInSeconds(context, settings, today) ?: return emptyList()
+    val templateToDos = TemplateToDos().getTemplateToDos(context)
+    val (fajr, dhuhr, asr, maghrib, isha) = prayerTimes
+
+    val timeByTemplateId = buildMap {
+        put(READING_QURAN_ID, fajr + 30 * MINUTE_IN_SECONDS)
+        put(FASTING_MONDAYS_THURSDAYS_ID, maghrib + 30 * MINUTE_IN_SECONDS)
+        put(READING_MORNING_ADHKAAR_ID, fajr + 25 * MINUTE_IN_SECONDS)
+        put(READING_EVENING_ADHKAAR_ID, asr + 25 * MINUTE_IN_SECONDS)
+        put(READING_SURATUL_KAHF_ID, fajr + 45 * MINUTE_IN_SECONDS)
+        put(READING_SURATUL_MULK_ID, isha + 30 * MINUTE_IN_SECONDS)
+        val dhuha = getTimestampInSeconds("08:00")
+        if (dhuha in fajr..dhuhr) put(PRAYING_DHUHA_ID, dhuha)
+    }
+
+    return timeByTemplateId.mapNotNull { (templateId, timeInSeconds) ->
+        val template = templateToDos[templateId]?.second ?: return@mapNotNull null
+        template.copy(
+            timeInSeconds = timeInSeconds,
+            isReminderEnabled = true,
+            offsetInMinutes = 0,
+            repeatsFromDate = today.toString(),
+            endsOnDate = getEndDate(today, template).toString(),
+            completedDates = TreeSet(),
+            deletedDates = TreeSet(),
+            isAutomaticToDo = true
+        )
+    }
+}
+
+private fun getPrayerTimesInSeconds(
+    context: Context,
+    settings: AppSettings,
+    date: LocalDate
+): List<Long>? {
+    val prayerNames = context.resources.getStringArray(R.array.prayer_names)
+    val categoryName = context.resources.getStringArray(R.array.categories)[2]
+    return PrayerTimeCalculator(settings, prayerNames, categoryName)
+        .getPrayerTimeToDos(
+            date.dayOfMonth,
+            date.month.ordinal,
+            date.year,
+            BooleanArray(5) { true },
+            IntArray(5)
+        )
+        .takeIf { it.size == 5 }
+        ?.map { it.timeInSeconds }
+}
+
+/** The day of the third repetition, so that a suggestion the user ignores goes away. */
+private fun getEndDate(startDate: LocalDate, toDo: ToDo): LocalDate {
+    val days = toDo.customScheduleDays
+    if (toDo.frequency != Frequency.Weekly || days.isNullOrEmpty()) return startDate.plusDays(2)
+    return generateSequence(startDate) { it.plusDays(1) }
+        .filter { (it.dayOfWeek.value % 7) + 1 in days }
+        .elementAt(OCCURRENCES - 1)
+}

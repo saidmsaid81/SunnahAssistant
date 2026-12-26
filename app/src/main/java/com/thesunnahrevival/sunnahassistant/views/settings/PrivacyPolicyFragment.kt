@@ -1,11 +1,20 @@
 package com.thesunnahrevival.sunnahassistant.views.settings
 
-import com.thesunnahrevival.sunnahassistant.views.others.WebViewFragment
-import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.ViewGroup
+import androidx.navigation.fragment.findNavController
+import com.thesunnahrevival.sunnahassistant.utilities.openWebView
+import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
+import com.thesunnahrevival.sunnahassistant.views.others.PrivacyPolicyRoute
 
-class PrivacyPolicyFragment : WebViewFragment() {
+class PrivacyPolicyFragment : SunnahAssistantFragment() {
 
-    override fun getLink() = "file:///android_asset/policy.html"
-
-    override fun createScreenBars(default: ScreenBars) = default
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ) = createRouteView {
+        PrivacyPolicyRoute(onOpenWebView = { link -> findNavController().openWebView(link) })
+    }
 }

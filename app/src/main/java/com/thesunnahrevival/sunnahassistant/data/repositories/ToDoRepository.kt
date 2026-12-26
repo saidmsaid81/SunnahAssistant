@@ -302,7 +302,7 @@ class SunnahAssistantRepository private constructor(private val applicationConte
     }
 
     suspend fun updateDeletedCategories(
-        deletedCategories: ArrayList<String>,
+        deletedCategories: List<String>,
         uncategorized: String
     ) {
         for (deletedCategory in deletedCategories) {
@@ -333,6 +333,9 @@ class SunnahAssistantRepository private constructor(private val applicationConte
     }
 
     fun closeDB() = SunnahAssistantDatabase.getInstance(applicationContext).closeDB()
+
+    fun getDBVersion() =
+        SunnahAssistantDatabase.getInstance(applicationContext).openHelper.readableDatabase.version
 
     fun flushDBToFile() = SunnahAssistantDatabase.getInstance(applicationContext).flushToFile()
 

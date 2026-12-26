@@ -20,7 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -269,7 +269,7 @@ private fun PrayerNotificationToneDialog(
     onDismiss: () -> Unit
 ) {
     val extendedColors = MaterialTheme.extendedColors
-    var selectedIndex by remember(initialSelectedIndex) { mutableIntStateOf(initialSelectedIndex) }
+    var selectedIndex by rememberSaveable(initialSelectedIndex) { mutableIntStateOf(initialSelectedIndex) }
     val options = listOf(
         stringResource(R.string.adhan_makkah_short),
         stringResource(R.string.adhan_madinah_short),

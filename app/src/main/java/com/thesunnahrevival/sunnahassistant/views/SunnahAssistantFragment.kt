@@ -3,13 +3,19 @@ package com.thesunnahrevival.sunnahassistant.views
 import android.os.Bundle
 import android.view.View
 import androidx.annotation.CallSuper
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.FloatingWindow
 import androidx.navigation.fragment.findNavController
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
 import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
+import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
 
 open class SunnahAssistantFragment : Fragment() {
     val mainActivityViewModel by activityViewModels<SunnahAssistantViewModel>()
@@ -39,10 +45,20 @@ open class SunnahAssistantFragment : Fragment() {
     /** For titles that are only known, or that change, while the screen is shown. */
     protected fun updateTitle(title: String) = showScreenBars(screenBars.copy(title = title))
 
+    protected fun updateTopBarActions(actions: List<TopBarAction>, overflowItems: List<OverflowItem>) =
+        showScreenBars(screenBars.copy(actions = actions, overflowItems = overflowItems))
+
     private fun showScreenBars(bars: ScreenBars) {
         screenBars = bars
         (activity as? MainActivity)?.showScreenBars(bars)
     }
+
+    /** Shows [route], which holds everything the screen does. */
+    protected fun createRouteView(route: @Composable () -> Unit) =
+        ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent { SunnahAssistantTheme(content = route) }
+        }
 
     override fun onResume() {
         super.onResume()

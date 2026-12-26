@@ -51,17 +51,19 @@ class InAppBrowser(private val context: Context, lifecycleScope: LifecycleCorout
         findNavController: NavController,
         showShareIcon: Boolean = true,
         predefinedToDoId: Int? = null
+    ) = launchInAppBrowser(link, findNavController::openWebView, showShareIcon, predefinedToDoId)
+
+    /** [onOpenWebView] is called instead when no browser on the device can show pages in the app. */
+    fun launchInAppBrowser(
+        link: String,
+        onOpenWebView: (link: String, predefinedToDoId: Int?) -> Unit,
+        showShareIcon: Boolean = true,
+        predefinedToDoId: Int? = null
     ) {
         if (!isValidUrl(link))
             throw MalformedURLException("$link is an invalid url")
         if (browserPackageName == null) {//No supported browser
-            val bundle = Bundle().apply {
-                putString("link", link)
-                if (predefinedToDoId != null) {
-                    putInt(PREDEFINED_TO_DO_ID, predefinedToDoId)
-                }
-            }
-            findNavController.navigate(R.id.webviewFragment, bundle)
+            onOpenWebView(link, predefinedToDoId)
             return
         }
 
@@ -143,4 +145,12 @@ class InAppBrowser(private val context: Context, lifecycleScope: LifecycleCorout
             flags
         )
     }
+}
+
+fun NavController.openWebView(link: String, predefinedToDoId: Int? = null) {
+    val arguments = Bundle().apply {
+        putString("link", link)
+        if (predefinedToDoId != null) putInt(PREDEFINED_TO_DO_ID, predefinedToDoId)
+    }
+    navigate(R.id.webviewFragment, arguments)
 }

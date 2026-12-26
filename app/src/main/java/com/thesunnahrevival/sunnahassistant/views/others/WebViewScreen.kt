@@ -1,6 +1,7 @@
 package com.thesunnahrevival.sunnahassistant.views.others
 
 import android.graphics.Bitmap
+import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebResourceRequest
@@ -67,7 +68,7 @@ fun WebViewScreen(
                                 request: WebResourceRequest?
                             ): Boolean {
                                 val targetUrl = request?.url?.toString().orEmpty()
-                                if (targetUrl.isEmpty()) return false
+                                if (targetUrl.isEmpty() || request.isPageRedirect()) return false
                                 if (targetUrl.startsWith("mailto:")) {
                                     currentMailToClick(targetUrl)
                                 } else {
@@ -103,4 +104,13 @@ fun WebViewScreen(
             }
         }
     }
+}
+
+/**
+ * A page that sends the user on by itself. Opened in place: in a new screen, Back would return to
+ * the first page, which redirects again.
+ */
+private fun WebResourceRequest?.isPageRedirect(): Boolean {
+    if (this == null || url.scheme !in listOf("http", "https")) return false
+    return !hasGesture() || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isRedirect)
 }

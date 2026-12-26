@@ -2,7 +2,6 @@ package com.thesunnahrevival.sunnahassistant.views.home
 
 import android.content.Intent
 import android.os.Build
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
 import androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
@@ -10,10 +9,10 @@ import androidx.navigation.fragment.findNavController
 import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
-import com.thesunnahrevival.sunnahassistant.utilities.generateEmailIntent
 import com.thesunnahrevival.sunnahassistant.utilities.openDeveloperPage
 import com.thesunnahrevival.sunnahassistant.utilities.openPlayStore
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
+import com.thesunnahrevival.sunnahassistant.views.sendFeedbackEmail
 import com.thesunnahrevival.sunnahassistant.views.shareAppIntent
 import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
@@ -44,7 +43,7 @@ abstract class MenuBarFragment : SunnahAssistantFragment() {
                 findNavController().navigate(R.id.backupRestoreFragment)
             })
             add(OverflowItem(R.string.share_app, ::shareApp))
-            add(OverflowItem(R.string.send_feedback, ::sendFeedback))
+            add(OverflowItem(R.string.send_feedback) { sendFeedbackEmail(requireContext()) })
             add(OverflowItem(R.string.about_app) {
                 findNavController().navigate(R.id.aboutAppFragment)
             })
@@ -52,7 +51,7 @@ abstract class MenuBarFragment : SunnahAssistantFragment() {
                 openPlayStore(requireContext(), "com.thesunnahrevival.sunnahassistant")
             })
             add(OverflowItem(R.string.help_translate_app_button) {
-                translateLink(this@MenuBarFragment)
+                translateLink(requireContext())
             })
             add(OverflowItem(R.string.more_apps) { openDeveloperPage(requireContext()) })
             add(OverflowItem(R.string.open_source_licenses) {
@@ -81,15 +80,5 @@ abstract class MenuBarFragment : SunnahAssistantFragment() {
         startActivity(
             Intent.createChooser(shareAppIntent(requireContext()), getString(R.string.share_app))
         )
-    }
-
-    private fun sendFeedback() {
-        val intent = generateEmailIntent()
-        if (intent.resolveActivity(requireActivity().packageManager) != null) {
-            startActivity(intent)
-        } else {
-            Toast.makeText(context, getString(R.string.no_email_app_installed), Toast.LENGTH_LONG)
-                .show()
-        }
     }
 }

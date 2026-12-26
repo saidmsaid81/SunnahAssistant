@@ -11,7 +11,8 @@ import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantAlertDi
 import com.thesunnahrevival.sunnahassistant.views.dialogs.TimePickerDialog
 import java.time.LocalTime
 
-enum class PrayerTimeSettingsDialog { LOCATION, CUSTOM_TIME, CUSTOM_OFFSET, DND_PERMISSION }
+/** [NOTIFICATION_TONE] is shown by [PrayerTimeSettingsScreen], the others by [PrayerTimeSettingsDialogs]. */
+enum class PrayerTimeSettingsDialog { LOCATION, CUSTOM_TIME, CUSTOM_OFFSET, DND_PERMISSION, NOTIFICATION_TONE }
 
 /** [customTime] and [offsetInMinutes] belong to the prayer whose dialog is open. */
 @Immutable
@@ -59,6 +60,6 @@ fun PrayerTimeSettingsDialogs(
             onConfirm = onOpenDndSettings,
             onDismiss = onDismiss
         )
-        null -> Unit
+        PrayerTimeSettingsDialog.NOTIFICATION_TONE, null -> Unit
     }
 }

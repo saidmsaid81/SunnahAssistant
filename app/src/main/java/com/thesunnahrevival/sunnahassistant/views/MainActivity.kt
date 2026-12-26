@@ -53,11 +53,11 @@ import com.thesunnahrevival.sunnahassistant.utilities.SUPPORTED_LOCALES
 import com.thesunnahrevival.sunnahassistant.utilities.TO_DO_ID
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
+import com.thesunnahrevival.sunnahassistant.viewmodels.BackupRestoreViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantAlertDialog
 import com.thesunnahrevival.sunnahassistant.views.home.CalendarFragment
 import com.thesunnahrevival.sunnahassistant.views.home.TodayFragment
-import com.thesunnahrevival.sunnahassistant.views.settings.BackupRestoreFragment
 import com.thesunnahrevival.sunnahassistant.views.shell.AppShell
 import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
@@ -449,11 +449,11 @@ open class MainActivity : AppCompatActivity() {
         if (isFromHistory || !intent.getBooleanExtra(EXTRA_IS_DATA_RESTORED, false)) return
         navController.navigate(
             R.id.backupRestoreFragment,
-            bundleOf(BackupRestoreFragment.ARG_IS_DATA_RESTORED to true)
+            bundleOf(BackupRestoreViewModel.ARG_IS_DATA_RESTORED to true)
         )
     }
 
-    private fun showAlarmPermissionDialogIfNeeded() {
+    fun showAlarmPermissionDialogIfNeeded() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
             if (!alarmManager.canScheduleExactAlarms()) {
