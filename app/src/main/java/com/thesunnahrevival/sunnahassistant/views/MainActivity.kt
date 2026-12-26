@@ -314,6 +314,11 @@ open class MainActivity : AppCompatActivity() {
     }
 
     private fun applySettings(settings: AppSettings) {
+        if (!settings.isFirstLaunch) {
+            // A restored backup brings its own choice, which Firebase does not know about yet
+            firebaseAnalytics.setAnalyticsCollectionEnabled(settings.shareAnonymousUsageData)
+        }
+
         when (settings.themeMode) {
             AppSettings.THEME_MODE_LIGHT -> {
                 AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)

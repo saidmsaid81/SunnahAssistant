@@ -33,9 +33,10 @@
     <string name="prayer_offset_minute">دقيقة(/دقائق)</string>
     <string name="value">القيمة</string>
     <string name="add_prayer_time">تفعيل التنبيهات الزمنية الخاصة بصلاة تلقائية</string>
-    <string name="welcome">مرحبا بكم في مساعد السنة:</string>
+    <string name="welcome">مرحبا بكم في مساعد السنة</string>
     <string name="tagline">رفيقك اليومي لحياة إسلامية أكثر إنتاجية — مهامك، مواقيت الصلاة، السنن اليومية، القرآن والأذكار في مكان واحد.</string>
     <string name="quick_setup">ابدأ الاستخدام</string>
+    <string name="restore_from_a_backup">الاستعادة من نسخة احتياطية</string>
     <string name="delete_to_do">تم حذف المهام</string>
     <string name="undo_delete">التراجع</string>
     <string name="cannot_delete_prayer_time">يمكن حذف تنبيهات الصلاة التلقائية من الإعدادات فقط</string>

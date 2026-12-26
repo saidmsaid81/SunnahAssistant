@@ -33,9 +33,10 @@
     <string name="prayer_offset_minute">minute(s)</string>
     <string name="value">Value</string>
     <string name="add_prayer_time">Activate automatic Salah(Prayer) time alerts</string>
-    <string name="welcome">Welcome to Sunnah Assistant:</string>
+    <string name="welcome">Welcome to Sunnah Assistant</string>
     <string name="tagline">Your daily companion for a more productive Muslim life — tasks, prayer times, Sunnah habits, Quran &amp; adhkaar in one place.</string>
     <string name="quick_setup">Get Started</string>
+    <string name="restore_from_a_backup">Restore from a backup</string>
     <string name="delete_to_do">To-Do Deleted</string>
     <string name="undo_delete">Undo</string>
     <string name="cannot_delete_prayer_time">Automatic Prayer alerts can only be deleted from Settings</string>

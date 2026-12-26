@@ -80,6 +80,9 @@ class WelcomeFragment : SunnahAssistantFragment() {
                             mainActivityViewModel.settingsValue = updatedSettings
                             mainActivityViewModel.updateSettings(updatedSettings)
                         },
+                        onRestoreClick = {
+                            findNavController().navigate(R.id.backupRestoreFragment)
+                        },
                         onReadPrivacyPolicyClick = {
                             findNavController().navigate(R.id.privacyPolicyFragment)
                         }
