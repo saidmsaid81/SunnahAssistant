@@ -64,6 +64,6 @@ class DailyHadithRepository private constructor(private val applicationContext: 
     }
 
     enum class DailyHadithFetchingStatus {
-        LOADING, SUCCESSFUL, FAILED
+        SUCCESSFUL, FAILED
     }
 }

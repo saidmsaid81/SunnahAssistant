@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.Ignore
 import androidx.room.PrimaryKey
 import java.io.Serializable
+import java.util.Locale
 
 @Entity(tableName = "surahs")
 data class Surah(
@@ -36,4 +37,7 @@ data class Surah(
             verseCount: Int,
             startPage: Int
     ) : this(id, arabicName, transliteratedName, isMakki, verseCount, startPage, null)
+
+    fun getLocalizedName(locale: Locale): String =
+        if (locale.language.equals("ar", ignoreCase = true)) arabicName else transliteratedName
 }

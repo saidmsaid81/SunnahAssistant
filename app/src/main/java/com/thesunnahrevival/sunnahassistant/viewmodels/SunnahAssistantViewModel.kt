@@ -20,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.asLiveData
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -363,9 +362,6 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     }
 
     fun observeSettings(): Flow<AppSettings?> = mRepository.getAppSettings()
-
-    // Only for the screens that still use LiveData (Slice 9e).
-    fun getSettings() = observeSettings().asLiveData()
 
     suspend fun getAppSettingsValue(): AppSettings? {
         return mRepository.getAppSettingsValue()
@@ -899,6 +895,10 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     suspend fun toggleAyahBookmark(ayah: Ayah) {
         quranTranslationRepository.toggleAyahBookmarkStatus(ayah.id)
     }
+
+    /** False until a page is opened, such as when the system restores the reader after closing the app. */
+    val hasCurrentQuranPage: Boolean
+        get() = _currentQuranPage != null
 
     fun getCurrentQuranPage() = _currentQuranPage ?: 1
 

@@ -77,6 +77,7 @@ private val DarkModeMushafColorFilter: ColorFilter = ColorFilter.colorMatrix(
 @Composable
 fun QuranReaderScreen(
     uiState: QuranReaderUiState,
+    insets: ReaderInsets,
     loadPageImage: suspend (Int) -> QuranPageLoadResult,
     loadPageMeta: suspend (Int) -> QuranPageMeta,
     onPageSelected: (Int) -> Unit,
@@ -96,8 +97,8 @@ fun QuranReaderScreen(
     val extendedColors = MaterialTheme.extendedColors
     val density = LocalDensity.current
     val appLayoutDirection = LocalLayoutDirection.current
-    val topInsetDp = with(density) { uiState.topInsetPx.toDp() }
-    val bottomInsetDp = with(density) { uiState.bottomInsetPx.toDp() }
+    val topInsetDp = with(density) { insets.topPx.toDp() }
+    val bottomInsetDp = with(density) { insets.bottomPx.toDp() }
     val isDarkMode = !MaterialTheme.colors.isLight
 
     var rootSize by remember { mutableStateOf(IntSize.Zero) }

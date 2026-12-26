@@ -3,6 +3,7 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 import android.app.Application
 import android.widget.Toast
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -39,6 +40,10 @@ class ResourcesNextActionViewModel(application: Application) : AndroidViewModel(
     var hasUsedAction = false
         private set
 
+    /** Changes when a to-do has been marked as complete, so that the next actions may be different. */
+    var markedAsCompleteCount by mutableIntStateOf(0)
+        private set
+
     fun onActionUsed() {
         hasUsedAction = true
     }
@@ -73,7 +78,7 @@ class ResourcesNextActionViewModel(application: Application) : AndroidViewModel(
         isSheetOpen = false
     }
 
-    fun markToDoAsComplete(toDoId: Int, onMarkedAsComplete: () -> Unit) {
+    fun markToDoAsComplete(toDoId: Int) {
         viewModelScope.launch(Dispatchers.IO) {
             resourcesNextActionRepository.markToDoAsComplete(toDoId)
             lastQuranPage?.let {
@@ -83,7 +88,7 @@ class ResourcesNextActionViewModel(application: Application) : AndroidViewModel(
                 _nextActionsData.value = adhkaarResourcesNextActionRepository.getAdhkaarNextActions(it).first()
             }
             withContext(Dispatchers.Main) {
-                onMarkedAsComplete()
+                markedAsCompleteCount++
                 Toast.makeText(getApplication(), R.string.marked_as_complete, Toast.LENGTH_SHORT).show()
             }
         }

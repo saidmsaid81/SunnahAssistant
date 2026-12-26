@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -29,7 +30,7 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
     private val isLoading: MutableSharedFlow<Boolean> = MutableSharedFlow()
     private val flagRepository = FlagRepository.getInstance(getApplication())
     private val adhkaarResourcesNextActionRepository = AdhkaarResourcesNextActionRepository.getInstance(application)
-    private val _nextActionRefreshTrigger = MutableStateFlow(0)
+    private val _nextActionsRevision = MutableStateFlow(0)
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
@@ -39,14 +40,15 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun refreshNextActions() {
-        _nextActionRefreshTrigger.value++
+    /** Reads the next actions again when [revision] is a new one. */
+    fun refreshNextActions(revision: Int) {
+        _nextActionsRevision.value = revision
     }
 
     fun getAdhkaarItemsByChapterId(chapterId: Int): StateFlow<AdhkaarUiState> {
         return combine(
             adhkaarItemRepository.getAdhkaarItemsByChapterId(chapterId).onStart { emit(listOf()) },
-            _nextActionRefreshTrigger.flatMapLatest {
+            _nextActionsRevision.flatMapLatest {
                 adhkaarResourcesNextActionRepository.getAdhkaarNextActions(chapterId).onStart { emit(NextActionsData()) }
             }
         ) { adhkaarItems, nextActions ->
@@ -68,12 +70,6 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
         return adhkaarItemRepository.getChapterNameByChapterId(id, getLocale().language)
     }
 
-    fun toggleBookmark(itemId: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
-            adhkaarItemRepository.toggleBookmark(itemId)
-        }
-    }
-
     fun setBookmarks(items: List<AdhkaarDisplayItem>, shouldBookmark: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
             items.forEach { item ->
@@ -88,9 +84,8 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
         flagRepository.setFlag(HAS_SEEN_SWIPE_ADHKAAR_TUTORIAL, 1)
     }
 
-    fun swipeAdhkaarTutorialStatus(): Flow<Int?> {
-        return flagRepository.getIntFlagFlow(HAS_SEEN_SWIPE_ADHKAAR_TUTORIAL)
-    }
+    val hasSeenSwipeTutorial: Flow<Boolean> =
+        flagRepository.getIntFlagFlow(HAS_SEEN_SWIPE_ADHKAAR_TUTORIAL).map { it == 1 }
     
     private fun processAdhkaarItems(items: List<AdhkaarItem>): List<AdhkaarDisplayItem> {
         val locale = getApplication<Application>().getLocale()

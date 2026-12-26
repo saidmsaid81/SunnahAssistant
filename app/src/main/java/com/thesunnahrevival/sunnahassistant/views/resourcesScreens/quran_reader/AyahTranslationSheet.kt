@@ -43,7 +43,6 @@ import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantBottomS
 import com.thesunnahrevival.sunnahassistant.views.utilities.ArabicTextWithTranslationShimmer
 import com.thesunnahrevival.sunnahassistant.views.utilities.GrayLine
 import com.thesunnahrevival.sunnahassistant.views.utilities.QuranEncAttributionFooter
-import com.thesunnahrevival.sunnahassistant.views.utilities.TranslationDropdown
 
 /** The translations of [ayah], over the page it is on. */
 @Composable
@@ -88,18 +87,12 @@ fun AyahTranslationSheet(
                 ayahNumber = ayah.ayah.number,
                 isLandscape = isLandscape
             )
-            TranslationDropdown(
-                translationUiState.allTranslations,
-                translationUiState.selectedTranslations,
-                translationUiState.translationsDownloadInProgress,
-                translationUiState.translationsWithUpdatesAvailable,
-                translationUiState.updatesAvailableCount,
-                translationUiState.isUpdatingInstalledTranslations,
-                expanded,
-                onUpdateAllTranslations,
-                onUpdateTranslation,
-                translationUiState.updateProgress,
-                onTranslationToggle
+            AyahTranslationDropdown(
+                translationUiState = translationUiState,
+                isExpanded = expanded,
+                onUpdateAllTranslations = onUpdateAllTranslations,
+                onUpdateTranslation = onUpdateTranslation,
+                onTranslationToggle = onTranslationToggle
             )
             LazyColumn(
                 modifier = Modifier

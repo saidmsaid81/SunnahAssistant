@@ -19,10 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -34,19 +34,25 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantBottomSheet
 import com.thesunnahrevival.sunnahassistant.views.home.resourcesSection.ResourceCard
 import com.thesunnahrevival.sunnahassistant.views.home.resourcesSection.ResourceTitle
 import com.thesunnahrevival.sunnahassistant.views.home.resourcesSection.ShimmerResourceCard
 import com.thesunnahrevival.sunnahassistant.views.utilities.GrayLine
+import com.thesunnahrevival.sunnahassistant.views.utilities.rememberToDoLinkOpener
 
 /** Runs the action at once, without waiting for a tap, when there is only one. */
 @Composable
 fun ResourcesNextActionSheetHost(
     viewModel: ResourcesNextActionViewModel,
-    handler: ResourcesNextActionHandler
+    mainViewModel: SunnahAssistantViewModel,
+    navigation: NextActionNavigation
 ) {
     if (!viewModel.isSheetOpen) return
+    val context = LocalContext.current
+    val openLink = rememberToDoLinkOpener(navigation.onOpenWebView)
+    val handler = ResourcesNextActionHandler(context, viewModel, mainViewModel, navigation)
     val nextActionsData by viewModel.nextActionsData.collectAsState()
 
     LaunchedEffect(nextActionsData) {
@@ -60,7 +66,7 @@ fun ResourcesNextActionSheetHost(
 
     ResourcesNextActionSheet(
         nextActionsData = nextActionsData,
-        onInfoClick = handler::onInfoClick,
+        onInfoClick = openLink,
         onActionClick = { action ->
             viewModel.onActionUsed()
             handler.onActionClick(action)

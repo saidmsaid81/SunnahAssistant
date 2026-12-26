@@ -120,8 +120,6 @@ data class QuranReaderUiState(
     val coachHighlightPage: Int? = null,
     val coachHighlights: List<HighlightBox> = emptyList(),
     val pageJumpRequest: PageJumpRequest? = null,
-    val topInsetPx: Int = 0,
-    val bottomInsetPx: Int = 0,
     val profileRevision: Int = 0,
     val nextActionRevision: Int = 0,
     val pageReloadRevisions: Map<Int, Int> = emptyMap()
