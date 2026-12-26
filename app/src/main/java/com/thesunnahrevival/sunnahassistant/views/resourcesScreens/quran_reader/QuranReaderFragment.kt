@@ -41,8 +41,11 @@ import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.MARK_AS_COMPLETE_RESULT_KEY
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionFragment
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 class QuranReaderFragment : SunnahAssistantFragment() {
@@ -57,6 +60,7 @@ class QuranReaderFragment : SunnahAssistantFragment() {
     private var longPressTutorialDismissedThisVisit = false
     private var tutorialPageNumber: Int? = null
     private var jumpRequestCounter = 0L
+    private var pendingLeaveImmersiveRunnable: Runnable? = null
 
     @Volatile
     private var activePageProfile: QuranPageProfile = QuranPageProfile.CLASSIC
@@ -90,6 +94,7 @@ class QuranReaderFragment : SunnahAssistantFragment() {
         observeAyahSelection()
         handleBackPressed()
 
+        mainActivityViewModel.statusBarHeight.observe(viewLifecycleOwner) { refreshSystemInsets() }
         mainActivityViewModel.navBarHeight.observe(viewLifecycleOwner) { refreshSystemInsets() }
 
         requireActivity().supportFragmentManager.setFragmentResultListener(
@@ -156,6 +161,7 @@ class QuranReaderFragment : SunnahAssistantFragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        cancelPendingLeaveImmersive()
         loadedPages.clear()
         inFlightDownloads.clear()
         pageImageCache.evictAll()
@@ -177,30 +183,49 @@ class QuranReaderFragment : SunnahAssistantFragment() {
     }
 
     private fun computeTopInsetPx(windowInsets: WindowInsetsCompat? = null): Int {
-        val insets = windowInsets ?: activity?.window?.decorView?.let { ViewCompat.getRootWindowInsets(it) }
-        return insets
-            ?.getInsetsIgnoringVisibility(
-                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
-            )
+        val topType = WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
+        val fromArg = windowInsets?.getInsetsIgnoringVisibility(topType)?.top?.takeIf { it > 0 }
+        if (fromArg != null) return fromArg
+
+        val fromDecor = activity?.window?.decorView
+            ?.let { ViewCompat.getRootWindowInsets(it) }
+            ?.getInsetsIgnoringVisibility(topType)
             ?.top
             ?.takeIf { it > 0 }
-            ?: mainActivityViewModel.statusBarHeight.value
-            ?: 0
+        if (fromDecor != null) return fromDecor
+
+        return mainActivityViewModel.statusBarHeight.value ?: 0
     }
 
     private fun computeBottomInsetPx(windowInsets: WindowInsetsCompat? = null): Int {
-        val insets = windowInsets ?: activity?.window?.decorView?.let { ViewCompat.getRootWindowInsets(it) }
-        return insets
-            ?.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars())
+        val navType = WindowInsetsCompat.Type.navigationBars()
+        val fromArg = windowInsets?.getInsetsIgnoringVisibility(navType)?.bottom?.takeIf { it > 0 }
+        if (fromArg != null) return fromArg
+
+        val fromDecor = activity?.window?.decorView
+            ?.let { ViewCompat.getRootWindowInsets(it) }
+            ?.getInsetsIgnoringVisibility(navType)
             ?.bottom
             ?.takeIf { it > 0 }
-            ?: mainActivityViewModel.navBarHeight.value
-            ?: 0
+        if (fromDecor != null) return fromDecor
+
+        return mainActivityViewModel.navBarHeight.value ?: 0
     }
 
     private fun refreshSystemInsets(windowInsets: WindowInsetsCompat? = null) {
-        val top = computeTopInsetPx(windowInsets)
-        val bottom = computeBottomInsetPx(windowInsets)
+        val measuredTop = computeTopInsetPx(windowInsets)
+        val measuredBottom = computeBottomInsetPx(windowInsets)
+        // Retain non-zero insets while immersive so hidden system bars never shift the Mushaf page.
+        val top = if (uiState.isImmersive && measuredTop == 0 && uiState.topInsetPx > 0) {
+            uiState.topInsetPx
+        } else {
+            measuredTop
+        }
+        val bottom = if (uiState.isImmersive && measuredBottom == 0 && uiState.bottomInsetPx > 0) {
+            uiState.bottomInsetPx
+        } else {
+            measuredBottom
+        }
         if (uiState.topInsetPx != top || uiState.bottomInsetPx != bottom) {
             uiState = uiState.copy(topInsetPx = top, bottomInsetPx = bottom)
         }
@@ -229,6 +254,7 @@ class QuranReaderFragment : SunnahAssistantFragment() {
                 null
             } ?: return@withContext QuranPageLoadResult.NotFound
 
+            ensureActive()
             val image = QuranPageImage(
                 bitmap = bitmap.asImageBitmap(),
                 originalWidth = bitmap.width,
@@ -262,7 +288,11 @@ class QuranReaderFragment : SunnahAssistantFragment() {
         viewmodel.getLinesByPageNumber(newPage)
         mainActivityViewModel.updateCurrentPage(newPage)
 
-        val shouldClearAyahHighlight = uiState.selectedAyahPage != null && uiState.selectedAyahPage != newPage
+        val isJumpingToSelectedAyah = uiState.pageJumpRequest?.pageNumber == uiState.selectedAyahPage
+        val shouldClearAyahHighlight =
+            uiState.selectedAyahPage != null &&
+                uiState.selectedAyahPage != newPage &&
+                !isJumpingToSelectedAyah
         uiState = uiState.copy(
             currentPage = newPage,
             selectedAyahPage = if (shouldClearAyahHighlight) null else uiState.selectedAyahPage,
@@ -273,14 +303,14 @@ class QuranReaderFragment : SunnahAssistantFragment() {
 
         val previousTutorialPage = tutorialPageNumber
         if (previousTutorialPage != null && previousTutorialPage != newPage) {
-            handleTutorialPageSwipe(newPage)
+            handleTutorialPageSwipe()
         } else if (
             uiState.activeTutorialStep == QuranTutorialStep.NONE &&
             loadedPages.contains(newPage)
         ) {
             showTutorial()
         } else if (previousPage != newPage && uiState.activeTutorialStep == QuranTutorialStep.LONG_PRESS) {
-            handleTutorialPageSwipe(newPage)
+            handleTutorialPageSwipe()
         }
     }
 
@@ -303,7 +333,7 @@ class QuranReaderFragment : SunnahAssistantFragment() {
     }
 
     private fun onPageTap(imageX: Float, imageY: Float) {
-        if (stayInImmersiveMode) {
+        if (stayInImmersiveMode && imageX >= 0f && imageY >= 0f) {
             onPageLongPress(imageX, imageY)
             return
         }
@@ -367,13 +397,16 @@ class QuranReaderFragment : SunnahAssistantFragment() {
         if (!inFlightDownloads.add(pageNumber)) {
             return
         }
+        val shouldCheckDownloadDialog = !viewmodel.hasSeenDownloadFilesDialog
+        if (shouldCheckDownloadDialog) {
+            viewmodel.hasSeenDownloadFilesDialog = true
+        }
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             try {
-                if (!viewmodel.hasSeenDownloadFilesDialog &&
+                if (shouldCheckDownloadDialog &&
                     !viewmodel.isHideDownloadFilePrompt() &&
                     !viewmodel.isTallUpgradeAvailable()
                 ) {
-                    viewmodel.hasSeenDownloadFilesDialog = true
                     withContext(Dispatchers.Main) {
                         if (!isAdded) return@withContext
                         val fm = requireActivity().supportFragmentManager
@@ -405,7 +438,7 @@ class QuranReaderFragment : SunnahAssistantFragment() {
                     }
                 }
             } finally {
-                withContext(Dispatchers.Main) {
+                withContext(Dispatchers.Main + NonCancellable) {
                     inFlightDownloads.remove(pageNumber)
                 }
             }
@@ -480,8 +513,15 @@ class QuranReaderFragment : SunnahAssistantFragment() {
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, callback)
     }
 
+    private fun cancelPendingLeaveImmersive() {
+        val runnable = pendingLeaveImmersiveRunnable ?: return
+        (activity as? MainActivity)?.window?.decorView?.removeCallbacks(runnable)
+        pendingLeaveImmersiveRunnable = null
+    }
+
     @Suppress("DEPRECATION")
     private fun enterImmersiveMode() {
+        cancelPendingLeaveImmersive()
         uiState = uiState.copy(isImmersive = true)
         val mainActivity = activity as? MainActivity ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -503,6 +543,7 @@ class QuranReaderFragment : SunnahAssistantFragment() {
 
     @Suppress("DEPRECATION")
     private fun leaveImmersiveMode() {
+        cancelPendingLeaveImmersive()
         uiState = uiState.copy(
             isImmersive = false,
             selectedAyahPage = null,
@@ -515,7 +556,9 @@ class QuranReaderFragment : SunnahAssistantFragment() {
                 controller.show(WindowInsets.Type.navigationBars())
             }
         } else {
-            mainActivity.window.decorView.postDelayed({
+            val decorView = mainActivity.window.decorView
+            val runnable = Runnable {
+                pendingLeaveImmersiveRunnable = null
                 var flags = (
                     View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                         or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
@@ -525,8 +568,10 @@ class QuranReaderFragment : SunnahAssistantFragment() {
                     flags = flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
                     flags = flags or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
                 }
-                mainActivity.window.decorView.systemUiVisibility = flags
-            }, 100)
+                decorView.systemUiVisibility = flags
+            }
+            pendingLeaveImmersiveRunnable = runnable
+            decorView.postDelayed(runnable, 100)
         }
     }
 
@@ -544,19 +589,25 @@ class QuranReaderFragment : SunnahAssistantFragment() {
             val linesToHighlight = viewmodel.getLinesByAyahId(ayahId)
             if (linesToHighlight.isEmpty()) return@launch
 
-            val pageNumber = linesToHighlight.first().pageNumber
-            val boxes = linesToHighlight.map {
-                HighlightBox(it.minX, it.minY, it.maxX, it.maxY)
-            }
-
             withContext(Dispatchers.Main) {
                 if (!isAdded) return@withContext
+                val targetPage = if (linesToHighlight.any { it.pageNumber == uiState.currentPage }) {
+                    uiState.currentPage
+                } else {
+                    linesToHighlight.first().pageNumber
+                }
+                val boxes = linesToHighlight
+                    .filter { it.pageNumber == targetPage }
+                    .map { HighlightBox(it.minX, it.minY, it.maxX, it.maxY) }
+                if (boxes.isEmpty()) return@withContext
+
                 uiState = uiState.copy(
-                    selectedAyahPage = pageNumber,
+                    selectedAyahPage = targetPage,
                     selectedAyahHighlights = boxes
                 )
-                if (uiState.currentPage != pageNumber) {
-                    requestPageJump(pageNumber, animate = true)
+                if (uiState.currentPage != targetPage) {
+                    val isAdjacent = abs(uiState.currentPage - targetPage) <= 1
+                    requestPageJump(targetPage, animate = isAdjacent)
                 }
                 showAyahTranslationSheetIfNeeded()
             }
@@ -641,7 +692,7 @@ class QuranReaderFragment : SunnahAssistantFragment() {
         }
     }
 
-    private fun handleTutorialPageSwipe(newPage: Int) {
+    private fun handleTutorialPageSwipe() {
         when (uiState.activeTutorialStep) {
             QuranTutorialStep.TAP -> {
                 dismissTapTutorial()
@@ -659,9 +710,6 @@ class QuranReaderFragment : SunnahAssistantFragment() {
                 }
             }
             QuranTutorialStep.NONE -> Unit
-        }
-        if (uiState.activeTutorialStep != QuranTutorialStep.NONE) {
-            tutorialPageNumber = newPage
         }
     }
 
@@ -773,9 +821,13 @@ class QuranReaderFragment : SunnahAssistantFragment() {
                     if (!isAdded) return@collect
                     val wasReady = uiState.isQuranDataReady
                     if (activePageProfile != profile) {
-                        activePageProfile = profile
-                        pageImageCache.evictAll()
-                        loadedPages.clear()
+                        if (wasReady) {
+                            applyNewPageProfile(profile)
+                        } else {
+                            activePageProfile = profile
+                            pageImageCache.evictAll()
+                            loadedPages.clear()
+                        }
                     }
                     val currentPage = mainActivityViewModel.getCurrentQuranPage().coerceIn(1, TOTAL_QURAN_PAGES)
                     uiState = uiState.copy(

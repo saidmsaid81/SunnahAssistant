@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -177,9 +179,9 @@ internal fun QuranHighlightCanvas(
         }
     }
 
-    val breathProgress = if (coachRects.isNotEmpty()) {
+    val breathProgressState = if (coachRects.isNotEmpty()) {
         val transition = rememberInfiniteTransition(label = "coach_highlight_breath")
-        val animated by transition.animateFloat(
+        transition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
@@ -191,41 +193,44 @@ internal fun QuranHighlightCanvas(
             ),
             label = "coach_breath_progress"
         )
-        animated
     } else {
-        0f
+        null
     }
 
-    val coachFillColor = extendedColors.brand.copy(
-        alpha = COACH_FILL_ALPHA_MIN + (COACH_FILL_ALPHA_MAX - COACH_FILL_ALPHA_MIN) * breathProgress
-    )
-    val coachStrokeColor = extendedColors.brand.copy(
-        alpha = COACH_STROKE_ALPHA_MIN + (COACH_STROKE_ALPHA_MAX - COACH_STROKE_ALPHA_MIN) * breathProgress
-    )
+    val brandColor = extendedColors.brand
     val ayahHighlightColor = extendedColors.quranAyahHighlight
 
     Canvas(modifier = modifier) {
-        val cornerRadius = CornerRadius(coachCornerRadiusPx, coachCornerRadiusPx)
-        val stroke = Stroke(width = coachStrokeWidthPx)
-        coachRects.forEach { rect ->
-            val topLeft = Offset(rect.left, rect.top)
-            val size = Size(
-                width = (rect.right - rect.left).coerceAtLeast(0f),
-                height = (rect.bottom - rect.top).coerceAtLeast(0f)
+        if (coachRects.isNotEmpty()) {
+            val breathProgress = breathProgressState?.value ?: 0f
+            val coachFillColor = brandColor.copy(
+                alpha = COACH_FILL_ALPHA_MIN + (COACH_FILL_ALPHA_MAX - COACH_FILL_ALPHA_MIN) * breathProgress
             )
-            drawRoundRect(
-                color = coachFillColor,
-                topLeft = topLeft,
-                size = size,
-                cornerRadius = cornerRadius
+            val coachStrokeColor = brandColor.copy(
+                alpha = COACH_STROKE_ALPHA_MIN + (COACH_STROKE_ALPHA_MAX - COACH_STROKE_ALPHA_MIN) * breathProgress
             )
-            drawRoundRect(
-                color = coachStrokeColor,
-                topLeft = topLeft,
-                size = size,
-                cornerRadius = cornerRadius,
-                style = stroke
-            )
+            val cornerRadius = CornerRadius(coachCornerRadiusPx, coachCornerRadiusPx)
+            val stroke = Stroke(width = coachStrokeWidthPx)
+            coachRects.forEach { rect ->
+                val topLeft = Offset(rect.left, rect.top)
+                val size = Size(
+                    width = (rect.right - rect.left).coerceAtLeast(0f),
+                    height = (rect.bottom - rect.top).coerceAtLeast(0f)
+                )
+                drawRoundRect(
+                    color = coachFillColor,
+                    topLeft = topLeft,
+                    size = size,
+                    cornerRadius = cornerRadius
+                )
+                drawRoundRect(
+                    color = coachStrokeColor,
+                    topLeft = topLeft,
+                    size = size,
+                    cornerRadius = cornerRadius,
+                    style = stroke
+                )
+            }
         }
 
         connectedSelectedRects.forEach { rect ->
@@ -442,6 +447,8 @@ internal fun QuranLongPressTutorialCoach(
         caretShiftXPx = 0f
     }
 
+    val caretOverlapPx = with(density) { 1.dp.roundToPx() }
+
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tween(COACH_FADE_IN_MS, easing = LinearOutSlowInEasing)),
@@ -461,9 +468,9 @@ internal fun QuranLongPressTutorialCoach(
                     pointUp = true,
                     fillColor = extendedColors.quranCoachBackground,
                     borderColor = extendedColors.quranCoachBorder,
-                    modifier = Modifier
-                        .offset { IntOffset(x = caretShiftXPx.roundToInt(), y = 0) }
-                        .offset(y = 1.dp)
+                    modifier = Modifier.absoluteOffset {
+                        IntOffset(x = caretShiftXPx.roundToInt(), y = caretOverlapPx)
+                    }
                 )
             }
 
@@ -524,9 +531,9 @@ internal fun QuranLongPressTutorialCoach(
                     pointUp = false,
                     fillColor = extendedColors.quranCoachBackground,
                     borderColor = extendedColors.quranCoachBorder,
-                    modifier = Modifier
-                        .offset { IntOffset(x = caretShiftXPx.roundToInt(), y = 0) }
-                        .offset(y = (-1).dp)
+                    modifier = Modifier.absoluteOffset {
+                        IntOffset(x = caretShiftXPx.roundToInt(), y = -caretOverlapPx)
+                    }
                 )
             }
         }
@@ -540,41 +547,44 @@ private fun CoachCaret(
     borderColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val strokeWidthPx = with(LocalDensity.current) { 1.2.dp.toPx() }
-    Canvas(modifier = modifier.size(width = 16.dp, height = 9.dp)) {
-        val w = size.width
-        val h = size.height
-        val fillPath = Path().apply {
-            if (pointUp) {
-                moveTo(0f, h)
-                lineTo(w, h)
-                lineTo(w / 2f, h * 0.11f)
-                close()
-            } else {
-                moveTo(0f, 0f)
-                lineTo(w, 0f)
-                lineTo(w / 2f, h * 0.89f)
-                close()
+    Box(
+        modifier = modifier
+            .size(width = 16.dp, height = 9.dp)
+            .drawWithCache {
+                val strokeWidthPx = 1.2.dp.toPx()
+                val w = size.width
+                val h = size.height
+                val fillPath = Path().apply {
+                    if (pointUp) {
+                        moveTo(0f, h)
+                        lineTo(w, h)
+                        lineTo(w / 2f, h * 0.11f)
+                        close()
+                    } else {
+                        moveTo(0f, 0f)
+                        lineTo(w, 0f)
+                        lineTo(w / 2f, h * 0.89f)
+                        close()
+                    }
+                }
+                val strokePath = Path().apply {
+                    if (pointUp) {
+                        moveTo(w * 0.04f, h)
+                        lineTo(w / 2f, h * 0.15f)
+                        lineTo(w * 0.96f, h)
+                    } else {
+                        moveTo(w * 0.04f, 0f)
+                        lineTo(w / 2f, h * 0.85f)
+                        lineTo(w * 0.96f, 0f)
+                    }
+                }
+                val stroke = Stroke(width = strokeWidthPx, join = StrokeJoin.Round)
+                onDrawBehind {
+                    drawPath(path = fillPath, color = fillColor)
+                    drawPath(path = strokePath, color = borderColor, style = stroke)
+                }
             }
-        }
-        val strokePath = Path().apply {
-            if (pointUp) {
-                moveTo(w * 0.04f, h)
-                lineTo(w / 2f, h * 0.15f)
-                lineTo(w * 0.96f, h)
-            } else {
-                moveTo(w * 0.04f, 0f)
-                lineTo(w / 2f, h * 0.85f)
-                lineTo(w * 0.96f, 0f)
-            }
-        }
-        drawPath(path = fillPath, color = fillColor)
-        drawPath(
-            path = strokePath,
-            color = borderColor,
-            style = Stroke(width = strokeWidthPx, join = StrokeJoin.Round)
-        )
-    }
+    )
 }
 
 @Composable

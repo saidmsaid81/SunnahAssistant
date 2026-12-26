@@ -452,19 +452,25 @@ private fun PortraitQuranPageLayout(
             if (isImmersive) {
                 val nextActionLabel = pageMeta.nextActionLabel
                 if (nextActionLabel != null) {
-                    QuranNextActionPill(
-                        label = nextActionLabel,
-                        onClick = onNextActionClick,
-                        elevationDp = 2f,
-                        modifier = Modifier.align(Alignment.CenterStart)
-                    )
-                    if (pageImage != null) {
-                        Text(
-                            text = pageNumber.toString(),
-                            color = extendedColors.textSecondary,
-                            fontSize = 16.sp,
-                            modifier = Modifier.align(Alignment.CenterEnd)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        QuranNextActionPill(
+                            label = nextActionLabel,
+                            onClick = onNextActionClick,
+                            elevationDp = 2f,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
+                        Spacer(modifier = Modifier.weight(1f))
+                        if (pageImage != null) {
+                            Text(
+                                text = pageNumber.toString(),
+                                color = extendedColors.textSecondary,
+                                fontSize = 16.sp,
+                                modifier = Modifier.padding(start = 12.dp)
+                            )
+                        }
                     }
                 } else if (pageImage != null) {
                     Text(
@@ -624,8 +630,8 @@ private fun MushafImageSurface(
         currentOnCoachAnchorUpdated(translated)
     }
 
-    val gestureModifier = if (transform != null) {
-        Modifier.pointerInput(pageNumber, transform) {
+    val gestureModifier = when {
+        transform != null -> Modifier.pointerInput(pageNumber, transform) {
             detectTapGestures(
                 onTap = { tapOffset ->
                     val imagePoint = transform.viewToImage(tapOffset)
@@ -637,8 +643,12 @@ private fun MushafImageSurface(
                 }
             )
         }
-    } else {
-        Modifier
+        !hasTimedOut -> Modifier.pointerInput(pageNumber) {
+            detectTapGestures(
+                onTap = { currentOnPageTap(-1f, -1f) }
+            )
+        }
+        else -> Modifier
     }
 
     Box(
