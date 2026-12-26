@@ -16,12 +16,4 @@
         <item name="colorOnSurface">@color/colorAccent</item>
     </style>
 
-    <style name="QuranDockButton">
-        <item name="android:layout_width">44dp</item>
-        <item name="android:layout_height">44dp</item>
-        <item name="android:padding">10dp</item>
-        <item name="android:scaleType">fitCenter</item>
-        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
-    </style>
-
 </resources>

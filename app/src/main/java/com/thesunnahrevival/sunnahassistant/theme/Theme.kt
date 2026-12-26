@@ -94,7 +94,14 @@ data class SunnahAssistantExtendedColors(
     val onBrandAction: Color,
     val snackbarBackground: Color,
     val snackbarContent: Color,
-    val snackbarAction: Color
+    val snackbarAction: Color,
+    val quranDockBackground: Color,
+    val quranCoachBackground: Color,
+    val quranCoachBorder: Color,
+    val quranCoachBadgeBackground: Color,
+    val quranCoachRippleFill: Color,
+    val quranCoachRippleStroke: Color,
+    val quranAyahHighlight: Color
 )
 
 private val LightExtendedColors = SunnahAssistantExtendedColors(
@@ -123,7 +130,14 @@ private val LightExtendedColors = SunnahAssistantExtendedColors(
     onBrandAction = Color.Black,
     snackbarBackground = Color(0xFF323232),
     snackbarContent = Color.White,
-    snackbarAction = Color(0xFFFF8A7E)
+    snackbarAction = Color(0xFFFF8A7E),
+    quranDockBackground = Color.White,
+    quranCoachBackground = Color.White,
+    quranCoachBorder = Color(0x47EC685B),
+    quranCoachBadgeBackground = Color(0x1CEC685B),
+    quranCoachRippleFill = Color(0x29EC685B),
+    quranCoachRippleStroke = Color(0x8CEC685B),
+    quranAyahHighlight = Color(0x1EFFFF00)
 )
 
 private val DarkExtendedColors = SunnahAssistantExtendedColors(
@@ -152,7 +166,14 @@ private val DarkExtendedColors = SunnahAssistantExtendedColors(
     onBrandAction = Color.Black,
     snackbarBackground = Color(0xFFF2F2F2),
     snackbarContent = Color(0xFF1F1F1F),
-    snackbarAction = Color(0xFFC63D31)
+    snackbarAction = Color(0xFFC63D31),
+    quranDockBackground = Color(0xFF424242),
+    quranCoachBackground = Color(0xFF2F2F2F),
+    quranCoachBorder = Color(0x59EC685B),
+    quranCoachBadgeBackground = Color(0x26EC685B),
+    quranCoachRippleFill = Color(0x33EC685B),
+    quranCoachRippleStroke = Color(0x99EC685B),
+    quranAyahHighlight = Color(0x1EFFFF00)
 )
 
 val LocalSunnahAssistantColors = staticCompositionLocalOf { LightExtendedColors }

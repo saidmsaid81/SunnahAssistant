@@ -1,24 +1,24 @@
 package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
 
-import android.animation.AnimatorSet
-import android.animation.ObjectAnimator
 import android.app.NotificationManager
 import android.content.Context
-import android.graphics.RectF
+import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Bundle
-import android.view.Gravity
+import android.util.LruCache
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
-import android.view.animation.DecelerateInterpolator
-import android.widget.FrameLayout
-import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
@@ -26,401 +26,449 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
-import androidx.viewpager2.widget.ViewPager2
-import com.google.android.material.button.MaterialButton
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Line
-import com.thesunnahrevival.sunnahassistant.databinding.FragmentQuranReaderBinding
+import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.NOTIFICATION_ID
 import com.thesunnahrevival.sunnahassistant.utilities.QURAN_PAGE_FROM_NOTIFICATION
+import com.thesunnahrevival.sunnahassistant.utilities.QuranPageProfile
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
+import com.thesunnahrevival.sunnahassistant.utilities.getQuranPageFile
+import com.thesunnahrevival.sunnahassistant.utilities.resolveQuranPageProfile
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranReaderViewModel
 import com.thesunnahrevival.sunnahassistant.views.MainActivity
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
-import com.thesunnahrevival.sunnahassistant.views.adapters.QuranPageAdapter
-import com.thesunnahrevival.sunnahassistant.views.customviews.HighlightOverlayView
-import com.thesunnahrevival.sunnahassistant.views.listeners.QuranPageInteractionListener
-import com.thesunnahrevival.sunnahassistant.views.reduceDragSensitivity
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.MARK_AS_COMPLETE_RESULT_KEY
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionFragment
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 import kotlin.math.sqrt
 
-class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListener {
-    private var _quranReaderBinding: FragmentQuranReaderBinding? = null
-    private val quranReaderBinding get() = _quranReaderBinding
-
-    private var stayInImmersiveMode = false
-    private var isImmersive = false
-
-    private var lastTouchX: Float = 0f
-    private var lastTouchY: Float = 0f
-
-    private var isAyahTranslationShowing = false
-    private var isQuranDataReady = false
-    private var isViewPagerInitialized = false
+class QuranReaderFragment : SunnahAssistantFragment() {
 
     private val viewmodel by viewModels<QuranReaderViewModel>()
 
-    private enum class TutorialStep { NONE, TAP, LONG_PRESS }
+    private var uiState by mutableStateOf(QuranReaderUiState())
 
-    private var activeTutorialStep = TutorialStep.NONE
+    private var stayInImmersiveMode = false
+    private var isAyahTranslationShowing = false
     private var tapTutorialDismissedThisVisit = false
     private var longPressTutorialDismissedThisVisit = false
     private var tutorialPageNumber: Int? = null
-    private var tapRippleAnimator: AnimatorSet? = null
-    private var coachHighlightOverlay: HighlightOverlayView? = null
+    private var jumpRequestCounter = 0L
+    private var pendingLeaveImmersiveRunnable: Runnable? = null
+
+    @Volatile
+    private var activePageProfile: QuranPageProfile = QuranPageProfile.CLASSIC
+
     private val loadedPages = mutableSetOf<Int>()
-
-    private lateinit var quranPageAdapter: QuranPageAdapter
-
+    private val inFlightDownloads = mutableSetOf<Int>()
+    private val pageImageCache = LruCache<String, QuranPageImage>(PAGE_CACHE_MAX_ENTRIES)
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
+    ): View {
         super.onCreateView(inflater, container, savedInstanceState)
 
         setCurrentPageFromArgumentIfAvailable()
 
-        _quranReaderBinding = FragmentQuranReaderBinding.inflate(inflater)
-        setupDock()
-
-        quranPageAdapter = QuranPageAdapter(
-            activity = requireActivity(),
-            pageNumbers = (1..604).toList(),
-            listener = this
+        val appContext = requireContext().applicationContext
+        activePageProfile = resolveQuranPageProfile(appContext)
+        val initialPage = mainActivityViewModel.getCurrentQuranPage().coerceIn(1, TOTAL_QURAN_PAGES)
+        uiState = QuranReaderUiState(
+            initialPage = initialPage,
+            currentPage = initialPage,
+            topInsetPx = computeTopInsetPx(),
+            bottomInsetPx = computeBottomInsetPx()
         )
+
         observeQuranDataPrepopulation()
         observeActiveQuranPageProfile()
         observePageLinesForTutorial()
+        observeAyahSelection()
         handleBackPressed()
 
-        mainActivityViewModel.navBarHeight.observe(viewLifecycleOwner) { applyBottomInset() }
-
+        mainActivityViewModel.statusBarHeight.observe(viewLifecycleOwner) { refreshSystemInsets() }
+        mainActivityViewModel.navBarHeight.observe(viewLifecycleOwner) { refreshSystemInsets() }
 
         requireActivity().supportFragmentManager.setFragmentResultListener(
             MARK_AS_COMPLETE_RESULT_KEY,
             viewLifecycleOwner
         ) { _, _ ->
             val currentPage = mainActivityViewModel.getCurrentQuranPage()
-            updateDock(currentPage)
-            val pageView = quranReaderBinding?.viewPager?.findViewWithTag<View>(currentPage) ?: return@setFragmentResultListener
-            showNextActionIfAvailable(pageView, currentPage)
+            uiState = uiState.copy(nextActionRevision = uiState.nextActionRevision + 1)
+            updateDockForPage(currentPage)
         }
 
-        return quranReaderBinding?.root
+        updateDockForPage(initialPage)
+
+        return ComposeView(requireContext()).apply {
+            keepScreenOn = true
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+                refreshSystemInsets(insets)
+                insets
+            }
+            setContent {
+                SunnahAssistantTheme {
+                    QuranReaderScreen(
+                        uiState = uiState,
+                        loadPageImage = ::loadPageImage,
+                        loadPageMeta = ::loadPageMeta,
+                        onPageSelected = ::onPageSelected,
+                        onPageJumpHandled = ::onPageJumpHandled,
+                        onPageLoaded = ::onPageLoaded,
+                        onPageNotFound = ::onPageNotFound,
+                        onPageTap = ::onPageTap,
+                        onPageLongPress = ::onPageLongPress,
+                        onDownloadAllPagesClick = ::onDownloadAllPagesRequested,
+                        onBackClick = {
+                            requireActivity().onBackPressedDispatcher.onBackPressed()
+                        },
+                        onTranslationsClick = {
+                            if (uiState.isQuranDataReady) {
+                                findNavController().navigate(R.id.pageTranslationFragment)
+                            }
+                        },
+                        onBookmarkClick = {
+                            if (uiState.isQuranDataReady) {
+                                toggleCurrentPageBookmark()
+                            }
+                        },
+                        onSurahsClick = ::openSurahList,
+                        onNextActionClick = ::openResourcesNextAction
+                    )
+                }
+            }
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        if (isQuranDataReady) {
-            val currentPage = mainActivityViewModel.getCurrentQuranPage()
-            quranReaderBinding?.viewPager?.setCurrentItem((currentPage - 1), false)
-        }
-    }
-
-    private val pageChangeCallback = object : ViewPager2.OnPageChangeCallback() {
-        override fun onPageSelected(position: Int) {
-            super.onPageSelected(position)
-            val newPage = position + 1
-            viewmodel.getLinesByPageNumber(newPage)
-            mainActivityViewModel.updateCurrentPage(newPage)
-            val highlightOverlay: HighlightOverlayView? = quranReaderBinding?.viewPager
-                ?.findViewWithTag("overlay_$position")
-            highlightOverlay?.clearHighlights()
-            updateDock(newPage)
-
-            val previousTutorialPage = tutorialPageNumber
-            if (previousTutorialPage != null && previousTutorialPage != newPage) {
-                handleTutorialPageSwipe(newPage)
-            } else if (activeTutorialStep == TutorialStep.NONE && loadedPages.contains(newPage)) {
-                showTutorial()
-            }
-        }
-    }
-
-    override fun onQuranPageClick(view: View) {
-        if (stayInImmersiveMode) {
-            view.performLongClick()
-            return
-        }
-
-        val stepBeforeTap = activeTutorialStep
-        when (stepBeforeTap) {
-            TutorialStep.TAP -> {
-                dismissTapTutorial()
-                viewLifecycleOwner.lifecycleScope.launch {
-                    viewmodel.setHasSeenTapTutorial()
-                    showLongPressTutorialIfNeeded()
-                }
-            }
-            TutorialStep.LONG_PRESS -> {
-                dismissLongPressTutorial()
-                longPressTutorialDismissedThisVisit = true
-                viewLifecycleOwner.lifecycleScope.launch {
-                    viewmodel.recordLongPressTutorialGotIt()
-                }
-            }
-            TutorialStep.NONE -> {
-                viewLifecycleOwner.lifecycleScope.launch {
-                    viewmodel.setHasSeenTapTutorial()
-                }
-            }
-        }
-
-        if (isImmersive) {
-            leaveImmersiveMode()
-        } else {
-            enterImmersiveMode()
-        }
-    }
-
-    override fun isInImmersiveMode(): Boolean = isImmersive
-    override fun onQuranPageLongClick(
-        view: View,
-        highlightOverlay: HighlightOverlayView
-    ) {
-        if (activeTutorialStep == TutorialStep.TAP) {
-            dismissTapTutorial()
-        }
-        if (activeTutorialStep == TutorialStep.LONG_PRESS) {
-            dismissLongPressTutorial()
-        }
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewmodel.setHasSeenLongPressTutorial()
-        }
-        view.parent.requestDisallowInterceptTouchEvent(true)
-
-        if (!stayInImmersiveMode) {
-            enterImmersiveMode()
-            stayInImmersiveMode = true
-        }
-
-        val location = IntArray(2)
-        view.getLocationOnScreen(location)
-
-        val rawX = lastTouchX - location[0]
-        val rawY = lastTouchY - location[1]
-
-        val x = (rawX - highlightOverlay.getOffsetX()) / highlightOverlay.getScaleX()
-        val y = (rawY - highlightOverlay.getOffsetY()) / highlightOverlay.getScaleY()
-
-        val lines = viewmodel.lines
-        val selectedLine = getSelectedLine(lines, x, y)
-
-        selectedLine?.let { mainActivityViewModel.setSelectedAyahId(it.ayahId) }
-    }
-
-    override fun setLastTouchCoordinates(x: Float, y: Float) {
-        lastTouchX = x
-        lastTouchY = y
-    }
-
-    override fun onPageNotFound(
-        pageNumber: Int
-    ) {
-        loadedPages.remove(pageNumber)
-        lifecycleScope.launch(Dispatchers.IO) {
-            if (!viewmodel.hasSeenDownloadFilesDialog &&
-                !viewmodel.isHideDownloadFilePrompt() &&
-                !viewmodel.isTallUpgradeAvailable()) {
-                viewmodel.hasSeenDownloadFilesDialog = true
-                withContext(Dispatchers.Main) {
-                    if (!isAdded) return@withContext
-                    val fm = requireActivity().supportFragmentManager
-                    if (fm.findFragmentByTag("tall_quran_upgrade") == null &&
-                        fm.findFragmentByTag("download_files") == null) {
-                        val fragment = DownloadFileBottomSheetFragment.newInstance()
-                        fragment.show(fm, "download_files")
-                    }
-                }
-            }
-
-            var downloadedProfile: com.thesunnahrevival.sunnahassistant.utilities.QuranPageProfile? = null
-            try {
-                downloadedProfile = viewmodel.downloadQuranPage(pageNumber)
-            } catch(e: Exception) {
-                e.printStackTrace()
-            }
-            withContext(Dispatchers.Main) {
-                if (downloadedProfile != null && quranPageAdapter.pageProfile != downloadedProfile) {
-                    loadedPages.clear()
-                    quranPageAdapter.pageProfile = downloadedProfile
-                    val currentPage = (quranReaderBinding?.viewPager?.currentItem ?: 0) + 1
-                    viewmodel.getLinesByPageNumber(currentPage)
-                    quranReaderBinding?.viewPager?.adapter?.notifyDataSetChanged()
-                } else {
-                    quranReaderBinding?.viewPager?.adapter?.notifyItemChanged((pageNumber - 1))
-                }
-            }
-        }
-    }
-
-    override fun onDownloadAllPagesRequested() {
-        val fragment = DownloadFileBottomSheetFragment()
-        
-        val args = Bundle().apply {
-            putBoolean("auto_start_download", true)
-        }
-        fragment.arguments = args
-        
-        if (!fragment.isVisible) {
-            fragment.show(
-                requireActivity().supportFragmentManager,
-                "download_files_from_timeout"
-            )
-        }
-    }
-
-    override fun onPageLoaded(pageNumber: Int) {
-        loadedPages.add(pageNumber)
-        if ((pageNumber - 1) == quranReaderBinding?.viewPager?.currentItem) {
-            mainActivityViewModel.refreshSelectedAyahId()
-            quranReaderBinding?.viewPager?.post {
-                if (!isAdded || (pageNumber - 1) != quranReaderBinding?.viewPager?.currentItem) return@post
-                if (activeTutorialStep == TutorialStep.NONE) {
-                    showTutorial()
-                } else if (activeTutorialStep == TutorialStep.LONG_PRESS) {
-                    val cachedLines = viewmodel.pageLinesFlow.value
-                        ?.takeIf { it.first == pageNumber }
-                        ?.second
-                        ?: viewmodel.lines
-                    anchorLongPressCoachToCurrentPage(cachedLines)
-                }
-            }
-        }
-    }
-
-    override fun updatePageHeader(view: View, pageNumber: Int) {
-        val surahNameLabel = view.findViewById<TextView?>(R.id.surah_name_label) ?: return
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            val surah = withContext(Dispatchers.IO) {
-                viewmodel.getSurahByPage(pageNumber)
-            }
-
-            if (!isAdded || view.tag != pageNumber) {
-                return@launch
-            }
-
-            val locale = context?.getLocale() ?: return@launch
-            surahNameLabel.text = if (locale.language.equals("ar", ignoreCase = true)) {
-                surah?.arabicName
-            } else {
-                surah?.transliteratedName
-            }
-        }
-    }
-
-    override fun showNextActionIfAvailable(view: View, pageNumber: Int) {
-        val nextActionView = view.findViewById<MaterialButton>(R.id.next_action)
-        val pageNumberView = view.findViewById<TextView>(R.id.page_number)
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            val nextAction = withContext(Dispatchers.IO) {
-                viewmodel.getNextAction(pageNumber)
-            }
-
-            if (!isAdded || view.tag != pageNumber) {
-                return@launch
-            }
-
-            if (nextAction != null) {
-                val context = context ?: return@launch
-                val text = "${context.getString(R.string.next)}: ${context.getString(nextAction.actionResId)}"
-                
-                if (view.tag != pageNumber) {
-                    return@launch
-                }
-                
-                nextActionView.visibility = View.VISIBLE
-                nextActionView.text = text
-                (pageNumberView.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
-                    lp.gravity = Gravity.END or Gravity.CENTER_VERTICAL
-                    pageNumberView.layoutParams = lp
-                }
-                nextActionView.setOnClickListener {
-                    if (isAdded) {
-                        val fragment = ResourcesNextActionFragment()
-                        fragment.show(
-                            requireActivity().supportFragmentManager,
-                            "resources_next_action"
-                        )
-                    }
-                }
-            } else {
-                nextActionView.visibility = View.GONE
-                (pageNumberView.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
-                    lp.gravity = Gravity.CENTER
-                    pageNumberView.layoutParams = lp
-                }
-                nextActionView.setOnClickListener { }
+        if (uiState.isQuranDataReady) {
+            val targetPage = mainActivityViewModel.getCurrentQuranPage().coerceIn(1, TOTAL_QURAN_PAGES)
+            if (targetPage != uiState.currentPage) {
+                requestPageJump(targetPage, animate = false)
             }
         }
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
-        stopTapRippleAnimation()
-        clearCoachHighlight()
-        activeTutorialStep = TutorialStep.NONE
+        cancelPendingLeaveImmersive()
+        loadedPages.clear()
+        inFlightDownloads.clear()
+        pageImageCache.evictAll()
         tutorialPageNumber = null
         tapTutorialDismissedThisVisit = false
         longPressTutorialDismissedThisVisit = false
-        loadedPages.clear()
+        stayInImmersiveMode = false
+        isAyahTranslationShowing = false
         mainActivityViewModel.setSelectedAyahId(null)
-        if (isViewPagerInitialized) {
-            quranReaderBinding?.viewPager?.unregisterOnPageChangeCallback(pageChangeCallback)
-        }
         (activity as? MainActivity)?.supportActionBar?.show()
-        _quranReaderBinding = null
         viewmodel.hasSeenDownloadFilesDialog = false
-        isQuranDataReady = false
-        isViewPagerInitialized = false
         leaveImmersiveMode()
     }
 
     override fun handleEdgeToEdge() {
         // The dock replaces the toolbar in the reader.
         (activity as? MainActivity)?.supportActionBar?.hide()
-        applyBottomInset()
+        refreshSystemInsets()
     }
 
-    // Uses the nav bar size even while it is hidden, so immersive mode never moves the page.
-    private fun applyBottomInset() {
-        val root = quranReaderBinding?.root ?: return
-        val decorView = activity?.window?.decorView ?: return
-        val bottom = ViewCompat.getRootWindowInsets(decorView)
-            ?.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars())
+    private fun computeTopInsetPx(windowInsets: WindowInsetsCompat? = null): Int {
+        val topType = WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
+        val fromArg = windowInsets?.getInsetsIgnoringVisibility(topType)?.top?.takeIf { it > 0 }
+        if (fromArg != null) return fromArg
+
+        val fromDecor = activity?.window?.decorView
+            ?.let { ViewCompat.getRootWindowInsets(it) }
+            ?.getInsetsIgnoringVisibility(topType)
+            ?.top
+            ?.takeIf { it > 0 }
+        if (fromDecor != null) return fromDecor
+
+        return mainActivityViewModel.statusBarHeight.value ?: 0
+    }
+
+    private fun computeBottomInsetPx(windowInsets: WindowInsetsCompat? = null): Int {
+        val navType = WindowInsetsCompat.Type.navigationBars()
+        val fromArg = windowInsets?.getInsetsIgnoringVisibility(navType)?.bottom?.takeIf { it > 0 }
+        if (fromArg != null) return fromArg
+
+        val fromDecor = activity?.window?.decorView
+            ?.let { ViewCompat.getRootWindowInsets(it) }
+            ?.getInsetsIgnoringVisibility(navType)
             ?.bottom
             ?.takeIf { it > 0 }
-            ?: mainActivityViewModel.navBarHeight.value
-            ?: 0
-        // Padding, not margin: the root has clipToPadding="false" so the dock's shadow can fall into the nav bar area.
-        if (root.paddingBottom != bottom) root.updatePadding(bottom = bottom)
+        if (fromDecor != null) return fromDecor
+
+        return mainActivityViewModel.navBarHeight.value ?: 0
     }
 
-    private fun setupDock() {
-        val binding = quranReaderBinding ?: return
-        binding.dockBack.setOnClickListener {
-            requireActivity().onBackPressedDispatcher.onBackPressed()
+    private fun refreshSystemInsets(windowInsets: WindowInsetsCompat? = null) {
+        val measuredTop = computeTopInsetPx(windowInsets)
+        val measuredBottom = computeBottomInsetPx(windowInsets)
+        // Retain non-zero insets while immersive so hidden system bars never shift the Mushaf page.
+        val top = if (uiState.isImmersive && measuredTop == 0 && uiState.topInsetPx > 0) {
+            uiState.topInsetPx
+        } else {
+            measuredTop
         }
-        binding.dockTranslations.setOnClickListener {
-            if (isQuranDataReady) findNavController().navigate(R.id.pageTranslationFragment)
+        val bottom = if (uiState.isImmersive && measuredBottom == 0 && uiState.bottomInsetPx > 0) {
+            uiState.bottomInsetPx
+        } else {
+            measuredBottom
         }
-        binding.dockBookmark.setOnClickListener {
-            if (isQuranDataReady) toggleCurrentPageBookmark()
+        if (uiState.topInsetPx != top || uiState.bottomInsetPx != bottom) {
+            uiState = uiState.copy(topInsetPx = top, bottomInsetPx = bottom)
         }
-        binding.dockSurahs.setOnClickListener { openSurahList() }
-        binding.dockPageTotal.text = getString(R.string.quran_page_of_total, "604")
-        updateDock(mainActivityViewModel.getCurrentQuranPage())
     }
 
-    // Opens on top of the reader so back returns to the page; if the reader was opened from the list, go back to it.
+    private suspend fun loadPageImage(pageNumber: Int): QuranPageLoadResult {
+        val profile = activePageProfile
+        val cacheKey = "${profile.name}_$pageNumber"
+        pageImageCache.get(cacheKey)?.let { cached ->
+            return QuranPageLoadResult.Loaded(cached)
+        }
+
+        val appContext = context?.applicationContext ?: return QuranPageLoadResult.NotFound
+        return withContext(Dispatchers.IO) {
+            val file = getQuranPageFile(appContext, pageNumber, profile)
+            if (!file.exists()) {
+                return@withContext QuranPageLoadResult.NotFound
+            }
+            val options = BitmapFactory.Options().apply {
+                inScaled = false
+            }
+            val bitmap = try {
+                BitmapFactory.decodeFile(file.absolutePath, options)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                null
+            } ?: return@withContext QuranPageLoadResult.NotFound
+
+            ensureActive()
+            val image = QuranPageImage(
+                bitmap = bitmap.asImageBitmap(),
+                originalWidth = bitmap.width,
+                originalHeight = bitmap.height
+            )
+            pageImageCache.put(cacheKey, image)
+            QuranPageLoadResult.Loaded(image)
+        }
+    }
+
+    private suspend fun loadPageMeta(pageNumber: Int): QuranPageMeta {
+        val appContext = context ?: return QuranPageMeta()
+        return withContext(Dispatchers.IO) {
+            val surah = viewmodel.getSurahByPage(pageNumber)
+            val locale = appContext.getLocale()
+            val surahName = if (locale.language.equals("ar", ignoreCase = true)) {
+                surah?.arabicName
+            } else {
+                surah?.transliteratedName
+            }
+            val nextAction = viewmodel.getNextAction(pageNumber)
+            val nextActionLabel = nextAction?.let {
+                "${appContext.getString(R.string.next)}: ${appContext.getString(it.actionResId)}"
+            }
+            QuranPageMeta(surahName = surahName, nextActionLabel = nextActionLabel)
+        }
+    }
+
+    private fun onPageSelected(newPage: Int) {
+        val previousPage = uiState.currentPage
+        viewmodel.getLinesByPageNumber(newPage)
+        mainActivityViewModel.updateCurrentPage(newPage)
+
+        val isJumpingToSelectedAyah = uiState.pageJumpRequest?.pageNumber == uiState.selectedAyahPage
+        val shouldClearAyahHighlight =
+            uiState.selectedAyahPage != null &&
+                uiState.selectedAyahPage != newPage &&
+                !isJumpingToSelectedAyah
+        uiState = uiState.copy(
+            currentPage = newPage,
+            selectedAyahPage = if (shouldClearAyahHighlight) null else uiState.selectedAyahPage,
+            selectedAyahHighlights = if (shouldClearAyahHighlight) emptyList() else uiState.selectedAyahHighlights
+        )
+
+        updateDockForPage(newPage)
+
+        val previousTutorialPage = tutorialPageNumber
+        if (previousTutorialPage != null && previousTutorialPage != newPage) {
+            handleTutorialPageSwipe()
+        } else if (
+            uiState.activeTutorialStep == QuranTutorialStep.NONE &&
+            loadedPages.contains(newPage)
+        ) {
+            showTutorial()
+        } else if (previousPage != newPage && uiState.activeTutorialStep == QuranTutorialStep.LONG_PRESS) {
+            handleTutorialPageSwipe()
+        }
+    }
+
+    private fun onPageJumpHandled(requestId: Long) {
+        if (uiState.pageJumpRequest?.requestId == requestId) {
+            uiState = uiState.copy(pageJumpRequest = null)
+        }
+    }
+
+    private fun requestPageJump(pageNumber: Int, animate: Boolean) {
+        val target = pageNumber.coerceIn(1, TOTAL_QURAN_PAGES)
+        jumpRequestCounter += 1
+        uiState = uiState.copy(
+            pageJumpRequest = PageJumpRequest(
+                pageNumber = target,
+                animate = animate,
+                requestId = jumpRequestCounter
+            )
+        )
+    }
+
+    private fun onPageTap(imageX: Float, imageY: Float) {
+        if (stayInImmersiveMode && imageX >= 0f && imageY >= 0f) {
+            onPageLongPress(imageX, imageY)
+            return
+        }
+
+        when (uiState.activeTutorialStep) {
+            QuranTutorialStep.TAP -> {
+                dismissTapTutorial()
+                viewLifecycleOwner.lifecycleScope.launch {
+                    viewmodel.setHasSeenTapTutorial()
+                    showLongPressTutorialIfNeeded()
+                }
+            }
+            QuranTutorialStep.LONG_PRESS -> {
+                dismissLongPressTutorial()
+                longPressTutorialDismissedThisVisit = true
+                viewLifecycleOwner.lifecycleScope.launch {
+                    viewmodel.recordLongPressTutorialGotIt()
+                }
+            }
+            QuranTutorialStep.NONE -> {
+                viewLifecycleOwner.lifecycleScope.launch {
+                    viewmodel.setHasSeenTapTutorial()
+                }
+            }
+        }
+
+        if (uiState.isImmersive) {
+            leaveImmersiveMode()
+        } else {
+            enterImmersiveMode()
+        }
+    }
+
+    private fun onPageLongPress(imageX: Float, imageY: Float) {
+        if (uiState.activeTutorialStep == QuranTutorialStep.TAP) {
+            dismissTapTutorial()
+        }
+        if (uiState.activeTutorialStep == QuranTutorialStep.LONG_PRESS) {
+            dismissLongPressTutorial()
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewmodel.setHasSeenLongPressTutorial()
+        }
+
+        if (!stayInImmersiveMode) {
+            enterImmersiveMode()
+            stayInImmersiveMode = true
+        }
+
+        val currentPage = uiState.currentPage
+        val lines = viewmodel.pageLinesFlow.value
+            ?.takeIf { it.first == currentPage }
+            ?.second
+            ?: viewmodel.lines
+        val selectedLine = getSelectedLine(lines, imageX, imageY)
+        selectedLine?.let { mainActivityViewModel.setSelectedAyahId(it.ayahId) }
+    }
+
+    private fun onPageNotFound(pageNumber: Int) {
+        loadedPages.remove(pageNumber)
+        if (!inFlightDownloads.add(pageNumber)) {
+            return
+        }
+        val shouldCheckDownloadDialog = !viewmodel.hasSeenDownloadFilesDialog
+        if (shouldCheckDownloadDialog) {
+            viewmodel.hasSeenDownloadFilesDialog = true
+        }
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                if (shouldCheckDownloadDialog &&
+                    !viewmodel.isHideDownloadFilePrompt() &&
+                    !viewmodel.isTallUpgradeAvailable()
+                ) {
+                    withContext(Dispatchers.Main) {
+                        if (!isAdded) return@withContext
+                        val fm = requireActivity().supportFragmentManager
+                        if (fm.findFragmentByTag("tall_quran_upgrade") == null &&
+                            fm.findFragmentByTag("download_files") == null
+                        ) {
+                            DownloadFileBottomSheetFragment.newInstance()
+                                .show(fm, "download_files")
+                        }
+                    }
+                }
+
+                val downloadedProfile = try {
+                    viewmodel.downloadQuranPage(pageNumber)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    null
+                }
+
+                withContext(Dispatchers.Main) {
+                    if (!isAdded) return@withContext
+                    if (downloadedProfile != null && activePageProfile != downloadedProfile) {
+                        applyNewPageProfile(downloadedProfile)
+                    } else if (downloadedProfile != null) {
+                        val updatedRevisions = uiState.pageReloadRevisions.toMutableMap().apply {
+                            this[pageNumber] = (this[pageNumber] ?: 0) + 1
+                        }
+                        uiState = uiState.copy(pageReloadRevisions = updatedRevisions)
+                    }
+                }
+            } finally {
+                withContext(Dispatchers.Main + NonCancellable) {
+                    inFlightDownloads.remove(pageNumber)
+                }
+            }
+        }
+    }
+
+    private fun onDownloadAllPagesRequested() {
+        if (!isAdded) return
+        val fm = requireActivity().supportFragmentManager
+        if (fm.findFragmentByTag("download_files_from_timeout") == null) {
+            DownloadFileBottomSheetFragment.newInstance(autoStartDownload = true)
+                .show(fm, "download_files_from_timeout")
+        }
+    }
+
+    private fun onPageLoaded(pageNumber: Int) {
+        loadedPages.add(pageNumber)
+        if (pageNumber == uiState.currentPage) {
+            if (uiState.activeTutorialStep == QuranTutorialStep.NONE) {
+                showTutorial()
+            } else if (uiState.activeTutorialStep == QuranTutorialStep.LONG_PRESS) {
+                val cachedLines = viewmodel.pageLinesFlow.value
+                    ?.takeIf { it.first == pageNumber }
+                    ?.second
+                    ?: viewmodel.lines
+                anchorLongPressCoachToCurrentPage(cachedLines)
+            }
+        }
+    }
+
     private fun openSurahList() {
         val navController = findNavController()
         if (!navController.popBackStack(R.id.surahList, false)) {
@@ -428,51 +476,27 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
         }
     }
 
-    private fun updateDock(pageNumber: Int) {
-        val binding = quranReaderBinding ?: return
-        binding.dockPageNumber.text = pageNumber.toString()
-        updateBookmarkIconForCurrentPage()
+    private fun openResourcesNextAction() {
+        if (!isAdded) return
+        val fm = requireActivity().supportFragmentManager
+        if (fm.findFragmentByTag("resources_next_action") == null) {
+            ResourcesNextActionFragment().show(fm, "resources_next_action")
+        }
+    }
 
+    private fun updateDockForPage(pageNumber: Int) {
+        updateBookmarkIconForPage(pageNumber)
         viewLifecycleOwner.lifecycleScope.launch {
             val nextAction = withContext(Dispatchers.IO) { viewmodel.getNextAction(pageNumber) }
-            val currentBinding = quranReaderBinding ?: return@launch
             if (!isAdded || currentPageNumber() != pageNumber) return@launch
-
-            if (nextAction != null) {
-                currentBinding.dockNextAction.text =
-                    "${getString(R.string.next)}: ${getString(nextAction.actionResId)}"
-                currentBinding.dockNextAction.setOnClickListener {
-                    if (isAdded) {
-                        ResourcesNextActionFragment().show(
-                            requireActivity().supportFragmentManager,
-                            "resources_next_action"
-                        )
-                    }
-                }
-                currentBinding.dockNextAction.visibility = View.VISIBLE
-                currentBinding.dockPageInfo.visibility = View.GONE
-            } else {
-                currentBinding.dockNextAction.visibility = View.GONE
-                currentBinding.dockNextAction.setOnClickListener(null)
-                currentBinding.dockPageInfo.visibility = View.VISIBLE
+            val label = nextAction?.let {
+                "${getString(R.string.next)}: ${getString(it.actionResId)}"
             }
+            uiState = uiState.copy(currentPageNextActionLabel = label)
         }
     }
 
     private fun currentPageNumber(): Int = mainActivityViewModel.getCurrentQuranPage()
-
-    private fun setDockVisible(visible: Boolean) {
-        val dock = quranReaderBinding?.quranDock ?: return
-        dock.animate().cancel()
-        if (visible) {
-            dock.visibility = View.VISIBLE
-            dock.animate().alpha(1f).setDuration(DOCK_FADE_MS).start()
-        } else {
-            dock.animate().alpha(0f).setDuration(DOCK_FADE_MS)
-                .withEndAction { dock.visibility = View.INVISIBLE }
-                .start()
-        }
-    }
 
     private fun handleBackPressed() {
         val callback = object : OnBackPressedCallback(true) {
@@ -486,167 +510,144 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
                 }
             }
         }
-
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, callback)
     }
 
+    private fun cancelPendingLeaveImmersive() {
+        val runnable = pendingLeaveImmersiveRunnable ?: return
+        (activity as? MainActivity)?.window?.decorView?.removeCallbacks(runnable)
+        pendingLeaveImmersiveRunnable = null
+    }
+
+    @Suppress("DEPRECATION")
     private fun enterImmersiveMode() {
-        val activity = activity as MainActivity
-        isImmersive = true
-        setDockVisible(false)
-        setPageFootersVisibility(View.VISIBLE)
+        cancelPendingLeaveImmersive()
+        uiState = uiState.copy(isImmersive = true)
+        val mainActivity = activity as? MainActivity ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val controller = activity.window.insetsController
-            if (controller != null) {
+            mainActivity.window.insetsController?.let { controller ->
                 controller.hide(WindowInsets.Type.statusBars())
                 controller.hide(WindowInsets.Type.navigationBars())
             }
         } else {
-            activity.window.decorView.systemUiVisibility = (
-                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                            or View.SYSTEM_UI_FLAG_FULLSCREEN
-                            or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                            or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                            or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                            or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                    )
+            mainActivity.window.decorView.systemUiVisibility = (
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    or View.SYSTEM_UI_FLAG_FULLSCREEN
+                    or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                )
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun leaveImmersiveMode() {
-        val activity = activity as MainActivity
-        isImmersive = false
-        setDockVisible(true)
-        setPageFootersVisibility(View.INVISIBLE)
-
-        getHighlightOverlay()?.clearHighlights()
-
+        cancelPendingLeaveImmersive()
+        uiState = uiState.copy(
+            isImmersive = false,
+            selectedAyahPage = null,
+            selectedAyahHighlights = emptyList()
+        )
+        val mainActivity = activity as? MainActivity ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val controller = activity.window.insetsController
-            if (controller != null) {
+            mainActivity.window.insetsController?.let { controller ->
                 controller.show(WindowInsets.Type.statusBars())
                 controller.show(WindowInsets.Type.navigationBars())
             }
         } else {
-            activity.window.decorView.postDelayed({
-                var flags = (View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            val decorView = mainActivity.window.decorView
+            val runnable = Runnable {
+                pendingLeaveImmersiveRunnable = null
+                var flags = (
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                         or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                        or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN)
-
-
+                        or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    )
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     flags = flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
                     flags = flags or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
                 }
-
-                activity.window.decorView.systemUiVisibility = flags
-            }, 100)
+                decorView.systemUiVisibility = flags
+            }
+            pendingLeaveImmersiveRunnable = runnable
+            decorView.postDelayed(runnable, 100)
         }
     }
 
-    private fun setPageFootersVisibility(visibility: Int) {
-        val recyclerView = quranReaderBinding?.viewPager?.getChildAt(0) as? ViewGroup ?: return
-        for (i in 0 until recyclerView.childCount) {
-            recyclerView.getChildAt(i).findViewById<View>(R.id.page_footer)?.visibility = visibility
-        }
-    }
-
-    private fun getHighlightOverlay(): HighlightOverlayView? {
-        val pageNumber = quranPageAdapter.pageNumbers[quranReaderBinding?.viewPager?.currentItem ?: 0]
-        return quranReaderBinding?.viewPager
-            ?.findViewWithTag("overlay_$pageNumber")
-    }
-
-    private fun handleAyahSelection() {
+    private fun observeAyahSelection() {
         mainActivityViewModel.selectedAyahId.observe(viewLifecycleOwner) { ayahId ->
-            if (ayahId == null) {
+            if (ayahId == null || !uiState.isQuranDataReady) {
                 return@observe
             }
-            lifecycleScope.launch(Dispatchers.IO) {
-                val linesToHighlight = viewmodel.getLinesByAyahId(ayahId)
+            highlightSelectedAyah(ayahId)
+        }
+    }
 
-                if (linesToHighlight.isEmpty()) {
-                    return@launch
+    private fun highlightSelectedAyah(ayahId: Int) {
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            val linesToHighlight = viewmodel.getLinesByAyahId(ayahId)
+            if (linesToHighlight.isEmpty()) return@launch
+
+            withContext(Dispatchers.Main) {
+                if (!isAdded) return@withContext
+                val targetPage = if (linesToHighlight.any { it.pageNumber == uiState.currentPage }) {
+                    uiState.currentPage
+                } else {
+                    linesToHighlight.first().pageNumber
                 }
+                val boxes = linesToHighlight
+                    .filter { it.pageNumber == targetPage }
+                    .map { HighlightBox(it.minX, it.minY, it.maxX, it.maxY) }
+                if (boxes.isEmpty()) return@withContext
 
-                val pageNumber = linesToHighlight.first().pageNumber
-
-                withContext(Dispatchers.Main) {
-                    if (quranReaderBinding?.viewPager?.currentItem == pageNumber - 1) {
-                        highlightAyah(linesToHighlight)
-                    } else {
-                        val callback = object : ViewPager2.OnPageChangeCallback() {
-                            override fun onPageScrollStateChanged(state: Int) {
-                                if (state == ViewPager2.SCROLL_STATE_IDLE) {
-                                    quranReaderBinding?.viewPager?.unregisterOnPageChangeCallback(this)
-                                    view?.post {
-                                        highlightAyah(linesToHighlight)
-                                    }
-                                }
-                            }
-                        }
-                        quranReaderBinding?.viewPager?.registerOnPageChangeCallback(callback)
-                        quranReaderBinding?.viewPager?.setCurrentItem(pageNumber - 1, true)
-                    }
+                uiState = uiState.copy(
+                    selectedAyahPage = targetPage,
+                    selectedAyahHighlights = boxes
+                )
+                if (uiState.currentPage != targetPage) {
+                    val isAdjacent = abs(uiState.currentPage - targetPage) <= 1
+                    requestPageJump(targetPage, animate = isAdjacent)
                 }
+                showAyahTranslationSheetIfNeeded()
             }
         }
     }
 
-    private fun highlightAyah(linesToHighlight: List<Line>) {
-        val coordinates = linesToHighlight.map {
-            HighlightOverlayView.Coordinates(it.minX, it.minY, it.maxX, it.maxY)
-        }.toList()
-
-        if (coordinates.isNotEmpty()) {
-            val highlightOverlay = getHighlightOverlay()
-            highlightOverlay?.clearHighlights()
-            highlightOverlay?.setHighlightCoordinates(coordinates)
-
-            if (!isAyahTranslationShowing &&
-                requireActivity().supportFragmentManager.findFragmentByTag("ayah_translation") == null) {
-                
-                isAyahTranslationShowing = true
-                val fragment = AyahTranslationFragment()
-                
-                fragment.lifecycle.addObserver(object : DefaultLifecycleObserver {
-                    override fun onDestroy(owner: LifecycleOwner) {
-                        isAyahTranslationShowing = false
-                        fragment.lifecycle.removeObserver(this)
-                    }
-                })
-                
-                fragment.show(
-                    requireActivity().supportFragmentManager,
-                    "ayah_translation"
-                )
-            }
+    private fun showAyahTranslationSheetIfNeeded() {
+        if (!isAdded) return
+        val fm = requireActivity().supportFragmentManager
+        if (!isAyahTranslationShowing && fm.findFragmentByTag("ayah_translation") == null) {
+            isAyahTranslationShowing = true
+            val fragment = AyahTranslationFragment()
+            fragment.lifecycle.addObserver(object : DefaultLifecycleObserver {
+                override fun onDestroy(owner: LifecycleOwner) {
+                    isAyahTranslationShowing = false
+                    fragment.lifecycle.removeObserver(this)
+                }
+            })
+            fragment.show(fm, "ayah_translation")
         }
     }
 
     private fun toggleCurrentPageBookmark() {
-        val currentPageNumber = (quranReaderBinding?.viewPager?.currentItem ?: 0) + 1
-        lifecycleScope.launch {
+        val currentPageNumber = uiState.currentPage
+        viewLifecycleOwner.lifecycleScope.launch {
             viewmodel.togglePageBookmark(currentPageNumber)
-            updateBookmarkIconForCurrentPage()
+            updateBookmarkIconForPage(currentPageNumber)
         }
     }
 
-    private fun updateBookmarkIconForCurrentPage() {
-        val pageNumber = currentPageNumber()
+    private fun updateBookmarkIconForPage(pageNumber: Int) {
         viewLifecycleOwner.lifecycleScope.launch {
             val isBookmarked = viewmodel.isPageBookmarked(pageNumber)
-            val bookmarkButton = quranReaderBinding?.dockBookmark ?: return@launch
-            if (currentPageNumber() != pageNumber) return@launch
-            bookmarkButton.setImageResource(
-                if (isBookmarked) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark
-            )
+            if (!isAdded || currentPageNumber() != pageNumber) return@launch
+            uiState = uiState.copy(isCurrentPageBookmarked = isBookmarked)
         }
     }
 
     private fun setCurrentPageFromArgumentIfAvailable() {
         val page = arguments?.getInt(QURAN_PAGE_FROM_NOTIFICATION, -1) ?: -1
-
         if (page != -1) {
             mainActivityViewModel.updateCurrentPage(page, false)
             val notificationId = arguments?.getInt(NOTIFICATION_ID, -1) ?: -1
@@ -660,8 +661,8 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
 
     private fun showTutorial() {
         viewLifecycleOwner.lifecycleScope.launch {
-            if (!isQuranDataReady ||
-                activeTutorialStep != TutorialStep.NONE ||
+            if (!uiState.isQuranDataReady ||
+                uiState.activeTutorialStep != QuranTutorialStep.NONE ||
                 !loadedPages.contains(currentPageNumber())
             ) {
                 return@launch
@@ -680,19 +681,20 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
 
     private suspend fun showLongPressTutorialIfNeeded() {
         if (!isAdded ||
-            activeTutorialStep != TutorialStep.NONE ||
+            uiState.activeTutorialStep != QuranTutorialStep.NONE ||
             longPressTutorialDismissedThisVisit ||
             !loadedPages.contains(currentPageNumber())
-        ) return
+        ) {
+            return
+        }
         if (!viewmodel.hasSeenLongPressTutorial()) {
             showLongPressCoach()
         }
     }
 
-    private fun handleTutorialPageSwipe(newPage: Int) {
-        clearCoachHighlight()
-        when (activeTutorialStep) {
-            TutorialStep.TAP -> {
+    private fun handleTutorialPageSwipe() {
+        when (uiState.activeTutorialStep) {
+            QuranTutorialStep.TAP -> {
                 dismissTapTutorial()
                 tapTutorialDismissedThisVisit = true
                 viewLifecycleOwner.lifecycleScope.launch {
@@ -700,131 +702,33 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
                     showLongPressTutorialIfNeeded()
                 }
             }
-            TutorialStep.LONG_PRESS -> {
+            QuranTutorialStep.LONG_PRESS -> {
                 dismissLongPressTutorial()
                 longPressTutorialDismissedThisVisit = true
                 viewLifecycleOwner.lifecycleScope.launch {
                     viewmodel.recordLongPressTutorialGotIt()
                 }
             }
-            TutorialStep.NONE -> Unit
-        }
-        if (activeTutorialStep != TutorialStep.NONE) {
-            tutorialPageNumber = newPage
+            QuranTutorialStep.NONE -> Unit
         }
     }
 
     private fun showTapCoach() {
-        val binding = quranReaderBinding ?: return
-        activeTutorialStep = TutorialStep.TAP
         tutorialPageNumber = currentPageNumber()
-
-        val coach = binding.tapTutorialCoach
-        coach.animate().cancel()
-        coach.alpha = 0f
-        coach.scaleX = 0.94f
-        coach.scaleY = 0.94f
-        coach.visibility = View.VISIBLE
-        coach.animate()
-            .alpha(1f)
-            .scaleX(1f)
-            .scaleY(1f)
-            .setDuration(COACH_FADE_IN_MS)
-            .setInterpolator(DecelerateInterpolator())
-            .start()
-
-        startTapRippleAnimation()
+        uiState = uiState.copy(activeTutorialStep = QuranTutorialStep.TAP)
     }
 
     private fun dismissTapTutorial() {
-        stopTapRippleAnimation()
-        if (activeTutorialStep == TutorialStep.TAP) {
-            activeTutorialStep = TutorialStep.NONE
+        if (uiState.activeTutorialStep == QuranTutorialStep.TAP) {
             tutorialPageNumber = null
+            uiState = uiState.copy(activeTutorialStep = QuranTutorialStep.NONE)
         }
-        val coach = quranReaderBinding?.tapTutorialCoach ?: return
-        coach.animate().cancel()
-        coach.animate()
-            .alpha(0f)
-            .scaleX(0.95f)
-            .scaleY(0.95f)
-            .setDuration(COACH_FADE_OUT_MS)
-            .withEndAction { coach.visibility = View.GONE }
-            .start()
-    }
-
-    private fun startTapRippleAnimation() {
-        stopTapRippleAnimation()
-        val binding = quranReaderBinding ?: return
-
-        fun ringAnim(target: View, delayMs: Long): AnimatorSet {
-            target.scaleX = 0.85f
-            target.scaleY = 0.85f
-            target.alpha = 0f
-            val sx = ObjectAnimator.ofFloat(target, View.SCALE_X, 0.85f, 1.55f).apply {
-                duration = TAP_RIPPLE_DURATION_MS
-                repeatCount = ObjectAnimator.INFINITE
-                repeatMode = ObjectAnimator.RESTART
-                interpolator = DecelerateInterpolator()
-            }
-            val sy = ObjectAnimator.ofFloat(target, View.SCALE_Y, 0.85f, 1.55f).apply {
-                duration = TAP_RIPPLE_DURATION_MS
-                repeatCount = ObjectAnimator.INFINITE
-                repeatMode = ObjectAnimator.RESTART
-                interpolator = DecelerateInterpolator()
-            }
-            val alpha = ObjectAnimator.ofFloat(target, View.ALPHA, 0.72f, 0f).apply {
-                duration = TAP_RIPPLE_DURATION_MS
-                repeatCount = ObjectAnimator.INFINITE
-                repeatMode = ObjectAnimator.RESTART
-                interpolator = DecelerateInterpolator()
-            }
-            return AnimatorSet().apply {
-                startDelay = delayMs
-                playTogether(sx, sy, alpha)
-            }
-        }
-
-        tapRippleAnimator = AnimatorSet().apply {
-            playTogether(
-                ringAnim(binding.tapRippleRing1, 0L),
-                ringAnim(binding.tapRippleRing2, TAP_RIPPLE_STAGGER_MS)
-            )
-            start()
-        }
-    }
-
-    private fun stopTapRippleAnimation() {
-        tapRippleAnimator?.cancel()
-        tapRippleAnimator = null
     }
 
     private fun showLongPressCoach() {
-        val binding = quranReaderBinding ?: return
-        activeTutorialStep = TutorialStep.LONG_PRESS
         val page = currentPageNumber()
         tutorialPageNumber = page
-
-        val coach = binding.longPressTutorialCoach
-        coach.animate().cancel()
-        coach.alpha = 0f
-        coach.visibility = View.VISIBLE
-
-        // Default fallback vertical position until ayah coordinates anchor it.
-        binding.tutorialOverlayContainer.post {
-            if (!isAdded || activeTutorialStep != TutorialStep.LONG_PRESS) return@post
-            if (coach.translationY == 0f) {
-                val containerHeight = binding.tutorialOverlayContainer.height
-                if (containerHeight > 0) {
-                    coach.translationY = containerHeight * 0.22f
-                }
-            }
-            coach.animate()
-                .alpha(1f)
-                .setDuration(COACH_FADE_IN_MS)
-                .setInterpolator(DecelerateInterpolator())
-                .start()
-        }
+        uiState = uiState.copy(activeTutorialStep = QuranTutorialStep.LONG_PRESS)
 
         val currentLines = viewmodel.pageLinesFlow.value
             ?.takeIf { it.first == page }
@@ -834,26 +738,14 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
     }
 
     private fun dismissLongPressTutorial() {
-        clearCoachHighlight()
-        if (activeTutorialStep == TutorialStep.LONG_PRESS) {
-            activeTutorialStep = TutorialStep.NONE
+        if (uiState.activeTutorialStep == QuranTutorialStep.LONG_PRESS) {
             tutorialPageNumber = null
+            uiState = uiState.copy(
+                activeTutorialStep = QuranTutorialStep.NONE,
+                coachHighlightPage = null,
+                coachHighlights = emptyList()
+            )
         }
-        val coach = quranReaderBinding?.longPressTutorialCoach ?: return
-        coach.animate().cancel()
-        coach.animate()
-            .alpha(0f)
-            .setDuration(COACH_FADE_OUT_MS)
-            .withEndAction {
-                coach.visibility = View.GONE
-                coach.translationY = 0f
-            }
-            .start()
-    }
-
-    private fun clearCoachHighlight() {
-        coachHighlightOverlay?.clearCoachHighlight()
-        coachHighlightOverlay = null
     }
 
     private fun observePageLinesForTutorial() {
@@ -861,7 +753,9 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewmodel.pageLinesFlow.collect { pair ->
                     val (page, lines) = pair ?: return@collect
-                    if (activeTutorialStep == TutorialStep.LONG_PRESS && page == currentPageNumber()) {
+                    if (uiState.activeTutorialStep == QuranTutorialStep.LONG_PRESS &&
+                        page == currentPageNumber()
+                    ) {
                         anchorLongPressCoachToCurrentPage(lines)
                     }
                 }
@@ -869,87 +763,20 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
         }
     }
 
-    private fun anchorLongPressCoachToCurrentPage(
-        lines: List<Line>,
-        retryIfUnattached: Boolean = true
-    ) {
-        if (!isAdded || activeTutorialStep != TutorialStep.LONG_PRESS) return
+    private fun anchorLongPressCoachToCurrentPage(lines: List<Line>) {
+        if (!isAdded || uiState.activeTutorialStep != QuranTutorialStep.LONG_PRESS) return
         if (lines.isEmpty()) return
-        val overlay = getHighlightOverlay()
-        if (overlay == null) {
-            if (retryIfUnattached) {
-                quranReaderBinding?.viewPager?.post {
-                    anchorLongPressCoachToCurrentPage(lines, retryIfUnattached = false)
-                }
-            }
-            return
-        }
 
         // Prefer the 2nd ayah on the page so there is comfortable room above it for the callout.
         val ayahGroups = lines.groupBy { it.ayahId }.values.toList()
         val targetLines = ayahGroups.getOrNull(1) ?: ayahGroups.firstOrNull() ?: return
         val coords = targetLines.map {
-            HighlightOverlayView.Coordinates(it.minX, it.minY, it.maxX, it.maxY)
+            HighlightBox(it.minX, it.minY, it.maxX, it.maxY)
         }
-
-        if (coachHighlightOverlay != overlay) {
-            clearCoachHighlight()
-            coachHighlightOverlay = overlay
-        }
-
-        overlay.setCoachHighlightCoordinates(coords) { boundsInOverlay ->
-            positionLongPressBubble(overlay, boundsInOverlay)
-        }
-    }
-
-    private fun positionLongPressBubble(overlay: HighlightOverlayView, boundsInOverlay: RectF) {
-        val binding = quranReaderBinding ?: return
-        if (!isAdded || activeTutorialStep != TutorialStep.LONG_PRESS) return
-
-        val container = binding.tutorialOverlayContainer
-        val coach = binding.longPressTutorialCoach
-
-        coach.post {
-            if (!isAdded || activeTutorialStep != TutorialStep.LONG_PRESS) return@post
-            val containerHeight = container.height
-            val coachHeight = coach.height
-            val coachWidth = coach.width
-            if (containerHeight <= 0 || coachHeight <= 0 || coachWidth <= 0) return@post
-
-            val density = resources.displayMetrics.density
-            val gapPx = 8f * density
-            val topSafeMargin = 56f * density
-            val bottomSafeMargin = 72f * density
-
-            val containerLoc = IntArray(2)
-            val overlayLoc = IntArray(2)
-            container.getLocationInWindow(containerLoc)
-            overlay.getLocationInWindow(overlayLoc)
-
-            val offsetX = (overlayLoc[0] - containerLoc[0]).toFloat()
-            val offsetY = (overlayLoc[1] - containerLoc[1]).toFloat()
-
-            val ayahTop = offsetY + boundsInOverlay.top
-            val ayahBottom = offsetY + boundsInOverlay.bottom
-            val ayahCenterX = offsetX + boundsInOverlay.centerX()
-
-            val placeAbove = (ayahTop - coachHeight - gapPx) >= topSafeMargin
-            val rawTop = if (placeAbove) {
-                ayahTop - coachHeight - gapPx
-            } else {
-                ayahBottom + gapPx
-            }
-            val maxTop = (containerHeight - bottomSafeMargin - coachHeight).coerceAtLeast(topSafeMargin)
-            coach.translationY = rawTop.coerceIn(topSafeMargin, maxTop)
-
-            binding.longPressCaretBottom.visibility = if (placeAbove) View.VISIBLE else View.GONE
-            binding.longPressCaretTop.visibility = if (placeAbove) View.GONE else View.VISIBLE
-
-            val activeCaret = if (placeAbove) binding.longPressCaretBottom else binding.longPressCaretTop
-            val coachCenterX = coach.x + coachWidth / 2f
-            val maxCaretShift = (coachWidth / 2f - 28f * density).coerceAtLeast(0f)
-            activeCaret.translationX = (ayahCenterX - coachCenterX).coerceIn(-maxCaretShift, maxCaretShift)
-        }
+        uiState = uiState.copy(
+            coachHighlightPage = currentPageNumber(),
+            coachHighlights = coords
+        )
     }
 
     private fun getSelectedLine(
@@ -958,47 +785,63 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
         y: Float
     ): Line? {
         val tolerance = 15f
-
-        val selectedLine = lines.minByOrNull { line ->
-            val distanceX = when {
-                x < line.minX -> line.minX - x
-                x > line.maxX -> x - line.maxX
-                else -> 0f
-            }
-
-            val distanceY = when {
-                y < line.minY -> line.minY - y
-                y > line.maxY -> y - line.maxY
-                else -> 0f
-            }
-
-            val totalDistance = sqrt(distanceX * distanceX + distanceY * distanceY)
-
-            if (totalDistance <= tolerance) totalDistance else Float.MAX_VALUE
+        return lines.minByOrNull { line ->
+            val distance = distanceToLine(line, x, y)
+            if (distance <= tolerance) distance else Float.MAX_VALUE
         }?.takeIf { line ->
-            val distanceX = when {
-                x < line.minX -> line.minX - x
-                x > line.maxX -> x - line.maxX
-                else -> 0f
-            }
-            val distanceY = when {
-                y < line.minY -> line.minY - y
-                y > line.maxY -> y - line.maxY
-                else -> 0f
-            }
-            sqrt(distanceX * distanceX + distanceY * distanceY) <= tolerance
+            distanceToLine(line, x, y) <= tolerance
         }
-        return selectedLine
+    }
+
+    private fun distanceToLine(line: Line, x: Float, y: Float): Float {
+        val distanceX = when {
+            x < line.minX -> line.minX - x
+            x > line.maxX -> x - line.maxX
+            else -> 0f
+        }
+        val distanceY = when {
+            y < line.minY -> line.minY - y
+            y > line.maxY -> y - line.maxY
+            else -> 0f
+        }
+        return sqrt(distanceX * distanceX + distanceY * distanceY)
     }
 
     private fun observeQuranDataPrepopulation() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewmodel.isQuranDataPrepopulatedFlow().collect { isReady ->
-                    isQuranDataReady = isReady
-                    updateQuranDataLoadingUi(isReady)
-                    if (isReady) {
-                        setupViewPagerIfNeeded()
+                    if (!isReady) {
+                        uiState = uiState.copy(isQuranDataReady = false)
+                        return@collect
+                    }
+                    val profile = withContext(Dispatchers.IO) {
+                        viewmodel.getActiveQuranPageProfile()
+                    }
+                    if (!isAdded) return@collect
+                    val wasReady = uiState.isQuranDataReady
+                    if (activePageProfile != profile) {
+                        if (wasReady) {
+                            applyNewPageProfile(profile)
+                        } else {
+                            activePageProfile = profile
+                            pageImageCache.evictAll()
+                            loadedPages.clear()
+                        }
+                    }
+                    val currentPage = mainActivityViewModel.getCurrentQuranPage().coerceIn(1, TOTAL_QURAN_PAGES)
+                    uiState = uiState.copy(
+                        isQuranDataReady = true,
+                        initialPage = if (!wasReady) currentPage else uiState.initialPage
+                    )
+                    if (wasReady && currentPage != uiState.currentPage) {
+                        requestPageJump(currentPage, animate = false)
+                    }
+                    if (!wasReady) {
+                        mainActivityViewModel.selectedAyahId.value?.let { pendingAyahId ->
+                            highlightSelectedAyah(pendingAyahId)
+                        }
+                        maybeShowTallUpgradePrompt()
                     }
                 }
             }
@@ -1009,21 +852,29 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewmodel.getActiveQuranPageProfileFlow().collect { profile ->
-                    if (isViewPagerInitialized && quranPageAdapter.pageProfile != profile) {
-                        loadedPages.clear()
-                        quranPageAdapter.pageProfile = profile
-                        val currentPage = (quranReaderBinding?.viewPager?.currentItem ?: 0) + 1
-                        viewmodel.getLinesByPageNumber(currentPage)
-                        quranPageAdapter.notifyDataSetChanged()
+                    if (uiState.isQuranDataReady && activePageProfile != profile) {
+                        applyNewPageProfile(profile)
                     }
                 }
             }
         }
     }
 
+    private fun applyNewPageProfile(profile: QuranPageProfile) {
+        activePageProfile = profile
+        loadedPages.clear()
+        pageImageCache.evictAll()
+        viewmodel.getLinesByPageNumber(uiState.currentPage)
+        uiState = uiState.copy(
+            profileRevision = uiState.profileRevision + 1,
+            pageReloadRevisions = emptyMap()
+        )
+    }
+
     private fun maybeShowTallUpgradePrompt() {
         if (mainActivityViewModel.isDeviceOffline ||
-            mainActivityViewModel.hasShownTallQuranUpgradePromptThisSession) {
+            mainActivityViewModel.hasShownTallQuranUpgradePromptThisSession
+        ) {
             return
         }
         viewLifecycleOwner.lifecycleScope.launch {
@@ -1040,53 +891,7 @@ class QuranReaderFragment : SunnahAssistantFragment(), QuranPageInteractionListe
         }
     }
 
-    private fun setupViewPagerIfNeeded() {
-        if (isViewPagerInitialized) {
-            val currentPage = mainActivityViewModel.getCurrentQuranPage()
-            quranReaderBinding?.viewPager?.setCurrentItem(currentPage - 1, false)
-            return
-        }
-
-        val viewPager = quranReaderBinding?.viewPager ?: return
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            quranPageAdapter.pageProfile = withContext(Dispatchers.IO) {
-                viewmodel.getActiveQuranPageProfile()
-            }
-            if (!isAdded || isViewPagerInitialized) return@launch
-
-            viewPager.offscreenPageLimit = 2
-            viewPager.adapter = quranPageAdapter
-            viewPager.reduceDragSensitivity(4)
-            viewPager.registerOnPageChangeCallback(pageChangeCallback)
-            handleAyahSelection()
-
-            isViewPagerInitialized = true
-            val currentPage = mainActivityViewModel.getCurrentQuranPage()
-            viewPager.setCurrentItem(currentPage - 1, false)
-            maybeShowTallUpgradePrompt()
-        }
-    }
-
-    private fun updateQuranDataLoadingUi(isReady: Boolean) {
-        quranReaderBinding?.quranDataLoadingContainer?.visibility = if (isReady) {
-            View.GONE
-        } else {
-            View.VISIBLE
-        }
-
-        quranReaderBinding?.viewPager?.visibility = if (isReady) {
-            View.VISIBLE
-        } else {
-            View.GONE
-        }
-    }
-
     companion object {
-        private const val DOCK_FADE_MS = 150L
-        private const val COACH_FADE_IN_MS = 220L
-        private const val COACH_FADE_OUT_MS = 150L
-        private const val TAP_RIPPLE_DURATION_MS = 1800L
-        private const val TAP_RIPPLE_STAGGER_MS = 650L
+        private const val PAGE_CACHE_MAX_ENTRIES = 5
     }
 }

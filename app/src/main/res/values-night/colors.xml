@@ -15,12 +15,6 @@
   <!-- Adhan column on prayer rows with a custom time -->
   <color name="adhanUpcoming">#66BB6A</color>
   <color name="adhanWarning">#FFB74D</color>
-  <color name="quranDockColor">#424242</color>
-  <color name="quranCoachBg">#2F2F2F</color>
-  <color name="quranCoachBorder">#59EC685B</color>
-  <color name="quranCoachBadgeBg">#26EC685B</color>
-  <color name="quranCoachRippleFill">#33EC685B</color>
-  <color name="quranCoachRippleStroke">#99EC685B</color>
 
   <!-- About screen -->
   <color name="about_bg">#222222</color>
