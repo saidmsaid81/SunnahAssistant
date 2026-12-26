@@ -69,6 +69,7 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
     private lateinit var mToDo: ToDo
     private var inAppBrowser: InAppBrowser? = null
     private var hasInitializedForm = false
+    private var hasShownTemplateTimePicker = false
     private var nextSnackbarId = 1
 
     private var name by mutableStateOf("")
@@ -102,6 +103,7 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
         outState.putInt(STATE_OFFSET_MINUTES, offsetInMinutes)
         outState.putBoolean(STATE_IS_COMPLETE, isComplete)
         outState.putBoolean(STATE_SHOW_DELETE_DIALOG, showDeleteOneTimeDialog)
+        outState.putBoolean(STATE_SHOWN_TEMPLATE_TIME_PICKER, hasShownTemplateTimePicker)
     }
 
     override fun onCreateView(
@@ -154,16 +156,18 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
                 }
 
                 val isTimeSet = timeString != timeNotSetLabel && timeString.isNotBlank()
+                val effectiveReminderEnabled = isTimeSet && isReminderEnabled
+                val effectiveOffset = if (effectiveReminderEnabled) offsetInMinutes else 0
                 val dateLabel = remember(frequency, day, month, year) {
                     formatDateLabel(frequency, day, month, year)
                 }
                 val selectedDaysLabel = remember(frequency, customScheduleDays) {
                     formatSelectedDaysLabel(frequency, customScheduleDays, selectAtLeastOneDayLabel)
                 }
-                val notifyLabel = remember(isReminderEnabled, offsetInMinutes) {
+                val notifyLabel = remember(effectiveReminderEnabled, effectiveOffset) {
                     formatNotifyLabel(
-                        isEnabled = isReminderEnabled,
-                        offset = offsetInMinutes,
+                        isEnabled = effectiveReminderEnabled,
+                        offset = effectiveOffset,
                         notifyOptions = notifyOptions,
                         offsetOptions = offsetOptions,
                         hoursLabel = hoursLabel,
@@ -171,8 +175,8 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
                         onTimeLabel = onTimeLabel
                     )
                 }
-                val selectedNotifyOptionIndex = remember(isReminderEnabled, offsetInMinutes) {
-                    mapNotifyOptionIndex(isReminderEnabled, offsetInMinutes)
+                val selectedNotifyOptionIndex = remember(effectiveReminderEnabled, effectiveOffset) {
+                    mapNotifyOptionIndex(effectiveReminderEnabled, effectiveOffset)
                 }
 
                 val uiState = ToDoDetailsUiState(
@@ -288,14 +292,15 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
         }
 
         if (mToDo.predefinedToDoInfo.isNotBlank()) {
-            inAppBrowser = InAppBrowser(requireContext(), lifecycleScope)
+            inAppBrowser = InAppBrowser(requireContext(), viewLifecycleOwner.lifecycleScope)
         }
 
         if (mToDo.isAutomaticPrayerTime()) {
             observeAutomaticPrayerToDo()
         }
 
-        if (savedInstanceState == null && mainActivityViewModel.isToDoTemplate) {
+        if (!hasShownTemplateTimePicker && mainActivityViewModel.isToDoTemplate) {
+            hasShownTemplateTimePicker = true
             showTimePicker()
         }
     }
@@ -303,6 +308,13 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
     override fun onDestroyView() {
         super.onDestroyView()
         inAppBrowser = null
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (activity?.isChangingConfigurations == false) {
+            mainActivityViewModel.isToDoTemplate = false
+        }
     }
 
     private fun initializeFormState(savedInstanceState: Bundle?) {
@@ -329,6 +341,8 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
             offsetInMinutes = savedInstanceState.getInt(STATE_OFFSET_MINUTES, mToDo.offsetInMinutes)
             isComplete = savedInstanceState.getBoolean(STATE_IS_COMPLETE, false)
             showDeleteOneTimeDialog = savedInstanceState.getBoolean(STATE_SHOW_DELETE_DIALOG, false)
+            hasShownTemplateTimePicker =
+                savedInstanceState.getBoolean(STATE_SHOWN_TEMPLATE_TIME_PICKER, false)
             return
         }
 
@@ -353,10 +367,16 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
         mainActivityViewModel.getToDoLiveData(mToDo.id).observe(viewLifecycleOwner) { liveToDo ->
             if (liveToDo != null) {
                 timeString = formatTimeInMilliseconds(requireContext(), liveToDo.timeInMilliseconds)
-                isReminderEnabled = liveToDo.isReminderEnabled
-                offsetInMinutes = liveToDo.offsetInMinutes
+                if (liveToDo.isReminderEnabled != mToDo.isReminderEnabled ||
+                    liveToDo.offsetInMinutes != mToDo.offsetInMinutes
+                ) {
+                    isReminderEnabled = liveToDo.isReminderEnabled
+                    offsetInMinutes = liveToDo.offsetInMinutes
+                }
+                mToDo = liveToDo
+                mainActivityViewModel.selectedToDo = liveToDo
             } else {
-                findNavController().navigate(R.id.todayFragment)
+                findNavController().popBackStack(R.id.todayFragment, false)
                 showToast(R.string.automatic_prayer_alerts_disabled)
             }
         }
@@ -430,29 +450,21 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
         currentMonth: Int,
         currentYear: Int
     ): String {
-        val locale = getLocale()
-        val parser = SimpleDateFormat("dd/MM/yyyy", locale)
+        val daySuffix = daySuffixes[currentDay.coerceIn(0, daySuffixes.lastIndex)]
         return when (currentFrequency) {
             Frequency.OneTime -> {
+                val locale = getLocale()
                 val date = try {
-                    parser.parse("$currentDay/${currentMonth + 1}/$currentYear") ?: Date()
+                    SimpleDateFormat("dd/MM/yyyy", locale)
+                        .parse("$currentDay/${currentMonth + 1}/$currentYear") ?: Date()
                 } catch (_: ParseException) {
                     Date()
                 }
-                val dayNum = SimpleDateFormat("d", locale).format(date).toIntOrNull()
-                    ?.coerceIn(0, daySuffixes.lastIndex) ?: 1
                 val monthYear = SimpleDateFormat("MMM, yyyy", locale).format(date)
-                getString(R.string.one_time_frequency_display, "${daySuffixes[dayNum]} $monthYear")
+                getString(R.string.one_time_frequency_display, "$daySuffix $monthYear")
             }
             Frequency.Monthly -> {
-                val date = try {
-                    parser.parse("$currentDay/01/2017") ?: Date()
-                } catch (_: ParseException) {
-                    Date()
-                }
-                val dayNum = SimpleDateFormat("d", locale).format(date).toIntOrNull()
-                    ?.coerceIn(0, daySuffixes.lastIndex) ?: 1
-                getString(R.string.monthly_frequency_display, daySuffixes[dayNum])
+                getString(R.string.monthly_frequency_display, daySuffix)
             }
             Frequency.Daily, Frequency.Weekly -> ""
         }
@@ -654,7 +666,7 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
         }
     }
 
-    private fun saveToDo(): Boolean {
+    private fun saveToDo(navigateUpAfterSave: Boolean = true): Boolean {
         val newToDo = createNewToDo() ?: return false
         if (mToDo.isAutomaticPrayerTime()) {
             if (newToDo.additionalInfo != mToDo.additionalInfo ||
@@ -689,7 +701,9 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
                 )
             }
         }
-        findNavController().navigateUp()
+        if (navigateUpAfterSave) {
+            findNavController().navigateUp()
+        }
         return true
     }
 
@@ -772,6 +786,7 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
         return when (menuItem.itemId) {
             R.id.delete_to_do -> {
                 if (mToDo.isAutomaticPrayerTime() || mToDo.id == 0) {
+                    mainActivityViewModel.isToDoTemplate = false
                     findNavController().navigateUp()
                 } else {
                     deleteToDo()
@@ -783,7 +798,7 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
                 true
             }
             R.id.share_to_do -> {
-                if (saveToDo()) {
+                if (saveToDo(navigateUpAfterSave = false)) {
                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, shareToDoText())
@@ -792,7 +807,8 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
                         shareIntent,
                         getString(R.string.share_to_do)
                     )
-                    requireContext().startActivity(chooserIntent)
+                    runCatching { requireContext().startActivity(chooserIntent) }
+                    findNavController().navigateUp()
                 }
                 true
             }
@@ -814,5 +830,6 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
         private const val STATE_OFFSET_MINUTES = "todo_offset_minutes"
         private const val STATE_IS_COMPLETE = "todo_is_complete"
         private const val STATE_SHOW_DELETE_DIALOG = "todo_show_delete_dialog"
+        private const val STATE_SHOWN_TEMPLATE_TIME_PICKER = "todo_shown_template_time_picker"
     }
 }

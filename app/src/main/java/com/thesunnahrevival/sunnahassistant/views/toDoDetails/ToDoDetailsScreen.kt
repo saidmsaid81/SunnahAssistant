@@ -35,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,7 +44,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -104,11 +104,12 @@ fun ToDoDetailsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val nameFocusRequester = remember { FocusRequester() }
     val detailsFocusRequester = remember { FocusRequester() }
+    val currentOnSnackbarShown by rememberUpdatedState(onSnackbarShown)
 
     LaunchedEffect(uiState.snackbarMessage?.id) {
         val currentMessage = uiState.snackbarMessage ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(currentMessage.message)
-        onSnackbarShown(currentMessage.id)
+        currentOnSnackbarShown(currentMessage.id)
     }
 
     val frequencyLabel = uiState.frequencyOptions.getOrElse(uiState.frequency.ordinal) { "" }
@@ -139,7 +140,6 @@ fun ToDoDetailsScreen(
         ) {
             ToDoEditableFieldRow(
                 iconRes = R.drawable.ic_name,
-                iconContentDescription = stringResource(R.string.to_do_name_label),
                 label = stringResource(R.string.to_do_name_label),
                 value = uiState.name,
                 placeholder = stringResource(R.string.to_do_name_hint),
@@ -151,7 +151,6 @@ fun ToDoDetailsScreen(
 
             ToDoDropdownRow(
                 iconRes = R.drawable.ic_repeat,
-                iconContentDescription = stringResource(R.string.frequency),
                 label = stringResource(R.string.frequency),
                 value = frequencyLabel,
                 options = uiState.frequencyOptions,
@@ -163,7 +162,6 @@ fun ToDoDetailsScreen(
 
             ToDoDropdownRow(
                 iconRes = R.drawable.ic_category,
-                iconContentDescription = stringResource(R.string.to_do_category),
                 label = stringResource(R.string.to_do_category),
                 value = uiState.category,
                 options = uiState.categoryOptions,
@@ -176,7 +174,6 @@ fun ToDoDetailsScreen(
             if (uiState.frequency == Frequency.OneTime || uiState.frequency == Frequency.Monthly) {
                 ToDoActionRow(
                     iconRes = R.drawable.ic_select_day,
-                    iconContentDescription = stringResource(R.string.date),
                     label = stringResource(R.string.date),
                     value = uiState.dateLabel,
                     onClick = onDateClick
@@ -186,7 +183,6 @@ fun ToDoDetailsScreen(
             if (uiState.frequency == Frequency.Weekly) {
                 ToDoActionRow(
                     iconRes = R.drawable.ic_select_day,
-                    iconContentDescription = stringResource(R.string.select_days),
                     label = stringResource(R.string.select_days),
                     value = uiState.selectedDaysLabel,
                     onClick = onSelectDaysClick
@@ -195,7 +191,6 @@ fun ToDoDetailsScreen(
 
             ToDoActionRow(
                 iconRes = R.drawable.ic_clock,
-                iconContentDescription = stringResource(R.string.time_label),
                 label = stringResource(R.string.time_label),
                 value = uiState.timeLabel,
                 isValueMuted = uiState.isAutomaticPrayerTime,
@@ -204,7 +199,6 @@ fun ToDoDetailsScreen(
 
             ToDoDropdownRow(
                 iconRes = R.drawable.ic_notifications_on,
-                iconContentDescription = stringResource(R.string.notify),
                 label = stringResource(R.string.notify),
                 value = uiState.notifyLabel,
                 options = uiState.notifyOptions,
@@ -215,7 +209,6 @@ fun ToDoDetailsScreen(
 
             ToDoDropdownRow(
                 iconRes = R.drawable.ic_check,
-                iconContentDescription = stringResource(R.string.mark_as_complete),
                 label = stringResource(R.string.mark_as_complete),
                 value = markAsCompleteLabel,
                 options = uiState.markAsCompleteOptions,
@@ -225,7 +218,6 @@ fun ToDoDetailsScreen(
 
             ToDoEditableFieldRow(
                 iconRes = R.drawable.ic_additional_details,
-                iconContentDescription = stringResource(R.string.more_details),
                 label = stringResource(R.string.more_details),
                 value = uiState.additionalInfo,
                 placeholder = stringResource(R.string.enter_additional_details),
@@ -289,7 +281,6 @@ fun ToDoDetailsScreen(
 @Composable
 private fun ToDoEditableFieldRow(
     @DrawableRes iconRes: Int,
-    iconContentDescription: String,
     label: String,
     value: String,
     placeholder: String,
@@ -314,7 +305,7 @@ private fun ToDoEditableFieldRow(
         modifier = rowModifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ToDoRowIcon(iconRes = iconRes, contentDescription = iconContentDescription)
+        ToDoRowIcon(iconRes = iconRes)
 
         Column(
             modifier = Modifier.weight(1f),
@@ -332,10 +323,9 @@ private fun ToDoEditableFieldRow(
                 onValueChange = onValueChange,
                 enabled = enabled,
                 singleLine = singleLine,
-                textStyle = TextStyle(
+                textStyle = MaterialTheme.typography.body1.copy(
                     color = if (enabled) extendedColors.textPrimary else extendedColors.textTertiary,
-                    fontSize = 15.sp,
-                    fontFamily = MaterialTheme.typography.body1.fontFamily
+                    fontSize = 15.sp
                 ),
                 cursorBrush = SolidColor(MaterialTheme.colors.primary),
                 modifier = Modifier
@@ -361,7 +351,6 @@ private fun ToDoEditableFieldRow(
 @Composable
 private fun ToDoActionRow(
     @DrawableRes iconRes: Int,
-    iconContentDescription: String,
     label: String,
     value: String,
     isValueMuted: Boolean = false,
@@ -376,7 +365,7 @@ private fun ToDoActionRow(
             .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ToDoRowIcon(iconRes = iconRes, contentDescription = iconContentDescription)
+        ToDoRowIcon(iconRes = iconRes)
 
         Column(
             modifier = Modifier.weight(1f),
@@ -400,7 +389,6 @@ private fun ToDoActionRow(
 @Composable
 private fun ToDoDropdownRow(
     @DrawableRes iconRes: Int,
-    iconContentDescription: String,
     label: String,
     value: String,
     options: List<String>,
@@ -435,7 +423,6 @@ private fun ToDoDropdownRow(
         ) {
             ToDoRowIcon(
                 iconRes = iconRes,
-                contentDescription = iconContentDescription,
                 dimmed = !enabled
             )
 
@@ -517,10 +504,7 @@ private fun ToDoTipRow(
         modifier = rowModifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ToDoRowIcon(
-            iconRes = R.drawable.ic_info,
-            contentDescription = stringResource(R.string.info)
-        )
+        ToDoRowIcon(iconRes = R.drawable.ic_info)
 
         Text(
             text = text,
@@ -535,7 +519,6 @@ private fun ToDoTipRow(
 @Composable
 private fun ToDoRowIcon(
     @DrawableRes iconRes: Int,
-    contentDescription: String,
     dimmed: Boolean = false
 ) {
     val extendedColors = MaterialTheme.extendedColors
@@ -546,7 +529,7 @@ private fun ToDoRowIcon(
     }
     Icon(
         painter = painterResource(id = iconRes),
-        contentDescription = contentDescription,
+        contentDescription = null,
         tint = tint,
         modifier = Modifier
             .padding(horizontal = 16.dp)
