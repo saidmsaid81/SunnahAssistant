@@ -40,6 +40,7 @@ import com.thesunnahrevival.sunnahassistant.views.MainActivity
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.MARK_AS_COMPLETE_RESULT_KEY
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionFragment
+import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
@@ -151,6 +152,7 @@ class QuranReaderFragment : SunnahAssistantFragment() {
 
     override fun onResume() {
         super.onResume()
+        refreshSystemInsets()
         if (uiState.isQuranDataReady) {
             val targetPage = mainActivityViewModel.getCurrentQuranPage().coerceIn(1, TOTAL_QURAN_PAGES)
             if (targetPage != uiState.currentPage) {
@@ -171,16 +173,13 @@ class QuranReaderFragment : SunnahAssistantFragment() {
         stayInImmersiveMode = false
         isAyahTranslationShowing = false
         mainActivityViewModel.setSelectedAyahId(null)
-        (activity as? MainActivity)?.supportActionBar?.show()
         viewmodel.hasSeenDownloadFilesDialog = false
         leaveImmersiveMode()
     }
 
-    override fun handleEdgeToEdge() {
-        // The dock replaces the toolbar in the reader.
-        (activity as? MainActivity)?.supportActionBar?.hide()
-        refreshSystemInsets()
-    }
+    // The dock replaces the top bar in the reader.
+    override fun createScreenBars(default: ScreenBars) =
+        default.copy(showUpArrow = false, isFullScreen = true)
 
     private fun computeTopInsetPx(windowInsets: WindowInsetsCompat? = null): Int {
         val topType = WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()

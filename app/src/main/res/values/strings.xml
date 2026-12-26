@@ -452,6 +452,10 @@
     <string name="donation_disclosure_message">You are leaving Sunnah Assistant and opening a charity website. Donations are processed by the external organization on their website, not by this app.</string>
     <string name="donation_disclosure_continue">Continue</string>
     <string name="search">Search</string>
+    <string name="navigate_up">Navigate up</string>
+    <string name="more_options">More options</string>
+    <string name="close_search">Close search</string>
+    <string name="clear_search">Clear search</string>
     <string name="search_chapter_or_category">Search by chapter or category</string>
     <string name="search_surah">Search surah</string>
     <string name="search_bookmarks">Search bookmarks</string>

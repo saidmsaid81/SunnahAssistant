@@ -2,7 +2,9 @@ package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.adhkaar
 
 import android.content.res.Configuration
 import android.os.Bundle
-import android.view.*
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
 import android.widget.Toast.LENGTH_LONG
 import android.widget.Toast.makeText
 import androidx.compose.foundation.layout.Column
@@ -27,12 +29,15 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.AdhkaarChapter
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarChapterRepository
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarChapterListViewModel
-import com.thesunnahrevival.sunnahassistant.views.home.MenuBarFragment
+import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
 import com.thesunnahrevival.sunnahassistant.views.home.resourcesSection.AdhkaarChapterItem
 import com.thesunnahrevival.sunnahassistant.views.utilities.isArabic
+import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
+import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
+import com.thesunnahrevival.sunnahassistant.views.shell.TopBarSearch
 import kotlinx.coroutines.flow.collectLatest
 
-class AdhkaarChapterListFragment : MenuBarFragment() {
+class AdhkaarChapterListFragment : SunnahAssistantFragment() {
     private val viewModel: AdhkaarChapterListViewModel by viewModels()
 
     override fun onCreateView(
@@ -72,35 +77,16 @@ class AdhkaarChapterListFragment : MenuBarFragment() {
         }
     }
 
-    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-        menuInflater.inflate(R.menu.adhkaar_chapter_list_menu, menu)
-
-        val searchItem = menu.findItem(R.id.action_search)
-        val searchView = searchItem.actionView as androidx.appcompat.widget.SearchView
-        searchView.queryHint = getString(R.string.search_chapter_or_category)
-        searchView.setOnQueryTextListener(object : androidx.appcompat.widget.SearchView.OnQueryTextListener {
-            override fun onQueryTextSubmit(query: String?): Boolean {
-                viewModel.setSearchQuery(query)
-                return true
-            }
-
-            override fun onQueryTextChange(newText: String?): Boolean {
-                viewModel.setSearchQuery(newText)
-                return true
-            }
-        })
-    }
-
-    override fun onMenuItemSelected(item: MenuItem): Boolean {
-        return when (item.itemId) {
-            R.id.bookmarks -> {
+    override fun createScreenBars(default: ScreenBars) = default.copy(
+        actions = listOf(
+            TopBarAction(R.string.bookmarks, R.drawable.ic_bookmark) {
                 findNavController().navigate(R.id.adhkaarBookmarksFragment)
-                true
             }
-            else -> super.onMenuItemSelected(item)
-        }
-    }
+        ),
+        search = TopBarSearch(R.string.search_chapter_or_category, viewModel::setSearchQuery)
+    )
 }
+
 @Composable
 private fun AdhkaarChapterListScreen(
     adhkaarChaptersWithPin: LazyPagingItems<AdhkaarChapterWithPinEmbedded>,

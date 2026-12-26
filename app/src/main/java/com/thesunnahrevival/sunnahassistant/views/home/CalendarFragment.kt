@@ -9,6 +9,7 @@ import androidx.lifecycle.lifecycleScope
 import com.thesunnahrevival.sunnahassistant.views.customviews.MAX_CALENDAR_YEAR
 import com.thesunnahrevival.sunnahassistant.views.customviews.MIN_CALENDAR_YEAR
 import com.thesunnahrevival.sunnahassistant.views.customviews.clampCalendarDate
+import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -22,6 +23,7 @@ import java.util.Locale
 
 class CalendarFragment : TodayFragment() {
 
+    override val tab = AppTab.CALENDAR
     override val showCalendar: Boolean = true
 
     private var eventDatesState by mutableStateOf<Set<LocalDate>>(emptySet())

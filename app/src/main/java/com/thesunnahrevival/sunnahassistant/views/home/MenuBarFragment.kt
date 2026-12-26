@@ -2,20 +2,10 @@ package com.thesunnahrevival.sunnahassistant.views.home
 
 import android.content.Intent
 import android.os.Build
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
-import android.view.View
-import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
 import androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
-import androidx.core.view.MenuHost
-import androidx.core.view.MenuProvider
-import androidx.lifecycle.Lifecycle
 import androidx.navigation.fragment.findNavController
 import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
 import com.thesunnahrevival.sunnahassistant.R
@@ -25,102 +15,81 @@ import com.thesunnahrevival.sunnahassistant.utilities.openDeveloperPage
 import com.thesunnahrevival.sunnahassistant.utilities.openPlayStore
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
 import com.thesunnahrevival.sunnahassistant.views.shareAppIntent
+import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
+import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
+import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
+import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
 import com.thesunnahrevival.sunnahassistant.views.translateLink
 
-abstract class MenuBarFragment : SunnahAssistantFragment(), MenuProvider {
+/** A bottom bar tab, with the app's main menu in the top bar. */
+abstract class MenuBarFragment : SunnahAssistantFragment() {
 
-    var mAppSettings: AppSettings? = null
+    protected abstract val tab: AppTab
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? {
-        val menuHost: MenuHost = requireActivity()
-        menuHost.addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.STARTED)
-        return super.onCreateView(inflater, container, savedInstanceState)
-    }
-
-    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-        menuInflater.inflate(R.menu.menu, menu)
-        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.P) {
-            menu.findItem(R.id.dark_mode_switch).isVisible = false
-        }
-    }
-
-    override fun onMenuItemSelected(item: MenuItem): Boolean {
-        when (item.itemId) {
-            R.id.dark_mode_switch -> {
-                if (AppCompatDelegate.getDefaultNightMode() == MODE_NIGHT_NO) {
-                    AppCompatDelegate.setDefaultNightMode(MODE_NIGHT_YES)
-                    mAppSettings?.themeMode = AppSettings.THEME_MODE_DARK
-                } else {
-                    AppCompatDelegate.setDefaultNightMode(MODE_NIGHT_NO)
-                    mAppSettings?.themeMode = AppSettings.THEME_MODE_LIGHT
-                }
-                mAppSettings?.let { mainActivityViewModel.updateSettings(it) }
-                return true
+    override fun createScreenBars(default: ScreenBars) = default.copy(
+        showUpArrow = false,
+        selectedTab = tab,
+        backExitsApp = true,
+        actions = listOf(
+            TopBarAction(R.string.settings, R.drawable.ic_settings) {
+                findNavController().navigate(R.id.settingsListFragment)
             }
-            R.id.settings -> {
-                findNavController().navigate(R.id.settingsListFragment, null)
-                return true
+        ),
+        overflowItems = buildList {
+            // Newer versions have a system-wide setting for this.
+            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+                add(OverflowItem(R.string.switch_to_dark_mode, ::toggleDarkMode))
             }
-            R.id.about -> {
-                findNavController().navigate(R.id.aboutAppFragment)
-                return true
-            }
-            R.id.share_app -> {
-                context?.let {
-                    val shareAppIntent = shareAppIntent(it)
-                    startActivity(
-                        Intent.createChooser(
-                            shareAppIntent,
-                            getString(R.string.share_app)
-                        )
-                    )
-                }
-
-                return true
-            }
-            R.id.feedback -> {
-                val intent = generateEmailIntent()
-                if (intent.resolveActivity(requireActivity().packageManager) != null)
-                    startActivity(intent)
-                else
-                    Toast.makeText(
-                        context,
-                        getString(R.string.no_email_app_installed),
-                        Toast.LENGTH_LONG
-                    ).show()
-                return true
-            }
-            R.id.rate_this_app -> {
-                context?.let { openPlayStore(it, "com.thesunnahrevival.sunnahassistant") }
-                return true
-            }
-            R.id.help_translate_app -> {
-                context?.let { translateLink(this) }
-                return true
-            }
-            R.id.more_apps -> {
-                context?.let { openDeveloperPage(it) }
-                return true
-            }
-            R.id.oss_licenses -> {
-                launchOSSLicensesActivity()
-                return true
-            }
-            R.id.backup_restore -> {
+            add(OverflowItem(R.string.backup_restore_data_menu) {
                 findNavController().navigate(R.id.backupRestoreFragment)
-                return true
-            }
-            else -> return false
+            })
+            add(OverflowItem(R.string.share_app, ::shareApp))
+            add(OverflowItem(R.string.send_feedback, ::sendFeedback))
+            add(OverflowItem(R.string.about_app) {
+                findNavController().navigate(R.id.aboutAppFragment)
+            })
+            add(OverflowItem(R.string.rate_this_app) {
+                openPlayStore(requireContext(), "com.thesunnahrevival.sunnahassistant")
+            })
+            add(OverflowItem(R.string.help_translate_app_button) {
+                translateLink(this@MenuBarFragment)
+            })
+            add(OverflowItem(R.string.more_apps) { openDeveloperPage(requireContext()) })
+            add(OverflowItem(R.string.open_source_licenses) {
+                startActivity(Intent(context, OssLicensesMenuActivity::class.java))
+            })
         }
+    )
 
+    private fun toggleDarkMode() {
+        val switchToDark = AppCompatDelegate.getDefaultNightMode() == MODE_NIGHT_NO
+        AppCompatDelegate.setDefaultNightMode(if (switchToDark) MODE_NIGHT_YES else MODE_NIGHT_NO)
+        mainActivityViewModel.settingsValue?.let { settings ->
+            val updated = settings.copy(
+                themeMode = if (switchToDark) {
+                    AppSettings.THEME_MODE_DARK
+                } else {
+                    AppSettings.THEME_MODE_LIGHT
+                }
+            )
+            mainActivityViewModel.settingsValue = updated
+            mainActivityViewModel.updateSettings(updated)
+        }
     }
 
-    open fun launchOSSLicensesActivity() {
-        startActivity(Intent(context, OssLicensesMenuActivity::class.java))
+    private fun shareApp() {
+        startActivity(
+            Intent.createChooser(shareAppIntent(requireContext()), getString(R.string.share_app))
+        )
     }
 
+    private fun sendFeedback() {
+        val intent = generateEmailIntent()
+        if (intent.resolveActivity(requireActivity().packageManager) != null) {
+            startActivity(intent)
+        } else {
+            Toast.makeText(context, getString(R.string.no_email_app_installed), Toast.LENGTH_LONG)
+                .show()
+        }
+    }
 }

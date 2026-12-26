@@ -410,6 +410,10 @@
     <string name="page_number">صفحة %1$d</string>
     <string name="quran_page">صفحة القرآن</string>
     <string name="search">بحث</string>
+    <string name="navigate_up">التنقل لأعلى</string>
+    <string name="more_options">خيارات أخرى</string>
+    <string name="close_search">إغلاق البحث</string>
+    <string name="clear_search">محو البحث</string>
     <string name="search_chapter_or_category">ابحث حسب اسم الفصل أو الفئة</string>
 
     <string-array name="categories">

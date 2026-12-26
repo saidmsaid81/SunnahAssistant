@@ -44,6 +44,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
 import com.thesunnahrevival.sunnahassistant.views.customviews.clampCalendarDate
 import com.thesunnahrevival.sunnahassistant.views.dialogs.DeleteToDoFragment
 import com.thesunnahrevival.sunnahassistant.views.listeners.ToDoItemInteractionListener
+import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.firstOrNull
@@ -60,6 +61,9 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
     private var appBannerState by mutableStateOf<AppBannerState?>(null)
     private var showOnboardingCoach by mutableStateOf(false)
     private var snackbarHostState: SnackbarHostState? = null
+
+    override val tab: AppTab = AppTab.TODAY
+    private var mAppSettings: AppSettings? = null
 
     protected open val showCalendar: Boolean = false
     protected open val calendarEventDates: Set<LocalDate> = emptySet()

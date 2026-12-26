@@ -33,7 +33,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.viewModels
-import androidx.navigation.fragment.findNavController
+import androidx.navigation.findNavController
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.thesunnahrevival.sunnahassistant.R
@@ -269,7 +269,8 @@ class DownloadFileBottomSheetFragment : BottomSheetDialogFragment() {
                             if (isTallUpgrade || networkCapabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true) {
                                 dismiss()
                             } else {
-                                findNavController().navigate(R.id.resourcesFragment)
+                                requireActivity().findNavController(R.id.myNavHostFragment)
+                                    .navigate(R.id.resourcesFragment)
                                 dismiss()
                             }
                         },

@@ -11,9 +11,4 @@
         <item name="windowNoTitle">true</item>
     </style>
 
-    <style name="ThemeOverlay.BottomNavView" parent="">
-        <item name="colorPrimary">@color/fabColor</item>
-        <item name="colorOnSurface">@color/colorAccent</item>
-    </style>
-
 </resources>

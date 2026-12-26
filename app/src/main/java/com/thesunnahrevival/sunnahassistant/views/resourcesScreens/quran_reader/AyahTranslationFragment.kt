@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
-import androidx.navigation.fragment.findNavController
+import androidx.navigation.findNavController
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -207,7 +207,8 @@ class AyahTranslationFragment : BottomSheetDialogFragment() {
                                         Spacer(modifier = Modifier.weight(1f))
 
                                         FontSettings {
-                                            findNavController().navigate(R.id.fontSettingsFragment)
+                                            requireActivity().findNavController(R.id.myNavHostFragment)
+                                                .navigate(R.id.fontSettingsFragment)
                                             leaveImmersiveMode()
                                             dismiss()
                                         }
@@ -236,8 +237,6 @@ class AyahTranslationFragment : BottomSheetDialogFragment() {
 
     private fun leaveImmersiveMode() {
         val activity = activity as MainActivity
-        activity.supportActionBar?.show()
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val controller = activity.window.insetsController
             if (controller != null) {

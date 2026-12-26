@@ -5,9 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -56,14 +53,15 @@ import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.utilities.toAnnotatedString
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarViewModel
-import com.thesunnahrevival.sunnahassistant.views.MainActivity
-import com.thesunnahrevival.sunnahassistant.views.home.MenuBarFragment
+import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ADHKAAR_CHAPTER_ID
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.MARK_AS_COMPLETE_RESULT_KEY
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionFragment
 import com.thesunnahrevival.sunnahassistant.views.utilities.ArabicTextWithTranslation
 import com.thesunnahrevival.sunnahassistant.views.utilities.ArabicTextWithTranslationShimmer
 import com.thesunnahrevival.sunnahassistant.views.utilities.TranslationText
+import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
+import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
@@ -71,7 +69,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class AdhkaarReaderFragment : MenuBarFragment() {
+class AdhkaarReaderFragment : SunnahAssistantFragment() {
 
     private val viewModel: AdhkaarViewModel by viewModels()
     private val args: AdhkaarReaderFragmentArgs by navArgs()
@@ -124,7 +122,7 @@ class AdhkaarReaderFragment : MenuBarFragment() {
 
                         withContext(Dispatchers.Main) {
                             currentChapterName = chapterName
-                            (activity as? MainActivity)?.supportActionBar?.title = chapterName
+                            updateTitle(chapterName)
                         }
 
                         if (currentChapterId != initialChapterId && swipeAdhkaarTutorialStatus != 1) {
@@ -522,23 +520,14 @@ class AdhkaarReaderFragment : MenuBarFragment() {
     }
 
 
-    override fun onMenuItemSelected(item: MenuItem): Boolean {
-        return when (item.itemId) {
-            R.id.font_settings -> {
+    override fun createScreenBars(default: ScreenBars) = default.copy(
+        actions = listOf(
+            TopBarAction(R.string.share_all, R.drawable.ic_share, ::shareAllAdhkaar),
+            TopBarAction(R.string.font_settings, R.drawable.ic_settings) {
                 findNavController().navigate(R.id.fontSettingsFragment)
-                true
             }
-            R.id.share_all -> {
-                shareAllAdhkaar()
-                true
-            }
-            else -> false
-        }
-    }
-
-    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-        menuInflater.inflate(R.menu.adhkaar_reader_menu, menu)
-    }
+        )
+    )
 
     private fun shareAllAdhkaar() {
         lifecycleScope.launch {

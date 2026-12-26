@@ -2,7 +2,9 @@ package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
 
 import android.content.res.Configuration
 import android.os.Bundle
-import android.view.*
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,13 +30,16 @@ import com.thesunnahrevival.sunnahassistant.data.model.embedded.SurahWithPinEmbe
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Surah
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.viewmodels.SurahListViewModel
-import com.thesunnahrevival.sunnahassistant.views.home.MenuBarFragment
+import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
 import com.thesunnahrevival.sunnahassistant.views.home.resourcesSection.SurahItem
 import com.thesunnahrevival.sunnahassistant.views.utilities.TallQuranUpgradeCard
 import com.thesunnahrevival.sunnahassistant.views.utilities.isArabic
+import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
+import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
+import com.thesunnahrevival.sunnahassistant.views.shell.TopBarSearch
 import kotlinx.coroutines.flow.collectLatest
 
-class SurahListFragment : MenuBarFragment() {
+class SurahListFragment : SunnahAssistantFragment() {
     private val viewModel: SurahListViewModel by viewModels()
 
     override fun onCreateView(
@@ -86,34 +91,14 @@ class SurahListFragment : MenuBarFragment() {
         }
     }
 
-    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-        menuInflater.inflate(R.menu.surah_list_menu, menu)
-
-        val searchItem = menu.findItem(R.id.action_search)
-        val searchView = searchItem.actionView as androidx.appcompat.widget.SearchView
-        searchView.queryHint = getString(R.string.search_surah)
-        searchView.setOnQueryTextListener(object : androidx.appcompat.widget.SearchView.OnQueryTextListener {
-            override fun onQueryTextSubmit(query: String?): Boolean {
-                viewModel.setSearchQuery(query)
-                return true
-            }
-
-            override fun onQueryTextChange(newText: String?): Boolean {
-                viewModel.setSearchQuery(newText)
-                return true
-            }
-        })
-    }
-
-    override fun onMenuItemSelected(item: MenuItem): Boolean {
-        return when (item.itemId) {
-            R.id.bookmarks -> {
+    override fun createScreenBars(default: ScreenBars) = default.copy(
+        actions = listOf(
+            TopBarAction(R.string.bookmarks, R.drawable.ic_bookmark) {
                 findNavController().navigate(R.id.bookmarksFragment)
-                true
             }
-            else -> super.onMenuItemSelected(item)
-        }
-    }
+        ),
+        search = TopBarSearch(R.string.search_surah, viewModel::setSearchQuery)
+    )
 }
 
 @Composable

@@ -3,9 +3,6 @@ package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
 import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.foundation.clickable
@@ -48,20 +45,21 @@ import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.viewmodels.PageTranslationViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.TranslationViewModel
-import com.thesunnahrevival.sunnahassistant.views.MainActivity
-import com.thesunnahrevival.sunnahassistant.views.home.MenuBarFragment
+import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
 import com.thesunnahrevival.sunnahassistant.views.utilities.ArabicTextWithTranslation
 import com.thesunnahrevival.sunnahassistant.views.utilities.ArabicTextWithTranslationShimmer
 import com.thesunnahrevival.sunnahassistant.views.utilities.QuranEncAttributionFooter
 import com.thesunnahrevival.sunnahassistant.views.utilities.TranslationDropdown
 import com.thesunnahrevival.sunnahassistant.views.utilities.TranslationText
+import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
+import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private val FOOTNOTE_PATTERN = "\\[(\\d+)]".toRegex()
 
-class PageTranslationFragment : MenuBarFragment() {
+class PageTranslationFragment : SunnahAssistantFragment() {
 
     private val viewModel: PageTranslationViewModel by viewModels()
 
@@ -83,9 +81,8 @@ class PageTranslationFragment : MenuBarFragment() {
             } else {
                 surah.transliteratedName
             }
-            (activity as? MainActivity)?.supportActionBar?.title = "$title:" + getString(
-                R.string.page,
-                mainActivityViewModel.getCurrentQuranPage()
+            updateTitle(
+                "$title:" + getString(R.string.page, mainActivityViewModel.getCurrentQuranPage())
             )
         }
 
@@ -208,19 +205,13 @@ class PageTranslationFragment : MenuBarFragment() {
         }
     }
 
-    override fun onMenuItemSelected(item: MenuItem): Boolean {
-        return when (item.itemId) {
-            R.id.font_settings -> {
+    override fun createScreenBars(default: ScreenBars) = default.copy(
+        actions = listOf(
+            TopBarAction(R.string.font_settings, R.drawable.ic_settings) {
                 findNavController().navigate(R.id.fontSettingsFragment)
-                true
             }
-            else -> false
-        }
-    }
-
-    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-        menuInflater.inflate(R.menu.page_translation_menu, menu)
-    }
+        )
+    )
 
     override fun onResume() {
         super.onResume()

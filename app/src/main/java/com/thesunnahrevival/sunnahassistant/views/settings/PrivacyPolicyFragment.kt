@@ -1,15 +1,11 @@
 package com.thesunnahrevival.sunnahassistant.views.settings
 
-import android.view.Menu
-import android.view.MenuInflater
 import com.thesunnahrevival.sunnahassistant.views.others.WebViewFragment
+import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
 
 class PrivacyPolicyFragment : WebViewFragment() {
 
     override fun getLink() = "file:///android_asset/policy.html"
 
-    @Deprecated("Deprecated in Java")
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-
-    }
+    override fun createScreenBars(default: ScreenBars) = default
 }

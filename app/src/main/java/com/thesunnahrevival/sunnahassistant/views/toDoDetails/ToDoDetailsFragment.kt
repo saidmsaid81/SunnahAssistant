@@ -7,9 +7,6 @@ import android.os.Bundle
 import android.util.Log
 import android.util.Patterns
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
@@ -23,9 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
-import androidx.core.view.MenuHost
-import androidx.core.view.MenuProvider
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.thesunnahrevival.sunnahassistant.R
@@ -42,7 +36,6 @@ import com.thesunnahrevival.sunnahassistant.utilities.getFormattedOffset
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.utilities.getTimestampInSeconds
-import com.thesunnahrevival.sunnahassistant.views.MainActivity
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
 import com.thesunnahrevival.sunnahassistant.views.dialogs.AddCategoryDialogFragment
 import com.thesunnahrevival.sunnahassistant.views.dialogs.DatePickerFragment
@@ -50,6 +43,9 @@ import com.thesunnahrevival.sunnahassistant.views.dialogs.DeleteToDoFragment
 import com.thesunnahrevival.sunnahassistant.views.dialogs.EnterOffsetFragment
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SelectDaysDialogFragment
 import com.thesunnahrevival.sunnahassistant.views.dialogs.TimePickerFragment
+import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
+import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
+import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
 import java.net.MalformedURLException
 import java.text.DateFormatSymbols
 import java.text.ParseException
@@ -63,7 +59,6 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
     SelectDaysDialogFragment.SelectDaysDialogListener,
     DatePickerFragment.OnDateSelectedListener,
     TimePickerFragment.OnTimeSetListener,
-    MenuProvider,
     EnterOffsetFragment.EnterOffsetFragmentListener {
 
     private lateinit var mToDo: ToDo
@@ -114,9 +109,6 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
         super.onCreateView(inflater, container, savedInstanceState)
 
         mToDo = mainActivityViewModel.selectedToDo
-        (requireActivity() as MainActivity).supportActionBar?.setTitle(
-            if (mToDo.id == 0) R.string.add_new_to_do else R.string.edit_to_do
-        )
 
         if (!hasInitializedForm) {
             initializeFormState(savedInstanceState)
@@ -277,9 +269,6 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
-        val menuHost: MenuHost = requireActivity()
-        menuHost.addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.STARTED)
 
         if (savedInstanceState == null) {
             AddCategoryDialogFragment.category.value = ""
@@ -775,45 +764,37 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
         Toast.makeText(requireContext(), stringResId, Toast.LENGTH_LONG).show()
     }
 
-    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-        menuInflater.inflate(R.menu.to_do_menu, menu)
-        if (mToDo.id == 0 || mToDo.isAutomaticPrayerTime()) {
-            menu.findItem(R.id.delete_to_do).title = getString(R.string.cancel)
-        }
+    override fun createScreenBars(default: ScreenBars): ScreenBars {
+        val isNew = mToDo.id == 0
+        val canBeDeleted = !isNew && !mToDo.isAutomaticPrayerTime()
+        return default.copy(
+            title = getString(if (isNew) R.string.add_new_to_do else R.string.edit_to_do),
+            actions = listOf(TopBarAction(R.string.save) { saveToDo() }),
+            overflowItems = listOf(
+                if (canBeDeleted) {
+                    OverflowItem(R.string.delete, ::deleteToDo)
+                } else {
+                    OverflowItem(R.string.cancel, ::cancelEditing)
+                },
+                OverflowItem(R.string.share_to_do, ::saveAndShareToDo)
+            )
+        )
     }
 
-    override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
-        return when (menuItem.itemId) {
-            R.id.delete_to_do -> {
-                if (mToDo.isAutomaticPrayerTime() || mToDo.id == 0) {
-                    mainActivityViewModel.isToDoTemplate = false
-                    findNavController().navigateUp()
-                } else {
-                    deleteToDo()
-                }
-                true
-            }
-            R.id.save_to_do -> {
-                saveToDo()
-                true
-            }
-            R.id.share_to_do -> {
-                if (saveToDo(navigateUpAfterSave = false)) {
-                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, shareToDoText())
-                    }
-                    val chooserIntent = Intent.createChooser(
-                        shareIntent,
-                        getString(R.string.share_to_do)
-                    )
-                    runCatching { requireContext().startActivity(chooserIntent) }
-                    findNavController().navigateUp()
-                }
-                true
-            }
-            else -> false
+    private fun cancelEditing() {
+        mainActivityViewModel.isToDoTemplate = false
+        findNavController().navigateUp()
+    }
+
+    private fun saveAndShareToDo() {
+        if (!saveToDo(navigateUpAfterSave = false)) return
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, shareToDoText())
         }
+        val chooserIntent = Intent.createChooser(shareIntent, getString(R.string.share_to_do))
+        runCatching { requireContext().startActivity(chooserIntent) }
+        findNavController().navigateUp()
     }
 
     companion object {

@@ -8,27 +8,29 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
-import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.content.ContextCompat
+import androidx.compose.material.SnackbarDuration
+import androidx.compose.material.SnackbarHostState
+import androidx.compose.material.SnackbarResult
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentContainerView
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
-import androidx.navigation.NavDestination
-import androidx.navigation.findNavController
-import androidx.navigation.ui.NavigationUI
-import com.google.android.material.snackbar.Snackbar
+import androidx.navigation.fragment.NavHostFragment
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.install.model.AppUpdateType
 import com.google.android.play.core.install.model.InstallStatus
@@ -39,7 +41,7 @@ import com.google.firebase.analytics.ktx.analytics
 import com.google.firebase.ktx.Firebase
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
-import com.thesunnahrevival.sunnahassistant.databinding.ActivityMainBinding
+import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.InAppBrowser
 import com.thesunnahrevival.sunnahassistant.utilities.PREDEFINED_TO_DO_ID
 import com.thesunnahrevival.sunnahassistant.utilities.REQUESTCODEFORUPDATE
@@ -52,9 +54,9 @@ import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.home.CalendarFragment
 import com.thesunnahrevival.sunnahassistant.views.home.TodayFragment
-import com.thesunnahrevival.sunnahassistant.views.others.WelcomeFragment
-import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.QuranReaderFragment
-import com.thesunnahrevival.sunnahassistant.views.toDoDetails.ResolveMalformedToDosFragment
+import com.thesunnahrevival.sunnahassistant.views.shell.AppShell
+import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
+import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
 import com.thesunnahrevival.sunnahassistant.views.toDoDetails.ToDoDetailsFragment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -69,19 +71,20 @@ open class MainActivity : AppCompatActivity() {
     private lateinit var activity: MainActivity
     lateinit var firebaseAnalytics: FirebaseAnalytics
     private lateinit var mViewModel: SunnahAssistantViewModel
-    private lateinit var mainActivityBinding: ActivityMainBinding
     private lateinit var navController: NavController
+
+    private var screenBars by mutableStateOf(ScreenBars())
+    private val snackbarHostState = SnackbarHostState()
+    private val navHostContainer by lazy {
+        FragmentContainerView(this).apply { id = R.id.myNavHostFragment }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        mainActivityBinding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(mainActivityBinding.root)
         mViewModel = ViewModelProvider(this)[SunnahAssistantViewModel::class.java]
-        setSupportActionBar(findViewById(R.id.toolbar))
-
-        navController = findNavController(R.id.myNavHostFragment)
-        NavigationUI.setupActionBarWithNavController(this, navController)
+        navController = getOrAddNavHost().navController
+        setContentView(createShellView())
 
         activity = this
         firebaseAnalytics = Firebase.analytics
@@ -91,8 +94,6 @@ open class MainActivity : AppCompatActivity() {
 
         handleIntents(intent)
 
-        setupNavigation()
-        handleEdgeToEdge()
         registerBackPressCallback()
     }
 
@@ -122,86 +123,76 @@ open class MainActivity : AppCompatActivity() {
         handleIntents(intent)
     }
 
-    private fun setupNavigation() {
-        navController.addOnDestinationChangedListener { _, destination, _ ->
-            onDestinationChanged(destination)
+    /**
+     * Deliberately not the primary navigation fragment: that would let its own Back handling run
+     * before [registerBackPressCallback], and Back on a tab would open the previous tab. Dialogs
+     * must therefore use `requireActivity().findNavController(R.id.myNavHostFragment)`.
+     */
+    private fun getOrAddNavHost(): NavHostFragment {
+        val existing = supportFragmentManager.findFragmentById(R.id.myNavHostFragment)
+        if (existing is NavHostFragment) return existing
+        return NavHostFragment.create(R.navigation.navigation).also { navHost ->
+            supportFragmentManager.beginTransaction()
+                .add(R.id.myNavHostFragment, navHost)
+                .commitNow()
         }
+    }
 
-        mainActivityBinding.bottomNavigationView.setOnItemSelectedListener {
-            when (it.itemId) {
-                R.id.today -> navController.navigate(R.id.todayFragment)
-                R.id.calendar -> navController.navigate(R.id.calendarFragment)
-                R.id.tips -> navController.navigate(R.id.tipsFragment)
-                R.id.resources -> navController.navigate(R.id.resourcesFragment)
+    /**
+     * Fragments look their container up when the activity starts, before Compose has placed
+     * [navHostContainer] in the window. Not needed once the NavHostFragment is gone (Slice 9f).
+     */
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : View?> findViewById(id: Int): T =
+        if (id == R.id.myNavHostFragment) navHostContainer as T else super.findViewById(id)
+
+    private fun createShellView() = ComposeView(this).apply {
+        ViewCompat.setOnApplyWindowInsetsListener(this) { _, windowInsets ->
+            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            mViewModel.statusBarHeight.value = insets.top
+            mViewModel.navBarHeight.value = insets.bottom
+            windowInsets
+        }
+        setContent {
+            SunnahAssistantTheme {
+                AppShell(
+                    bars = screenBars,
+                    snackbarHostState = snackbarHostState,
+                    onNavigateUp = ::navigateUp,
+                    onTabClick = ::openTab
+                ) { modifier ->
+                    AndroidView(factory = { navHostContainer }, modifier = modifier)
+                }
             }
-            true
         }
     }
 
-    private fun onDestinationChanged(destination: NavDestination) {
-        when (destination.id) {
-            R.id.todayFragment,
-            R.id.calendarFragment,
-            R.id.tipsFragment,
-            R.id.resourcesFragment -> {
-                mainActivityBinding.bottomNavigationView.visibility = View.VISIBLE
-                supportActionBar?.setDisplayHomeAsUpEnabled(false)
-            }
-
-            R.id.welcomeFragment,
-            R.id.resolveMalformedToDosFragment,
-            R.id.quranReaderFragment -> {
-                supportActionBar?.setDisplayHomeAsUpEnabled(false)
-                mainActivityBinding.bottomNavigationView.visibility = View.GONE
-            }
-
-            else -> mainActivityBinding.bottomNavigationView.visibility = View.GONE
-        }
+    /** Called by the current screen to set what [AppShell] shows around it. */
+    fun showScreenBars(bars: ScreenBars) {
+        screenBars = bars
     }
+
+    private fun openTab(tab: AppTab) {
+        navController.navigate(
+            when (tab) {
+                AppTab.TODAY -> R.id.todayFragment
+                AppTab.CALENDAR -> R.id.calendarFragment
+                AppTab.TIPS -> R.id.tipsFragment
+                AppTab.RESOURCES -> R.id.resourcesFragment
+            }
+        )
+    }
+
     private fun registerBackPressCallback() {
         val callback = object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                val currentFragment = getActiveFragment()
-                when {
-                    currentFragment is WelcomeFragment || currentFragment is ResolveMalformedToDosFragment -> {
-                        finish()
-                    }
-                    else -> {
-                        isEnabled = false
-                        onSupportNavigateUp()
-                    }
+                if (screenBars.backExitsApp || !navigateUp()) {
+                    finish()
                 }
             }
         }
-        onBackPressedDispatcher.addCallback(this, callback)
-    }
-
-    private fun handleEdgeToEdge() {
-        ViewCompat.setOnApplyWindowInsetsListener(mainActivityBinding.root) { v, windowInsets ->
-            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-
-            mViewModel.statusBarHeight.value = insets.top
-            mViewModel.navBarHeight.value = insets.bottom
-
-            val activeFragment = getActiveFragment()
-            if (activeFragment !is QuranReaderFragment) {
-                v.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                    leftMargin = insets.left
-                    bottomMargin = insets.bottom
-                    rightMargin = insets.right
-                    topMargin = insets.top
-                }
-            } else {
-                v.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                    leftMargin = 0
-                    bottomMargin = 0
-                    rightMargin = 0
-                    topMargin = 0
-                }
-            }
-
-            WindowInsetsCompat.CONSUMED
-        }
+        // No lifecycle owner: screens that handle Back themselves must always come first.
+        onBackPressedDispatcher.addCallback(callback)
     }
 
     private fun showShareToDo() {
@@ -257,7 +248,7 @@ open class MainActivity : AppCompatActivity() {
         } else
             InAppBrowser(this, lifecycleScope).launchInAppBrowser(
                 link,
-                findNavController(R.id.myNavHostFragment),
+                navController,
                 predefinedToDoId = predefinedToDoId
             )
     }
@@ -356,12 +347,7 @@ open class MainActivity : AppCompatActivity() {
                 if (state.installStatus() == InstallStatus.DOWNLOADED) {
                     // After the update is downloaded, show a notification
                     // and request user confirmation to restart the app.
-                    popupSnackbar(
-                        activity,
-                        activity.getString(R.string.update_downloaded),
-                        Snackbar.LENGTH_INDEFINITE,
-                        activity.getString(R.string.restart)
-                    ) { appUpdateManager.completeUpdate() }
+                    showUpdateDownloadedSnackbar { appUpdateManager.completeUpdate() }
                 }
             }
 
@@ -404,7 +390,7 @@ open class MainActivity : AppCompatActivity() {
         //Work-around to get the active fragment
         val navHostFragment: Fragment? = supportFragmentManager
             .findFragmentById(R.id.myNavHostFragment)
-        return navHostFragment?.childFragmentManager?.fragments?.get(0)
+        return navHostFragment?.childFragmentManager?.fragments?.firstOrNull()
     }
 
     override fun onRequestPermissionsResult(
@@ -447,16 +433,11 @@ open class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onSupportNavigateUp(): Boolean {
+    private fun navigateUp(): Boolean {
         if (getActiveFragment() is ToDoDetailsFragment) {
             mViewModel.isToDoTemplate = false
         }
-        return if (!mainActivityBinding.bottomNavigationView.isVisible) {
-            navController.navigateUp()
-        } else {
-            finish()
-            true
-        }
+        return navController.navigateUp()
     }
 
     // Checks that the in app update is not stalled during 'onResume()'.
@@ -470,10 +451,7 @@ open class MainActivity : AppCompatActivity() {
                 // If the update is downloaded but not installed,
                 // notify the user to complete the update.
                 if (appUpdateInfo.installStatus() == InstallStatus.DOWNLOADED) {
-                    popupSnackbar(
-                        activity, getString(R.string.update_downloaded), Snackbar.LENGTH_INDEFINITE,
-                        getString(R.string.restart)
-                    ) { appUpdateManager.completeUpdate() }
+                    showUpdateDownloadedSnackbar { appUpdateManager.completeUpdate() }
                 }
             }
     }
@@ -485,22 +463,16 @@ open class MainActivity : AppCompatActivity() {
         mViewModel.refreshScheduledReminders()
     }
 
-    private fun popupSnackbar(
-        activity: MainActivity,
-        message: String,
-        duration: Int,
-        actionMessage: String,
-        listener: View.OnClickListener
-    ) {
-        Snackbar.make(
-            mainActivityBinding.coordinatorLayout,
-            message,
-            duration
-        ).apply {
-            setAction(actionMessage, listener)
-            view.setBackgroundColor(ContextCompat.getColor(activity, R.color.fabColor))
-            setActionTextColor(activity.resources.getColor(android.R.color.black))
-            show()
+    private fun showUpdateDownloadedSnackbar(onRestart: () -> Unit) {
+        // onResume() asks again every time; one snackbar is enough.
+        if (snackbarHostState.currentSnackbarData != null) return
+        lifecycleScope.launch {
+            val result = snackbarHostState.showSnackbar(
+                message = getString(R.string.update_downloaded),
+                actionLabel = getString(R.string.restart),
+                duration = SnackbarDuration.Indefinite
+            )
+            if (result == SnackbarResult.ActionPerformed) onRestart()
         }
     }
 }

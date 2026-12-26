@@ -20,8 +20,12 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.views.MainActivity
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
+import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
 
 class WelcomeFragment : SunnahAssistantFragment() {
+
+    override fun createScreenBars(default: ScreenBars) =
+        default.copy(showUpArrow = false, backExitsApp = true)
 
     override fun onCreateView(
         inflater: LayoutInflater,

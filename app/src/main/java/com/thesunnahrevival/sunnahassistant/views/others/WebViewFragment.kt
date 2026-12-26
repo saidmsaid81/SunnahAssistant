@@ -5,9 +5,6 @@ import android.net.MailTo
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
@@ -20,6 +17,9 @@ import com.thesunnahrevival.sunnahassistant.utilities.InAppBrowser
 import com.thesunnahrevival.sunnahassistant.utilities.PREDEFINED_TO_DO_ID
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
+import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
+import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
+import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
 
 open class WebViewFragment : SunnahAssistantFragment() {
 
@@ -31,9 +31,6 @@ open class WebViewFragment : SunnahAssistantFragment() {
         savedInstanceState: Bundle?
     ): View {
         super.onCreateView(inflater, container, savedInstanceState)
-        @Suppress("DEPRECATION")
-        setHasOptionsMenu(true)
-
         predefinedToDoId = if (arguments?.containsKey(PREDEFINED_TO_DO_ID) == true) {
             arguments?.getInt(PREDEFINED_TO_DO_ID)
         } else {
@@ -73,49 +70,32 @@ open class WebViewFragment : SunnahAssistantFragment() {
         )
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        inflater.inflate(R.menu.web_view_menu, menu)
-        menu.findItem(R.id.set_reminder)?.isVisible = predefinedToDoId != null
+    override fun createScreenBars(default: ScreenBars) = default.copy(
+        actions = listOf(TopBarAction(R.string.share, R.drawable.ic_share, ::sharePage)),
+        overflowItems = listOfNotNull(
+            predefinedToDoId?.let { toDoId ->
+                OverflowItem(R.string.set_reminder) { openTemplateToDo(toDoId) }
+            }
+        )
+    )
+
+    private fun openTemplateToDo(toDoId: Int) {
+        val template = mainActivityViewModel.getTemplateToDos()[toDoId] ?: return
+        mainActivityViewModel.selectedToDo = template.second
+        mainActivityViewModel.isToDoTemplate = true
+        findNavController().navigate(R.id.toDoDetailsFragment)
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        when (item.itemId) {
-            R.id.set_reminder -> {
-                predefinedToDoId?.let { toDoId ->
-                    val templateToDos = mainActivityViewModel.getTemplateToDos()
-                    templateToDos[toDoId]?.let { template ->
-                        mainActivityViewModel.selectedToDo = template.second
-                        mainActivityViewModel.isToDoTemplate = true
-                        findNavController().navigate(R.id.toDoDetailsFragment)
-                    }
-                }
-                return true
-            }
-            R.id.share_page -> {
-                val intent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(
-                        Intent.EXTRA_TEXT,
-                        "${getLink()} \n\n" +
-                            getString(
-                                R.string.app_promotional_message,
-                                getSunnahAssistantAppLink(utmCampaign = "Share-Page-Link")
-                            )
-                    )
-                }
-                startActivity(
-                    Intent.createChooser(
-                        intent,
-                        getString(R.string.share_message)
-                    )
-                )
-                return true
-            }
+    private fun sharePage() {
+        val promo = getString(
+            R.string.app_promotional_message,
+            getSunnahAssistantAppLink(utmCampaign = "Share-Page-Link")
+        )
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "${getLink()} \n\n$promo")
         }
-        @Suppress("DEPRECATION")
-        return super.onOptionsItemSelected(item)
+        startActivity(Intent.createChooser(intent, getString(R.string.share_message)))
     }
 
     open fun getLink() = arguments?.get("link") ?: "https://thesunnahrevival.com"

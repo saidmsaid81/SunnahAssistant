@@ -42,7 +42,6 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavOptions
 import androidx.navigation.findNavController
-import androidx.navigation.fragment.findNavController
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -120,7 +119,7 @@ class ResourcesNextActionFragment : BottomSheetDialogFragment() {
         try {
             inAppBrowser.launchInAppBrowser(
                 link,
-                findNavController(),
+                requireActivity().findNavController(R.id.myNavHostFragment),
                 predefinedToDoId = toDoId
             )
         } catch (exception: MalformedURLException) {

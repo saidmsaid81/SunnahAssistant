@@ -24,9 +24,12 @@ import com.thesunnahrevival.sunnahassistant.utilities.TIP_ISLAMIC_RELIEF_GAZA_AP
 import com.thesunnahrevival.sunnahassistant.utilities.TIP_PRAYER_TIME_ALERTS_ID
 import com.thesunnahrevival.sunnahassistant.utilities.TIP_PRCS_PALESTINE_APPEAL_ID
 import com.thesunnahrevival.sunnahassistant.utilities.TIP_UNRWA_GAZA_APPEAL_ID
+import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 import java.net.MalformedURLException
 
 class TipsFragment : MenuBarFragment() {
+
+    override val tab = AppTab.TIPS
 
     private lateinit var browser: InAppBrowser
     private var templateToDos: Map<Int, Pair<Int, ToDo>>? = null

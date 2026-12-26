@@ -8,9 +8,6 @@ import android.net.Network
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.foundation.pager.rememberPagerState
@@ -22,9 +19,6 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.core.text.HtmlCompat
-import androidx.core.view.MenuHost
-import androidx.core.view.MenuProvider
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
@@ -39,11 +33,14 @@ import com.thesunnahrevival.sunnahassistant.utilities.READING_DAILY_HADITH_ID
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.viewmodels.DailyHadithViewModel
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
+import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
+import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
+import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class DailyHadithFragment : SunnahAssistantFragment(), MenuProvider {
+class DailyHadithFragment : SunnahAssistantFragment() {
 
     private lateinit var mViewModel: DailyHadithViewModel
     private var getCurrentHadith: (() -> DailyHadith?)? = null
@@ -64,9 +61,6 @@ class DailyHadithFragment : SunnahAssistantFragment(), MenuProvider {
                 requireContext().getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             notificationManager.cancel(notificationId)
         }
-
-        val menuHost: MenuHost = requireActivity()
-        menuHost.addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.STARTED)
 
         mViewModel = ViewModelProvider(this)[DailyHadithViewModel::class.java]
 
@@ -118,9 +112,10 @@ class DailyHadithFragment : SunnahAssistantFragment(), MenuProvider {
         }
     }
 
-    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-        menuInflater.inflate(R.menu.daily_hadith_menu, menu)
-    }
+    override fun createScreenBars(default: ScreenBars) = default.copy(
+        actions = listOf(TopBarAction(R.string.share, R.drawable.ic_share, ::shareCurrentHadith)),
+        overflowItems = listOf(OverflowItem(R.string.set_reminder, ::openDailyHadithReminder))
+    )
 
     private fun fetchDailyHadith() {
         networkCallback = object : ConnectivityManager.NetworkCallback() {
@@ -214,20 +209,6 @@ class DailyHadithFragment : SunnahAssistantFragment(), MenuProvider {
             )
             show()
         }
-    }
-
-    override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
-        when (menuItem.itemId) {
-            R.id.set_reminder -> {
-                openDailyHadithReminder()
-                return true
-            }
-            R.id.share_hadith -> {
-                shareCurrentHadith()
-                return true
-            }
-        }
-        return false
     }
 
     private fun shareCurrentHadith() {

@@ -17,10 +17,13 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesViewModel
 import com.thesunnahrevival.sunnahassistant.views.home.MenuBarFragment
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.DownloadFileBottomSheetFragment
+import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class ResourcesFragment : MenuBarFragment() {
+
+    override val tab = AppTab.RESOURCES
 
     private val viewModel: ResourcesViewModel by viewModels()
 

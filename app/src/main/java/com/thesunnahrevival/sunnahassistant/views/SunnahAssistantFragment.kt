@@ -1,46 +1,51 @@
 package com.thesunnahrevival.sunnahassistant.views
 
 import android.os.Bundle
-import android.util.TypedValue
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import androidx.annotation.CallSuper
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import com.google.android.material.bottomnavigation.BottomNavigationView
+import androidx.navigation.FloatingWindow
+import androidx.navigation.fragment.findNavController
 import com.google.firebase.analytics.FirebaseAnalytics
-import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
 
 open class SunnahAssistantFragment : Fragment() {
     val mainActivityViewModel by activityViewModels<SunnahAssistantViewModel>()
+    private var screenBars = ScreenBars()
 
     @CallSuper
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? {
-        return super.onCreateView(inflater, container, savedInstanceState)
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val default = ScreenBars(
+            screenKey = javaClass.name,
+            title = currentScreenLabel()
+        )
+        showScreenBars(createScreenBars(default))
     }
 
-    private fun getActionBarSize(): Int {
-        val typedValue = TypedValue()
-        return if (requireActivity().theme.resolveAttribute(
-                android.R.attr.actionBarSize,
-                typedValue,
-                true
-            )
-        ) {
-            TypedValue.complexToDimensionPixelSize(typedValue.data, resources.displayMetrics)
-        } else {
-            resources.getDimensionPixelSize(R.dimen.action_bar_size)
-        }
+    private fun currentScreenLabel(): String {
+        val navController = findNavController()
+        // A dialog destination (snooze) sits on top of a screen, which keeps its own title.
+        val destination = navController.currentDestination.takeIf { it !is FloatingWindow }
+            ?: navController.previousBackStackEntry?.destination
+        return destination?.label?.toString().orEmpty()
     }
+
+    /** Adds this screen's title, actions, menu, search or tab to [default]. */
+    protected open fun createScreenBars(default: ScreenBars): ScreenBars = default
+
+    /** For titles that are only known, or that change, while the screen is shown. */
+    protected fun updateTitle(title: String) = showScreenBars(screenBars.copy(title = title))
+
+    private fun showScreenBars(bars: ScreenBars) {
+        screenBars = bars
+        (activity as? MainActivity)?.showScreenBars(bars)
+    }
+
     override fun onResume() {
         super.onResume()
-        handleEdgeToEdge()
         try {
             val bundle = Bundle()
             bundle.putString(FirebaseAnalytics.Param.SCREEN_NAME, this.javaClass.simpleName)
@@ -53,19 +58,5 @@ open class SunnahAssistantFragment : Fragment() {
             exception.printStackTrace()
         }
 
-    }
-
-    protected open fun handleEdgeToEdge() {
-        val actionBarHeight = getActionBarSize()
-        val bottomNavigationView =
-            (requireActivity() as MainActivity).findViewById<BottomNavigationView>(R.id.bottom_navigation_view)
-        val bottomNavHeight =
-            if (bottomNavigationView?.visibility == View.VISIBLE) actionBarHeight else 0
-        view?.setPadding(
-            view?.paddingLeft ?: 0,
-            actionBarHeight,
-            view?.paddingRight ?: 0,
-            bottomNavHeight
-        )
     }
 }

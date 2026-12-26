@@ -18,8 +18,12 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
+import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
 
 class ResolveMalformedToDosFragment : SunnahAssistantFragment() {
+
+    override fun createScreenBars(default: ScreenBars) =
+        default.copy(showUpArrow = false, backExitsApp = true)
 
     private var composeRootView: View? = null
 
