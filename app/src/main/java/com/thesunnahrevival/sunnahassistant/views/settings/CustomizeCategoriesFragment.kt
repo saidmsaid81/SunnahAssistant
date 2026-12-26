@@ -8,13 +8,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
-import com.thesunnahrevival.sunnahassistant.views.dialogs.AddCategoryDialogFragment
+import com.thesunnahrevival.sunnahassistant.views.dialogs.AddCategoryDialog
 import java.util.TreeSet
 
 class CustomizeCategoriesFragment : SunnahAssistantFragment() {
@@ -34,6 +35,7 @@ class CustomizeCategoriesFragment : SunnahAssistantFragment() {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 val settings by mainActivityViewModel.getSettings().observeAsState()
+                var isAddingCategory by rememberSaveable { mutableStateOf(false) }
                 LaunchedEffect(settings) {
                     if (settings != null) {
                         mainActivityViewModel.settingsValue = settings
@@ -46,12 +48,7 @@ class CustomizeCategoriesFragment : SunnahAssistantFragment() {
                             categories = settings?.categories?.toList().orEmpty(),
                             snackbarEvent = snackbarEvent
                         ),
-                        onAddCategoryClick = {
-                            AddCategoryDialogFragment().show(
-                                requireActivity().supportFragmentManager,
-                                "dialog"
-                            )
-                        },
+                        onAddCategoryClick = { isAddingCategory = true },
                         onDeleteCategoryClick = { category ->
                             deleteToDoCategory(category)
                         },
@@ -64,6 +61,15 @@ class CustomizeCategoriesFragment : SunnahAssistantFragment() {
                             }
                         }
                     )
+                    if (isAddingCategory) {
+                        AddCategoryDialog(
+                            onSave = { name ->
+                                isAddingCategory = false
+                                mainActivityViewModel.addCategory(name)
+                            },
+                            onDismiss = { isAddingCategory = false }
+                        )
+                    }
                 }
             }
         }

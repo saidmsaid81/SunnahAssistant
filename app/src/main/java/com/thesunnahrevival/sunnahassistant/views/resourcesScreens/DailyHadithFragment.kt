@@ -15,15 +15,15 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.core.content.ContextCompat
 import androidx.core.text.HtmlCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.paging.compose.collectAsLazyPagingItems
-import com.google.android.material.snackbar.Snackbar
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.DailyHadith
 import com.thesunnahrevival.sunnahassistant.data.repositories.DailyHadithRepository
@@ -45,8 +45,7 @@ class DailyHadithFragment : SunnahAssistantFragment() {
     private lateinit var mViewModel: DailyHadithViewModel
     private var getCurrentHadith: (() -> DailyHadith?)? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
-    private var networkUnavailableSnackbar: Snackbar? = null
-    private var composeRootView: View? = null
+    private var notice by mutableStateOf<DailyHadithNotice?>(null)
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -68,7 +67,6 @@ class DailyHadithFragment : SunnahAssistantFragment() {
 
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            composeRootView = this
             setContent {
                 SunnahAssistantTheme {
                     val hadithItems = mViewModel.dailyHadithFlow.collectAsLazyPagingItems()
@@ -91,10 +89,10 @@ class DailyHadithFragment : SunnahAssistantFragment() {
                     LaunchedEffect(fetchingStatus) {
                         when (fetchingStatus) {
                             DailyHadithRepository.DailyHadithFetchingStatus.FAILED -> {
-                                showAnErrorOccurredSnackbar()
+                                notice = DailyHadithNotice.FETCH_FAILED
                             }
                             DailyHadithRepository.DailyHadithFetchingStatus.SUCCESSFUL -> {
-                                networkUnavailableSnackbar?.dismiss()
+                                notice = null
                                 unregisterNetworkCallback()
                             }
                             else -> Unit
@@ -105,7 +103,9 @@ class DailyHadithFragment : SunnahAssistantFragment() {
                         hadithItems = hadithItems,
                         pagerState = pagerState,
                         showHijriDate = showHijriDate,
-                        isLoading = isLoading
+                        isLoading = isLoading,
+                        notice = notice,
+                        onNoticeAction = ::onNoticeAction
                     )
                 }
             }
@@ -124,9 +124,7 @@ class DailyHadithFragment : SunnahAssistantFragment() {
             }
 
             override fun onLost(network: Network) {
-                activity?.runOnUiThread {
-                    showNetworkUnavailableSnackbar()
-                }
+                activity?.runOnUiThread { notice = DailyHadithNotice.OFFLINE }
             }
         }
 
@@ -137,7 +135,7 @@ class DailyHadithFragment : SunnahAssistantFragment() {
         }
 
         if (mainActivityViewModel.isDeviceOffline) {
-            showNetworkUnavailableSnackbar()
+            notice = DailyHadithNotice.OFFLINE
         } else {
             mViewModel.fetchDailyHadith()
         }
@@ -156,59 +154,9 @@ class DailyHadithFragment : SunnahAssistantFragment() {
         }
     }
 
-    private fun showNetworkUnavailableSnackbar() {
-        val root = composeRootView ?: return
-        if (networkUnavailableSnackbar == null) {
-            networkUnavailableSnackbar = Snackbar.make(
-                root,
-                getString(R.string.showing_cached_data_because_device_is_offline),
-                Snackbar.LENGTH_INDEFINITE
-            ).apply {
-                view.setBackgroundColor(
-                    ContextCompat.getColor(
-                        requireContext(),
-                        R.color.fabColor
-                    )
-                )
-                setAction(R.string.ok) {
-                    dismiss()
-                }
-                setActionTextColor(
-                    ContextCompat.getColor(
-                        requireContext(),
-                        android.R.color.black
-                    )
-                )
-            }
-        }
-        networkUnavailableSnackbar?.show()
-    }
-
-    private fun showAnErrorOccurredSnackbar() {
-        val root = composeRootView ?: return
-        Snackbar.make(
-            root,
-            getString(R.string.an_error_occurred_while_fetching_hadith),
-            Snackbar.LENGTH_INDEFINITE
-        ).apply {
-            view.setBackgroundColor(
-                ContextCompat.getColor(
-                    requireContext(),
-                    R.color.fabColor
-                )
-            )
-            setAction(getString(R.string.try_again)) {
-                mViewModel.fetchDailyHadith()
-                dismiss()
-            }
-            setActionTextColor(
-                ContextCompat.getColor(
-                    requireContext(),
-                    android.R.color.black
-                )
-            )
-            show()
-        }
+    private fun onNoticeAction(shownNotice: DailyHadithNotice) {
+        notice = null
+        if (shownNotice == DailyHadithNotice.FETCH_FAILED) mViewModel.fetchDailyHadith()
     }
 
     private fun shareCurrentHadith() {
@@ -257,8 +205,6 @@ class DailyHadithFragment : SunnahAssistantFragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         unregisterNetworkCallback()
-        networkUnavailableSnackbar?.dismiss()
-        networkUnavailableSnackbar = null
-        composeRootView = null
+        notice = null
     }
 }

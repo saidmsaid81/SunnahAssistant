@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
@@ -14,9 +15,12 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.TrainingSection
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarChapterRepository.PinResult
 import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
+import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
+import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesViewModel
 import com.thesunnahrevival.sunnahassistant.views.home.MenuBarFragment
-import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.DownloadFileBottomSheetFragment
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.DownloadFileSheetHost
 import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -26,6 +30,7 @@ class ResourcesFragment : MenuBarFragment() {
     override val tab = AppTab.RESOURCES
 
     private val viewModel: ResourcesViewModel by viewModels()
+    private val downloadFileViewModel: DownloadFileViewModel by viewModels()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -34,6 +39,7 @@ class ResourcesFragment : MenuBarFragment() {
     ): View {
         super.onCreateView(inflater, container, savedInstanceState)
         return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 val uiState by viewModel.uiState.collectAsState()
 
@@ -90,12 +96,10 @@ class ResourcesFragment : MenuBarFragment() {
                         viewModel.onTrainingActionCompleted(TrainingSection.ADHKAAR_RESOURCE_SECTION)
                     },
                     onTallQuranUpgradeClick = {
-                        if (requireActivity().supportFragmentManager.findFragmentByTag("tall_quran_upgrade") == null) {
-                            DownloadFileBottomSheetFragment.newInstance(isTallUpgrade = true)
-                                .show(requireActivity().supportFragmentManager, "tall_quran_upgrade")
-                        }
+                        downloadFileViewModel.openSheet(DownloadSheet.OFFER_TALL_UPGRADE)
                     }
                 )
+                SunnahAssistantTheme { DownloadFileSheetHost(downloadFileViewModel) }
             }
         }
     }

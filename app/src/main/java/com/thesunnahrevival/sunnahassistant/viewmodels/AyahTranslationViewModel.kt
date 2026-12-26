@@ -8,10 +8,11 @@ import com.thesunnahrevival.sunnahassistant.data.model.dto.FullAyahDetails
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Footnote
 import com.thesunnahrevival.sunnahassistant.data.repositories.QuranTranslationRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 open class AyahTranslationViewModel(application: Application) : TranslationViewModel(application) {
 
@@ -23,11 +24,24 @@ open class AyahTranslationViewModel(application: Application) : TranslationViewM
     private val _visibleFootnotes = mutableStateMapOf<String, Footnote>()
     val visibleFootnotes: SnapshotStateMap<String, Footnote> = _visibleFootnotes
 
-    fun setSelectedAyah(ayah: FullAyahDetails) {
-        _selectedAyah.update { ayah }
+    private var loadAyahJob: Job? = null
+
+    fun loadAyah(ayahId: Int) {
+        loadAyahJob?.cancel()
+        loadAyahJob = viewModelScope.launch {
+            val ayah = withContext(Dispatchers.IO) {
+                quranTranslationRepository.getFullAyahDetailsById(ayahId)
+            } ?: return@launch
+            if (_selectedAyah.value == null) refreshInstalledTranslationUpdates()
+            _selectedAyah.value = ayah
+        }
     }
 
-    suspend fun getAyahById(ayahId: Int) = quranTranslationRepository.getFullAyahDetailsById(ayahId)
+    fun clearSelectedAyah() {
+        loadAyahJob?.cancel()
+        _selectedAyah.value = null
+        _visibleFootnotes.clear()
+    }
 
     fun toggleFootnote(ayahTranslationId: Int, footnoteNumber: Int) {
         val footnoteKey = "$ayahTranslationId-$footnoteNumber"

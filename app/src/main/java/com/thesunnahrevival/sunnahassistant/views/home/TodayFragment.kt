@@ -36,14 +36,14 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.cancelNotificationIfCompletedToday
+import com.thesunnahrevival.sunnahassistant.utilities.formatDate
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.generateDateText
 import com.thesunnahrevival.sunnahassistant.utilities.generateLocalDatefromDate
 import com.thesunnahrevival.sunnahassistant.utilities.isReminderDisabled
 import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
 import com.thesunnahrevival.sunnahassistant.views.customviews.clampCalendarDate
-import com.thesunnahrevival.sunnahassistant.views.dialogs.DeleteToDoFragment
-import com.thesunnahrevival.sunnahassistant.views.listeners.ToDoItemInteractionListener
+import com.thesunnahrevival.sunnahassistant.views.dialogs.DeleteToDoDialog
 import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -55,12 +55,13 @@ import java.util.Date
 import java.util.GregorianCalendar
 import java.util.TreeSet
 
-open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
+open class TodayFragment : MenuBarFragment() {
 
     private val todayViewModel: TodayViewModel by viewModels()
     private var appBannerState by mutableStateOf<AppBannerState?>(null)
     private var showOnboardingCoach by mutableStateOf(false)
     private var snackbarHostState: SnackbarHostState? = null
+    private var toDoToDelete by mutableStateOf<ToDo?>(null)
 
     override val tab: AppTab = AppTab.TODAY
     private var mAppSettings: AppSettings? = null
@@ -219,13 +220,13 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
                             openToDoDetails(toDo)
                         },
                         onToDoToggleComplete = { toDo, isChecked ->
-                            onMarkAsComplete(userInitiated = true, isChecked = isChecked, toDo = toDo)
+                            onMarkAsComplete(toDo, isChecked)
                         },
                         onToDoSwipeComplete = { toDo ->
-                            onSwipeToMarkAsComplete(toDo)
+                            onMarkAsComplete(toDo, isChecked = null)
                         },
                         onToDoSwipeDelete = { toDo ->
-                            onSwipeToDelete(0, toDo)
+                            onSwipeToDelete(toDo)
                         },
                         onAddToDoClick = {
                             openToDoDetails(null)
@@ -234,16 +235,40 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
                             showOnboardingCoach = false
                             if (incompleteToDos.itemCount > 0) {
                                 incompleteToDos.peek(0)?.let { demoToDo ->
-                                    onSwipeToDelete(0, demoToDo)
+                                    onSwipeToDelete(demoToDo)
                                 }
                             }
                         },
                         onCalendarDateSelected = ::onCalendarDateSelected,
                         onCalendarVisibleMonthChanged = ::onCalendarVisibleMonthChanged
                     )
+                    toDoToDelete?.let { toDo ->
+                        DeleteToDoDialog(
+                            dateFormatted = mainActivityViewModel.selectedToDoDate.formatDate(),
+                            showFutureRepetitions =
+                                toDo.endsOnDate != mainActivityViewModel.selectedToDoDate.toString(),
+                            onDelete = { deletion ->
+                                toDoToDelete = null
+                                mainActivityViewModel.deleteRepeatingToDo(toDo, deletion)
+                                showUndoDeleteSnackbar(toDo)
+                            },
+                            onDismiss = { toDoToDelete = null }
+                        )
+                    }
                 }
             }
         }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        @Suppress("DEPRECATION")
+        toDoToDelete = savedInstanceState?.getSerializable(STATE_TO_DO_TO_DELETE) as? ToDo
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putSerializable(STATE_TO_DO_TO_DELETE, toDoToDelete)
     }
 
     override fun onDestroyView() {
@@ -326,16 +351,19 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
         appBannerState = null
     }
 
-    override fun onSwipeToDelete(position: Int, toDo: ToDo) {
-        val dialogFragment = DeleteToDoFragment()
-        dialogFragment.arguments = Bundle().apply {
-            putSerializable(DeleteToDoFragment.TODO, toDo)
+    /** One-time to-dos go at once, prayer times never, and for the rest [toDoToDelete] opens the choices. */
+    private fun onSwipeToDelete(toDo: ToDo) {
+        when {
+            toDo.isAutomaticPrayerTime() -> showPrayerTimeDeletionError()
+            toDo.frequency == Frequency.OneTime -> {
+                mainActivityViewModel.deleteToDo(toDo)
+                showUndoDeleteSnackbar(toDo)
+            }
+            else -> toDoToDelete = toDo
         }
-        dialogFragment.setOnToDoDeleteListener(this)
-        dialogFragment.show(requireActivity().supportFragmentManager, "dialog")
     }
 
-    override fun showUndoDeleteSnackbar(toDo: ToDo) {
+    private fun showUndoDeleteSnackbar(toDo: ToDo) {
         val hostState = snackbarHostState ?: return
         viewLifecycleOwner.lifecycleScope.launch {
             hostState.currentSnackbarData?.dismiss()
@@ -350,7 +378,7 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
         }
     }
 
-    override fun showPrayerTimeDeletionError() {
+    private fun showPrayerTimeDeletionError() {
         val hostState = snackbarHostState ?: return
         viewLifecycleOwner.lifecycleScope.launch {
             hostState.currentSnackbarData?.dismiss()
@@ -361,12 +389,8 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
         }
     }
 
-    override fun onMarkAsComplete(
-        userInitiated: Boolean,
-        isChecked: Boolean?,
-        toDo: ToDo
-    ) {
-        if (!userInitiated) return
+    /** Switches between complete and incomplete when [isChecked] is null. */
+    private fun onMarkAsComplete(toDo: ToDo, isChecked: Boolean?) {
         val completedDates = TreeSet(toDo.completedDates)
         val dateKey = mainActivityViewModel.selectedToDoDate.toString()
         when (isChecked) {
@@ -384,10 +408,6 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
         val toDoCopy = toDo.copy(completedDates = completedDates)
         mainActivityViewModel.updateToDo(toDoCopy)
         cancelNotificationIfCompletedToday(requireContext(), toDoCopy)
-    }
-
-    override fun launchToDoDetailsFragment(v: View, toDo: ToDo?) {
-        openToDoDetails(toDo)
     }
 
     private fun openToDoDetails(toDo: ToDo?) {
@@ -476,5 +496,9 @@ open class TodayFragment : MenuBarFragment(), ToDoItemInteractionListener {
         if (!showCalendar) {
             mainActivityViewModel.setToDoParameters(System.currentTimeMillis())
         }
+    }
+
+    companion object {
+        private const val STATE_TO_DO_TO_DELETE = "to_do_to_delete"
     }
 }

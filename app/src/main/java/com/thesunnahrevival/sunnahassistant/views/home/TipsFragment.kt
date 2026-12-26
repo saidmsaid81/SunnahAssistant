@@ -6,12 +6,15 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.thesunnahrevival.sunnahassistant.R
@@ -24,6 +27,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.TIP_ISLAMIC_RELIEF_GAZA_AP
 import com.thesunnahrevival.sunnahassistant.utilities.TIP_PRAYER_TIME_ALERTS_ID
 import com.thesunnahrevival.sunnahassistant.utilities.TIP_PRCS_PALESTINE_APPEAL_ID
 import com.thesunnahrevival.sunnahassistant.utilities.TIP_UNRWA_GAZA_APPEAL_ID
+import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantAlertDialog
 import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 import java.net.MalformedURLException
 
@@ -60,11 +64,14 @@ class TipsFragment : MenuBarFragment() {
             }
         }.distinct().shuffled()
 
+        val toDoIdsLiveData = mainActivityViewModel.getTemplateToDoIds()
+
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 SunnahAssistantTheme {
-                    val toDoIdsInDB by mainActivityViewModel.getTemplateToDoIds().observeAsState()
+                    var donationLink by rememberSaveable { mutableStateOf<String?>(null) }
+                    val toDoIdsInDB by toDoIdsLiveData.observeAsState()
 
                     val tips = remember(toDoIdsInDB) {
                         val existingIds = toDoIdsInDB ?: return@remember emptyList()
@@ -82,9 +89,25 @@ class TipsFragment : MenuBarFragment() {
                             onSetupClickListener(launchFragment, toDoId)
                         },
                         onInfoClick = { link, toDoId, tipId ->
-                            onInfoClickListener(link, toDoId, tipId)
+                            if (tipId in DONATION_APPEALS) {
+                                donationLink = link
+                            } else {
+                                openLink(link, showShareIcon = true, toDoId = toDoId)
+                            }
                         }
                     )
+                    donationLink?.let { link ->
+                        SunnahAssistantAlertDialog(
+                            title = stringResource(R.string.donation_disclosure_title),
+                            message = stringResource(R.string.donation_disclosure_message),
+                            confirmText = stringResource(R.string.donation_disclosure_continue),
+                            onConfirm = {
+                                donationLink = null
+                                openLink(link, showShareIcon = false, toDoId = null)
+                            },
+                            onDismiss = { donationLink = null }
+                        )
+                    }
                 }
             }
         }
@@ -149,44 +172,9 @@ class TipsFragment : MenuBarFragment() {
         findNavController().navigate(launchFragment)
     }
 
-    private fun onInfoClickListener(link: String, toDoId: Int?, tipId: Int) {
-        if (tipId in DONATION_APPEALS) {
-            showDonationDisclosure(link)
-            return
-        }
+    private fun openLink(link: String, showShareIcon: Boolean, toDoId: Int?) {
         try {
-            browser.launchInAppBrowser(
-                link,
-                findNavController(),
-                true,
-                toDoId
-            )
-        } catch (exception: MalformedURLException) {
-            Log.e("MalformedURLException", exception.message.toString())
-            Toast.makeText(requireContext(), getString(R.string.something_wrong), Toast.LENGTH_LONG)
-                .show()
-        }
-    }
-
-    private fun showDonationDisclosure(link: String) {
-        AlertDialog.Builder(requireContext())
-            .setTitle(getString(R.string.donation_disclosure_title))
-            .setMessage(getString(R.string.donation_disclosure_message))
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(getString(R.string.donation_disclosure_continue)) { _, _ ->
-                launchDonationLink(link)
-            }
-            .show()
-    }
-
-    private fun launchDonationLink(link: String) {
-        try {
-            browser.launchInAppBrowser(
-                link,
-                findNavController(),
-                false,
-                null
-            )
+            browser.launchInAppBrowser(link, findNavController(), showShareIcon, toDoId)
         } catch (exception: MalformedURLException) {
             Log.e("MalformedURLException", exception.message.toString())
             Toast.makeText(requireContext(), getString(R.string.something_wrong), Toast.LENGTH_LONG)

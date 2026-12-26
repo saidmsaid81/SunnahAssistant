@@ -11,7 +11,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import androidx.activity.OnBackPressedCallback
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asImageBitmap
@@ -20,13 +23,12 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
-import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Line
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.NOTIFICATION_ID
@@ -35,11 +37,16 @@ import com.thesunnahrevival.sunnahassistant.utilities.QuranPageProfile
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.utilities.getQuranPageFile
 import com.thesunnahrevival.sunnahassistant.utilities.resolveQuranPageProfile
+import com.thesunnahrevival.sunnahassistant.viewmodels.AyahTranslationViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranReaderViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.TranslationViewModel
 import com.thesunnahrevival.sunnahassistant.views.MainActivity
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
-import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.MARK_AS_COMPLETE_RESULT_KEY
-import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionFragment
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionHandler
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionSheetHost
 import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -52,11 +59,13 @@ import kotlin.math.sqrt
 class QuranReaderFragment : SunnahAssistantFragment() {
 
     private val viewmodel by viewModels<QuranReaderViewModel>()
+    private val ayahTranslationViewModel by viewModels<AyahTranslationViewModel>()
+    private val downloadFileViewModel by viewModels<DownloadFileViewModel>()
+    private val nextActionViewModel by viewModels<ResourcesNextActionViewModel>()
 
     private var uiState by mutableStateOf(QuranReaderUiState())
 
     private var stayInImmersiveMode = false
-    private var isAyahTranslationShowing = false
     private var tapTutorialDismissedThisVisit = false
     private var longPressTutorialDismissedThisVisit = false
     private var tutorialPageNumber: Int? = null
@@ -98,15 +107,9 @@ class QuranReaderFragment : SunnahAssistantFragment() {
         mainActivityViewModel.statusBarHeight.observe(viewLifecycleOwner) { refreshSystemInsets() }
         mainActivityViewModel.navBarHeight.observe(viewLifecycleOwner) { refreshSystemInsets() }
 
-        requireActivity().supportFragmentManager.setFragmentResultListener(
-            MARK_AS_COMPLETE_RESULT_KEY,
-            viewLifecycleOwner
-        ) { _, _ ->
-            val currentPage = mainActivityViewModel.getCurrentQuranPage()
-            uiState = uiState.copy(nextActionRevision = uiState.nextActionRevision + 1)
-            updateDockForPage(currentPage)
-        }
-
+        val settingsLiveData = mainActivityViewModel.getSettings()
+        val nextActionHandler =
+            ResourcesNextActionHandler(this, nextActionViewModel, ::refreshNextActionLabels)
         updateDockForPage(initialPage)
 
         return ComposeView(requireContext()).apply {
@@ -128,7 +131,9 @@ class QuranReaderFragment : SunnahAssistantFragment() {
                         onPageNotFound = ::onPageNotFound,
                         onPageTap = ::onPageTap,
                         onPageLongPress = ::onPageLongPress,
-                        onDownloadAllPagesClick = ::onDownloadAllPagesRequested,
+                        onDownloadAllPagesClick = {
+                            downloadFileViewModel.openSheet(DownloadSheet.START_AT_ONCE)
+                        },
                         onBackClick = {
                             requireActivity().onBackPressedDispatcher.onBackPressed()
                         },
@@ -143,15 +148,89 @@ class QuranReaderFragment : SunnahAssistantFragment() {
                             }
                         },
                         onSurahsClick = ::openSurahList,
-                        onNextActionClick = ::openResourcesNextAction
+                        onNextActionClick = {
+                            nextActionViewModel.openForQuranPage(currentPageNumber())
+                        }
+                    )
+                    val settings by settingsLiveData
+                        .observeAsState(initial = mainActivityViewModel.settingsValue)
+                    ReaderAyahTranslationSheet(settings)
+                    ResourcesNextActionSheetHost(nextActionViewModel, nextActionHandler)
+                    DownloadFileSheetHost(
+                        viewModel = downloadFileViewModel,
+                        onDismissOffline = { findNavController().navigate(R.id.resourcesFragment) }
                     )
                 }
             }
         }
     }
 
+    @Composable
+    private fun ReaderAyahTranslationSheet(settings: AppSettings?) {
+        val selectedAyah by ayahTranslationViewModel.selectedAyah.collectAsState()
+        val translationUiState by ayahTranslationViewModel.translationUiState
+            .collectAsState(initial = TranslationViewModel.TranslationUiState())
+
+        selectedAyah?.let { ayah ->
+            AyahTranslationSheet(
+                ayah = ayah,
+                translationUiState = translationUiState,
+                visibleFootnotes = ayahTranslationViewModel.visibleFootnotes,
+                settings = settings,
+                onUpdateAllTranslations = {
+                    ayahTranslationViewModel.updateInstalledTranslations { reloadSelectedAyah() }
+                },
+                onUpdateTranslation = { translation ->
+                    ayahTranslationViewModel.updateSingleInstalledTranslation(translation) {
+                        reloadSelectedAyah()
+                    }
+                },
+                onTranslationToggle = { translation ->
+                    ayahTranslationViewModel.toggleTranslationSelection(
+                        translation,
+                        translationUiState.selectedTranslations.size,
+                        ::reloadSelectedAyah
+                    )
+                },
+                onFootnoteClick = ayahTranslationViewModel::toggleFootnote,
+                onBookmarkClick = {
+                    viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                        mainActivityViewModel.toggleAyahBookmark(ayah.ayah)
+                        reloadSelectedAyah()
+                    }
+                },
+                onNextClick = mainActivityViewModel::nextAyah,
+                onFontSettingsClick = {
+                    closeAyahTranslationSheet()
+                    leaveImmersiveMode()
+                    findNavController().navigate(R.id.fontSettingsFragment)
+                },
+                onPreviousClick = mainActivityViewModel::previousAyah,
+                onDismiss = ::closeAyahTranslationSheet
+            )
+        }
+    }
+
+    private suspend fun reloadSelectedAyah() = withContext(Dispatchers.Main) {
+        mainActivityViewModel.refreshSelectedAyahId()
+    }
+
+    private fun closeAyahTranslationSheet() {
+        mainActivityViewModel.setSelectedAyahId(null)
+        ayahTranslationViewModel.clearSelectedAyah()
+    }
+
+    private fun refreshNextActionLabels() {
+        if (view == null) return
+        uiState = uiState.copy(nextActionRevision = uiState.nextActionRevision + 1)
+        updateDockForPage(currentPageNumber())
+    }
+
     override fun onResume() {
         super.onResume()
+        if (ayahTranslationViewModel.selectedAyah.value != null) {
+            ayahTranslationViewModel.refreshInstalledTranslationUpdates()
+        }
         refreshSystemInsets()
         if (uiState.isQuranDataReady) {
             val targetPage = mainActivityViewModel.getCurrentQuranPage().coerceIn(1, TOTAL_QURAN_PAGES)
@@ -171,8 +250,8 @@ class QuranReaderFragment : SunnahAssistantFragment() {
         tapTutorialDismissedThisVisit = false
         longPressTutorialDismissedThisVisit = false
         stayInImmersiveMode = false
-        isAyahTranslationShowing = false
-        mainActivityViewModel.setSelectedAyahId(null)
+        // The translation sheet stays open when only the configuration changes.
+        if (activity?.isChangingConfigurations != true) closeAyahTranslationSheet()
         viewmodel.hasSeenDownloadFilesDialog = false
         leaveImmersiveMode()
     }
@@ -407,14 +486,7 @@ class QuranReaderFragment : SunnahAssistantFragment() {
                     !viewmodel.isTallUpgradeAvailable()
                 ) {
                     withContext(Dispatchers.Main) {
-                        if (!isAdded) return@withContext
-                        val fm = requireActivity().supportFragmentManager
-                        if (fm.findFragmentByTag("tall_quran_upgrade") == null &&
-                            fm.findFragmentByTag("download_files") == null
-                        ) {
-                            DownloadFileBottomSheetFragment.newInstance()
-                                .show(fm, "download_files")
-                        }
+                        downloadFileViewModel.openSheet(DownloadSheet.OFFER)
                     }
                 }
 
@@ -444,15 +516,6 @@ class QuranReaderFragment : SunnahAssistantFragment() {
         }
     }
 
-    private fun onDownloadAllPagesRequested() {
-        if (!isAdded) return
-        val fm = requireActivity().supportFragmentManager
-        if (fm.findFragmentByTag("download_files_from_timeout") == null) {
-            DownloadFileBottomSheetFragment.newInstance(autoStartDownload = true)
-                .show(fm, "download_files_from_timeout")
-        }
-    }
-
     private fun onPageLoaded(pageNumber: Int) {
         loadedPages.add(pageNumber)
         if (pageNumber == uiState.currentPage) {
@@ -472,14 +535,6 @@ class QuranReaderFragment : SunnahAssistantFragment() {
         val navController = findNavController()
         if (!navController.popBackStack(R.id.surahList, false)) {
             navController.navigate(R.id.surahList)
-        }
-    }
-
-    private fun openResourcesNextAction() {
-        if (!isAdded) return
-        val fm = requireActivity().supportFragmentManager
-        if (fm.findFragmentByTag("resources_next_action") == null) {
-            ResourcesNextActionFragment().show(fm, "resources_next_action")
         }
     }
 
@@ -589,7 +644,8 @@ class QuranReaderFragment : SunnahAssistantFragment() {
             if (linesToHighlight.isEmpty()) return@launch
 
             withContext(Dispatchers.Main) {
-                if (!isAdded) return@withContext
+                // The sheet may have been closed, or moved on to another ayah.
+                if (mainActivityViewModel.selectedAyahId.value != ayahId) return@withContext
                 val targetPage = if (linesToHighlight.any { it.pageNumber == uiState.currentPage }) {
                     uiState.currentPage
                 } else {
@@ -608,24 +664,8 @@ class QuranReaderFragment : SunnahAssistantFragment() {
                     val isAdjacent = abs(uiState.currentPage - targetPage) <= 1
                     requestPageJump(targetPage, animate = isAdjacent)
                 }
-                showAyahTranslationSheetIfNeeded()
+                ayahTranslationViewModel.loadAyah(ayahId)
             }
-        }
-    }
-
-    private fun showAyahTranslationSheetIfNeeded() {
-        if (!isAdded) return
-        val fm = requireActivity().supportFragmentManager
-        if (!isAyahTranslationShowing && fm.findFragmentByTag("ayah_translation") == null) {
-            isAyahTranslationShowing = true
-            val fragment = AyahTranslationFragment()
-            fragment.lifecycle.addObserver(object : DefaultLifecycleObserver {
-                override fun onDestroy(owner: LifecycleOwner) {
-                    isAyahTranslationShowing = false
-                    fragment.lifecycle.removeObserver(this)
-                }
-            })
-            fragment.show(fm, "ayah_translation")
         }
     }
 
@@ -881,11 +921,8 @@ class QuranReaderFragment : SunnahAssistantFragment() {
                 viewmodel.isTallUpgradeAvailable() && !viewmodel.isHideTallUpgradePrompt()
             }
             if (!isAdded || !shouldPrompt) return@launch
-            val fm = requireActivity().supportFragmentManager
-            if (fm.findFragmentByTag("tall_quran_upgrade") == null) {
+            if (downloadFileViewModel.openSheet(DownloadSheet.OFFER_TALL_UPGRADE)) {
                 mainActivityViewModel.hasShownTallQuranUpgradePromptThisSession = true
-                DownloadFileBottomSheetFragment.newInstance(isTallUpgrade = true)
-                    .show(fm, "tall_quran_upgrade")
             }
         }
     }

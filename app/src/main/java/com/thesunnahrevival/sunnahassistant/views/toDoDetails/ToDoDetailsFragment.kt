@@ -31,18 +31,16 @@ import com.thesunnahrevival.sunnahassistant.utilities.REQUEST_NOTIFICATION_PERMI
 import com.thesunnahrevival.sunnahassistant.utilities.SUPPORT_EMAIL
 import com.thesunnahrevival.sunnahassistant.utilities.cancelNotificationIfCompletedToday
 import com.thesunnahrevival.sunnahassistant.utilities.daySuffixes
+import com.thesunnahrevival.sunnahassistant.utilities.formatDate
+import com.thesunnahrevival.sunnahassistant.utilities.formatTime
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.getFormattedOffset
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.utilities.getTimestampInSeconds
+import com.thesunnahrevival.sunnahassistant.utilities.parseFormattedTime
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
-import com.thesunnahrevival.sunnahassistant.views.dialogs.AddCategoryDialogFragment
-import com.thesunnahrevival.sunnahassistant.views.dialogs.DatePickerFragment
-import com.thesunnahrevival.sunnahassistant.views.dialogs.DeleteToDoFragment
-import com.thesunnahrevival.sunnahassistant.views.dialogs.EnterOffsetFragment
-import com.thesunnahrevival.sunnahassistant.views.dialogs.SelectDaysDialogFragment
-import com.thesunnahrevival.sunnahassistant.views.dialogs.TimePickerFragment
+import com.thesunnahrevival.sunnahassistant.views.customviews.clampCalendarDate
 import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
 import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
 import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
@@ -51,15 +49,12 @@ import java.text.DateFormatSymbols
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.time.LocalDate
+import java.time.LocalTime
 import java.util.Date
 import java.util.GregorianCalendar
 import java.util.TreeSet
 
-open class ToDoDetailsFragment : SunnahAssistantFragment(),
-    SelectDaysDialogFragment.SelectDaysDialogListener,
-    DatePickerFragment.OnDateSelectedListener,
-    TimePickerFragment.OnTimeSetListener,
-    EnterOffsetFragment.EnterOffsetFragmentListener {
+open class ToDoDetailsFragment : SunnahAssistantFragment() {
 
     private lateinit var mToDo: ToDo
     private var inAppBrowser: InAppBrowser? = null
@@ -79,7 +74,7 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
     private var isReminderEnabled by mutableStateOf(false)
     private var offsetInMinutes by mutableIntStateOf(0)
     private var isComplete by mutableStateOf(false)
-    private var showDeleteOneTimeDialog by mutableStateOf(false)
+    private var openDialog by mutableStateOf<ToDoDetailsDialog?>(null)
     private var snackbarMessage by mutableStateOf<SnackbarMessage?>(null)
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -97,7 +92,7 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
         outState.putBoolean(STATE_REMINDER_ENABLED, isReminderEnabled)
         outState.putInt(STATE_OFFSET_MINUTES, offsetInMinutes)
         outState.putBoolean(STATE_IS_COMPLETE, isComplete)
-        outState.putBoolean(STATE_SHOW_DELETE_DIALOG, showDeleteOneTimeDialog)
+        outState.putString(STATE_OPEN_DIALOG, openDialog?.name)
         outState.putBoolean(STATE_SHOWN_TEMPLATE_TIME_PICKER, hasShownTemplateTimePicker)
     }
 
@@ -190,7 +185,6 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
                     isAutomaticPrayerTime = isAutomaticPrayer,
                     tipText = tipInfo.first,
                     isTipClickable = tipInfo.second,
-                    showDeleteOneTimeDialog = showDeleteOneTimeDialog,
                     snackbarMessage = snackbarMessage
                 )
 
@@ -211,10 +205,7 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
                             val selected = categoryOptions.getOrNull(index)
                                 ?: return@ToDoDetailsScreen
                             if (selected == createNewCategoryLabel) {
-                                AddCategoryDialogFragment().show(
-                                    requireActivity().supportFragmentManager,
-                                    "addCategoryDialog"
-                                )
+                                openDialog = ToDoDetailsDialog.ADD_CATEGORY
                             } else {
                                 category = selected
                             }
@@ -222,19 +213,13 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
                         onDisabledCategoryClick = {
                             showToast(R.string.category_cannot_be_changed)
                         },
-                        onDateClick = {
-                            showDatePicker(
-                                showHijriDate = currentSettings?.includeHijriDateInCalendar ?: true
-                            )
-                        },
-                        onSelectDaysClick = {
-                            showSelectDaysDialog()
-                        },
+                        onDateClick = { openDialog = ToDoDetailsDialog.DATE },
+                        onSelectDaysClick = { openDialog = ToDoDetailsDialog.DAYS },
                         onTimeClick = {
                             if (isAutomaticPrayer) {
                                 showToast(R.string.time_cannot_be_changed)
                             } else {
-                                showTimePicker()
+                                openDialog = ToDoDetailsDialog.TIME
                             }
                         },
                         onNotifyOptionSelected = { index ->
@@ -247,20 +232,59 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
                         onTipClick = {
                             handleTipClick(isAutomaticPrayer)
                         },
-                        onConfirmDeleteOneTime = {
-                            showDeleteOneTimeDialog = false
-                            mainActivityViewModel.deleteToDo(mToDo)
-                            showToast(R.string.delete_to_do)
-                            findNavController().navigateUp()
-                        },
-                        onDismissDeleteOneTime = {
-                            showDeleteOneTimeDialog = false
-                        },
                         onSnackbarShown = { shownId ->
                             if (snackbarMessage?.id == shownId) {
                                 snackbarMessage = null
                             }
                         }
+                    )
+                    ToDoDetailsDialogs(
+                        uiState = ToDoDetailsDialogsUiState(
+                            openDialog = openDialog,
+                            date = remember(frequency, day, month, year) { getPickerDate() },
+                            isMonthly = frequency == Frequency.Monthly,
+                            showHijriDate = currentSettings?.includeHijriDateInCalendar ?: true,
+                            time = remember(timeString) {
+                                parseFormattedTime(requireContext(), timeString) ?: LocalTime.now()
+                            },
+                            customScheduleDays = customScheduleDays,
+                            offsetInMinutes = offsetInMinutes,
+                            deletionDateLabel = remember(mainActivityViewModel.selectedToDoDate) {
+                                mainActivityViewModel.selectedToDoDate.formatDate()
+                            },
+                            canDeleteFutureRepetitions =
+                                mToDo.endsOnDate != mainActivityViewModel.selectedToDoDate.toString()
+                        ),
+                        onCategoryAdded = { name ->
+                            openDialog = null
+                            mainActivityViewModel.addCategory(name)
+                            category = name
+                        },
+                        onDateSelected = { date ->
+                            openDialog = null
+                            normalizeDateForFrequency(
+                                frequency, date.dayOfMonth, date.month.ordinal, date.year
+                            )
+                        },
+                        onDaysSelected = ::onDaysSelected,
+                        onTimeSelected = ::onTimeSelected,
+                        onOffsetSelected = { offset ->
+                            openDialog = null
+                            isReminderEnabled = true
+                            offsetInMinutes = offset
+                        },
+                        onDeleteOneTime = {
+                            openDialog = null
+                            mainActivityViewModel.deleteToDo(mToDo)
+                            showToast(R.string.delete_to_do)
+                            findNavController().navigateUp()
+                        },
+                        onDeleteRepeating = { deletion ->
+                            openDialog = null
+                            mainActivityViewModel.deleteRepeatingToDo(mToDo, deletion)
+                            findNavController().navigateUp()
+                        },
+                        onDismiss = { openDialog = null }
                     )
                 }
             }
@@ -269,16 +293,6 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
-        if (savedInstanceState == null) {
-            AddCategoryDialogFragment.category.value = ""
-        }
-        AddCategoryDialogFragment.category.observe(viewLifecycleOwner) { createdCategory ->
-            if (!createdCategory.isNullOrBlank()) {
-                category = createdCategory
-                AddCategoryDialogFragment.category.value = ""
-            }
-        }
 
         if (mToDo.predefinedToDoInfo.isNotBlank()) {
             inAppBrowser = InAppBrowser(requireContext(), viewLifecycleOwner.lifecycleScope)
@@ -290,7 +304,7 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
 
         if (!hasShownTemplateTimePicker && mainActivityViewModel.isToDoTemplate) {
             hasShownTemplateTimePicker = true
-            showTimePicker()
+            openDialog = ToDoDetailsDialog.TIME
         }
     }
 
@@ -329,7 +343,8 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
             isReminderEnabled = savedInstanceState.getBoolean(STATE_REMINDER_ENABLED, false)
             offsetInMinutes = savedInstanceState.getInt(STATE_OFFSET_MINUTES, mToDo.offsetInMinutes)
             isComplete = savedInstanceState.getBoolean(STATE_IS_COMPLETE, false)
-            showDeleteOneTimeDialog = savedInstanceState.getBoolean(STATE_SHOW_DELETE_DIALOG, false)
+            openDialog = savedInstanceState.getString(STATE_OPEN_DIALOG)
+                ?.let(ToDoDetailsDialog::valueOf)
             hasShownTemplateTimePicker =
                 savedInstanceState.getBoolean(STATE_SHOWN_TEMPLATE_TIME_PICKER, false)
             return
@@ -527,14 +542,7 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
                 isReminderEnabled = true
                 offsetInMinutes = -30
             }
-            else -> {
-                val enterOffsetFragment = EnterOffsetFragment()
-                enterOffsetFragment.setListener(this, -1)
-                enterOffsetFragment.arguments = Bundle().apply {
-                    putInt(EnterOffsetFragment.CURRENT_VALUE, offsetInMinutes)
-                }
-                enterOffsetFragment.show(requireActivity().supportFragmentManager, "$-1")
-            }
+            else -> openDialog = ToDoDetailsDialog.CUSTOM_OFFSET
         }
     }
 
@@ -559,56 +567,33 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
         }
     }
 
-    private fun showDatePicker(showHijriDate: Boolean) {
-        val datePickerFragment = DatePickerFragment().apply {
-            arguments = Bundle().apply {
-                putInt(DatePickerFragment.DAY, day)
-                putInt(DatePickerFragment.MONTH, month)
-                putInt(DatePickerFragment.YEAR, year)
-                putBoolean(DatePickerFragment.SHOWALLMONTHS, frequency == Frequency.OneTime)
-                putBoolean(DatePickerFragment.SHOWHIJRIDATE, showHijriDate)
-            }
-            setListener(this@ToDoDetailsFragment)
+    /** The monthly picker only shows days, in a month that has all 31 and starts on a Sunday. */
+    private fun getPickerDate(): LocalDate =
+        if (frequency == Frequency.Monthly) {
+            LocalDate.of(2017, 1, day.coerceIn(1, 31))
+        } else {
+            clampCalendarDate(LocalDate.of(year, 1, 1).plusMonths(month.toLong()).plusDays(day - 1L))
         }
-        datePickerFragment.show(requireActivity().supportFragmentManager, "datePicker")
-    }
 
-    private fun showSelectDaysDialog() {
-        val dialogFragment = SelectDaysDialogFragment.newInstance(TreeSet(customScheduleDays))
-        dialogFragment.setListener(this)
-        dialogFragment.show(requireActivity().supportFragmentManager, "selectDays")
-    }
-
-    private fun showTimePicker() {
-        val timePickerFragment = TimePickerFragment.newInstance(timeString)
-        timePickerFragment.setListener(this)
-        val fragmentManager = activity?.supportFragmentManager ?: return
-        timePickerFragment.show(fragmentManager, "timePicker")
-    }
-
-    override fun onSelectDaysDialogPositiveClick(checkedDays: TreeSet<Int>) {
-        if (checkedDays.isNotEmpty()) {
-            customScheduleDays = checkedDays.toSet()
+    private fun onDaysSelected(days: Set<Int>) {
+        if (days.isEmpty()) {
+            Toast.makeText(requireContext(), R.string.select_atleast_one_day, Toast.LENGTH_SHORT)
+                .show()
+            return
         }
+        openDialog = null
+        customScheduleDays = days
     }
 
-    override fun onDateSelected(day: Int, month: Int, year: Int) {
-        normalizeDateForFrequency(frequency, day, month, year)
-    }
-
-    override fun onTimeSet(timeString: String) {
+    private fun onTimeSelected(time: LocalTime) {
+        openDialog = null
         val timeNotSetLabel = getString(R.string.time_not_set)
-        val wasTimeNotSet = this.timeString == timeNotSetLabel
-        this.timeString = timeString
+        val wasTimeNotSet = timeString == timeNotSetLabel
+        timeString = formatTime(requireContext(), time)
         if (wasTimeNotSet && timeString != timeNotSetLabel) {
             isReminderEnabled = true
             offsetInMinutes = 0
         }
-    }
-
-    override fun onOffsetSave(offsetInMinutes: Int, index: Int) {
-        this.isReminderEnabled = true
-        this.offsetInMinutes = offsetInMinutes
     }
 
     private fun shareToDoText(): String {
@@ -638,20 +623,10 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
     }
 
     private fun deleteToDo() {
-        if (mToDo.frequency == Frequency.OneTime) {
-            showDeleteOneTimeDialog = true
+        openDialog = if (mToDo.frequency == Frequency.OneTime) {
+            ToDoDetailsDialog.DELETE_ONE_TIME
         } else {
-            val dialogFragment = DeleteToDoFragment().apply {
-                arguments = Bundle().apply {
-                    putSerializable(DeleteToDoFragment.TODO, mToDo)
-                }
-            }
-            dialogFragment.show(requireActivity().supportFragmentManager, "dialog")
-            dialogFragment.setOnDismissListener(object : DeleteToDoFragment.OnDismissListener {
-                override fun onDismiss() {
-                    findNavController().navigateUp()
-                }
-            })
+            ToDoDetailsDialog.DELETE_REPEATING
         }
     }
 
@@ -810,7 +785,7 @@ open class ToDoDetailsFragment : SunnahAssistantFragment(),
         private const val STATE_REMINDER_ENABLED = "todo_reminder_enabled"
         private const val STATE_OFFSET_MINUTES = "todo_offset_minutes"
         private const val STATE_IS_COMPLETE = "todo_is_complete"
-        private const val STATE_SHOW_DELETE_DIALOG = "todo_show_delete_dialog"
+        private const val STATE_OPEN_DIALOG = "todo_open_dialog"
         private const val STATE_SHOWN_TEMPLATE_TIME_PICKER = "todo_shown_template_time_picker"
     }
 }

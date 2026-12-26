@@ -26,9 +26,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -37,9 +39,35 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import kotlin.math.abs
+
+/** [initialOffset] and the saved offset are in minutes, negative when the reminder comes before the time. */
+@Composable
+fun EnterOffsetDialog(initialOffset: Int, onSave: (Int) -> Unit, onDismiss: () -> Unit) {
+    var hours by rememberSaveable { mutableStateOf((abs(initialOffset) / 60).toString()) }
+    var minutes by rememberSaveable { mutableStateOf((abs(initialOffset) % 60).toString()) }
+    var isBefore by rememberSaveable { mutableStateOf(initialOffset < 1) }
+
+    SunnahAssistantDialog(onDismissRequest = onDismiss) {
+        EnterOffsetDialogContent(
+            hours = hours,
+            minutes = minutes,
+            isBefore = isBefore,
+            options = stringArrayResource(R.array.offset_options).toList(),
+            onHoursChange = { hours = it },
+            onMinutesChange = { minutes = it },
+            onOffsetTypeChange = { isBefore = it },
+            onSave = {
+                val offset = (hours.toIntOrNull() ?: 0) * 60 + (minutes.toIntOrNull() ?: 0)
+                onSave(if (isBefore) -offset else offset)
+            },
+            onCancel = onDismiss
+        )
+    }
+}
 
 @Composable
-fun EnterOffsetDialog(
+private fun EnterOffsetDialogContent(
     hours: String,
     minutes: String,
     isBefore: Boolean,
@@ -48,8 +76,7 @@ fun EnterOffsetDialog(
     onMinutesChange: (String) -> Unit,
     onOffsetTypeChange: (Boolean) -> Unit,
     onSave: () -> Unit,
-    onCancel: () -> Unit,
-    modifier: Modifier = Modifier
+    onCancel: () -> Unit
 ) {
     val extendedColors = MaterialTheme.extendedColors
     var dropdownExpanded by remember { mutableStateOf(false) }
@@ -59,8 +86,7 @@ fun EnterOffsetDialog(
         positiveButtonText = stringResource(R.string.save),
         onPositiveClick = onSave,
         negativeButtonText = stringResource(R.string.cancel),
-        onNegativeClick = onCancel,
-        modifier = modifier
+        onNegativeClick = onCancel
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -144,13 +170,8 @@ fun EnterOffsetDialog(
                         .padding(horizontal = 8.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val selectedText = if (options.isNotEmpty()) {
-                        options.getOrElse(if (isBefore) 0 else 1) { "" }
-                    } else {
-                        if (isBefore) "Before" else "After"
-                    }
                     Text(
-                        text = selectedText,
+                        text = options.getOrElse(if (isBefore) 0 else 1) { "" },
                         color = extendedColors.textPrimary,
                         style = MaterialTheme.typography.body2,
                         fontSize = 13.sp,

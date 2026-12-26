@@ -4,6 +4,9 @@ import android.app.Application
 import android.app.NotificationManager
 import android.content.Context
 import android.net.NetworkCapabilities
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.OneTimeWorkRequestBuilder
@@ -67,9 +70,31 @@ class DownloadFileViewModel(application: Application) : AndroidViewModel(applica
             }
         }.stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
+            // Forgets the last state, so that a sheet never opens on the end of an earlier download.
+            started = SharingStarted.WhileSubscribed(5000, replayExpirationMillis = 0),
             initialValue = DownloadInProgressState(NotInitiated)
         )
+
+    var openSheet by mutableStateOf<DownloadSheet?>(null)
+        private set
+
+    /** Does nothing while a sheet is open. Returns whether it opened. */
+    fun openSheet(sheet: DownloadSheet): Boolean {
+        if (openSheet != null) return false
+        resetDownloadStateIfTerminal()
+        openSheet = sheet
+        return true
+    }
+
+    /** From here on the sheet follows the download, and must not start it again. */
+    fun onStartedAtOnce() {
+        openSheet = DownloadSheet.OFFER
+    }
+
+    fun closeSheet() {
+        resetDownloadStateIfTerminal()
+        openSheet = null
+    }
 
     fun disableDownloadFilesPrompt() {
         viewModelScope.launch(Dispatchers.IO) {
@@ -95,7 +120,7 @@ class DownloadFileViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
-    fun resetDownloadStateIfTerminal() {
+    private fun resetDownloadStateIfTerminal() {
         when (downloadManager.latestProgress) {
             Completed, Cancelled, Error, NetworkError -> downloadManager.resetToNotInitiated()
             else -> Unit
@@ -149,3 +174,5 @@ class DownloadFileViewModel(application: Application) : AndroidViewModel(applica
 
 
 }
+
+enum class DownloadSheet { OFFER, OFFER_TALL_UPGRADE, START_AT_ONCE }

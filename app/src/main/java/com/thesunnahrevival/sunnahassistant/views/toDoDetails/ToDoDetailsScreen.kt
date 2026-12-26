@@ -16,17 +16,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.AlertDialog
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Scaffold
-import androidx.compose.material.Snackbar
 import androidx.compose.material.SnackbarHost
 import androidx.compose.material.SnackbarHostState
 import androidx.compose.material.Text
-import androidx.compose.material.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.Composable
@@ -50,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.views.utilities.SunnahAssistantSnackbar
 
 @Immutable
 data class SnackbarMessage(
@@ -77,7 +75,6 @@ data class ToDoDetailsUiState(
     val isAutomaticPrayerTime: Boolean,
     val tipText: String,
     val isTipClickable: Boolean,
-    val showDeleteOneTimeDialog: Boolean,
     val snackbarMessage: SnackbarMessage?
 )
 
@@ -96,8 +93,6 @@ fun ToDoDetailsScreen(
     onMarkAsCompleteSelected: (Int) -> Unit,
     onAdditionalInfoChange: (String) -> Unit,
     onTipClick: () -> Unit,
-    onConfirmDeleteOneTime: () -> Unit,
-    onDismissDeleteOneTime: () -> Unit,
     onSnackbarShown: (Int) -> Unit
 ) {
     val extendedColors = MaterialTheme.extendedColors
@@ -121,12 +116,7 @@ fun ToDoDetailsScreen(
         backgroundColor = extendedColors.screenBackground,
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState) { data ->
-                Snackbar(
-                    snackbarData = data,
-                    backgroundColor = extendedColors.snackbarBackground,
-                    contentColor = extendedColors.snackbarContent,
-                    actionColor = extendedColors.snackbarAction
-                )
+                SunnahAssistantSnackbar(data)
             }
         }
     ) { innerPadding ->
@@ -236,45 +226,6 @@ fun ToDoDetailsScreen(
                 )
             }
         }
-    }
-
-    if (uiState.showDeleteOneTimeDialog) {
-        AlertDialog(
-            onDismissRequest = onDismissDeleteOneTime,
-            backgroundColor = extendedColors.cardBackground,
-            contentColor = extendedColors.textPrimary,
-            title = {
-                Text(
-                    text = stringResource(R.string.delete_to_do_title),
-                    color = extendedColors.textPrimary,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.delete_to_do_confirmation),
-                    color = extendedColors.textSecondary,
-                    fontSize = 15.sp
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = onConfirmDeleteOneTime) {
-                    Text(
-                        text = stringResource(R.string.yes).uppercase(),
-                        color = MaterialTheme.colors.primary
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissDeleteOneTime) {
-                    Text(
-                        text = stringResource(R.string.no).uppercase(),
-                        color = MaterialTheme.colors.primary
-                    )
-                }
-            }
-        )
     }
 }
 

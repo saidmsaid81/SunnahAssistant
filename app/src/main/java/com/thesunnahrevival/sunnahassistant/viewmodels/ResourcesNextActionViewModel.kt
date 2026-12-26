@@ -2,6 +2,9 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 
 import android.app.Application
 import android.widget.Toast
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.thesunnahrevival.sunnahassistant.R
@@ -9,6 +12,7 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNe
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextActionsData
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,25 +30,50 @@ class ResourcesNextActionViewModel(application: Application) : AndroidViewModel(
     private var lastQuranPage: Int? = null
     private var lastAdhkaarChapterId: Int? = null
 
-    fun loadQuranNextActions(page: Int) {
+    private var loadJob: Job? = null
+
+    var isSheetOpen by mutableStateOf(false)
+        private set
+
+    /** The only action of a sheet runs by itself, but not after another one was tapped. */
+    var hasUsedAction = false
+        private set
+
+    fun onActionUsed() {
+        hasUsedAction = true
+    }
+
+    fun openForQuranPage(page: Int) = openSheet {
         lastQuranPage = page
-        lastAdhkaarChapterId = null
-        viewModelScope.launch(Dispatchers.IO) {
-            _nextActionsData.value = resourcesNextActionRepository.getNextActions(page)
-        }
+        _nextActionsData.value =
+            withContext(Dispatchers.IO) { resourcesNextActionRepository.getNextActions(page) }
     }
 
-    fun loadAdhkaarNextActions(chapterId: Int) {
+    fun openForAdhkaarChapter(chapterId: Int) = openSheet {
         lastAdhkaarChapterId = chapterId
-        lastQuranPage = null
-        viewModelScope.launch {
-            adhkaarResourcesNextActionRepository.getAdhkaarNextActions(chapterId).collect {
-                _nextActionsData.value = it
-            }
+        adhkaarResourcesNextActionRepository.getAdhkaarNextActions(chapterId).collect {
+            _nextActionsData.value = it
         }
     }
 
-    fun markToDoAsComplete(toDoId: Int) {
+    /** Does nothing while the sheet is open. */
+    private fun openSheet(loadNextActions: suspend () -> Unit) {
+        if (isSheetOpen) return
+        // The sheet must not act on what the last one showed.
+        lastQuranPage = null
+        lastAdhkaarChapterId = null
+        _nextActionsData.value = null
+        hasUsedAction = false
+        isSheetOpen = true
+        loadJob = viewModelScope.launch { loadNextActions() }
+    }
+
+    fun closeSheet() {
+        loadJob?.cancel()
+        isSheetOpen = false
+    }
+
+    fun markToDoAsComplete(toDoId: Int, onMarkedAsComplete: () -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             resourcesNextActionRepository.markToDoAsComplete(toDoId)
             lastQuranPage?.let {
@@ -54,6 +83,7 @@ class ResourcesNextActionViewModel(application: Application) : AndroidViewModel(
                 _nextActionsData.value = adhkaarResourcesNextActionRepository.getAdhkaarNextActions(it).first()
             }
             withContext(Dispatchers.Main) {
+                onMarkedAsComplete()
                 Toast.makeText(getApplication(), R.string.marked_as_complete, Toast.LENGTH_SHORT).show()
             }
         }

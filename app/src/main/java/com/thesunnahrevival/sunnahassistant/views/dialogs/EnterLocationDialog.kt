@@ -7,6 +7,10 @@ import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.Text
 import androidx.compose.material.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -15,16 +19,43 @@ import androidx.compose.ui.unit.dp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 
+/** [errorMessage] is the reason the last typed place could not be saved. */
 @Composable
 fun EnterLocationDialog(
+    initialLocation: String,
+    isUpdating: Boolean,
+    errorMessage: String?,
+    onLocationInputChange: () -> Unit,
+    onSave: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var locationInput by rememberSaveable { mutableStateOf(initialLocation) }
+
+    SunnahAssistantDialog(onDismissRequest = onDismiss) {
+        EnterLocationDialogContent(
+            locationInput = locationInput,
+            statusMessage = if (isUpdating) stringResource(R.string.updating) else errorMessage,
+            isError = !isUpdating && errorMessage != null,
+            isLoading = isUpdating,
+            onLocationInputChange = {
+                locationInput = it
+                onLocationInputChange()
+            },
+            onSave = { onSave(locationInput.trim()) },
+            onCancel = onDismiss
+        )
+    }
+}
+
+@Composable
+private fun EnterLocationDialogContent(
     locationInput: String,
     statusMessage: String?,
     isError: Boolean,
     isLoading: Boolean,
     onLocationInputChange: (String) -> Unit,
     onSave: () -> Unit,
-    onCancel: () -> Unit,
-    modifier: Modifier = Modifier
+    onCancel: () -> Unit
 ) {
     val extendedColors = MaterialTheme.extendedColors
 
@@ -34,8 +65,7 @@ fun EnterLocationDialog(
         onPositiveClick = onSave,
         positiveButtonEnabled = !isLoading,
         negativeButtonText = stringResource(R.string.cancel).uppercase(),
-        onNegativeClick = onCancel,
-        modifier = modifier
+        onNegativeClick = onCancel
     ) {
         if (!statusMessage.isNullOrBlank()) {
             Text(

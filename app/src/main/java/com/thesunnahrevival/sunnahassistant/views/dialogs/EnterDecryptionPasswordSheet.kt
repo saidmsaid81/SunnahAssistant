@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.MaterialTheme
@@ -23,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,21 +40,47 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.views.utilities.GrayLine
 
+/** Only its buttons close the sheet. */
 @Composable
-fun EnterDecryptionPasswordSheet(
+fun EnterDecryptionPasswordSheet(onRestore: (String) -> Unit, onCancel: () -> Unit) {
+    var password by rememberSaveable { mutableStateOf("") }
+    var isBlankError by rememberSaveable { mutableStateOf(false) }
+
+    SunnahAssistantBottomSheet(
+        onDismissRequest = {},
+        isCancelable = false,
+        backgroundColor = MaterialTheme.extendedColors.cardBackground
+    ) {
+        EnterDecryptionPasswordContent(
+            password = password,
+            errorMessage = if (isBlankError) stringResource(R.string.password_cannot_be_blank) else null,
+            onPasswordChange = {
+                password = it
+                isBlankError = false
+            },
+            onRestoreClick = {
+                if (password.isBlank()) isBlankError = true else onRestore(password)
+            },
+            onCancelClick = onCancel
+        )
+    }
+}
+
+@Composable
+private fun EnterDecryptionPasswordContent(
     password: String,
     errorMessage: String?,
     onPasswordChange: (String) -> Unit,
     onRestoreClick: () -> Unit,
-    onCancelClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onCancelClick: () -> Unit
 ) {
     val extendedColors = MaterialTheme.extendedColors
     var passwordVisible by remember { mutableStateOf(false) }
 
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 12.dp)
     ) {
         GrayLine(

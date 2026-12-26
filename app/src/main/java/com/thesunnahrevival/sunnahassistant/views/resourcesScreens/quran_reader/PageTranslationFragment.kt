@@ -1,6 +1,5 @@
 package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
 
-import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -23,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -165,7 +165,6 @@ class PageTranslationFragment : SunnahAssistantFragment() {
                                         val ayahFullDetail = ayahFullDetailsList[index]
 
                                         AyahTranslation(
-                                            context = requireContext(),
                                             ayahFullDetail = ayahFullDetail,
                                             index = index,
                                             selectedTranslations = selectedTranslations,
@@ -221,7 +220,6 @@ class PageTranslationFragment : SunnahAssistantFragment() {
 
 @Composable
 fun AyahTranslation(
-    context: Context,
     ayahFullDetail: FullAyahDetails,
     index: Int,
     selectedTranslations: List<Translation>,
@@ -279,7 +277,7 @@ fun AyahTranslation(
 
 
     ArabicTextWithTranslation(
-        context = context,
+        context = LocalContext.current,
         index = index,
         sectionMarker = "${ayahFullDetail.surah.id}:${ayahFullDetail.ayah.number}",
         arabicText = ayahFullDetail.ayah.arabicText,

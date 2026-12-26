@@ -13,6 +13,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Checkbox
 import androidx.compose.material.CheckboxDefaults
 import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Snackbar
+import androidx.compose.material.SnackbarData
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -27,6 +29,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 
 @Composable
 fun SunnahAssistantCheckbox(
@@ -60,6 +63,17 @@ fun SunnahAssistantCheckbox(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() }) { onSelection() })
     }
+}
+
+@Composable
+fun SunnahAssistantSnackbar(data: SnackbarData) {
+    val extendedColors = MaterialTheme.extendedColors
+    Snackbar(
+        snackbarData = data,
+        backgroundColor = extendedColors.snackbarBackground,
+        contentColor = extendedColors.snackbarContent,
+        actionColor = extendedColors.snackbarAction
+    )
 }
 
 @Composable

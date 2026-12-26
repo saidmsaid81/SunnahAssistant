@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
@@ -29,6 +30,8 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.embedded.SurahWithPinEmbedded
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Surah
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
+import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.SurahListViewModel
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
 import com.thesunnahrevival.sunnahassistant.views.home.resourcesSection.SurahItem
@@ -41,6 +44,7 @@ import kotlinx.coroutines.flow.collectLatest
 
 class SurahListFragment : SunnahAssistantFragment() {
     private val viewModel: SurahListViewModel by viewModels()
+    private val downloadFileViewModel: DownloadFileViewModel by viewModels()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -49,6 +53,7 @@ class SurahListFragment : SunnahAssistantFragment() {
     ): View {
         super.onCreateView(inflater, container, savedInstanceState)
         return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 val showTallUpgradeCard by viewModel.showTallQuranUpgradeCard.collectAsState()
                 SurahListScreen(
@@ -56,10 +61,7 @@ class SurahListFragment : SunnahAssistantFragment() {
                     firstVisiblePosition = viewModel.firstVisiblePosition,
                     showTallQuranUpgradeCard = showTallUpgradeCard,
                     onTallQuranUpgradeClick = {
-                        if (requireActivity().supportFragmentManager.findFragmentByTag("tall_quran_upgrade") == null) {
-                            DownloadFileBottomSheetFragment.newInstance(isTallUpgrade = true)
-                                .show(requireActivity().supportFragmentManager, "tall_quran_upgrade")
-                        }
+                        downloadFileViewModel.openSheet(DownloadSheet.OFFER_TALL_UPGRADE)
                     },
                     onScroll = { index -> viewModel.firstVisiblePosition = index },
                     onSurahClick = { surah ->
@@ -87,6 +89,7 @@ class SurahListFragment : SunnahAssistantFragment() {
                         }
                     }
                 )
+                SunnahAssistantTheme { DownloadFileSheetHost(downloadFileViewModel) }
             }
         }
     }

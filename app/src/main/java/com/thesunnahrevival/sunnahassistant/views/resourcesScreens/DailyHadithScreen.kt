@@ -3,6 +3,7 @@ package com.thesunnahrevival.sunnahassistant.views.resourcesScreens
 import android.text.method.LinkMovementMethod
 import android.util.TypedValue
 import android.widget.TextView
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,10 +20,17 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Surface
+import androidx.compose.material.Scaffold
+import androidx.compose.material.SnackbarDuration
+import androidx.compose.material.SnackbarHost
+import androidx.compose.material.SnackbarHostState
+import androidx.compose.material.SnackbarResult
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
@@ -40,11 +48,61 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.DailyHadith
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.utilities.generateDateText
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
+import com.thesunnahrevival.sunnahassistant.views.utilities.SunnahAssistantSnackbar
 import java.util.Date
 import java.util.GregorianCalendar
 
+/** Stays on screen until its action is tapped or the problem is solved. */
+enum class DailyHadithNotice(@StringRes val message: Int, @StringRes val actionLabel: Int) {
+    OFFLINE(R.string.showing_cached_data_because_device_is_offline, R.string.ok),
+    FETCH_FAILED(R.string.an_error_occurred_while_fetching_hadith, R.string.try_again)
+}
+
 @Composable
 fun DailyHadithScreen(
+    hadithItems: LazyPagingItems<DailyHadith>,
+    pagerState: PagerState,
+    showHijriDate: Boolean,
+    isLoading: Boolean,
+    notice: DailyHadithNotice?,
+    onNoticeAction: (DailyHadithNotice) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        backgroundColor = MaterialTheme.extendedColors.screenBackground,
+        snackbarHost = { DailyHadithNoticeHost(notice, onNoticeAction) }
+    ) { padding ->
+        DailyHadithContent(
+            hadithItems = hadithItems,
+            pagerState = pagerState,
+            showHijriDate = showHijriDate,
+            isLoading = isLoading,
+            modifier = Modifier.padding(padding)
+        )
+    }
+}
+
+@Composable
+private fun DailyHadithNoticeHost(
+    notice: DailyHadithNotice?,
+    onAction: (DailyHadithNotice) -> Unit
+) {
+    if (notice == null) return
+    val hostState = remember { SnackbarHostState() }
+    val message = stringResource(notice.message)
+    val actionLabel = stringResource(notice.actionLabel)
+    val currentOnAction by rememberUpdatedState(onAction)
+
+    LaunchedEffect(notice) {
+        val result = hostState.showSnackbar(message, actionLabel, SnackbarDuration.Indefinite)
+        if (result == SnackbarResult.ActionPerformed) currentOnAction(notice)
+    }
+    SnackbarHost(hostState) { data -> SunnahAssistantSnackbar(data) }
+}
+
+@Composable
+private fun DailyHadithContent(
     hadithItems: LazyPagingItems<DailyHadith>,
     pagerState: PagerState,
     showHijriDate: Boolean,
@@ -53,10 +111,7 @@ fun DailyHadithScreen(
 ) {
     val extendedColors = MaterialTheme.extendedColors
 
-    Surface(
-        modifier = modifier.fillMaxSize(),
-        color = extendedColors.screenBackground
-    ) {
+    Box(modifier = modifier.fillMaxSize()) {
         val isPagingLoading = hadithItems.loadState.refresh is LoadState.Loading
         val isInitialLoading = (isLoading || isPagingLoading) && hadithItems.itemCount == 0
 

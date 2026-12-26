@@ -11,7 +11,6 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.material.SnackbarDuration
@@ -21,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
@@ -52,6 +52,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.TO_DO_ID
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantAlertDialog
 import com.thesunnahrevival.sunnahassistant.views.home.CalendarFragment
 import com.thesunnahrevival.sunnahassistant.views.home.TodayFragment
 import com.thesunnahrevival.sunnahassistant.views.shell.AppShell
@@ -75,6 +76,7 @@ open class MainActivity : AppCompatActivity() {
 
     private var screenBars by mutableStateOf(ScreenBars())
     private val snackbarHostState = SnackbarHostState()
+    private var showAlarmPermissionDialog by mutableStateOf(false)
     private val navHostContainer by lazy {
         FragmentContainerView(this).apply { id = R.id.myNavHostFragment }
     }
@@ -162,6 +164,15 @@ open class MainActivity : AppCompatActivity() {
                     onTabClick = ::openTab
                 ) { modifier ->
                     AndroidView(factory = { navHostContainer }, modifier = modifier)
+                }
+                if (showAlarmPermissionDialog) {
+                    SunnahAssistantAlertDialog(
+                        title = stringResource(R.string.enable_alarms_and_reminders_title),
+                        message = stringResource(R.string.enable_alarms_and_reminders_message),
+                        confirmText = stringResource(R.string.ok),
+                        onConfirm = ::openAlarmPermissionSettings,
+                        onDismiss = { showAlarmPermissionDialog = false }
+                    )
                 }
             }
         }
@@ -416,20 +427,17 @@ open class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
             if (!alarmManager.canScheduleExactAlarms()) {
-                AlertDialog.Builder(this)
-                    .setTitle(getString(R.string.enable_alarms_and_reminders_title))
-                    .setMessage(getString(R.string.enable_alarms_and_reminders_message))
-                    .setPositiveButton(getString(R.string.ok)) { _, _ ->
-                        val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-                            data = "package:$packageName".toUri()
-                        }
-                        startActivity(intent)
-                    }
-                    .setNegativeButton(getString(R.string.cancel)) { dialog, _ ->
-                        dialog.dismiss()
-                    }
-                    .show()
+                showAlarmPermissionDialog = true
             }
+        }
+    }
+
+    private fun openAlarmPermissionSettings() {
+        showAlarmPermissionDialog = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            startActivity(
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:$packageName".toUri())
+            )
         }
     }
 
@@ -461,6 +469,15 @@ open class MainActivity : AppCompatActivity() {
 
         //Start service to apply any changes done on scheduling notifications
         mViewModel.refreshScheduledReminders()
+    }
+
+    /** For a message that must stay when the screen that shows it closes. */
+    fun showSnackbar(message: String, actionLabel: String, onAction: () -> Unit) {
+        lifecycleScope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(message, actionLabel, SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) onAction()
+        }
     }
 
     private fun showUpdateDownloadedSnackbar(onRestart: () -> Unit) {

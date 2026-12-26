@@ -53,10 +53,10 @@ import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.utilities.toAnnotatedString
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
-import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ADHKAAR_CHAPTER_ID
-import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.MARK_AS_COMPLETE_RESULT_KEY
-import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionFragment
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionHandler
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionSheetHost
 import com.thesunnahrevival.sunnahassistant.views.utilities.ArabicTextWithTranslation
 import com.thesunnahrevival.sunnahassistant.views.utilities.ArabicTextWithTranslationShimmer
 import com.thesunnahrevival.sunnahassistant.views.utilities.TranslationText
@@ -72,6 +72,7 @@ import kotlinx.coroutines.withContext
 class AdhkaarReaderFragment : SunnahAssistantFragment() {
 
     private val viewModel: AdhkaarViewModel by viewModels()
+    private val nextActionViewModel: ResourcesNextActionViewModel by viewModels()
     private val args: AdhkaarReaderFragmentArgs by navArgs()
     private var currentChapterId: Int = 1
     private var currentChapterName: String = ""
@@ -95,19 +96,17 @@ class AdhkaarReaderFragment : SunnahAssistantFragment() {
         val scrollToItemId = args.scrollToItemId
         currentChapterId = initialChapterId
 
-        requireActivity().supportFragmentManager.setFragmentResultListener(
-            MARK_AS_COMPLETE_RESULT_KEY,
-            viewLifecycleOwner
-        ) { _, _ ->
-            viewModel.refreshNextActions()
-        }
+        val settingsLiveData = mainActivityViewModel.getSettings()
+        val nextActionHandler =
+            ResourcesNextActionHandler(this, nextActionViewModel, viewModel::refreshNextActions)
 
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
 
                 val pagerState = rememberPagerState(initialPage = initialChapterId - 1) { 133 }
-                val settings by mainActivityViewModel.getSettings().observeAsState()
+                val settings by settingsLiveData
+                    .observeAsState(initial = mainActivityViewModel.settingsValue)
                 
                 val snackbarHostState = remember { SnackbarHostState() }
                 val swipeAdhkaarTutorialStatus by viewModel.swipeAdhkaarTutorialStatus().collectAsState(initial = 0)
@@ -170,6 +169,7 @@ class AdhkaarReaderFragment : SunnahAssistantFragment() {
                             AdhkaarReaderPage(pageIndex, scrollToItemId, initialChapterId, settings)
                         }
                     }
+                    ResourcesNextActionSheetHost(nextActionViewModel, nextActionHandler)
                 }
             }
         }
@@ -238,16 +238,7 @@ class AdhkaarReaderFragment : SunnahAssistantFragment() {
                     if (index == (uiState.adhkaarGroups.size - 1)) {
                         uiState.nextAction?.let {
                             Button(
-                                onClick = {
-                                    val fragment = ResourcesNextActionFragment()
-                                    fragment.show(
-                                        requireActivity().supportFragmentManager,
-                                        "resources_next_action"
-                                    )
-                                    val bundle = Bundle()
-                                    bundle.putInt(ADHKAAR_CHAPTER_ID, chapterId)
-                                    fragment.arguments = bundle
-                                },
+                                onClick = { nextActionViewModel.openForAdhkaarChapter(chapterId) },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .wrapContentWidth(align = Alignment.End)

@@ -10,7 +10,10 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import java.text.ParseException
 import java.text.SimpleDateFormat
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 import java.util.*
 
 val dayOfTheWeek: Int
@@ -50,6 +53,21 @@ fun formatTimeInMilliseconds(context: Context?, timeInMilliseconds: Long): Strin
         return sdf.format(timeInMilliseconds)
     }
     return context?.getString(R.string.time_not_set) ?: "Time Not Set"
+}
+
+fun formatTime(context: Context, time: LocalTime): String {
+    val epochDay = LocalDate.ofEpochDay(0)
+    return formatTimeInMilliseconds(
+        context,
+        epochDay.atTime(time).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    )
+}
+
+/** Reads back what [formatTimeInMilliseconds] wrote. Null when no time is set. */
+fun parseFormattedTime(context: Context, timeString: String): LocalTime? {
+    val seconds = getTimestampInSeconds(context, timeString)
+    if (seconds == TIME_NOT_SET_SECONDS) return null
+    return Instant.ofEpochSecond(seconds).atZone(ZoneId.systemDefault()).toLocalTime()
 }
 
 fun isReminderDisabled(context: Context?, toDo: ToDo?): Boolean {

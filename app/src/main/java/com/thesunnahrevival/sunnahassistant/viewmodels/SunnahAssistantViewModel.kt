@@ -49,8 +49,10 @@ import com.thesunnahrevival.sunnahassistant.utilities.SUPPORT_EMAIL
 import com.thesunnahrevival.sunnahassistant.utilities.TemplateToDos
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.generateLocalDatefromDate
+import java.util.TreeSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -94,7 +96,9 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     var isToDoTemplate = false
 
     var settingsValue: AppSettings? = null
-    val messages = MutableLiveData<String>()
+    private val _locationUpdate = MutableStateFlow<LocationUpdate>(LocationUpdate.Idle)
+    val locationUpdate: StateFlow<LocationUpdate> = _locationUpdate.asStateFlow()
+    private var locationUpdateJob: Job? = null
     var isPrayerSettingsUpdated = false
     var hasShownTallQuranUpgradePromptThisSession = false
     private val _reminderParametersFlow =
@@ -159,6 +163,23 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
                 triggerCalendarUpdate.value = true
             }
         }
+    }
+
+    fun deleteRepeatingToDo(toDo: ToDo, deletion: RepeatingToDoDeletion) {
+        val date = selectedToDoDate.toString()
+        when (deletion) {
+            RepeatingToDoDeletion.ONLY_THIS_DATE ->
+                insertToDo(toDo.copy(deletedDates = TreeSet(toDo.deletedDates).apply { add(date) }))
+            RepeatingToDoDeletion.FUTURE_REPETITIONS -> insertToDo(toDo.copy(endsOnDate = date))
+            RepeatingToDoDeletion.ALL -> deleteToDo(toDo)
+        }
+    }
+
+    fun addCategory(name: String) {
+        val settings = settingsValue ?: return
+        val updated = settings.copy(categories = TreeSet(settings.categories ?: emptySet()).apply { add(name) })
+        settingsValue = updated
+        updateSettings(updated)
     }
 
     fun deleteListOfToDos(toDos: List<ToDo>) {
@@ -292,7 +313,23 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         }
     }
 
-    fun getGeocodingData(address: String) {
+    /** Forgets the last result, and stops the update if it is still running. */
+    fun resetLocationUpdate() {
+        locationUpdateJob?.cancel()
+        _locationUpdate.value = LocationUpdate.Idle
+    }
+
+    fun updateLocation(address: String) {
+        if (address.isBlank()) {
+            _locationUpdate.value =
+                LocationUpdate.Failed(getContext().getString(R.string.location_cannot_be_empty))
+            return
+        }
+        if (isDeviceOffline) {
+            _locationUpdate.value =
+                LocationUpdate.Failed(getContext().getString(R.string.error_updating_location))
+            return
+        }
         val unavailableLocationString =
             getContext().getString(R.string.unavailable_location)
         val serverError: String =
@@ -303,8 +340,11 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         val anErrorOccurred = getContext().getString(R.string.an_error_occurred, SUPPORT_EMAIL)
         val pleaseUpdateApp = getContext().getString(R.string.update_app)
 
-        viewModelScope.launch(Dispatchers.IO) {
-            val message: String
+        locationUpdateJob?.cancel()
+        _locationUpdate.value = LocationUpdate.InProgress
+        locationUpdateJob = viewModelScope.launch(Dispatchers.IO) {
+            var isSaved = false
+            var message = ""
             val clientRetryFromTimeMilliseconds = flagRepository.getLongFlag(RETRY_AFTER_KEY) ?: 0
 
             if (System.currentTimeMillis() < clientRetryFromTimeMilliseconds) {
@@ -345,7 +385,7 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
                     response.code() == 426 -> message = pleaseUpdateApp
                     data != null && data.results.isNotEmpty() -> {
                         updateLocationDetails(data)
-                        message = "Successful"
+                        isSaved = true
                     }
                     data != null -> {
                         message = if (data.status == "ZERO_RESULTS") {
@@ -362,7 +402,8 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
             }
 
             withContext(Dispatchers.Main) {
-                messages.value = message
+                _locationUpdate.value =
+                    if (isSaved) LocationUpdate.Saved else LocationUpdate.Failed(message)
             }
         }
     }
@@ -706,13 +747,8 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         }
     }
 
-    suspend fun toggleAyahBookmark(ayah: Ayah, updateSelectedAyahId: Boolean = false) {
+    suspend fun toggleAyahBookmark(ayah: Ayah) {
         quranTranslationRepository.toggleAyahBookmarkStatus(ayah.id)
-        if (updateSelectedAyahId) {
-            withContext(Dispatchers.Main) {
-                _selectedAyahId.value = ayah.id
-            }
-        }
     }
 
     fun getCurrentQuranPage() = _currentQuranPage ?: 1
@@ -736,3 +772,12 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         }
     }
 }
+
+sealed interface LocationUpdate {
+    data object Idle : LocationUpdate
+    data object InProgress : LocationUpdate
+    data object Saved : LocationUpdate
+    data class Failed(val message: String) : LocationUpdate
+}
+
+enum class RepeatingToDoDeletion { ONLY_THIS_DATE, FUTURE_REPETITIONS, ALL }

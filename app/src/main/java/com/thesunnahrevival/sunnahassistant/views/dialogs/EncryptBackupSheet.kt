@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,8 +42,57 @@ import com.thesunnahrevival.sunnahassistant.views.settings.SettingsInfoNote
 import com.thesunnahrevival.sunnahassistant.views.settings.SettingsSwitchRow
 import com.thesunnahrevival.sunnahassistant.views.utilities.GrayLine
 
+/** [onBackup] gets the password, or null for a backup without one. Only its buttons close the sheet. */
 @Composable
-fun EncryptBackupSheet(
+fun EncryptBackupSheet(onBackup: (String?) -> Unit, onCancel: () -> Unit) {
+    var isEncryptionEnabled by rememberSaveable { mutableStateOf(true) }
+    var password by rememberSaveable { mutableStateOf("") }
+    var confirmPassword by rememberSaveable { mutableStateOf("") }
+    var passwordError by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmPasswordError by rememberSaveable { mutableStateOf<String?>(null) }
+    val blankError = stringResource(R.string.password_cannot_be_blank)
+    val mismatchError = stringResource(R.string.password_doesnt_match)
+
+    SunnahAssistantBottomSheet(
+        onDismissRequest = {},
+        isCancelable = false,
+        backgroundColor = MaterialTheme.extendedColors.cardBackground
+    ) {
+        EncryptBackupContent(
+            isEncryptionEnabled = isEncryptionEnabled,
+            password = password,
+            confirmPassword = confirmPassword,
+            passwordError = passwordError,
+            confirmPasswordError = confirmPasswordError,
+            onEncryptionToggle = { isEncryptionEnabled = it },
+            onPasswordChange = {
+                password = it
+                passwordError = null
+            },
+            onConfirmPasswordChange = {
+                confirmPassword = it
+                confirmPasswordError = null
+            },
+            onBackupClick = {
+                if (isEncryptionEnabled) {
+                    passwordError = blankError.takeIf { password.isBlank() }
+                    confirmPasswordError = when {
+                        confirmPassword.isBlank() -> blankError
+                        passwordError == null && password != confirmPassword -> mismatchError
+                        else -> null
+                    }
+                    if (passwordError == null && confirmPasswordError == null) onBackup(password)
+                } else {
+                    onBackup(null)
+                }
+            },
+            onCancelClick = onCancel
+        )
+    }
+}
+
+@Composable
+private fun EncryptBackupContent(
     isEncryptionEnabled: Boolean,
     password: String,
     confirmPassword: String,
@@ -52,15 +102,14 @@ fun EncryptBackupSheet(
     onPasswordChange: (String) -> Unit,
     onConfirmPasswordChange: (String) -> Unit,
     onBackupClick: () -> Unit,
-    onCancelClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onCancelClick: () -> Unit
 ) {
     val extendedColors = MaterialTheme.extendedColors
     var passwordVisible by remember { mutableStateOf(false) }
     var confirmPasswordVisible by remember { mutableStateOf(false) }
 
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 12.dp)

@@ -3,7 +3,6 @@ package com.thesunnahrevival.sunnahassistant.views.settings
 import android.app.Activity
 import android.app.NotificationManager
 import android.content.Context
-import android.content.DialogInterface
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.MediaPlayer
@@ -15,10 +14,13 @@ import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,27 +49,21 @@ import com.thesunnahrevival.sunnahassistant.utilities.getFormattedOffset
 import com.thesunnahrevival.sunnahassistant.utilities.getTimestampInSeconds
 import com.thesunnahrevival.sunnahassistant.utilities.resolvePrayerNotificationToneUri
 import com.thesunnahrevival.sunnahassistant.utilities.updatePrayerNotificationChannel
+import com.thesunnahrevival.sunnahassistant.viewmodels.LocationUpdate
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
-import com.thesunnahrevival.sunnahassistant.views.dialogs.ConfirmationDialogFragment
-import com.thesunnahrevival.sunnahassistant.views.dialogs.EnterLocationDialogFragment
-import com.thesunnahrevival.sunnahassistant.views.dialogs.EnterOffsetFragment
-import com.thesunnahrevival.sunnahassistant.views.dialogs.EnterOffsetFragment.Companion.CURRENT_VALUE
-import com.thesunnahrevival.sunnahassistant.views.dialogs.TimePickerFragment
+import java.time.LocalTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.util.Date
 import java.util.Locale
 import java.util.TreeSet
 
-open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
-    EnterOffsetFragment.EnterOffsetFragmentListener,
-    EnterLocationDialogFragment.EnterLocationDialogListener,
-    TimePickerFragment.OnTimeSetListener {
+open class PrayerTimeSettingsFragment : SunnahAssistantFragment() {
 
     private var pendingPrayerAlertsActivation = false
-    private var pendingCustomTimePrayerIndex = -1
+    private var openDialog by mutableStateOf<PrayerTimeSettingsDialog?>(null)
+    private var dialogPrayerIndex by mutableIntStateOf(0)
     private var previewPlayer: MediaPlayer? = null
     private var isDndPolicyGranted by mutableStateOf(false)
     private var showToneDialog by mutableStateOf(false)
@@ -89,15 +85,17 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
         if (savedInstanceState != null) {
             pendingPrayerAlertsActivation =
                 savedInstanceState.getBoolean(STATE_PENDING_ACTIVATION, false)
-            pendingCustomTimePrayerIndex =
-                savedInstanceState.getInt(STATE_PENDING_CUSTOM_TIME_INDEX, -1)
+            openDialog = savedInstanceState.getString(STATE_OPEN_DIALOG)
+                ?.let(PrayerTimeSettingsDialog::valueOf)
+            dialogPrayerIndex = savedInstanceState.getInt(STATE_DIALOG_PRAYER_INDEX, 0)
         }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_PENDING_ACTIVATION, pendingPrayerAlertsActivation)
-        outState.putInt(STATE_PENDING_CUSTOM_TIME_INDEX, pendingCustomTimePrayerIndex)
+        outState.putString(STATE_OPEN_DIALOG, openDialog?.name)
+        outState.putInt(STATE_DIALOG_PRAYER_INDEX, dialogPrayerIndex)
     }
 
     override fun onCreateView(
@@ -136,6 +134,11 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
                     if (settings != null) {
                         mainActivityViewModel.settingsValue = settings
                     }
+                }
+
+                val locationUpdate by mainActivityViewModel.locationUpdate.collectAsState()
+                LaunchedEffect(locationUpdate) {
+                    if (locationUpdate is LocationUpdate.Saved) onLocationSaved()
                 }
 
                 val currentSettings = settings ?: mainActivityViewModel.settingsValue
@@ -186,15 +189,13 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
                             withLatestSettings { latest ->
                                 if (isChecked && latest.formattedAddress.isNullOrBlank()) {
                                     pendingPrayerAlertsActivation = true
-                                    showLocationDialog(attachListener = true)
+                                    openDialog = PrayerTimeSettingsDialog.LOCATION
                                 } else {
                                     activatePrayerTimeAlerts(latest, isChecked)
                                 }
                             }
                         },
-                        onLocationClick = {
-                            showLocationDialog(attachListener = false)
-                        },
+                        onLocationClick = { openDialog = PrayerTimeSettingsDialog.LOCATION },
                         onCalculationMethodSelected = { index ->
                             withLatestSettings { latest ->
                                 val method = CalculationMethod.values().getOrNull(index) ?: return@withLatestSettings
@@ -259,14 +260,12 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
                                 if (optionIndex == 0) {
                                     persistSettings(copyWithCustomTime(latest, prayerIndex, null))
                                 } else if (optionIndex == 1) {
-                                    showCustomTimePicker(latest, prayerIndex)
+                                    openPrayerDialog(PrayerTimeSettingsDialog.CUSTOM_TIME, prayerIndex)
                                 }
                             }
                         },
                         onPrayerCustomTimeClick = { prayerIndex ->
-                            withLatestSettings { latest ->
-                                showCustomTimePicker(latest, prayerIndex)
-                            }
+                            openPrayerDialog(PrayerTimeSettingsDialog.CUSTOM_TIME, prayerIndex)
                         },
                         onPrayerNotifyOptionSelected = { prayerIndex, optionIndex ->
                             withLatestSettings { latest ->
@@ -280,7 +279,44 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
                             }
                         },
                         onRequestDndPermission = {
-                            showDndPermissionDialog()
+                            openDialog = PrayerTimeSettingsDialog.DND_PERMISSION
+                        }
+                    )
+                    PrayerTimeSettingsDialogs(
+                        uiState = PrayerTimeSettingsDialogsUiState(
+                            openDialog = openDialog,
+                            savedLocation = currentSettings?.formattedAddress.orEmpty(),
+                            locationUpdate = locationUpdate,
+                            customTime = remember(currentSettings, dialogPrayerIndex) {
+                                getCustomTimeForPrayer(currentSettings, dialogPrayerIndex)
+                                    ?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
+                                    ?: LocalTime.now()
+                            },
+                            offsetInMinutes = currentSettings?.prayerTimeOffsetsInMinutes
+                                ?.getOrNull(dialogPrayerIndex) ?: 0
+                        ),
+                        onLocationInputChange = {
+                            if (locationUpdate is LocationUpdate.Failed) {
+                                mainActivityViewModel.resetLocationUpdate()
+                            }
+                        },
+                        onSaveLocation = mainActivityViewModel::updateLocation,
+                        onCustomTimeSelected = { time ->
+                            openDialog = null
+                            withLatestSettings { latest ->
+                                val timeIn24Hour = "%02d:%02d".format(Locale.ENGLISH, time.hour, time.minute)
+                                persistSettings(copyWithCustomTime(latest, dialogPrayerIndex, timeIn24Hour))
+                            }
+                        },
+                        onOffsetSelected = ::onOffsetSelected,
+                        onOpenDndSettings = {
+                            openDialog = null
+                            startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                        },
+                        onDismiss = {
+                            openDialog = null
+                            pendingPrayerAlertsActivation = false
+                            mainActivityViewModel.resetLocationUpdate()
                         }
                     )
                 }
@@ -401,23 +437,9 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
         }
     }
 
-    private fun showLocationDialog(attachListener: Boolean) {
-        val dialogFragment = EnterLocationDialogFragment()
-        if (attachListener) {
-            dialogFragment.setListener(this)
-        }
-        dialogFragment.show(
-            requireActivity().supportFragmentManager,
-            if (attachListener) "location_dialog" else "dialog"
-        )
-    }
-
-    private fun showCustomTimePicker(settings: AppSettings, prayerIndex: Int) {
-        pendingCustomTimePrayerIndex = prayerIndex
-        val currentTime = getCustomTimeForPrayer(settings, prayerIndex)
-        val timePickerFragment = TimePickerFragment.newInstance(currentTime)
-        timePickerFragment.setListener(this)
-        timePickerFragment.show(requireActivity().supportFragmentManager, "customTimePicker")
+    private fun openPrayerDialog(dialog: PrayerTimeSettingsDialog, prayerIndex: Int) {
+        dialogPrayerIndex = prayerIndex
+        openDialog = dialog
     }
 
     private fun getCustomTimeForPrayer(settings: AppSettings?, prayerIndex: Int): String? {
@@ -446,43 +468,13 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
         }
     }
 
-    override fun onTimeSet(timeString: String) {
-        val prayerIndex = pendingCustomTimePrayerIndex
-        if (prayerIndex >= 0) {
-            pendingCustomTimePrayerIndex = -1
-            val latest = mainActivityViewModel.settingsValue ?: return
-            val timeIn24Hour = convertTo24HourFormat(timeString)
-            persistSettings(copyWithCustomTime(latest, prayerIndex, timeIn24Hour))
-        }
-    }
-
-    private fun convertTo24HourFormat(timeString: String): String {
-        return try {
-            if (timeString.contains("am", ignoreCase = true) ||
-                timeString.contains("pm", ignoreCase = true)
-            ) {
-                val inputFormat = SimpleDateFormat("hh:mm a", Locale.ENGLISH)
-                val outputFormat = SimpleDateFormat("HH:mm", Locale.ENGLISH)
-                val date = inputFormat.parse(timeString)
-                if (date != null) outputFormat.format(date) else timeString
-            } else {
-                timeString
-            }
-        } catch (_: Exception) {
-            timeString.replace(" am", "")
-                .replace(" pm", "")
-                .replace(" AM", "")
-                .replace(" PM", "")
-        }
-    }
-
     private fun handlePrayerNotifyOptionSelected(
         settings: AppSettings,
         prayerIndex: Int,
         optionIndex: Int
     ) {
         if (optionIndex == 5) {
-            showEnterOffsetFragment(settings, prayerIndex)
+            openPrayerDialog(PrayerTimeSettingsDialog.CUSTOM_OFFSET, prayerIndex)
             return
         }
 
@@ -520,22 +512,9 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
         )
     }
 
-    private fun showEnterOffsetFragment(settings: AppSettings, prayerOffsetIndex: Int) {
-        val enterOffsetFragment = EnterOffsetFragment()
-        enterOffsetFragment.setListener(this, prayerOffsetIndex)
-        enterOffsetFragment.arguments = Bundle().apply {
-            putInt(
-                CURRENT_VALUE,
-                settings.prayerTimeOffsetsInMinutes.getOrNull(prayerOffsetIndex) ?: 0
-            )
-        }
-        enterOffsetFragment.show(
-            requireActivity().supportFragmentManager,
-            "$prayerOffsetIndex"
-        )
-    }
-
-    override fun onOffsetSave(offsetInMinutes: Int, index: Int) {
+    private fun onOffsetSelected(offsetInMinutes: Int) {
+        openDialog = null
+        val index = dialogPrayerIndex
         val latest = mainActivityViewModel.settingsValue ?: return
         if (index in latest.prayerTimeOffsetsInMinutes.indices &&
             index in latest.enablePrayerTimeAlertsFor.indices
@@ -702,17 +681,17 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
         return startDate.plusDays(2).toString()
     }
 
-    override fun onLocationSaved() {
+    private fun onLocationSaved() {
+        openDialog = null
+        mainActivityViewModel.resetLocationUpdate()
+        Toast.makeText(requireContext(), R.string.location_updated_successfully, Toast.LENGTH_LONG)
+            .show()
         if (pendingPrayerAlertsActivation) {
             pendingPrayerAlertsActivation = false
             mainActivityViewModel.settingsValue?.let { settingsValue ->
                 activatePrayerTimeAlerts(settingsValue, true)
             }
         }
-    }
-
-    override fun onLocationDialogCancelled() {
-        pendingPrayerAlertsActivation = false
     }
 
     private fun checkNotificationPolicyGranted(): Boolean {
@@ -724,21 +703,6 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
         } else {
             false
         }
-    }
-
-    private fun showDndPermissionDialog() {
-        val confirmationDialogFragment = ConfirmationDialogFragment.newInstance(
-            title = getString(R.string.dnd_dialog_title),
-            message = getString(R.string.dnd_message),
-            positiveLabel = getString(R.string.go_to_settings)
-        )
-        confirmationDialogFragment.mListener = DialogInterface.OnClickListener { dialog, _ ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-                dialog.dismiss()
-            }
-        }
-        confirmationDialogFragment.show(requireActivity().supportFragmentManager, "dialog")
     }
 
     private fun getPrayerToneDisplayName(settings: AppSettings): String {
@@ -840,6 +804,7 @@ open class PrayerTimeSettingsFragment : SunnahAssistantFragment(),
         private const val ADHAN_AUDIO_CREDIT_URL =
             "https://archive.org/details/azaan-of-world-mosques-english"
         private const val STATE_PENDING_ACTIVATION = "pending_prayer_alerts_activation"
-        private const val STATE_PENDING_CUSTOM_TIME_INDEX = "pending_custom_time_prayer_index"
+        private const val STATE_OPEN_DIALOG = "open_dialog"
+        private const val STATE_DIALOG_PRAYER_INDEX = "dialog_prayer_index"
     }
 }

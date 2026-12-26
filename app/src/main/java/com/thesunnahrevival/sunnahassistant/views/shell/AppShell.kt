@@ -11,7 +11,6 @@ import androidx.compose.material.BottomNavigationItem
 import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Scaffold
-import androidx.compose.material.Snackbar
 import androidx.compose.material.SnackbarHost
 import androidx.compose.material.SnackbarHostState
 import androidx.compose.material.Surface
@@ -24,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.views.utilities.SunnahAssistantSnackbar
 import com.thesunnahrevival.sunnahassistant.views.utilities.annotatedStringResource
 
 /** The frame shared by every screen: top bar, bottom tabs, snackbar and system bar padding. */
@@ -56,12 +56,7 @@ fun AppShell(
             },
             snackbarHost = { hostState ->
                 SnackbarHost(hostState) { data ->
-                    Snackbar(
-                        snackbarData = data,
-                        backgroundColor = colors.snackbarBackground,
-                        contentColor = colors.snackbarContent,
-                        actionColor = colors.snackbarAction
-                    )
+                    SunnahAssistantSnackbar(data)
                 }
             },
             backgroundColor = colors.screenBackground,

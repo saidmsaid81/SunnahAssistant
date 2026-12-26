@@ -30,7 +30,6 @@ import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.FloatingActionButton
 import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Snackbar
 import androidx.compose.material.SnackbarHost
 import androidx.compose.material.SnackbarHostState
 import androidx.compose.material.Surface
@@ -72,6 +71,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.views.customviews.SunnahCalendar
+import com.thesunnahrevival.sunnahassistant.views.utilities.SunnahAssistantSnackbar
 import java.time.LocalDate
 import kotlin.math.abs
 
@@ -356,12 +356,7 @@ fun TodayScreen(
                         }
                     },
                 snackbar = { data ->
-                    Snackbar(
-                        snackbarData = data,
-                        backgroundColor = extendedColors.snackbarBackground,
-                        contentColor = extendedColors.snackbarContent,
-                        actionColor = extendedColors.snackbarAction
-                    )
+                    SunnahAssistantSnackbar(data)
                 }
             )
 

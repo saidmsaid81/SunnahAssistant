@@ -7,6 +7,10 @@ import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.Text
 import androidx.compose.material.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -15,14 +19,35 @@ import androidx.compose.ui.unit.dp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 
+/** Asks for a new category. [onSave] gets the trimmed name. */
 @Composable
-fun AddCategoryDialog(
+fun AddCategoryDialog(onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var categoryName by rememberSaveable { mutableStateOf("") }
+    var isBlankError by rememberSaveable { mutableStateOf(false) }
+
+    SunnahAssistantDialog(onDismissRequest = onDismiss) {
+        AddCategoryDialogContent(
+            categoryName = categoryName,
+            errorMessage = if (isBlankError) stringResource(R.string.category_cannot_be_blank) else null,
+            onCategoryNameChange = {
+                categoryName = it
+                isBlankError = false
+            },
+            onSave = {
+                if (categoryName.isBlank()) isBlankError = true else onSave(categoryName.trim())
+            },
+            onCancel = onDismiss
+        )
+    }
+}
+
+@Composable
+private fun AddCategoryDialogContent(
     categoryName: String,
     errorMessage: String?,
     onCategoryNameChange: (String) -> Unit,
     onSave: () -> Unit,
-    onCancel: () -> Unit,
-    modifier: Modifier = Modifier
+    onCancel: () -> Unit
 ) {
     val extendedColors = MaterialTheme.extendedColors
 
@@ -31,8 +56,7 @@ fun AddCategoryDialog(
         positiveButtonText = stringResource(R.string.save),
         onPositiveClick = onSave,
         negativeButtonText = stringResource(R.string.cancel),
-        onNegativeClick = onCancel,
-        modifier = modifier
+        onNegativeClick = onCancel
     ) {
         if (!errorMessage.isNullOrBlank()) {
             Text(
