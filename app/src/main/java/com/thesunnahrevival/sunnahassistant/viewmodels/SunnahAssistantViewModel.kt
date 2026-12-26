@@ -704,7 +704,7 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
                         RingtoneManager.getActualDefaultRingtoneUri(
                             getContext(), RingtoneManager.TYPE_NOTIFICATION
                         )
-                    updateSettings(appSettings)
+                    mRepository.updateAppSettings(appSettings)
                     QuranTranslationRepository.getInstance(getContext()).resetUpdateCheckCache()
                     existingDataTempFile.delete()
                     return@withContext Pair(

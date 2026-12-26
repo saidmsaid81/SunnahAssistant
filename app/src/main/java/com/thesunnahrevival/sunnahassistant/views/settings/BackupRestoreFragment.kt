@@ -18,6 +18,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.viewModelScope
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
+import com.thesunnahrevival.sunnahassistant.views.MainActivity
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
 import com.thesunnahrevival.sunnahassistant.views.dialogs.EncryptBackupSheet
 import com.thesunnahrevival.sunnahassistant.views.dialogs.EnterDecryptionPasswordSheet
@@ -82,8 +83,7 @@ class BackupRestoreFragment : SunnahAssistantFragment() {
                     if (restoreMessage.first == null) {
                         encryptedBackupUri = result.data?.data
                     } else {
-                        updateStatusMessage(restoreMessage.second, restoreMessage.first)
-                        isOperationInProgress = false
+                        onRestoreFinished(restoreMessage.first == true, restoreMessage.second)
                     }
                 }
             } else {
@@ -180,11 +180,17 @@ class BackupRestoreFragment : SunnahAssistantFragment() {
         encryptedBackupUri = null
         mainActivityViewModel.viewModelScope.launch(Dispatchers.Main) {
             val encryptedRestoreMessage = mainActivityViewModel.restoreEncryptedData(uri, password)
-            updateStatusMessage(
-                encryptedRestoreMessage.second,
-                encryptedRestoreMessage.first ?: false
-            )
-            isOperationInProgress = false
+            onRestoreFinished(encryptedRestoreMessage.first == true, encryptedRestoreMessage.second)
+        }
+    }
+
+    private fun onRestoreFinished(isSuccessful: Boolean, message: String) {
+        updateStatusMessage(message, isSuccessful)
+        isOperationInProgress = false
+        val mainActivity = activity as? MainActivity
+        if (isSuccessful && mainActivity != null) {
+            Toast.makeText(mainActivity, message, Toast.LENGTH_LONG).show()
+            mainActivity.restart()
         }
     }
 

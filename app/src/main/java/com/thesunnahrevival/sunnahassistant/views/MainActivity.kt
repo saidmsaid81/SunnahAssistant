@@ -423,6 +423,14 @@ open class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Starts over, because open screens keep reading the old database after a restore. */
+    fun restart() {
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        )
+    }
+
     private fun showAlarmPermissionDialogIfNeeded() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
