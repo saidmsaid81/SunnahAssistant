@@ -20,7 +20,7 @@ class BackupRestoreViewModel(private val savedState: SavedStateHandle) : ViewMod
 
     private val _progress = MutableStateFlow(
         if (savedState.get<Boolean>(ARG_IS_DATA_RESTORED) == true) {
-            BackupRestoreProgress.Restored(isAppRestarted = true)
+            BackupRestoreProgress.Restored
         } else {
             BackupRestoreProgress.Idle
         }
@@ -81,7 +81,7 @@ class BackupRestoreViewModel(private val savedState: SavedStateHandle) : ViewMod
             val (isSuccessful, message) = runToTheEnd { restore(uri) }
             when (isSuccessful) {
                 null -> savedState[STATE_ENCRYPTED_BACKUP_URI] = uri
-                true -> endOperation(BackupRestoreProgress.Restored(isAppRestarted = false))
+                true -> endOperation(BackupRestoreProgress.Restored)
                 false -> endOperation(BackupRestoreProgress.Finished(isSuccessful = false, message))
             }
         }
@@ -110,6 +110,6 @@ sealed interface BackupRestoreProgress {
     data object Restoring : BackupRestoreProgress
     data class Finished(val isSuccessful: Boolean, val message: String) : BackupRestoreProgress
 
-    /** The app has to restart, because open screens keep reading the old database. */
-    data class Restored(val isAppRestarted: Boolean) : BackupRestoreProgress
+    /** Also shown again once the app has restarted, see [BackupRestoreViewModel.ARG_IS_DATA_RESTORED]. */
+    data object Restored : BackupRestoreProgress
 }

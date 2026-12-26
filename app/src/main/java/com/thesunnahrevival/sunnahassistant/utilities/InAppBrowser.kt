@@ -7,13 +7,11 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.LifecycleCoroutineScope
-import androidx.navigation.NavController
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.receivers.InAppBrowserBroadcastReceiver
 import com.thesunnahrevival.sunnahassistant.services.InAppBrowserConnection
@@ -45,13 +43,6 @@ class InAppBrowser(private val context: Context, lifecycleScope: LifecycleCorout
                 AppCompatResources.getDrawable(context, R.drawable.ic_bell_outline)?.toBitmap()
         }
     }
-
-    fun launchInAppBrowser(
-        link: String,
-        findNavController: NavController,
-        showShareIcon: Boolean = true,
-        predefinedToDoId: Int? = null
-    ) = launchInAppBrowser(link, findNavController::openWebView, showShareIcon, predefinedToDoId)
 
     /** [onOpenWebView] is called instead when no browser on the device can show pages in the app. */
     fun launchInAppBrowser(
@@ -145,12 +136,4 @@ class InAppBrowser(private val context: Context, lifecycleScope: LifecycleCorout
             flags
         )
     }
-}
-
-fun NavController.openWebView(link: String, predefinedToDoId: Int? = null) {
-    val arguments = Bundle().apply {
-        putString("link", link)
-        if (predefinedToDoId != null) putInt(PREDEFINED_TO_DO_ID, predefinedToDoId)
-    }
-    navigate(R.id.webviewFragment, arguments)
 }

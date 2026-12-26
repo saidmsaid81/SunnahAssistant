@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
 import com.thesunnahrevival.sunnahassistant.data.model.dto.Tip
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.utilities.DONATION_APPEALS
@@ -44,7 +45,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.isValidUrl
 @Composable
 fun TipsScreen(
     tips: List<Tip>,
-    onSetupClick: (launchFragment: Int, toDoId: Int?) -> Unit,
+    onSetupClick: (destination: AppDestination, toDoId: Int?) -> Unit,
     onInfoClick: (link: String, toDoId: Int?, tipId: Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -83,7 +84,7 @@ fun TipsScreen(
 @Composable
 fun TipCard(
     tip: Tip,
-    onSetupClick: (launchFragment: Int, toDoId: Int?) -> Unit,
+    onSetupClick: (destination: AppDestination, toDoId: Int?) -> Unit,
     onInfoClick: (link: String, toDoId: Int?, tipId: Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -130,9 +131,9 @@ fun TipCard(
             val ctaLabel: String?
             val ctaOnClick: (() -> Unit)?
             when {
-                tip.launchFragment != null -> {
+                tip.destination != null -> {
                     ctaLabel = stringResource(R.string.setup).uppercase()
-                    ctaOnClick = { onSetupClick(tip.launchFragment, tip.toDoId) }
+                    ctaOnClick = { onSetupClick(tip.destination, tip.toDoId) }
                 }
                 tip.id in DONATION_APPEALS -> {
                     ctaLabel = stringResource(R.string.donate).uppercase()

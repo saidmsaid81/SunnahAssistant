@@ -81,8 +81,15 @@ abstract class SunnahAssistantDatabase : RoomDatabase() {
     abstract fun pinnedAdhkaarChapterDao(): PinnedAdhkaarChapterDao
 
     fun closeDB() {
-        INSTANCE?.close()
-        INSTANCE = null
+        val database = INSTANCE
+        INSTANCE = null // First, so that nobody is given a database that is closing.
+        database?.close()
+    }
+
+    /** Closes the database for [changeFile]. Whoever needs it meanwhile waits in [getInstance]. */
+    fun runWhileClosed(changeFile: () -> Unit) = synchronized(Companion) {
+        closeDB()
+        changeFile()
     }
 
     /** Moves changes still in the write-ahead log to the database file. Returns whether all were. */

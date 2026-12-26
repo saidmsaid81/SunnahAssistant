@@ -33,10 +33,7 @@ fun WebViewRoute(
     val currentOnOpenToDoDetails by rememberUpdatedState(onOpenToDoDetails)
 
     fun openTemplateToDo(toDoId: Int) {
-        val template = mainViewModel.getTemplateToDos()[toDoId] ?: return
-        mainViewModel.selectedToDo = template.second
-        mainViewModel.isToDoTemplate = true
-        currentOnOpenToDoDetails()
+        if (mainViewModel.selectTemplateToDo(toDoId)) currentOnOpenToDoDetails()
     }
 
     LaunchedEffect(link, predefinedToDoId) {

@@ -1,0 +1,109 @@
+package com.thesunnahrevival.sunnahassistant.views.home
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.thesunnahrevival.sunnahassistant.BuildConfig
+import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
+import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
+import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository.Nudge
+import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository.NudgeActionType
+import com.thesunnahrevival.sunnahassistant.utilities.generateDateText
+import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
+import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
+import com.thesunnahrevival.sunnahassistant.views.utilities.rememberSettingsState
+import java.time.LocalDate
+
+/** [onOpenStartScreen] gets the screen that has to be shown before Today, after an install or update. */
+@Composable
+fun TodayRoute(
+    mainViewModel: SunnahAssistantViewModel,
+    viewModel: TodayViewModel,
+    onOpenStartScreen: (AppDestination) -> Unit,
+    onNavigate: (AppDestination) -> Unit,
+    onOpenWebView: (link: String) -> Unit
+) {
+    val settings = rememberSettingsState(mainViewModel)
+    val nudge by viewModel.nudge.collectAsState()
+    val selectedDate by rememberSelectedDate(mainViewModel)
+    val currentTimeMillis = rememberCurrentTimeMillis()
+    var showOnboardingCoach by rememberSaveable { mutableStateOf(false) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        mainViewModel.setToDoParameters(date = System.currentTimeMillis())
+    }
+
+    val isPrayerAlertsEnabled = settings.value?.isAutomaticPrayerAlertsEnabled
+    val hasLocation = !settings.value?.formattedAddress.isNullOrBlank()
+    LaunchedEffect(viewModel, isPrayerAlertsEnabled, hasLocation) {
+        if (isPrayerAlertsEnabled != null) viewModel.updateSettings(isPrayerAlertsEnabled, hasLocation)
+    }
+
+    val startScreen = settings.value?.startScreen
+    val currentOnOpenStartScreen by rememberUpdatedState(onOpenStartScreen)
+    LaunchedEffect(startScreen) {
+        startScreen?.let { currentOnOpenStartScreen(it) }
+    }
+
+    val isTutorialDue = startScreen == null && settings.value?.showOnBoardingTutorial == true
+    LaunchedEffect(isTutorialDue) {
+        if (!isTutorialDue) return@LaunchedEffect
+        showOnboardingCoach = true
+        settings.update { it.copy(showOnBoardingTutorial = false) }
+    }
+
+    val includeHijriDate = settings.value?.isDisplayHijriDate ?: true
+    val today = remember(currentTimeMillis) { LocalDate.now() }
+    val dateText = remember(includeHijriDate, today) {
+        generateDateText(includeHijriDate = includeHijriDate)
+    }
+    ToDoListHost(
+        mainViewModel = mainViewModel,
+        settings = settings.value,
+        selectedDate = selectedDate,
+        baseUiState = TodayUiState(
+            dateHeaderHtml = stringResource(R.string.hijri_date, dateText),
+            isHijriDateShown = includeHijriDate,
+            nudgeText = nudge?.let { getNudgeText(it) },
+            banner = rememberAppBanner(mainViewModel, AppBannerType.entries, onOpenWebView),
+            currentTimeMillis = currentTimeMillis,
+            showOnboardingCoach = showOnboardingCoach
+        ),
+        onNavigate = onNavigate,
+        onNudgeClick = {
+            when (nudge?.actionType) {
+                NudgeActionType.NavigateToPrayerSettings ->
+                    onNavigate(AppDestination.PRAYER_TIME_SETTINGS)
+                NudgeActionType.NavigateToToDoDetails ->
+                    if (mainViewModel.selectTemplateToDo(nudge?.toDoId)) {
+                        onNavigate(AppDestination.TO_DO_DETAILS)
+                    }
+                null -> Unit
+            }
+        },
+        onNudgeDismiss = viewModel::dismissNudgesForToday,
+        onOnboardingFinish = { showOnboardingCoach = false }
+    )
+}
+
+private val AppSettings.startScreen: AppDestination?
+    get() = when {
+        isFirstLaunch -> AppDestination.WELCOME
+        appVersionCode < BuildConfig.VERSION_CODE -> AppDestination.CHANGELOG
+        else -> null
+    }
+
+@Composable
+private fun getNudgeText(nudge: Nudge): String =
+    nudge.textArg?.let { stringResource(nudge.textResId, it) } ?: stringResource(nudge.textResId)

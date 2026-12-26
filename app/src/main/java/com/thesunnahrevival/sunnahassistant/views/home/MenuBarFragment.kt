@@ -13,7 +13,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.openDeveloperPage
 import com.thesunnahrevival.sunnahassistant.utilities.openPlayStore
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
 import com.thesunnahrevival.sunnahassistant.views.sendFeedbackEmail
-import com.thesunnahrevival.sunnahassistant.views.shareAppIntent
+import com.thesunnahrevival.sunnahassistant.views.shareApp
 import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
 import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
@@ -42,7 +42,7 @@ abstract class MenuBarFragment : SunnahAssistantFragment() {
             add(OverflowItem(R.string.backup_restore_data_menu) {
                 findNavController().navigate(R.id.backupRestoreFragment)
             })
-            add(OverflowItem(R.string.share_app, ::shareApp))
+            add(OverflowItem(R.string.share_app) { shareApp(requireContext()) })
             add(OverflowItem(R.string.send_feedback) { sendFeedbackEmail(requireContext()) })
             add(OverflowItem(R.string.about_app) {
                 findNavController().navigate(R.id.aboutAppFragment)
@@ -74,11 +74,5 @@ abstract class MenuBarFragment : SunnahAssistantFragment() {
             mainActivityViewModel.settingsValue = updated
             mainActivityViewModel.updateSettings(updated)
         }
-    }
-
-    private fun shareApp() {
-        startActivity(
-            Intent.createChooser(shareAppIntent(requireContext()), getString(R.string.share_app))
-        )
     }
 }

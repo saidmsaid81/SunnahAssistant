@@ -5,7 +5,6 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.fragment.app.viewModels
 import com.thesunnahrevival.sunnahassistant.viewmodels.BackupRestoreViewModel
-import com.thesunnahrevival.sunnahassistant.views.MainActivity
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
 
 class BackupRestoreFragment : SunnahAssistantFragment() {
@@ -17,10 +16,6 @@ class BackupRestoreFragment : SunnahAssistantFragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ) = createRouteView {
-        BackupRestoreRoute(
-            mainViewModel = mainActivityViewModel,
-            viewModel = viewModel,
-            onRestoreFinished = { (activity as? MainActivity)?.restartAfterRestore() }
-        )
+        BackupRestoreRoute(mainViewModel = mainActivityViewModel, viewModel = viewModel)
     }
 }

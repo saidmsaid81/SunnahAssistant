@@ -8,6 +8,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.ActionType
 import com.thesunnahrevival.sunnahassistant.utilities.InAppBrowser
@@ -15,6 +16,8 @@ import com.thesunnahrevival.sunnahassistant.utilities.QURAN_PAGE_FROM_NOTIFICATI
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
+import com.thesunnahrevival.sunnahassistant.views.shell.open
+import com.thesunnahrevival.sunnahassistant.views.shell.openWebView
 import java.net.MalformedURLException
 
 /** Does what is tapped in a [ResourcesNextActionSheet], for the two readers that show one. */
@@ -51,7 +54,7 @@ class ResourcesNextActionHandler(
     fun onInfoClick(link: String, toDoId: Int?) {
         try {
             InAppBrowser(fragment.requireContext(), fragment.lifecycleScope)
-                .launchInAppBrowser(link, navController, predefinedToDoId = toDoId)
+                .launchInAppBrowser(link, navController::openWebView, predefinedToDoId = toDoId)
         } catch (exception: MalformedURLException) {
             Log.e("MalformedURLException", exception.message.toString())
             Toast.makeText(fragment.requireContext(), R.string.something_wrong, Toast.LENGTH_LONG)
@@ -60,12 +63,9 @@ class ResourcesNextActionHandler(
     }
 
     private fun openToDoTemplate(toDoId: Int?) {
-        val mainActivityViewModel = fragment.mainActivityViewModel
-        val template = mainActivityViewModel.getTemplateToDos()[toDoId]?.second ?: return
+        if (!fragment.mainActivityViewModel.selectTemplateToDo(toDoId)) return
         viewModel.closeSheet()
-        mainActivityViewModel.isToDoTemplate = true
-        mainActivityViewModel.selectedToDo = template
-        navController.navigate(R.id.toDoDetailsFragment)
+        navController.open(AppDestination.TO_DO_DETAILS)
     }
 
     private fun shareText(textResId: Int, titleResId: Int) {

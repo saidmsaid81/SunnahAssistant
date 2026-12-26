@@ -8,7 +8,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
@@ -29,8 +28,7 @@ private const val BACK_UP_OPTION = 0
 @Composable
 fun BackupRestoreRoute(
     mainViewModel: SunnahAssistantViewModel,
-    viewModel: BackupRestoreViewModel,
-    onRestoreFinished: () -> Unit
+    viewModel: BackupRestoreViewModel
 ) {
     val context = LocalContext.current
     val progress by viewModel.progress.collectAsState()
@@ -62,10 +60,6 @@ fun BackupRestoreRoute(
         } else {
             viewModel.restore(uri, mainViewModel::restorePlainData)
         }
-    }
-
-    LaunchedEffect(progress) {
-        if (progress == BackupRestoreProgress.Restored(isAppRestarted = false)) onRestoreFinished()
     }
 
     BackupRestoreScreen(
@@ -121,7 +115,7 @@ private fun getStatusMessage(progress: BackupRestoreProgress): String? = when (p
     BackupRestoreProgress.Idle -> null
     BackupRestoreProgress.BackingUp -> stringResource(R.string.backing_up_data_please_wait)
     BackupRestoreProgress.Restoring -> stringResource(R.string.restoring_data_please_wait)
-    is BackupRestoreProgress.Restored -> stringResource(R.string.restore_successful)
+    BackupRestoreProgress.Restored -> stringResource(R.string.restore_successful)
     is BackupRestoreProgress.Finished -> progress.message
 }
 
@@ -129,7 +123,7 @@ private fun getStatus(progress: BackupRestoreProgress): BackupRestoreStatus? = w
     BackupRestoreProgress.Idle -> null
     BackupRestoreProgress.BackingUp,
     BackupRestoreProgress.Restoring -> BackupRestoreStatus.IN_PROGRESS
-    is BackupRestoreProgress.Restored -> BackupRestoreStatus.SUCCESS
+    BackupRestoreProgress.Restored -> BackupRestoreStatus.SUCCESS
     is BackupRestoreProgress.Finished ->
         if (progress.isSuccessful) BackupRestoreStatus.SUCCESS else BackupRestoreStatus.ERROR
 }

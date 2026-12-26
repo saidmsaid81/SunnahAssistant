@@ -5,6 +5,7 @@ data class Tip(
     val title: String,
     val icon: Int?,
     val infoLink: String = "",
-    val launchFragment: Int? = null,
+    /** Where the setup button goes. */
+    val destination: AppDestination? = null,
     val toDoId: Int? = null
 )

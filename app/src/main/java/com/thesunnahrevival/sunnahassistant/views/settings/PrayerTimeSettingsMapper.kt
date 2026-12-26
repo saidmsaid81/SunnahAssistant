@@ -7,6 +7,10 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.utilities.extractNumber
 import com.thesunnahrevival.sunnahassistant.utilities.getFormattedOffset
+import com.thesunnahrevival.sunnahassistant.views.utilities.CUSTOM_OFFSET_OPTION
+import com.thesunnahrevival.sunnahassistant.views.utilities.NO_NOTIFICATION_OPTION
+import com.thesunnahrevival.sunnahassistant.views.utilities.getNotifyOption
+import com.thesunnahrevival.sunnahassistant.views.utilities.offsetByNotifyOption
 import java.time.LocalTime
 import java.util.Locale
 
@@ -14,11 +18,8 @@ private const val LEGACY_MAKKAH_FULL = "adhan_makkah_full"
 private const val LEGACY_MADINAH_FULL = "adhan_madinah_full"
 private const val PRAYER_COUNT = 5
 
-/** The options of [PrayerTimeSettingsScreen], in the order in which it shows them. */
+/** The first of the two time options in [PrayerTimeSettingsScreen]. */
 const val AUTOMATIC_TIME_OPTION = 0
-const val CUSTOM_OFFSET_OPTION = 5
-private const val NO_NOTIFICATION_OPTION = 0
-private val offsetByNotifyOption = mapOf(1 to 0, 2 to -5, 3 to -15, 4 to -30)
 
 enum class AdhanTone(val key: String, val rawRes: Int, val label: Int) {
     MAKKAH(AppSettings.PRAYER_TONE_MAKKAH_SHORT, R.raw.adhan_makkah_short, R.string.adhan_makkah_short),
@@ -160,11 +161,7 @@ class PrayerTimeSettingsMapper(private val resources: Resources) {
             } else {
                 resources.getString(R.string.no_notification)
             },
-            selectedNotifyOptionIndex = if (isEnabled) {
-                offsetByNotifyOption.entries.find { it.value == offset }?.key ?: CUSTOM_OFFSET_OPTION
-            } else {
-                NO_NOTIFICATION_OPTION
-            }
+            selectedNotifyOptionIndex = getNotifyOption(isEnabled, offset)
         )
     }
 }

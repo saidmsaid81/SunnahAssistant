@@ -1,8 +1,8 @@
 package com.thesunnahrevival.sunnahassistant.views
 
+import android.Manifest
 import android.app.AlarmManager
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -11,6 +11,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.material.SnackbarDuration
@@ -26,10 +27,11 @@ import androidx.core.net.toUri
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentContainerView
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
@@ -41,29 +43,29 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.ktx.analytics
 import com.google.firebase.ktx.Firebase
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.InAppBrowser
 import com.thesunnahrevival.sunnahassistant.utilities.PREDEFINED_TO_DO_ID
 import com.thesunnahrevival.sunnahassistant.utilities.REQUESTCODEFORUPDATE
 import com.thesunnahrevival.sunnahassistant.utilities.EXTRA_IS_DATA_RESTORED
-import com.thesunnahrevival.sunnahassistant.utilities.REQUEST_NOTIFICATION_PERMISSION_CODE
 import com.thesunnahrevival.sunnahassistant.utilities.SHARE
 import com.thesunnahrevival.sunnahassistant.utilities.SUPPORTED_LOCALES
 import com.thesunnahrevival.sunnahassistant.utilities.TO_DO_ID
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
+import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
 import com.thesunnahrevival.sunnahassistant.viewmodels.BackupRestoreViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantAlertDialog
-import com.thesunnahrevival.sunnahassistant.views.home.CalendarFragment
-import com.thesunnahrevival.sunnahassistant.views.home.TodayFragment
 import com.thesunnahrevival.sunnahassistant.views.shell.AppShell
 import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
-import com.thesunnahrevival.sunnahassistant.views.toDoDetails.ToDoDetailsFragment
-import kotlinx.coroutines.CoroutineScope
+import com.thesunnahrevival.sunnahassistant.views.shell.open
+import com.thesunnahrevival.sunnahassistant.views.shell.openWebView
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -72,7 +74,6 @@ import kotlin.random.Random
 
 open class MainActivity : AppCompatActivity() {
 
-    private lateinit var activity: MainActivity
     lateinit var firebaseAnalytics: FirebaseAnalytics
     private lateinit var mViewModel: SunnahAssistantViewModel
     private lateinit var navController: NavController
@@ -80,6 +81,13 @@ open class MainActivity : AppCompatActivity() {
     private var screenBars by mutableStateOf(ScreenBars())
     private val snackbarHostState = SnackbarHostState()
     private var showAlarmPermissionDialog by mutableStateOf(false)
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+            if (isGranted) {
+                mViewModel.dismissBanner()
+                showAlarmPermissionDialogIfNeeded()
+            }
+        }
     private val navHostContainer by lazy {
         FragmentContainerView(this).apply { id = R.id.myNavHostFragment }
     }
@@ -91,14 +99,14 @@ open class MainActivity : AppCompatActivity() {
         navController = getOrAddNavHost().navController
         setContentView(createShellView())
 
-        activity = this
         firebaseAnalytics = Firebase.analytics
-        getSettings()
+        getSettings(isNewLaunch = savedInstanceState == null)
 
         mViewModel.refreshScheduledReminders()
 
         handleIntents(intent)
         if (savedInstanceState == null) showRestoredDataIfNeeded()
+        restartOnceDataIsRestored()
 
         registerBackPressCallback()
     }
@@ -263,52 +271,35 @@ open class MainActivity : AppCompatActivity() {
         } else
             InAppBrowser(this, lifecycleScope).launchInAppBrowser(
                 link,
-                navController,
+                navController::openWebView,
                 predefinedToDoId = predefinedToDoId
             )
     }
 
     private fun openTemplateToDo(toDoId: Int) {
-
-        lifecycleScope.launch(Dispatchers.IO) {
-            val templateToDos = mViewModel.getTemplateToDos()
-            val template = templateToDos[toDoId] ?: return@launch
-
-            val toDo = mViewModel.getToDoById(template.second.id)
-
-            val selected = toDo?.takeUnless { it.isAutomaticToDo } ?: template.second
-            val isTemplate = (selected === template.second)
-
-            withContext(Dispatchers.Main) {
-                mViewModel.isToDoTemplate = isTemplate
-                mViewModel.selectedToDo = selected
-
-                if (navController.currentDestination?.id != R.id.toDoDetailsFragment) {
-                    navController.navigate(R.id.toDoDetailsFragment)
-                }
+        lifecycleScope.launch {
+            if (navController.currentDestination?.id == R.id.toDoDetailsFragment) return@launch
+            if (mViewModel.selectToDoFromTemplate(toDoId)) {
+                navController.open(AppDestination.TO_DO_DETAILS)
             }
         }
-
     }
 
-    private fun getSettings() {
-        CoroutineScope(Dispatchers.IO).launch {
-            val settings = mViewModel.getAppSettingsValue()
-            var numberOfLaunches = settings?.numberOfLaunches
-            if (numberOfLaunches != null) {
-                numberOfLaunches++
-                settings?.numberOfLaunches = numberOfLaunches
-                settings?.let { mViewModel.updateSettings(it) }
+    /** Rotation and a theme or language change also create the activity, but are not a launch. */
+    private fun getSettings(isNewLaunch: Boolean) {
+        lifecycleScope.launch {
+            val settings = mViewModel.onAppOpened(isNewLaunch) ?: return@launch
+            applySettings(settings)
+            if (isNewLaunch) askOccasionally(settings.numberOfLaunches)
+        }
+    }
 
-            }
-
-            withContext(Dispatchers.Main) {
-                if (settings != null) {
-                    if (!settings.language.matches(Locale.getDefault().language.toRegex())) {
-                        mViewModel.localeUpdate()
-                    }
-                    applySettings(settings)
-                }
+    private fun restartOnceDataIsRestored() {
+        lifecycleScope.launch {
+            // Android does not let the app start an activity from the background.
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                mViewModel.isDataRestored.first { isRestored -> isRestored }
+                restartAfterRestore()
             }
         }
     }
@@ -340,8 +331,11 @@ open class MainActivity : AppCompatActivity() {
                 AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
             }
         }
+    }
 
-        if (settings.numberOfLaunches > 0 && settings.numberOfLaunches % 3 == 0) {
+    /** Offers an app update or asks for support, on some launches. */
+    private fun askOccasionally(numberOfLaunches: Int) {
+        if (numberOfLaunches > 0 && numberOfLaunches % 3 == 0) {
             val appUpdateManager = AppUpdateManagerFactory.create(this)
 
             // Returns an intent object that you use to check for an update.
@@ -371,69 +365,42 @@ open class MainActivity : AppCompatActivity() {
                 }
             }
 
-        } else if (settings.numberOfLaunches > 0 && settings.numberOfLaunches % 5 == 0) {
-            val random = Random(System.currentTimeMillis()).nextInt(1, 5)
-            val fragment = getActiveFragment()
-
-            if (fragment is TodayFragment && fragment !is CalendarFragment) {
-                when (random) {
-                    1 -> {
-                        if (!SUPPORTED_LOCALES.contains(Locale.getDefault().language))
-                            showHelpTranslateBanner(fragment)
-                        else
-                            showShareAppBanner(fragment)
-                    }
-                    2 -> {
-                        showSendFeedbackBanner(fragment)
-                    }
-                    3 -> {
-                        showShareAppBanner(fragment)
-                    }
-                    4 -> {
-                        val manager = ReviewManagerFactory.create(this)
-                        val request = manager.requestReviewFlow()
-                        request.addOnCompleteListener { task ->
-                            if (task.isSuccessful) {
-                                // We got the ReviewInfo object
-                                val reviewInfo = task.result
-                                manager.launchReviewFlow(activity, reviewInfo)
-
-                            }
-                        }
-                    }
-                }
-            }
+        } else if (numberOfLaunches > 0 && numberOfLaunches % 5 == 0) {
+            if (screenBars.selectedTab == AppTab.TODAY) askForSupport()
         }
     }
 
-    private fun getActiveFragment(): Fragment? {
-        //Work-around to get the active fragment
-        val navHostFragment: Fragment? = supportFragmentManager
-            .findFragmentById(R.id.myNavHostFragment)
-        return navHostFragment?.childFragmentManager?.fragments?.firstOrNull()
+    private fun askForSupport() {
+        when (Random.nextInt(1, 5)) {
+            1 -> mViewModel.showBanner(
+                if (Locale.getDefault().language in SUPPORTED_LOCALES) {
+                    AppBannerType.SHARE_APP
+                } else {
+                    AppBannerType.HELP_TRANSLATE
+                }
+            )
+            2 -> mViewModel.showBanner(AppBannerType.SEND_FEEDBACK)
+            3 -> mViewModel.showBanner(AppBannerType.SHARE_APP)
+            4 -> requestReview()
+        }
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        when (requestCode) {
-            REQUEST_NOTIFICATION_PERMISSION_CODE -> {
-                if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    val activeFragment = getActiveFragment()
-                    if (activeFragment is TodayFragment) {
-                        activeFragment.dismissAppBanner()
-                    }
-                    showAlarmPermissionDialogIfNeeded()
-                }
-            }
+    private fun requestReview() {
+        val manager = ReviewManagerFactory.create(this)
+        manager.requestReviewFlow().addOnCompleteListener { task ->
+            if (task.isSuccessful) manager.launchReviewFlow(this, task.result)
+        }
+    }
+
+    fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 
     /** Starts over, because open screens keep reading the old database after a restore. */
-    fun restartAfterRestore() {
+    private fun restartAfterRestore() {
+        mViewModel.onRestartedAfterRestore()
         startActivity(
             Intent(this, MainActivity::class.java)
                 .setAction(Intent.ACTION_MAIN)
@@ -471,12 +438,7 @@ open class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun navigateUp(): Boolean {
-        if (getActiveFragment() is ToDoDetailsFragment) {
-            mViewModel.isToDoTemplate = false
-        }
-        return navController.navigateUp()
-    }
+    private fun navigateUp(): Boolean = navController.navigateUp()
 
     // Checks that the in app update is not stalled during 'onResume()'.
     override fun onResume() {

@@ -16,7 +16,12 @@ import com.thesunnahrevival.sunnahassistant.utilities.generateLocalDatefromDate
 import com.thesunnahrevival.sunnahassistant.utilities.retrofit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
 import retrofit2.Response
 import java.time.LocalDate
 import java.util.Calendar
@@ -30,13 +35,23 @@ class SunnahAssistantRepository private constructor(private val applicationConte
 
     private val mGeocodingRestApi: GeocodingInterface =
         retrofit.create(GeocodingInterface::class.java)
+
+    // Read every time, because the app's language can change while it runs.
     private val prayerNames: Array<String>
+        get() = applicationContext.resources.getStringArray(R.array.prayer_names)
     private val prayerCategory: String
+        get() = applicationContext.resources.getStringArray(R.array.categories)[2]
 
-    init {
-        prayerNames = applicationContext.resources.getStringArray(R.array.prayer_names)
-        prayerCategory = applicationContext.resources.getStringArray(R.array.categories)[2]
+    /** Held while a backup replaces the database. */
+    val restoreLock = Mutex()
 
+    private val _isDataRestored = MutableStateFlow(false)
+
+    /** True until the app has restarted. Kept here because the user can leave during a restore. */
+    val isDataRestored: StateFlow<Boolean> = _isDataRestored.asStateFlow()
+
+    fun setDataRestored(isRestored: Boolean) {
+        _isDataRestored.value = isRestored
     }
 
     suspend fun insertToDo(toDo: ToDo) = mToDoDao.insertToDo(toDo)
@@ -318,8 +333,8 @@ class SunnahAssistantRepository private constructor(private val applicationConte
 
     fun getAppSettings() = mToDoDao.getAppSettings()
 
-    suspend fun getAppSettingsValue(): AppSettings? {
-        return mToDoDao.getAppSettingsValue()
+    suspend fun getAppSettingsValue(): AppSettings? = withContext(Dispatchers.IO) {
+        mToDoDao.getAppSettingsValue()
     }
 
     suspend fun updateWidgetSettings(
@@ -333,6 +348,9 @@ class SunnahAssistantRepository private constructor(private val applicationConte
     }
 
     fun closeDB() = SunnahAssistantDatabase.getInstance(applicationContext).closeDB()
+
+    fun runWhileDBClosed(changeFile: () -> Unit) =
+        SunnahAssistantDatabase.getInstance(applicationContext).runWhileClosed(changeFile)
 
     fun getDBVersion() =
         SunnahAssistantDatabase.getInstance(applicationContext).openHelper.readableDatabase.version

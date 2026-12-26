@@ -14,6 +14,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import java.util.*
 
 val dayOfTheWeek: Int
@@ -55,19 +56,20 @@ fun formatTimeInMilliseconds(context: Context?, timeInMilliseconds: Long): Strin
     return context?.getString(R.string.time_not_set) ?: "Time Not Set"
 }
 
-fun formatTime(context: Context, time: LocalTime): String {
-    val epochDay = LocalDate.ofEpochDay(0)
-    return formatTimeInMilliseconds(
-        context,
-        epochDay.atTime(time).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-    )
+/** Null when no time is set. */
+fun formatTime(context: Context, time: LocalTime?): String =
+    formatTimeInMilliseconds(context, time.toToDoSeconds() * 1000)
+
+/** Reads [ToDo.timeInSeconds], which is a time on 1 January 1970. Null when no time is set. */
+fun toLocalTime(timeInSeconds: Long): LocalTime? {
+    if (timeInSeconds == TIME_NOT_SET_SECONDS) return null
+    return Instant.ofEpochSecond(timeInSeconds).atZone(ZoneId.systemDefault()).toLocalTime()
+        .truncatedTo(ChronoUnit.MINUTES)
 }
 
-/** Reads back what [formatTimeInMilliseconds] wrote. Null when no time is set. */
-fun parseFormattedTime(context: Context, timeString: String): LocalTime? {
-    val seconds = getTimestampInSeconds(context, timeString)
-    if (seconds == TIME_NOT_SET_SECONDS) return null
-    return Instant.ofEpochSecond(seconds).atZone(ZoneId.systemDefault()).toLocalTime()
+fun LocalTime?.toToDoSeconds(): Long {
+    if (this == null) return TIME_NOT_SET_SECONDS
+    return LocalDate.ofEpochDay(0).atTime(this).atZone(ZoneId.systemDefault()).toEpochSecond()
 }
 
 fun isReminderDisabled(context: Context?, toDo: ToDo?): Boolean {
@@ -85,20 +87,6 @@ fun calculateOffsetFromMidnight(): Long {
         (simpleDateFormat.parse(simpleDateFormat.format(Date()))?.time ?: 0) / 1000
     } catch (e: ParseException) {
         0
-    }
-}
-
-fun getTimestampInSeconds(context: Context, timeString: String?): Long {
-    val format = if (DateFormat.is24HourFormat(context))
-        SimpleDateFormat("HH:mm", getLocale())
-    else
-        SimpleDateFormat("hh:mm a", getLocale())
-    return try {
-        val date = format.parse(timeString ?: "")
-        (date?.time ?: 0) / 1000
-    } catch (e: ParseException) {
-        Log.v("ParseException", e.message.toString())
-        TIME_NOT_SET_SECONDS
     }
 }
 

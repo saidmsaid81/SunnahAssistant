@@ -46,7 +46,15 @@ open class SunnahAssistantFragment : Fragment() {
     protected fun updateTitle(title: String) = showScreenBars(screenBars.copy(title = title))
 
     protected fun updateTopBarActions(actions: List<TopBarAction>, overflowItems: List<OverflowItem>) =
-        showScreenBars(screenBars.copy(actions = actions, overflowItems = overflowItems))
+        updateTopBar(screenBars.title, actions, overflowItems)
+
+    protected fun updateTopBar(
+        title: String,
+        actions: List<TopBarAction>,
+        overflowItems: List<OverflowItem>
+    ) = showScreenBars(
+        screenBars.copy(title = title, actions = actions, overflowItems = overflowItems)
+    )
 
     private fun showScreenBars(bars: ScreenBars) {
         screenBars = bars

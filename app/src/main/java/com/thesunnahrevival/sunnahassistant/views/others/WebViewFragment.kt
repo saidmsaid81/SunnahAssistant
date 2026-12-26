@@ -6,8 +6,8 @@ import android.view.ViewGroup
 import androidx.navigation.fragment.findNavController
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.utilities.PREDEFINED_TO_DO_ID
-import com.thesunnahrevival.sunnahassistant.utilities.openWebView
 import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
+import com.thesunnahrevival.sunnahassistant.views.shell.openWebView
 
 class WebViewFragment : SunnahAssistantFragment() {
 

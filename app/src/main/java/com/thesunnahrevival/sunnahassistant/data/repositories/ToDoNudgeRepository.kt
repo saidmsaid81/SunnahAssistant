@@ -47,7 +47,10 @@ class ToDoNudgeRepository private constructor(
 
     private val toDoRepository = SunnahAssistantRepository.getInstance(applicationContext)
     private val flagRepository = FlagRepository.getInstance(applicationContext)
-    private val templateToDos = TemplateToDos().getTemplateToDos(applicationContext)
+
+    // Read every time, because the app's language can change while it runs.
+    private val templateToDos
+        get() = TemplateToDos().getTemplateToDos(applicationContext)
 
     fun getNudge(
         isPrayerAlertsEnabled: Boolean,

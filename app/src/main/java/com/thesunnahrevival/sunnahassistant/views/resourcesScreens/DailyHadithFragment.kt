@@ -36,9 +36,7 @@ import com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
 import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
 import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
 import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class DailyHadithFragment : SunnahAssistantFragment() {
 
@@ -184,17 +182,8 @@ class DailyHadithFragment : SunnahAssistantFragment() {
 
     private fun openDailyHadithReminder() {
         viewLifecycleOwner.lifecycleScope.launch {
-            val (selected, isTemplate) = withContext(Dispatchers.IO) {
-                val template = mainActivityViewModel.getTemplateToDos()[READING_DAILY_HADITH_ID]
-                    ?: return@withContext null
-                val existingToDo = mainActivityViewModel.getToDoById(template.second.id)
-                val toDo = existingToDo?.takeUnless { it.isAutomaticToDo } ?: template.second
-                toDo to (toDo === template.second)
-            } ?: return@launch
-
+            if (!mainActivityViewModel.selectToDoFromTemplate(READING_DAILY_HADITH_ID)) return@launch
             if (!isAdded) return@launch
-            mainActivityViewModel.isToDoTemplate = isTemplate
-            mainActivityViewModel.selectedToDo = selected
             val navController = findNavController()
             if (navController.currentDestination?.id != R.id.toDoDetailsFragment) {
                 navController.navigate(R.id.toDoDetailsFragment)

@@ -5,6 +5,7 @@ import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.reflect.TypeToken
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
 import com.thesunnahrevival.sunnahassistant.data.local.AdhkaarChapterDao
 import com.thesunnahrevival.sunnahassistant.data.local.AyahDao
 import com.thesunnahrevival.sunnahassistant.data.local.LanguageDao
@@ -75,7 +76,7 @@ class ResourcesRepository private constructor(
                 1,
                 R.string.daily_hadith,
                 R.string.from_the_sunnah_revival_blog,
-                R.id.dailyHadithFragment
+                AppDestination.DAILY_HADITH
             )
         )
     }

@@ -86,7 +86,6 @@ const val QURAN_PAGE_FROM_NOTIFICATION = "quran_page_from_notification"
 const val ADHKAAR_CHAPTER_FROM_NOTIFICATION = "chapterId"
 const val NOTIFICATION_ID = "notificationId"
 
-const val REQUEST_NOTIFICATION_PERMISSION_CODE = 100
 const val REQUESTCODEFORUPDATE: Int = 1
 
 const val FIREBASE_NOTIFICATION_ID = -2

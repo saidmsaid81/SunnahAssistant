@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.util.Log
 import android.widget.Toast
+import androidx.annotation.ArrayRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -52,6 +53,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.TemplateToDos
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.generateLocalDatefromDate
 import com.thesunnahrevival.sunnahassistant.utilities.getAutomaticSunnahToDos
+import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import java.util.TreeSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -63,7 +65,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -87,8 +88,7 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
 
     private val surahRepository: SurahRepository = SurahRepository.getInstance(application)
 
-    private val mutex = Mutex()
-
+    /** What To-Do Details opens with. */
     var selectedToDo =
         ToDo(
             name = "", frequency = Frequency.OneTime,
@@ -97,7 +97,11 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
             month = LocalDate.now().month.ordinal,
             year = LocalDate.now().year
         )
+        private set
+
+    /** True when [selectedToDo] is a suggestion or needs fixing, so that saving it always counts. */
     var isToDoTemplate = false
+        private set
 
     var settingsValue: AppSettings? = null
     private val _locationUpdate = MutableStateFlow<LocationUpdate>(LocationUpdate.Idle)
@@ -119,10 +123,18 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     val selectedToDoDate: LocalDate
         get() = generateLocalDatefromDate(Date(_reminderParametersFlow.value.first))
 
-    val categoryToDisplay: String
+    private val categoryToDisplay: String
         get() = _reminderParametersFlow.value.second
 
-    val triggerCalendarUpdate = MutableLiveData<Boolean>()
+    private val _toDosVersion = MutableStateFlow(0)
+
+    /** Changes when to-dos are added or deleted. */
+    val toDosVersion: StateFlow<Int> = _toDosVersion.asStateFlow()
+
+    private val _banner = MutableStateFlow<AppBannerType?>(null)
+    val banner: StateFlow<AppBannerType?> = _banner.asStateFlow()
+
+    val isDataRestored: StateFlow<Boolean> = mRepository.isDataRestored
     val statusBarHeight = MutableLiveData(0)
     val navBarHeight = MutableLiveData(0)
 
@@ -149,12 +161,38 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         _reminderParametersFlow.value = Pair(date ?: current.first, category ?: current.second)
     }
 
+    fun selectToDo(toDo: ToDo, isTemplate: Boolean = false) {
+        selectedToDo = toDo
+        isToDoTemplate = isTemplate
+    }
+
+    /** Returns false if there is no such template. */
+    fun selectTemplateToDo(templateId: Int?): Boolean {
+        val template = getTemplateToDos()[templateId]?.second ?: return false
+        selectToDo(template, isTemplate = true)
+        return true
+    }
+
+    /** Like [selectTemplateToDo], but selects the to-do that was already made from it, if any. */
+    suspend fun selectToDoFromTemplate(templateId: Int): Boolean {
+        val existingToDo = getToDoById(templateId)?.takeUnless { it.isAutomaticToDo }
+            ?: return selectTemplateToDo(templateId)
+        selectToDo(existingToDo)
+        return true
+    }
+
+    private fun onToDosChanged() {
+        refreshScheduledReminders()
+        _toDosVersion.value++
+    }
+
     fun insertToDo(toDo: ToDo) {
         viewModelScope.launch(Dispatchers.IO) {
-            mRepository.insertToDo(toDo)
+            // A form or Undo from before a language change still has the old name.
+            val category = getCategoryTranslations(getLocale().language)[toDo.category]
+            mRepository.insertToDo(if (category == null) toDo else toDo.copy(category = category))
             withContext(Dispatchers.Main) {
-                refreshScheduledReminders()
-                triggerCalendarUpdate.value = true
+                onToDosChanged()
             }
         }
     }
@@ -178,14 +216,17 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         viewModelScope.launch(Dispatchers.IO) {
             mRepository.deleteToDo(toDo)
             withContext(Dispatchers.Main) {
-                refreshScheduledReminders()
-                triggerCalendarUpdate.value = true
+                onToDosChanged()
             }
         }
     }
 
-    fun deleteRepeatingToDo(toDo: ToDo, deletion: RepeatingToDoDeletion) {
-        val date = selectedToDoDate.toString()
+    fun deleteRepeatingToDo(
+        toDo: ToDo,
+        deletion: RepeatingToDoDeletion,
+        shownDate: LocalDate
+    ) {
+        val date = shownDate.toString()
         when (deletion) {
             RepeatingToDoDeletion.ONLY_THIS_DATE ->
                 insertToDo(toDo.copy(deletedDates = TreeSet(toDo.deletedDates).apply { add(date) }))
@@ -205,8 +246,7 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         viewModelScope.launch(Dispatchers.IO) {
             mRepository.deleteListOfToDos(toDos)
             withContext(Dispatchers.Main) {
-                refreshScheduledReminders()
-                triggerCalendarUpdate.value = true
+                onToDosChanged()
             }
         }
     }
@@ -324,19 +364,23 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
 
     fun observeSettings(): Flow<AppSettings?> = mRepository.getAppSettings()
 
+    // Only for the screens that still use LiveData (Slice 9e).
     fun getSettings() = observeSettings().asLiveData()
 
     suspend fun getAppSettingsValue(): AppSettings? {
         return mRepository.getAppSettingsValue()
     }
 
-    /** Saves one at a time, so that the last change is also the one that stays. */
+    /**
+     * Saves one at a time, so that the last change is also the one that stays. After a restore,
+     * screens that are still open must not put the old settings back.
+     */
     @Synchronized
     fun updateSettings(settings: AppSettings) {
         val previousSave = settingsSave
         settingsSave = viewModelScope.launch(Dispatchers.IO) {
             previousSave?.join()
-            mRepository.updateAppSettings(settings)
+            if (!isDataRestored.value) mRepository.updateAppSettings(settings)
         }
     }
 
@@ -435,8 +479,22 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         }
     }
 
-    suspend fun getNotificationPermissionRequestsCount(): Long {
-        return flagRepository.getLongFlag(NOTIFICATION_PERMISSION_REQUESTS_COUNT_KEY) ?: 0;
+    fun showBanner(type: AppBannerType) {
+        _banner.value = type
+    }
+
+    fun dismissBanner() {
+        _banner.value = null
+    }
+
+    /** Asks to turn notifications on, once the user has refused them, and stops when they are on. */
+    suspend fun updateNotificationsBanner(areNotificationsAllowed: Boolean) {
+        val refusedRequests = flagRepository.getLongFlag(NOTIFICATION_PERMISSION_REQUESTS_COUNT_KEY) ?: 0
+        if (!areNotificationsAllowed && refusedRequests > 0) {
+            showBanner(AppBannerType.FIX_NOTIFICATIONS)
+        } else if (banner.value == AppBannerType.FIX_NOTIFICATIONS) {
+            dismissBanner()
+        }
     }
 
     fun incrementNotificationPermissionRequestsCount() {
@@ -547,49 +605,78 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
             }
         }
 
+    /** Brings what is stored in line with the app's language, and counts the launch if it is one. */
+    suspend fun onAppOpened(isNewLaunch: Boolean): AppSettings? = mRepository.restoreLock.withLock {
+        settingsSave?.join()
+        val initialValue = settingsValue
+        val savedSettings = getAppSettingsValue() ?: return@withLock null
+        val language = getLocale().language
+        val isLanguageChanged = isStoredInOtherLanguage(savedSettings, language)
+        if (isLanguageChanged) translateStoredNames(language)
 
-
-    fun localeUpdate() {
-        if (SUPPORTED_LOCALES.contains(Locale.getDefault().language)) {
-            val configuration =
-                Configuration(getContext().resources.configuration)
-            configuration.setLocale(Locale(settingsValue?.language ?: "en"))
-
-            val oldCategoryNames = getContext()
-                .createConfigurationContext(configuration)
-                .resources
-                .getStringArray(R.array.categories)
-
-            val newCategoryNames = mutableListOf<String>()
-            newCategoryNames.addAll((getContext().resources.getStringArray(R.array.categories)))
-
-            val oldPrayerNames = getContext()
-                .createConfigurationContext(configuration)
-                .resources
-                .getStringArray(R.array.prayer_names)
-            val newPrayerNames = getContext().resources.getStringArray(R.array.prayer_names)
-
-            viewModelScope.launch(Dispatchers.IO) {
-                for ((index, oldCategoryName) in oldCategoryNames.withIndex()) {
-                    mRepository.updateCategory(oldCategoryName, newCategoryNames[index])
-                }
-
-                mRepository.updatePrayerNames(oldPrayerNames, newPrayerNames)
-
-                settingsValue?.language = Locale.getDefault().language
-                settingsValue?.categories?.removeAll(oldCategoryNames.toSet())
-                settingsValue?.categories?.addAll(newCategoryNames)
-                settingsValue?.let {
-                    updateSettings(it)
-                }
-
-                withContext(Dispatchers.Main) {
-                    refreshScheduledReminders()
-                }
+        // A screen can have changed a setting in the meantime. Nothing below may suspend.
+        val latestSettings = settingsValue?.takeIf { it !== initialValue } ?: savedSettings
+        val settings = latestSettings.copy(
+            numberOfLaunches = savedSettings.numberOfLaunches + if (isNewLaunch) 1 else 0,
+            language = language,
+            categories = if (isLanguageChanged) {
+                translateCategories(latestSettings.categories.orEmpty(), language)
+            } else {
+                latestSettings.categories
             }
-        }
+        )
+        settingsValue = settings
+        updateSettings(settings)
+        if (isLanguageChanged) refreshScheduledReminders()
+        settings
     }
 
+    /**
+     * The stored language alone is not enough to go by: older versions could save it without the
+     * categories, or with the categories of both languages.
+     */
+    private fun isStoredInOtherLanguage(settings: AppSettings, language: String): Boolean {
+        val categories = settings.categories.orEmpty()
+        return settings.language != language ||
+            !categories.containsAll(getRequiredCategories(language)) ||
+            categories.any { it in getCategoryTranslations(language) }
+    }
+
+    /** The default categories and the prayer names are stored as text with every to-do. */
+    private suspend fun translateStoredNames(language: String) {
+        for (oldLanguage in SUPPORTED_LOCALES.filter { it != language }) {
+            mRepository.updatePrayerNames(
+                getStringArray(R.array.prayer_names, oldLanguage),
+                getStringArray(R.array.prayer_names, language)
+            )
+        }
+        val translations = getCategoryTranslations(language)
+        translations.forEach { (old, new) -> mRepository.updateCategory(old, new) }
+        translations[categoryToDisplay]?.let { setToDoParameters(category = it) }
+    }
+
+    private fun translateCategories(categories: Set<String>, language: String): TreeSet<String> {
+        val translations = getCategoryTranslations(language)
+        return categories.mapTo(TreeSet(getRequiredCategories(language))) { translations[it] ?: it }
+    }
+
+    /** "Uncategorized" and "Prayer", which cannot be deleted. */
+    private fun getRequiredCategories(language: String): List<String> =
+        getStringArray(R.array.categories, language).let { listOf(it[0], it[2]) }
+
+    /** From the default categories in the other languages to the ones in [language]. */
+    private fun getCategoryTranslations(language: String): Map<String, String> {
+        val categories = getStringArray(R.array.categories, language)
+        return SUPPORTED_LOCALES.filter { it != language }
+            .flatMap { getStringArray(R.array.categories, it).zip(categories) }
+            .toMap()
+    }
+
+    private fun getStringArray(@ArrayRes id: Int, language: String): Array<String> {
+        val configuration = Configuration(getContext().resources.configuration)
+        configuration.setLocale(Locale(language))
+        return getContext().createConfigurationContext(configuration).resources.getStringArray(id)
+    }
 
     fun getTemplateToDos() = TemplateToDos().getTemplateToDos(getContext())
 
@@ -636,7 +723,7 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
             dataUri?.let { getContext().contentResolver.openInputStream(it) }
                 ?: return Pair(false, "")
 
-        return mutex.withLock {
+        return mRepository.restoreLock.withLock {
             val backup = backupInputStream.use { it.readBytes() }
             // Checked before the database is replaced, because open screens still read it.
             if (backup.isSQLiteDatabase()) doRestore(backup) else Pair(null, "")
@@ -649,7 +736,7 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
                 ?: return Pair(false, "")
 
         return withContext(Dispatchers.IO) {
-            mutex.withLock {
+            mRepository.restoreLock.withLock {
                 try {
                     ObjectInputStream(backupInputStream).use {
                         when (val data = it.readObject()) {
@@ -716,13 +803,14 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
                     getContext().getString(R.string.restore_failed_invalid_file)
                 )
             }
+            settingsSave?.join()
             val existingDataTempFile = getContext().getDatabasePath(DB_NAME_TEMP)
             val databaseFile = getContext().getDatabasePath(DB_NAME)
             try {
-                mRepository.closeDB()
-
-                //Create a temp db file which will be used if restoring fails
-                existingDataTempFile.writeBytes(databaseFile.readBytes())
+                //The temp db file will be used if restoring fails
+                mRepository.runWhileDBClosed {
+                    databaseFile.copyTo(existingDataTempFile, overwrite = true)
+                }
             } catch (exception: IOException) {
                 Log.e("Restore Exception", exception.toString())
                 existingDataTempFile.delete()
@@ -730,7 +818,7 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
             }
 
             val restoredSettings = try {
-                databaseFile.writeBytes(dataToRestore)
+                mRepository.runWhileDBClosed { databaseFile.writeBytes(dataToRestore) }
                 getAppSettingsValue()
             } catch (exception: Exception) {
                 Log.e("Restore Exception", exception.toString())
@@ -738,21 +826,30 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
             }
 
             if (restoredSettings == null) {
-                undoFailedRestore(databaseFile, existingDataTempFile)
+                mRepository.runWhileDBClosed {
+                    existingDataTempFile.copyTo(databaseFile, overwrite = true)
+                }
+                existingDataTempFile.delete()
                 return@withContext Pair(
                     false,
                     getContext().getString(R.string.restore_failed_invalid_file)
                 )
             }
-            restoredSettings.notificationToneUri = RingtoneManager.getActualDefaultRingtoneUri(
-                getContext(), RingtoneManager.TYPE_NOTIFICATION
+            mRepository.updateAppSettings(
+                restoredSettings.copy(
+                    notificationToneUri = RingtoneManager.getActualDefaultRingtoneUri(
+                        getContext(), RingtoneManager.TYPE_NOTIFICATION
+                    )
+                )
             )
-            mRepository.updateAppSettings(restoredSettings)
             QuranTranslationRepository.getInstance(getContext()).resetUpdateCheckCache()
             existingDataTempFile.delete()
+            mRepository.setDataRestored(true)
             Pair(true, getContext().getString(R.string.restore_successful))
         }
     }
+
+    fun onRestartedAfterRestore() = mRepository.setDataRestored(false)
 
     /** False for another app's database, a damaged file and a backup from a newer app version. */
     private fun isAppBackup(data: ByteArray): Boolean {
@@ -774,12 +871,6 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     private fun ByteArray.isSQLiteDatabase(): Boolean {
         val header = "SQLite format 3\u0000".toByteArray()
         return size > header.size && copyOf(header.size).contentEquals(header)
-    }
-
-    private fun undoFailedRestore(databaseFile: File, existingDataFile: File) {
-        mRepository.closeDB()
-        databaseFile.writeBytes(existingDataFile.readBytes())
-        existingDataFile.delete()
     }
 
     fun setSelectedAyahId(ayahId: Int?) {
@@ -813,15 +904,15 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
 
     fun updateCurrentPage(page: Int, updateLastReadPage: Boolean = true) {
         _currentQuranPage = page
+        if (updateLastReadPage) {
+            settingsValue?.copy(lastReadPage = page)?.let { settings ->
+                settingsValue = settings
+                updateSettings(settings)
+            }
+        }
 
         viewModelScope.launch(Dispatchers.IO) {
             val surah = surahRepository.getSurahByPage(page)
-            if (updateLastReadPage) {
-                settingsValue?.let {
-                    it.lastReadPage = page
-                    mRepository.updateAppSettings(it)
-                }
-            }
             surah?.let {
                 withContext(Dispatchers.Main) {
                     selectedSurah.value = it
@@ -839,3 +930,6 @@ sealed interface LocationUpdate {
 }
 
 enum class RepeatingToDoDeletion { ONLY_THIS_DATE, FUTURE_REPETITIONS, ALL }
+
+/** What a banner above the to-dos asks the user to do. */
+enum class AppBannerType { FIX_NOTIFICATIONS, HELP_TRANSLATE, SEND_FEEDBACK, SHARE_APP }

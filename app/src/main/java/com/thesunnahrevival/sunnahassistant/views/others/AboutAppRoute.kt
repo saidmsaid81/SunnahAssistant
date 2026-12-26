@@ -5,12 +5,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
 import com.thesunnahrevival.sunnahassistant.BuildConfig
-import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.utilities.openPlayStore
 import com.thesunnahrevival.sunnahassistant.views.getWebsiteLink
 import com.thesunnahrevival.sunnahassistant.views.openLinkOutsideApp
 import com.thesunnahrevival.sunnahassistant.views.sendFeedbackEmail
-import com.thesunnahrevival.sunnahassistant.views.shareAppIntent
+import com.thesunnahrevival.sunnahassistant.views.shareApp
 import com.thesunnahrevival.sunnahassistant.views.translateLink
 
 private const val STORE_PACKAGE_NAME = "com.thesunnahrevival.sunnahassistant"
@@ -24,11 +23,7 @@ fun AboutAppRoute(onOpenPrivacyPolicy: () -> Unit) {
         onWebsiteClick = {
             openLinkOutsideApp(context, getWebsiteLink(context, campaign = "about_app"))
         },
-        onShareClick = {
-            context.startActivity(
-                Intent.createChooser(shareAppIntent(context), context.getString(R.string.share_app))
-            )
-        },
+        onShareClick = { shareApp(context) },
         onRateClick = { openPlayStore(context, STORE_PACKAGE_NAME) },
         onContactClick = { sendFeedbackEmail(context) },
         onHelpTranslateClick = { translateLink(context) },
