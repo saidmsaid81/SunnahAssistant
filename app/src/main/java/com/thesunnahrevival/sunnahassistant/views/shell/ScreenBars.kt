@@ -5,11 +5,9 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.thesunnahrevival.sunnahassistant.R
 
-/** What a screen asks [AppShell] to show around it. Each screen publishes its own. */
+/** What a screen asks [AppShell] to show around it. */
 @Immutable
 data class ScreenBars(
-    /** Identifies the screen, so that search never carries over from one screen to the next. */
-    val screenKey: String = "",
     val title: String = "",
     val showUpArrow: Boolean = true,
     val actions: List<TopBarAction> = emptyList(),

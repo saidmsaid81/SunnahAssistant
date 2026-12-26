@@ -1,6 +1,5 @@
 package com.thesunnahrevival.sunnahassistant.views.shell
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -25,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -49,67 +47,67 @@ import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.views.utilities.annotatedStringResource
 
 @Composable
-fun AppTopBar(bars: ScreenBars, onNavigateUp: () -> Unit) {
+fun AppTopBar(
+    bars: ScreenBars,
+    isSearching: Boolean,
+    onSearchingChange: (Boolean) -> Unit,
+    onNavigateUp: () -> Unit
+) {
     val colors = MaterialTheme.extendedColors
-    key(bars.screenKey) {
-        var isSearching by rememberSaveable { mutableStateOf(false) }
-        val search = bars.search.takeIf { isSearching }
+    val search = bars.search.takeIf { isSearching }
 
-        BackHandler(enabled = search != null) { isSearching = false }
-
-        TopAppBar(
-            title = {
-                if (search != null) {
-                    SearchField(search)
-                } else {
-                    Text(
-                        text = bars.title,
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            },
-            navigationIcon = when {
-                search != null -> {
-                    {
-                        BarIcon(
-                            icon = Icons.AutoMirrored.Filled.ArrowBack,
-                            label = R.string.close_search,
-                            onClick = { isSearching = false }
-                        )
-                    }
-                }
-                bars.showUpArrow -> {
-                    {
-                        BarIcon(
-                            icon = Icons.AutoMirrored.Filled.ArrowBack,
-                            label = R.string.navigate_up,
-                            onClick = onNavigateUp
-                        )
-                    }
-                }
-                else -> null
-            },
-            actions = {
-                bars.actions.forEach { ActionButton(it) }
-                if (bars.search != null && !isSearching) {
+    TopAppBar(
+        title = {
+            if (search != null) {
+                SearchField(search)
+            } else {
+                Text(
+                    text = bars.title,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        },
+        navigationIcon = when {
+            search != null -> {
+                {
                     BarIcon(
-                        icon = Icons.Default.Search,
-                        label = R.string.search,
-                        tint = colors.textPrimary,
-                        onClick = { isSearching = true }
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        label = R.string.close_search,
+                        onClick = { onSearchingChange(false) }
                     )
                 }
-                if (bars.overflowItems.isNotEmpty()) {
-                    OverflowMenu(bars.overflowItems)
+            }
+            bars.showUpArrow -> {
+                {
+                    BarIcon(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        label = R.string.navigate_up,
+                        onClick = onNavigateUp
+                    )
                 }
-            },
-            backgroundColor = colors.screenBackground,
-            contentColor = colors.textPrimary,
-            elevation = 0.dp
-        )
-    }
+            }
+            else -> null
+        },
+        actions = {
+            bars.actions.forEach { ActionButton(it) }
+            if (bars.search != null && !isSearching) {
+                BarIcon(
+                    icon = Icons.Default.Search,
+                    label = R.string.search,
+                    tint = colors.textPrimary,
+                    onClick = { onSearchingChange(true) }
+                )
+            }
+            if (bars.overflowItems.isNotEmpty()) {
+                OverflowMenu(bars.overflowItems)
+            }
+        },
+        backgroundColor = colors.screenBackground,
+        contentColor = colors.textPrimary,
+        elevation = 0.dp
+    )
 }
 
 @Composable

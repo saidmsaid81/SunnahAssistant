@@ -4,7 +4,6 @@ apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 apply plugin: 'com.google.android.gms.oss-licenses-plugin'
 apply plugin: 'com.google.gms.google-services'
 apply plugin: 'com.google.devtools.ksp'
-apply plugin: 'androidx.navigation.safeargs.kotlin'
 apply plugin: 'kotlin-parcelize'
 
 
@@ -129,9 +128,8 @@ dependencies {
     implementation 'com.squareup.okhttp3:okhttp:4.11.0'
 
 
-    //Navigation Components
-    implementation "androidx.navigation:navigation-fragment-ktx:$nav_version"
-    implementation "androidx.navigation:navigation-ui-ktx:$nav_version"
+    //Navigation
+    implementation "androidx.navigation:navigation-compose:$nav_version"
 
     //Calendar
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.3'

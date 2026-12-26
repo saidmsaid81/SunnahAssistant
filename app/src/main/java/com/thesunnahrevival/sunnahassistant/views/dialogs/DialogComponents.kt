@@ -1,9 +1,11 @@
 package com.thesunnahrevival.sunnahassistant.views.dialogs
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.os.Build
 import android.view.Gravity
 import android.view.WindowInsets
-import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +37,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -51,17 +54,22 @@ import com.google.android.material.R as MaterialR
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 
-/** Window for a [SunnahAssistantDialogContent], which sets its own width and side margins. */
-@Composable
-fun SunnahAssistantDialog(onDismissRequest: () -> Unit, content: @Composable () -> Unit) {
-    val maxSize = hostWindow()?.sizeBetweenBars ?: DpSize.Unspecified
+/** Lets a [SunnahAssistantDialogContent] set its own width and side margins. */
+val sunnahAssistantDialogProperties = DialogProperties(usePlatformDefaultWidth = false)
 
-    Dialog(
-        onDismissRequest = onDismissRequest,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Box(modifier = Modifier.sizeIn(maxWidth = maxSize.width, maxHeight = maxSize.height)) { content() }
-    }
+@Composable
+fun SunnahAssistantDialog(onDismissRequest: () -> Unit, content: @Composable () -> Unit) = Dialog(
+    onDismissRequest = onDismissRequest,
+    properties = sunnahAssistantDialogProperties
+) {
+    SunnahAssistantDialogWindow(content)
+}
+
+/** Keeps the [content] of a dialog between the system bars. */
+@Composable
+fun SunnahAssistantDialogWindow(content: @Composable () -> Unit) {
+    val maxSize = hostWindow()?.sizeBetweenBars ?: DpSize.Unspecified
+    Box(modifier = Modifier.sizeIn(maxWidth = maxSize.width, maxHeight = maxSize.height)) { content() }
 }
 
 /** A question or notice with one action. */
@@ -153,12 +161,12 @@ private class HostWindow(
 private fun hostWindow(): HostWindow? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
 
-    val view = LocalView.current
+    val activity = LocalContext.current.findActivity() ?: return null
     val density = LocalDensity.current
-    return remember(view, density, LocalConfiguration.current) {
+    return remember(activity, density, LocalConfiguration.current) {
         // The metrics are right even before the view is laid out, as when a dialog is restored.
-        val metrics = view.context.getSystemService(WindowManager::class.java).currentWindowMetrics
-        val insets = view.rootWindowInsets ?: metrics.windowInsets
+        val metrics = activity.windowManager.currentWindowMetrics
+        val insets = activity.window.decorView.rootWindowInsets ?: metrics.windowInsets
         val bars = insets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars())
         val navigationBar = insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars())
         with(density) {
@@ -177,6 +185,10 @@ private fun hostWindow(): HostWindow? {
         }
     }
 }
+
+/** Also from inside a dialog, which wraps the context of the activity. */
+private fun Context.findActivity(): Activity? =
+    generateSequence(this) { (it as? ContextWrapper)?.baseContext }.firstNotNullOfOrNull { it as? Activity }
 
 @Composable
 private fun BottomSheetWindow(

@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -33,12 +34,13 @@ internal fun ReaderWindowEffect(isImmersive: Boolean, immersiveRequests: Int) {
         WindowCompat.getInsetsController((view.context as Activity).window, view)
     }
 
-    DisposableEffect(view) {
-        view.keepScreenOn = true
-        onDispose {
-            view.keepScreenOn = false
-            systemBars.show(WindowInsetsCompat.Type.systemBars())
-        }
+    // A view of its own, because a reader that replaces this one opens before this one is gone.
+    AndroidView(
+        factory = { context -> View(context).apply { keepScreenOn = true } },
+        onRelease = { it.keepScreenOn = false }
+    )
+    DisposableEffect(systemBars) {
+        onDispose { systemBars.show(WindowInsetsCompat.Type.systemBars()) }
     }
     LaunchedEffect(systemBars, isImmersive, immersiveRequests) {
         if (isImmersive) systemBars.hideForReading() else systemBars.show(WindowInsetsCompat.Type.systemBars())

@@ -7,9 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.view.View
 import android.widget.Toast
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -17,23 +15,24 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.material.SnackbarDuration
 import androidx.compose.material.SnackbarHostState
 import androidx.compose.material.SnackbarResult
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.fragment.app.FragmentContainerView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
-import androidx.navigation.fragment.NavHostFragment
+import androidx.navigation.compose.rememberNavController
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.install.model.AppUpdateType
 import com.google.android.play.core.install.model.InstallStatus
@@ -43,44 +42,49 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.ktx.analytics
 import com.google.firebase.ktx.Firebase
 import com.thesunnahrevival.sunnahassistant.R
-import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
+import com.thesunnahrevival.sunnahassistant.utilities.EXTRA_IS_DATA_RESTORED
 import com.thesunnahrevival.sunnahassistant.utilities.InAppBrowser
+import com.thesunnahrevival.sunnahassistant.utilities.LINK
+import com.thesunnahrevival.sunnahassistant.utilities.NotificationTarget
 import com.thesunnahrevival.sunnahassistant.utilities.PREDEFINED_TO_DO_ID
 import com.thesunnahrevival.sunnahassistant.utilities.REQUESTCODEFORUPDATE
-import com.thesunnahrevival.sunnahassistant.utilities.EXTRA_IS_DATA_RESTORED
 import com.thesunnahrevival.sunnahassistant.utilities.SHARE
 import com.thesunnahrevival.sunnahassistant.utilities.SUPPORTED_LOCALES
 import com.thesunnahrevival.sunnahassistant.utilities.TO_DO_ID
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
-import com.thesunnahrevival.sunnahassistant.viewmodels.BackupRestoreViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantAlertDialog
-import com.thesunnahrevival.sunnahassistant.views.shell.AppShell
-import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
-import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
-import com.thesunnahrevival.sunnahassistant.views.shell.open
-import com.thesunnahrevival.sunnahassistant.views.shell.openWebView
+import com.thesunnahrevival.sunnahassistant.views.navigation.AppActions
+import com.thesunnahrevival.sunnahassistant.views.navigation.AppNavHost
+import com.thesunnahrevival.sunnahassistant.views.navigation.AppState
+import com.thesunnahrevival.sunnahassistant.views.navigation.LogScreenViews
+import com.thesunnahrevival.sunnahassistant.views.navigation.Screen
+import com.thesunnahrevival.sunnahassistant.views.navigation.currentScreen
+import com.thesunnahrevival.sunnahassistant.views.navigation.openFromNotification
+import com.thesunnahrevival.sunnahassistant.views.navigation.openRestoredBackup
+import com.thesunnahrevival.sunnahassistant.views.navigation.openWebView
+import java.time.LocalDate
+import java.util.Locale
+import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
-import java.util.Locale
-import kotlin.random.Random
 
-open class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), AppActions {
 
-    lateinit var firebaseAnalytics: FirebaseAnalytics
+    private lateinit var firebaseAnalytics: FirebaseAnalytics
     private lateinit var mViewModel: SunnahAssistantViewModel
-    private lateinit var navController: NavController
-
-    private var screenBars by mutableStateOf(ScreenBars())
     private val snackbarHostState = SnackbarHostState()
     private var showAlarmPermissionDialog by mutableStateOf(false)
+
+    /** What the app was opened with, until it has been handled. */
+    private var pendingIntent by mutableStateOf<Intent?>(null)
+    private var isSupportRequestDue by mutableStateOf(false)
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
             if (isGranted) {
@@ -88,77 +92,40 @@ open class MainActivity : AppCompatActivity() {
                 showAlarmPermissionDialogIfNeeded()
             }
         }
-    private val navHostContainer by lazy {
-        FragmentContainerView(this).apply { id = R.id.myNavHostFragment }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         mViewModel = ViewModelProvider(this)[SunnahAssistantViewModel::class.java]
-        navController = getOrAddNavHost().navController
+        firebaseAnalytics = Firebase.analytics
+        restoreState(savedInstanceState)
         setContentView(createShellView())
 
-        firebaseAnalytics = Firebase.analytics
         getSettings(isNewLaunch = savedInstanceState == null)
-
         mViewModel.refreshScheduledReminders()
-
-        handleIntents(intent)
-        if (savedInstanceState == null) showRestoredDataIfNeeded()
         restartOnceDataIsRestored()
-
-        registerBackPressCallback()
     }
 
-    private fun handleIntents(intent: Intent?) {
-        val predefinedToDoId = if (intent?.extras?.containsKey(PREDEFINED_TO_DO_ID) == true) {
-            intent.extras?.getInt(PREDEFINED_TO_DO_ID)
-        } else {
-            null
-        }
-        val link = intent?.extras?.getString("link")
-        if (link != null) {
-            launchInAppBrowser(link, predefinedToDoId)
-        }
+    /** Opening the app from the recent apps list repeats its intent, which must not count again. */
+    private fun restoreState(savedInstanceState: Bundle?) {
+        val isIntentHandled = savedInstanceState?.getBoolean(STATE_IS_INTENT_HANDLED)
+            ?: (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0)
+        if (!isIntentHandled) pendingIntent = intent
+        showAlarmPermissionDialog =
+            savedInstanceState?.getBoolean(STATE_SHOW_ALARM_PERMISSION_DIALOG) == true
+    }
 
-        if (intent?.action == SHARE) {
-            showShareToDo()
-        }
-
-        if (link == null && predefinedToDoId != null) {
-            openTemplateToDo(predefinedToDoId)
-        }
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_IS_INTENT_HANDLED, pendingIntent == null)
+        outState.putBoolean(STATE_SHOW_ALARM_PERMISSION_DIALOG, showAlarmPermissionDialog)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleIntents(intent)
+        pendingIntent = intent
     }
-
-    /**
-     * Deliberately not the primary navigation fragment: that would let its own Back handling run
-     * before [registerBackPressCallback], and Back on a tab would open the previous tab. Dialogs
-     * must therefore use `requireActivity().findNavController(R.id.myNavHostFragment)`.
-     */
-    private fun getOrAddNavHost(): NavHostFragment {
-        val existing = supportFragmentManager.findFragmentById(R.id.myNavHostFragment)
-        if (existing is NavHostFragment) return existing
-        return NavHostFragment.create(R.navigation.navigation).also { navHost ->
-            supportFragmentManager.beginTransaction()
-                .add(R.id.myNavHostFragment, navHost)
-                .commitNow()
-        }
-    }
-
-    /**
-     * Fragments look their container up when the activity starts, before Compose has placed
-     * [navHostContainer] in the window. Not needed once the NavHostFragment is gone (Slice 9f).
-     */
-    @Suppress("UNCHECKED_CAST")
-    override fun <T : View?> findViewById(id: Int): T =
-        if (id == R.id.myNavHostFragment) navHostContainer as T else super.findViewById(id)
 
     private fun createShellView() = ComposeView(this).apply {
         ViewCompat.setOnApplyWindowInsetsListener(this) { _, windowInsets ->
@@ -168,15 +135,15 @@ open class MainActivity : AppCompatActivity() {
             windowInsets
         }
         setContent {
+            val navController = rememberNavController()
             SunnahAssistantTheme {
-                AppShell(
-                    bars = screenBars,
-                    snackbarHostState = snackbarHostState,
-                    onNavigateUp = ::navigateUp,
-                    onTabClick = ::openTab
-                ) { modifier ->
-                    AndroidView(factory = { navHostContainer }, modifier = modifier)
+                // Before the screens, so that Today does not count as seen when another one opens.
+                LaunchRequests(navController)
+                val app = remember(navController) {
+                    AppState(navController, mViewModel, snackbarHostState, actions = this@MainActivity)
                 }
+                AppNavHost(app)
+                LogScreenViews(app)
                 if (showAlarmPermissionDialog) {
                     SunnahAssistantAlertDialog(
                         title = stringResource(R.string.enable_alarms_and_reminders_title),
@@ -190,77 +157,68 @@ open class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Called by the current screen to set what [AppShell] shows around it. */
-    fun showScreenBars(bars: ScreenBars) {
-        screenBars = bars
+    /** Does what the activity was asked for before its screens existed. */
+    @Composable
+    private fun LaunchRequests(navController: NavController) {
+        LaunchedEffect(pendingIntent) {
+            val intent = pendingIntent ?: return@LaunchedEffect
+            handleIntent(intent, navController)
+            // Another one can have come in while this one was reading from the database.
+            if (pendingIntent === intent) pendingIntent = null
+        }
+        LaunchedEffect(isSupportRequestDue) {
+            if (isSupportRequestDue && navController.currentScreen == Screen.TODAY) askForSupport()
+            isSupportRequestDue = false
+        }
     }
 
-    private fun openTab(tab: AppTab) {
-        navController.navigate(
-            when (tab) {
-                AppTab.TODAY -> R.id.todayFragment
-                AppTab.CALENDAR -> R.id.calendarFragment
-                AppTab.TIPS -> R.id.tipsFragment
-                AppTab.RESOURCES -> R.id.resourcesFragment
-            }
+    private suspend fun handleIntent(intent: Intent, navController: NavController) {
+        val target = NotificationTarget.of(intent)
+        val link = intent.getStringExtra(LINK)
+        val predefinedToDoId = intent.getIntExtra(PREDEFINED_TO_DO_ID, 0).takeIf { it != 0 }
+        when {
+            target != null -> navController.openFromNotification(target, intent)
+            intent.action == SHARE -> shareToDo(intent.getIntExtra(TO_DO_ID, 0))
+            link != null -> launchInAppBrowser(link, predefinedToDoId, navController)
+            predefinedToDoId != null -> openTemplateToDo(predefinedToDoId, navController)
+            intent.getBooleanExtra(EXTRA_IS_DATA_RESTORED, false) ->
+                navController.openRestoredBackup()
+        }
+    }
+
+    override fun exit() = finish()
+
+    override fun logScreenView(screenName: String) = firebaseAnalytics.logEvent(
+        FirebaseAnalytics.Event.SCREEN_VIEW,
+        bundleOf(
+            FirebaseAnalytics.Param.SCREEN_NAME to screenName,
+            FirebaseAnalytics.Param.SCREEN_CLASS to screenName
         )
+    )
+
+    private suspend fun shareToDo(toDoId: Int) {
+        Toast.makeText(this, R.string.launching_share_menu_please_wait, Toast.LENGTH_SHORT).show()
+        val toDo = withContext(Dispatchers.IO) { mViewModel.getToDoById(toDoId) } ?: return
+        val now = LocalDate.now()
+        val month = now.month.name.lowercase().replaceFirstChar { it.titlecase() }
+        val time = formatTimeInMilliseconds(applicationContext, toDo.timeInMilliseconds)
+        val appLink = getSunnahAssistantAppLink(utmCampaign = "Share-To-Do")
+        val text = "${getString(R.string.to_do)}: ${toDo.name}\n" +
+            "${getString(R.string.to_do_category)}: ${toDo.category}\n" +
+            "${getString(R.string.date)}: ${now.dayOfMonth} $month, ${now.year}\n" +
+            "${getString(R.string.time_label)}: $time\n\n" +
+            getString(R.string.app_promotional_message, appLink)
+        val shareIntent = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, text)
+        startActivity(Intent.createChooser(shareIntent, getString(R.string.share_to_do)))
     }
 
-    private fun registerBackPressCallback() {
-        val callback = object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (screenBars.backExitsApp || !navigateUp()) {
-                    finish()
-                }
-            }
-        }
-        // No lifecycle owner: screens that handle Back themselves must always come first.
-        onBackPressedDispatcher.addCallback(callback)
-    }
-
-    private fun showShareToDo() {
-        val toDoId = intent.extras?.getInt(TO_DO_ID) ?: 0
-        Toast.makeText(
-            this,
-            getString(R.string.launching_share_menu_please_wait),
-            Toast.LENGTH_SHORT
-        ).show()
-
-        lifecycleScope.launch(Dispatchers.IO) {
-            val toDo = mViewModel.getToDoById(toDoId)
-            if (toDo != null) {
-                withContext(Dispatchers.Main) {
-                    val now = LocalDate.now()
-                    val date = "${now.dayOfMonth} ${
-                        now.month.name.lowercase().replaceFirstChar { it.titlecase() }
-                    }, ${now.year}"
-
-                    val shareIntent = Intent(Intent.ACTION_SEND)
-                    shareIntent.type = "text/plain"
-                    shareIntent.putExtra(
-                        Intent.EXTRA_TEXT,
-                        "${getString(R.string.to_do)}: ${toDo.name}\n" +
-                                "${getString(R.string.to_do_category)}: ${toDo.category}\n" +
-                                "${getString(R.string.date)}: $date\n" +
-                                "${getString(R.string.time_label)}: ${
-                                    formatTimeInMilliseconds(
-                                        applicationContext,
-                                        toDo.timeInMilliseconds
-                                    )
-                                }\n\n" +
-                                getString(R.string.app_promotional_message, getSunnahAssistantAppLink(utmCampaign = "Share-To-Do"))
-                    )
-                    val chooserIntent = Intent.createChooser(
-                        shareIntent,
-                        getString(R.string.share_to_do)
-                    )
-                    startActivity(chooserIntent)
-                }
-            }
-        }
-    }
-
-    private fun launchInAppBrowser(link: String, predefinedToDoId: Int? = null) {
+    private fun launchInAppBrowser(
+        link: String,
+        predefinedToDoId: Int?,
+        navController: NavController
+    ) {
         if (link.contains("market://details")) {
             val sendIntent = Intent()
             sendIntent.action = Intent.ACTION_VIEW
@@ -276,12 +234,10 @@ open class MainActivity : AppCompatActivity() {
             )
     }
 
-    private fun openTemplateToDo(toDoId: Int) {
-        lifecycleScope.launch {
-            if (navController.currentDestination?.id == R.id.toDoDetailsFragment) return@launch
-            if (mViewModel.selectToDoFromTemplate(toDoId)) {
-                navController.open(AppDestination.TO_DO_DETAILS)
-            }
+    private suspend fun openTemplateToDo(toDoId: Int, navController: NavController) {
+        if (navController.currentScreen == Screen.TO_DO_DETAILS) return
+        if (mViewModel.selectToDoFromTemplate(toDoId)) {
+            navController.navigate(Screen.TO_DO_DETAILS.route())
         }
     }
 
@@ -366,7 +322,7 @@ open class MainActivity : AppCompatActivity() {
             }
 
         } else if (numberOfLaunches > 0 && numberOfLaunches % 5 == 0) {
-            if (screenBars.selectedTab == AppTab.TODAY) askForSupport()
+            isSupportRequestDue = true
         }
     }
 
@@ -392,7 +348,7 @@ open class MainActivity : AppCompatActivity() {
         }
     }
 
-    fun requestNotificationPermission() {
+    override fun requestNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
@@ -410,17 +366,7 @@ open class MainActivity : AppCompatActivity() {
         )
     }
 
-    /** Opening the app from the recent apps list later repeats the same intent, so that is ignored. */
-    private fun showRestoredDataIfNeeded() {
-        val isFromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (isFromHistory || !intent.getBooleanExtra(EXTRA_IS_DATA_RESTORED, false)) return
-        navController.navigate(
-            R.id.backupRestoreFragment,
-            bundleOf(BackupRestoreViewModel.ARG_IS_DATA_RESTORED to true)
-        )
-    }
-
-    fun showAlarmPermissionDialogIfNeeded() {
+    override fun showAlarmPermissionDialogIfNeeded() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
             if (!alarmManager.canScheduleExactAlarms()) {
@@ -437,8 +383,6 @@ open class MainActivity : AppCompatActivity() {
             )
         }
     }
-
-    private fun navigateUp(): Boolean = navController.navigateUp()
 
     // Checks that the in app update is not stalled during 'onResume()'.
     override fun onResume() {
@@ -463,8 +407,7 @@ open class MainActivity : AppCompatActivity() {
         mViewModel.refreshScheduledReminders()
     }
 
-    /** For a message that must stay when the screen that shows it closes. */
-    fun showSnackbar(message: String, actionLabel: String, onAction: () -> Unit) {
+    override fun showSnackbar(message: String, actionLabel: String, onAction: () -> Unit) {
         lifecycleScope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             val result = snackbarHostState.showSnackbar(message, actionLabel, SnackbarDuration.Long)
@@ -483,5 +426,10 @@ open class MainActivity : AppCompatActivity() {
             )
             if (result == SnackbarResult.ActionPerformed) onRestart()
         }
+    }
+
+    private companion object {
+        const val STATE_IS_INTENT_HANDLED = "is_intent_handled"
+        const val STATE_SHOW_ALARM_PERMISSION_DIALOG = "show_alarm_permission_dialog"
     }
 }

@@ -1,5 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.views.shell
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,6 +18,10 @@ import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.rememberScaffoldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -26,16 +31,24 @@ import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.views.utilities.SunnahAssistantSnackbar
 import com.thesunnahrevival.sunnahassistant.views.utilities.annotatedStringResource
 
-/** The frame shared by every screen: top bar, bottom tabs, snackbar and system bar padding. */
+/**
+ * The frame around every screen: top bar, bottom tabs, snackbar and system bar padding. It also
+ * handles Back for the frame itself.
+ */
 @Composable
 fun AppShell(
     bars: ScreenBars,
     snackbarHostState: SnackbarHostState,
     onNavigateUp: () -> Unit,
     onTabClick: (AppTab) -> Unit,
+    onExit: () -> Unit,
     content: @Composable (Modifier) -> Unit
 ) {
     val colors = MaterialTheme.extendedColors
+    var isSearching by rememberSaveable { mutableStateOf(false) }
+
+    // Not left to the NavHost: its back gesture pauses the screen even if the gesture is cancelled.
+    BackHandler(onBack = if (bars.backExitsApp) onExit else onNavigateUp)
     Surface(color = colors.screenBackground, contentColor = colors.textPrimary) {
         Scaffold(
             modifier = if (bars.isFullScreen) {
@@ -46,7 +59,12 @@ fun AppShell(
             scaffoldState = rememberScaffoldState(snackbarHostState = snackbarHostState),
             topBar = {
                 if (!bars.isFullScreen) {
-                    AppTopBar(bars = bars, onNavigateUp = onNavigateUp)
+                    AppTopBar(
+                        bars = bars,
+                        isSearching = isSearching,
+                        onSearchingChange = { isSearching = it },
+                        onNavigateUp = onNavigateUp
+                    )
                 }
             },
             bottomBar = {
@@ -67,6 +85,8 @@ fun AppShell(
                     .padding(padding)
                     .fillMaxSize()
             )
+            // After the content, so that Back closes the search before the screen handles it.
+            if (isSearching) BackHandler { isSearching = false }
         }
     }
 }

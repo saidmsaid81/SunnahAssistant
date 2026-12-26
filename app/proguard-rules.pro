@@ -29,13 +29,6 @@
 # and passed around as Serializable in bundles / intents.
 -keep class com.thesunnahrevival.sunnahassistant.data.model.** { *; }
 
-# Screen names sent to Firebase Analytics use javaClass.simpleName
--keepnames class * extends com.thesunnahrevival.sunnahassistant.views.SunnahAssistantFragment
-
-# ViewsUtil.reduceDragSensitivity reads these private fields reflectively
--keepclassmembers class androidx.viewpager2.widget.ViewPager2 { *** mRecyclerView; }
--keepclassmembers class androidx.recyclerview.widget.RecyclerView { int mTouchSlop; }
-
 # ---- Serializable ----
 -keepclassmembers class * implements java.io.Serializable {
     static final long serialVersionUID;

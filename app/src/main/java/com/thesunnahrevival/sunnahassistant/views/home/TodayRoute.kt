@@ -12,6 +12,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
 import com.thesunnahrevival.sunnahassistant.BuildConfig
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
@@ -25,12 +27,10 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
 import com.thesunnahrevival.sunnahassistant.views.utilities.rememberSettingsState
 import java.time.LocalDate
 
-/** [onOpenStartScreen] gets the screen that has to be shown before Today, after an install or update. */
 @Composable
 fun TodayRoute(
     mainViewModel: SunnahAssistantViewModel,
     viewModel: TodayViewModel,
-    onOpenStartScreen: (AppDestination) -> Unit,
     onNavigate: (AppDestination) -> Unit,
     onOpenWebView: (link: String) -> Unit
 ) {
@@ -51,9 +51,11 @@ fun TodayRoute(
     }
 
     val startScreen = settings.value?.startScreen
-    val currentOnOpenStartScreen by rememberUpdatedState(onOpenStartScreen)
-    LaunchedEffect(startScreen) {
-        startScreen?.let { currentOnOpenStartScreen(it) }
+    val currentOnNavigate by rememberUpdatedState(onNavigate)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(startScreen, lifecycle) {
+        // A dialog on top, such as snooze, has to close first.
+        startScreen?.let { lifecycle.withResumed { currentOnNavigate(it) } }
     }
 
     val isTutorialDue = startScreen == null && settings.value?.showOnBoardingTutorial == true
@@ -97,6 +99,7 @@ fun TodayRoute(
     )
 }
 
+/** What has to be shown before Today, after an install or update. */
 private val AppSettings.startScreen: AppDestination?
     get() = when {
         isFirstLaunch -> AppDestination.WELCOME

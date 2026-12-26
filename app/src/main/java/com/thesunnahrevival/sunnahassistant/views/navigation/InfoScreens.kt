@@ -1,0 +1,57 @@
+package com.thesunnahrevival.sunnahassistant.views.navigation
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.navigation.NavGraphBuilder
+import com.thesunnahrevival.sunnahassistant.views.others.AboutAppRoute
+import com.thesunnahrevival.sunnahassistant.views.others.ChangelogRoute
+import com.thesunnahrevival.sunnahassistant.views.others.PrivacyPolicyRoute
+import com.thesunnahrevival.sunnahassistant.views.others.WebViewRoute
+import com.thesunnahrevival.sunnahassistant.views.others.WelcomeRoute
+import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
+
+/** Welcome, and the screens that show a text or a web page. */
+internal fun NavGraphBuilder.infoScreens(app: AppState) {
+    screen(app, Screen.WELCOME) {
+        Frame(defaultBars().copy(showUpArrow = false, backExitsApp = true)) {
+            WelcomeRoute(
+                mainViewModel = app.mainViewModel,
+                onSetupFinished = { navigator.openTab(AppTab.TODAY) },
+                onOpenBackupRestore = { navigator.open(Screen.BACKUP_RESTORE) },
+                onOpenPrivacyPolicy = { navigator.open(Screen.PRIVACY_POLICY) }
+            )
+        }
+    }
+    screen(app, Screen.CHANGELOG) {
+        Frame {
+            ChangelogRoute(
+                mainViewModel = app.mainViewModel,
+                onOpenPrivacyPolicy = { navigator.open(Screen.PRIVACY_POLICY) }
+            )
+        }
+    }
+    screen(app, Screen.ABOUT) {
+        Frame { AboutAppRoute(onOpenPrivacyPolicy = { navigator.open(Screen.PRIVACY_POLICY) }) }
+    }
+    screen(app, Screen.PRIVACY_POLICY) {
+        Frame { PrivacyPolicyRoute(onOpenWebView = { link -> navigator.openWebView(link) }) }
+    }
+    screen(app, Screen.WEB_VIEW) {
+        val defaultBars = defaultBars()
+        var bars by remember { mutableStateOf(defaultBars) }
+        Frame(bars) {
+            WebViewRoute(
+                mainViewModel = app.mainViewModel,
+                link = entry.arguments?.getString(ARG_LINK).orEmpty(),
+                predefinedToDoId = getNumber(ARG_PREDEFINED_TO_DO_ID),
+                onTopBarChange = { actions, overflowItems ->
+                    bars = bars.copy(actions = actions, overflowItems = overflowItems)
+                },
+                onOpenWebView = { link -> navigator.openWebView(link) },
+                onOpenToDoDetails = { navigator.open(Screen.TO_DO_DETAILS) }
+            )
+        }
+    }
+}
