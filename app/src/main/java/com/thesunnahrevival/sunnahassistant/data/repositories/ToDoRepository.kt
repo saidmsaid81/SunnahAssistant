@@ -334,6 +334,8 @@ class SunnahAssistantRepository private constructor(private val applicationConte
 
     fun closeDB() = SunnahAssistantDatabase.getInstance(applicationContext).closeDB()
 
+    fun flushDBToFile() = SunnahAssistantDatabase.getInstance(applicationContext).flushToFile()
+
     companion object {
         @Volatile
         private var INSTANCE: SunnahAssistantRepository? = null

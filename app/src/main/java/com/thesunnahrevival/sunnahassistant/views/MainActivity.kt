@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
+import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
@@ -45,6 +46,7 @@ import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.InAppBrowser
 import com.thesunnahrevival.sunnahassistant.utilities.PREDEFINED_TO_DO_ID
 import com.thesunnahrevival.sunnahassistant.utilities.REQUESTCODEFORUPDATE
+import com.thesunnahrevival.sunnahassistant.utilities.EXTRA_IS_DATA_RESTORED
 import com.thesunnahrevival.sunnahassistant.utilities.REQUEST_NOTIFICATION_PERMISSION_CODE
 import com.thesunnahrevival.sunnahassistant.utilities.SHARE
 import com.thesunnahrevival.sunnahassistant.utilities.SUPPORTED_LOCALES
@@ -55,6 +57,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantAlertDialog
 import com.thesunnahrevival.sunnahassistant.views.home.CalendarFragment
 import com.thesunnahrevival.sunnahassistant.views.home.TodayFragment
+import com.thesunnahrevival.sunnahassistant.views.settings.BackupRestoreFragment
 import com.thesunnahrevival.sunnahassistant.views.shell.AppShell
 import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
@@ -95,6 +98,7 @@ open class MainActivity : AppCompatActivity() {
         mViewModel.refreshScheduledReminders()
 
         handleIntents(intent)
+        if (savedInstanceState == null) showRestoredDataIfNeeded()
 
         registerBackPressCallback()
     }
@@ -424,10 +428,23 @@ open class MainActivity : AppCompatActivity() {
     }
 
     /** Starts over, because open screens keep reading the old database after a restore. */
-    fun restart() {
+    fun restartAfterRestore() {
         startActivity(
             Intent(this, MainActivity::class.java)
+                .setAction(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                .putExtra(EXTRA_IS_DATA_RESTORED, true)
+        )
+    }
+
+    /** Opening the app from the recent apps list later repeats the same intent, so that is ignored. */
+    private fun showRestoredDataIfNeeded() {
+        val isFromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (isFromHistory || !intent.getBooleanExtra(EXTRA_IS_DATA_RESTORED, false)) return
+        navController.navigate(
+            R.id.backupRestoreFragment,
+            bundleOf(BackupRestoreFragment.ARG_IS_DATA_RESTORED to true)
         )
     }
 

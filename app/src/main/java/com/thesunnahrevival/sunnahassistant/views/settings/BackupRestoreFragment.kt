@@ -42,6 +42,9 @@ class BackupRestoreFragment : SunnahAssistantFragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (arguments?.getBoolean(ARG_IS_DATA_RESTORED) == true) {
+            updateStatusMessage(getString(R.string.restore_successful), true)
+        }
         if (savedInstanceState != null) {
             // Without the password, a backup that should be encrypted would be saved as plain data.
             password = savedInstanceState.getString(STATE_PASSWORD)
@@ -145,6 +148,8 @@ class BackupRestoreFragment : SunnahAssistantFragment() {
         }
 
         isOperationInProgress = true
+        arguments?.remove(ARG_IS_DATA_RESTORED)
+        updateStatusMessage("", null)
         when (position) {
             WRITE_FILE -> isEncryptSheetOpen = true
             READ_FILE -> {
@@ -187,11 +192,7 @@ class BackupRestoreFragment : SunnahAssistantFragment() {
     private fun onRestoreFinished(isSuccessful: Boolean, message: String) {
         updateStatusMessage(message, isSuccessful)
         isOperationInProgress = false
-        val mainActivity = activity as? MainActivity
-        if (isSuccessful && mainActivity != null) {
-            Toast.makeText(mainActivity, message, Toast.LENGTH_LONG).show()
-            mainActivity.restart()
-        }
+        if (isSuccessful) (activity as? MainActivity)?.restartAfterRestore()
     }
 
     /** A null [password] makes a backup that is not encrypted. */
@@ -208,6 +209,7 @@ class BackupRestoreFragment : SunnahAssistantFragment() {
     }
 
     companion object {
+        const val ARG_IS_DATA_RESTORED = "is_data_restored"
         private const val STATE_PASSWORD = "backup_password"
         private const val STATE_ENCRYPT_SHEET_OPEN = "encrypt_sheet_open"
         private const val STATE_ENCRYPTED_BACKUP_URI = "encrypted_backup_uri"

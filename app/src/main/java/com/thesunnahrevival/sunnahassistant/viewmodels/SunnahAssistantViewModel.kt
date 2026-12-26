@@ -567,18 +567,17 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     fun getTemplateToDos() = TemplateToDos().getTemplateToDos(getContext())
 
     fun backupPlainData(dataUri: Uri?): Pair<Boolean, String> {
-        mRepository.closeDB()
-        val dbPlainData = getContext().getDatabasePath(DB_NAME).readBytes()
-        return doBackup(dataUri, dbPlainData)
+        return doBackup(dataUri, readDatabaseFile())
     }
 
     fun backupEncryptedData(dataUri: Uri?, password: String): Pair<Boolean, String> {
-        mRepository.closeDB()
-        val encryptedData = Encryption().encrypt(
-            getContext().getDatabasePath(DB_NAME).readBytes(),
-            password
-        )
-        return doBackup(dataUri, encryptedData)
+        return doBackup(dataUri, Encryption().encrypt(readDatabaseFile(), password))
+    }
+
+    /** Closes the database only if it has to, because open screens stop updating after that. */
+    private fun readDatabaseFile(): ByteArray {
+        if (!mRepository.flushDBToFile()) mRepository.closeDB()
+        return getContext().getDatabasePath(DB_NAME).readBytes()
     }
 
     private fun doBackup(dataUri: Uri?, inputData: Any): Pair<Boolean, String> {

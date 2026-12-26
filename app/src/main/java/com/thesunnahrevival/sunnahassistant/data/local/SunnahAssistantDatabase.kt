@@ -85,6 +85,12 @@ abstract class SunnahAssistantDatabase : RoomDatabase() {
         INSTANCE = null
     }
 
+    /** Moves changes still in the write-ahead log to the database file. Returns whether all were. */
+    fun flushToFile(): Boolean =
+        openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { cursor ->
+            cursor.moveToFirst() && cursor.getInt(0) == 0
+        }
+
     companion object {
         @Volatile
         private var INSTANCE: SunnahAssistantDatabase? = null
