@@ -42,7 +42,6 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     /** Here so that it lasts as long as this ViewModel, for all the screens of the activity. */
     val toDoSession: ToDoSession = KoinPlatform.getKoin().get()
 
-    private val toDoEditor: ToDoEditor = KoinPlatform.getKoin().get()
     private val storedNamesRepository: StoredNamesRepository = KoinPlatform.getKoin().get()
     private val reminderScheduler: ReminderScheduler = KoinPlatform.getKoin().get()
 
@@ -68,24 +67,9 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         }
     }
 
-    fun selectTemplateToDo(templateId: Int?): Boolean = toDoSession.selectTemplate(templateId)
-
-    fun insertToDo(toDo: ToDo) = toDoEditor.save(toDo)
-
-    fun createAutomaticSunnahToDos(settings: AppSettings) = toDoEditor.addAutomaticToDos(settings)
-
-    fun deleteToDo(toDo: ToDo) = toDoEditor.delete(toDo)
-
-    fun deleteListOfToDos(toDos: List<ToDo>) = toDoEditor.deleteAll(toDos)
-
     suspend fun getToDoById(id: Int) = mRepository.getToDoById(id)
 
     fun getAddedTemplateIds() = mRepository.getAddedTemplateIds()
-
-    fun getMalformedToDos() = mRepository.getMalformedToDos()
-
-    fun updateDeletedCategories(deletedCategories: List<String>) =
-        toDoEditor.moveToUncategorized(deletedCategories)
 
     fun showBanner(type: AppBannerType) {
         _banner.value = type
@@ -165,8 +149,6 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         if (isLanguageChanged) refreshScheduledReminders()
         settings
     }
-
-    fun getTemplateToDos() = TemplateToDos().getTemplateToDos(getContext())
 
     suspend fun onRestartedAfterRestore() = backupRepository.onAppRestarted()
 }

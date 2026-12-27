@@ -59,7 +59,8 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
         val settingsViewModel = injectedViewModel<SettingsViewModel>()
         Frame(tabBars(AppTab.TIPS, settingsViewModel)) {
             TipsRoute(
-                mainViewModel = app.mainViewModel,
+                viewModel = injectedViewModel(),
+                toDoSession = app.toDoSession,
                 settingsViewModel = settingsViewModel,
                 onNavigate = navigator::open,
                 onOpenWebView = navigator::openWebView

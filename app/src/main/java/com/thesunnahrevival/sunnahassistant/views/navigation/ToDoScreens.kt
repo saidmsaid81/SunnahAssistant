@@ -35,7 +35,8 @@ internal fun NavGraphBuilder.toDoScreens(app: AppState) {
     screen(app, Screen.MALFORMED_TO_DOS) {
         Frame(defaultBars().copy(showUpArrow = false, backExitsApp = true)) {
             ResolveMalformedToDosRoute(
-                mainViewModel = app.mainViewModel,
+                viewModel = injectedViewModel(),
+                toDoSession = app.toDoSession,
                 onOpenToDoDetails = { navigator.open(Screen.TO_DO_DETAILS) },
                 onShowSnackbar = app.actions::showSnackbar,
                 onFinished = navigator::close

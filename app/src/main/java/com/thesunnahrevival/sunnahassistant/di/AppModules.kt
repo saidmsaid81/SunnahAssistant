@@ -43,9 +43,11 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.AyahTranslationViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.BackupRestoreViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.BookmarksViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.CategoriesViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DailyHadithViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DefaultQuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.MalformedToDosViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.PageTranslationViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.PrayerTimeSettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranReaderViewModel
@@ -54,6 +56,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewMo
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SurahListViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.TipsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoDetailsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
@@ -136,10 +139,14 @@ private val viewModelModule = module {
     factoryOf(::AyahTranslationViewModel)
     factoryOf(::BackupRestoreViewModel)
     factoryOf(::BookmarksViewModel)
+    factoryOf(::CategoriesViewModel)
     factoryOf(::DailyHadithViewModel)
     factoryOf(::DownloadFileViewModel)
+    factoryOf(::MalformedToDosViewModel)
     factoryOf(::PageTranslationViewModel)
-    factory { PrayerTimeSettingsViewModel(get(), get(), get(), get(), get(APPLICATION_SCOPE)) }
+    factory {
+        PrayerTimeSettingsViewModel(get(), get(), get(), get(), get(), get(APPLICATION_SCOPE))
+    }
     factoryOf(::QuranReaderViewModel)
     factoryOf(::ResourcesNextActionViewModel)
     factoryOf(::ResourcesViewModel)
@@ -149,5 +156,6 @@ private val viewModelModule = module {
         ToDoDetailsViewModel(savedState, session, get(), get())
     }
     factory { (session: ToDoSession) -> ToDoListViewModel(session, get(), get(), get(), get()) }
+    factoryOf(::TipsViewModel)
     factoryOf(::TodayViewModel)
 }

@@ -1,7 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.views.home
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,7 +20,8 @@ import com.thesunnahrevival.sunnahassistant.utilities.TIP_PRAYER_TIME_ALERTS_ID
 import com.thesunnahrevival.sunnahassistant.utilities.TIP_PRCS_PALESTINE_APPEAL_ID
 import com.thesunnahrevival.sunnahassistant.utilities.TIP_UNRWA_GAZA_APPEAL_ID
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.TipsViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantAlertDialog
 import com.thesunnahrevival.sunnahassistant.views.utilities.rememberLinkOpener
 import com.thesunnahrevival.sunnahassistant.views.utilities.rememberToDoLinkOpener
@@ -50,7 +50,8 @@ private val donationAppeals = listOf(
 
 @Composable
 fun TipsRoute(
-    mainViewModel: SunnahAssistantViewModel,
+    viewModel: TipsViewModel,
+    toDoSession: ToDoSession,
     settingsViewModel: SettingsViewModel,
     onNavigate: (AppDestination) -> Unit,
     onOpenWebView: (link: String, predefinedToDoId: Int?) -> Unit
@@ -64,10 +65,9 @@ fun TipsRoute(
     var donationLink by rememberSaveable { mutableStateOf<String?>(null) }
 
     val shuffledTips = remember(context, orderSeed) {
-        getShuffledTips(mainViewModel.getTemplateToDos().values, Random(orderSeed))
+        getShuffledTips(viewModel.getTemplates(), Random(orderSeed))
     }
-    val savedTemplateIds by remember(mainViewModel) { mainViewModel.getAddedTemplateIds() }
-        .collectAsState(initial = null)
+    val addedTemplateIds by viewModel.addedTemplateIds.collectAsStateWithLifecycle()
     val needsPrayerAlertsTip = settings?.needsPrayerAlertsTip == true
     val prayerAlertsTip = Tip(
         TIP_PRAYER_TIME_ALERTS_ID,
@@ -75,16 +75,16 @@ fun TipsRoute(
         R.drawable.ic_mosque,
         destination = AppDestination.PRAYER_TIME_SETTINGS
     )
-    val tips = remember(shuffledTips, savedTemplateIds, needsPrayerAlertsTip, prayerAlertsTip) {
-        val savedIds = savedTemplateIds ?: return@remember emptyList()
+    val tips = remember(shuffledTips, addedTemplateIds, needsPrayerAlertsTip, prayerAlertsTip) {
+        val addedIds = addedTemplateIds ?: return@remember emptyList()
         listOfNotNull(prayerAlertsTip.takeIf { needsPrayerAlertsTip }) +
-            shuffledTips.filter { it.toDoId == null || it.toDoId !in savedIds }
+            shuffledTips.filter { it.toDoId == null || it.toDoId !in addedIds }
     }
 
     TipsScreen(
         tips = tips,
         onSetupClick = { destination, toDoId ->
-            if (toDoId != null) mainViewModel.selectTemplateToDo(toDoId)
+            if (toDoId != null) toDoSession.selectTemplate(toDoId)
             onNavigate(destination)
         },
         onInfoClick = { link, toDoId, tipId ->

@@ -29,14 +29,15 @@ internal fun NavGraphBuilder.settingsScreens(app: AppState) {
     screen(app, Screen.PRAYER_TIME_SETTINGS) {
         Frame {
             PrayerTimeSettingsRoute(
-                mainViewModel = app.mainViewModel,
                 viewModel = injectedViewModel(),
+                onNotificationPermissionRequested =
+                    app.mainViewModel::incrementNotificationPermissionRequestsCount,
                 onNotificationsAllowed = app.actions::showAlarmPermissionDialogIfNeeded
             )
         }
     }
     screen(app, Screen.CATEGORIES) {
-        Frame { CustomizeCategoriesRoute(app.mainViewModel, injectedViewModel()) }
+        Frame { CustomizeCategoriesRoute(injectedViewModel()) }
     }
     screen(app, Screen.NOTIFICATION_SETTINGS) {
         Frame { NotificationSettingsRoute(injectedViewModel()) }
