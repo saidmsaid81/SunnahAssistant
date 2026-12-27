@@ -92,7 +92,10 @@ private class DefaultBackupRepository(
 
     override suspend fun backUp(uri: Uri, password: String?): Boolean =
         try {
-            val data = restoreLock.withLock { readDatabaseFile() }
+            val data = restoreLock.withLock {
+                // The database may have to be closed, which would stop a save that is running.
+                settingsControl.withSavesPaused { readDatabaseFile() }
+            }
             writeBackup(uri, data, password)
             true
         } catch (exception: Exception) {

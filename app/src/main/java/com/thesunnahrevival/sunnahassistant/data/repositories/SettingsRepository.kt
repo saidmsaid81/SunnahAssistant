@@ -38,7 +38,7 @@ interface SettingsRepository {
      * Saves what [change] returns, also if the caller is gone by then. [change] is called twice:
      * at once for [settings], and later on another thread for the saved ones. So it must return a
      * copy, have no other effects, and not read anything that can change, such as screen state.
-     * Returns the changed settings, or null if they have not been read yet.
+     * Returns the changed settings, or null if they have not been read yet; it is saved even then.
      */
     fun update(change: (AppSettings) -> AppSettings): AppSettings?
 
@@ -150,10 +150,14 @@ private class DefaultSettingsRepository(
     }
 
     private suspend fun save(change: (AppSettings) -> AppSettings) = databaseLock.withLock {
-        val savedSettings = if (isDataRestored.value) null else getDao().changeSettings(change)
-        synchronized(this) {
-            pendingSaves--
-            showSaved(savedSettings)
+        var savedSettings: AppSettings? = null
+        try {
+            if (!isDataRestored.value) savedSettings = getDao().changeSettings(change)
+        } finally {
+            synchronized(this) {
+                pendingSaves--
+                showSaved(savedSettings)
+            }
         }
     }
 
