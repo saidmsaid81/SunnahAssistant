@@ -25,7 +25,10 @@ import javax.crypto.BadPaddingException
 private const val LOG_TAG = "BackupRepository"
 private const val SQLITE_HEADER = "SQLite format 3\u0000"
 
-/** Backs up the database to a file that the user picks, and restores it. Call it on an IO thread. */
+/**
+ * Backs up the database to a file that the user picks, and restores it. Call it on an IO thread and
+ * do not cancel it: a restore must not stop halfway.
+ */
 interface BackupRepository {
 
     /** True from a successful restore until [onAppRestarted]. The app has to restart in between. */

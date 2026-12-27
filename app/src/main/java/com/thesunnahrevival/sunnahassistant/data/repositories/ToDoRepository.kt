@@ -83,8 +83,9 @@ class SunnahAssistantRepository private constructor(private val applicationConte
         return save
     }
 
+    /** Also waits for the ones that are added in the meantime. */
     suspend fun awaitSettingsSaves() {
-        lastSettingsSave?.join()
+        while (isSavingSettings) lastSettingsSave?.join()
     }
 
     /** Waits for a save that is running. The next ones wait until [action] is done. */
@@ -366,6 +367,7 @@ class SunnahAssistantRepository private constructor(private val applicationConte
     }
 
 
+    /** Writes right away. Screens use [saveSettings], which keeps the order and respects a restore. */
     suspend fun updateAppSettings(settings: AppSettings) = mToDoDao.updateAppSettings(settings)
 
     fun getAppSettings() = mToDoDao.getAppSettings()
