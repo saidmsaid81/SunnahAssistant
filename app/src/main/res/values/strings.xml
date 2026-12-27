@@ -773,6 +773,9 @@
     <string name="do_these_match_your_mosque">Do these match your mosque?</string>
     <string name="show_prayer_times">Show Prayer Times</string>
     <string name="enter_your_city">Enter your city</string>
+    <string name="read_surah">Read Surah</string>
+    <string name="view_reminder">View Reminder</string>
+    <string name="why_it_matters">Why it matters</string>
     <string name="about_this_sunnah">About this Sunnah</string>
     <string name="show_less">Show less</string>
     <string name="full_article">Full article</string>

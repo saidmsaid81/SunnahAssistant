@@ -1,29 +1,20 @@
 package com.thesunnahrevival.sunnahassistant.views.resourcesScreens
 
-import android.text.method.LinkMovementMethod
-import android.util.TypedValue
-import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Card
 import androidx.compose.material.CircularProgressIndicator
-import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Scaffold
 import androidx.compose.material.SnackbarDuration
@@ -31,8 +22,6 @@ import androidx.compose.material.SnackbarHost
 import androidx.compose.material.SnackbarHostState
 import androidx.compose.material.SnackbarResult
 import androidx.compose.material.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,14 +29,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.text.HtmlCompat
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.thesunnahrevival.sunnahassistant.R
@@ -73,6 +59,7 @@ fun DailyHadithScreen(
     isLoading: Boolean,
     notice: DailyHadithNotice?,
     onNoticeAction: (DailyHadithNotice) -> Unit,
+    reminderActions: HadithReminderActions,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -85,6 +72,7 @@ fun DailyHadithScreen(
             pagerState = pagerState,
             showHijriDate = showHijriDate,
             isLoading = isLoading,
+            reminderActions = reminderActions,
             modifier = Modifier.padding(padding)
         )
     }
@@ -114,6 +102,7 @@ private fun DailyHadithContent(
     pagerState: PagerState,
     showHijriDate: Boolean,
     isLoading: Boolean,
+    reminderActions: HadithReminderActions,
     modifier: Modifier = Modifier
 ) {
     val extendedColors = MaterialTheme.extendedColors
@@ -161,7 +150,8 @@ private fun DailyHadithContent(
                 if (hadith != null) {
                     DailyHadithPage(
                         hadith = hadith,
-                        showHijriDate = showHijriDate
+                        showHijriDate = showHijriDate,
+                        reminderActions = reminderActions
                     )
                 }
             }
@@ -173,6 +163,7 @@ private fun DailyHadithContent(
 fun DailyHadithPage(
     hadith: DailyHadith,
     showHijriDate: Boolean,
+    reminderActions: HadithReminderActions,
     modifier: Modifier = Modifier
 ) {
     val extendedColors = MaterialTheme.extendedColors
@@ -211,57 +202,17 @@ fun DailyHadithPage(
             modifier = Modifier.padding(bottom = 16.dp)
         )
 
-        val sections = remember(hadith.content) { dailyHadithSections(hadith.content) }
+        val sections = remember(hadith.content) {
+            dailyHadithSections(hadith.content, ::htmlToPlainText)
+        }
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             sections.forEach { section ->
-                if (section.isReminder) ReminderCard(section.html) else HtmlText(section.html)
+                if (section.reminder == null) {
+                    HtmlText(section.html)
+                } else {
+                    HadithReminderCard(section.html, section.reminder, reminderActions)
+                }
             }
         }
     }
-}
-
-@Composable
-private fun ReminderCard(html: String) {
-    Card(
-        shape = RoundedCornerShape(8.dp),
-        backgroundColor = MaterialTheme.extendedColors.cardBackground,
-        elevation = 4.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Notifications,
-                contentDescription = null,
-                tint = MaterialTheme.extendedColors.brand,
-                modifier = Modifier.size(24.dp)
-            )
-            HtmlText(html)
-        }
-    }
-}
-
-@Composable
-private fun HtmlText(html: String) {
-    val textColor = MaterialTheme.extendedColors.textPrimary.toArgb()
-    val text = remember(html) {
-        HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_LEGACY).trim()
-    }
-
-    AndroidView(
-        factory = { context ->
-            TextView(context).apply {
-                movementMethod = LinkMovementMethod.getInstance()
-                setTextIsSelectable(true)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            }
-        },
-        update = { textView ->
-            textView.setTextColor(textColor)
-            textView.text = text
-        },
-        modifier = Modifier.fillMaxWidth()
-    )
 }
