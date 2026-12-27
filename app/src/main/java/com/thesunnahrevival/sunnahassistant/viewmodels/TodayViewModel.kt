@@ -1,11 +1,10 @@
 package com.thesunnahrevival.sunnahassistant.viewmodels
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository.Nudge
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -15,9 +14,11 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class TodayViewModel(application: Application) : AndroidViewModel(application) {
+class TodayViewModel(
+    private val toDoNudgeRepository: ToDoNudgeRepository,
+    private val ioDispatcher: CoroutineDispatcher
+) : ViewModel() {
 
-    private val toDoNudgeRepository = ToDoNudgeRepository.getInstance(getApplication())
 
     private val _settingsState = MutableStateFlow<SettingsState?>(null)
 
@@ -42,7 +43,7 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun dismissNudgesForToday() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             toDoNudgeRepository.dismissNudgesForToday()
         }
     }

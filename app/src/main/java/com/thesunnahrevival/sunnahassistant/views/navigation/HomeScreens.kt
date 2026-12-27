@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.di.injectedViewModel
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.utilities.openDeveloperPage
 import com.thesunnahrevival.sunnahassistant.utilities.openPlayStore
@@ -32,7 +33,7 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
         Frame(tabBars(AppTab.TODAY, app.mainViewModel)) {
             TodayRoute(
                 mainViewModel = app.mainViewModel,
-                viewModel = viewModel(),
+                viewModel = injectedViewModel(),
                 onNavigate = navigator::open,
                 onOpenWebView = { link -> navigator.openWebView(link) }
             )
@@ -60,7 +61,7 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
         Frame(tabBars(AppTab.RESOURCES, app.mainViewModel)) {
             ResourcesRoute(
                 mainViewModel = app.mainViewModel,
-                viewModel = viewModel(),
+                viewModel = injectedViewModel(),
                 downloadFileViewModel = viewModel(),
                 onNavigate = navigator::open,
                 onOpenAdhkaarChapter = { chapterId -> navigator.openAdhkaarReader(chapterId) }

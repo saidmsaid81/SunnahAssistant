@@ -1,15 +1,16 @@
 package com.thesunnahrevival.sunnahassistant.viewmodels
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import com.thesunnahrevival.sunnahassistant.data.model.embedded.BookmarkedAdhkaarDataEmbedded
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarItemRepository
-import com.thesunnahrevival.sunnahassistant.utilities.getLocale
+import com.thesunnahrevival.sunnahassistant.utilities.AdhkaarLanguageProvider
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 
-class AdhkaarBookmarksViewModel(application: Application) : AndroidViewModel(application) {
-    private val repo = AdhkaarItemRepository.getInstance(application)
+class AdhkaarBookmarksViewModel(
+    private val repo: AdhkaarItemRepository,
+    private val adhkaarLanguage: AdhkaarLanguageProvider
+) : ViewModel() {
 
     private val searchQuery = MutableStateFlow<String?>(null)
 
@@ -18,7 +19,7 @@ class AdhkaarBookmarksViewModel(application: Application) : AndroidViewModel(app
         .map { it?.trim().orEmpty() }
         .distinctUntilChanged()
         .flatMapLatest { query ->
-            val language = if (getLocale().language.equals("ar", ignoreCase = true)) "ar" else "en"
+            val language = adhkaarLanguage.current()
             if (query.isBlank()) {
                 repo.getBookmarkedAdhkaarData(language)
             } else {

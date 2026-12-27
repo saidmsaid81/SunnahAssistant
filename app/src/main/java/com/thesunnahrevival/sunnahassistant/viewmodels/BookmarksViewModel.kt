@@ -1,7 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.viewmodels
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -13,9 +12,8 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.BookmarksRepositor
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 
-class BookmarksViewModel(application: Application) : AndroidViewModel(application) {
+class BookmarksViewModel(private val bookmarksRepository: BookmarksRepository) : ViewModel() {
 
-    private val bookmarksRepository = BookmarksRepository.getInstance(application)
 
     var firstVisiblePosition = 0
 

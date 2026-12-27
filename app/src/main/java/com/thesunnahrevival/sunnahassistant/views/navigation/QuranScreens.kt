@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.di.injectedViewModel
 import com.thesunnahrevival.sunnahassistant.utilities.NOTIFICATION_ID
 import com.thesunnahrevival.sunnahassistant.viewmodels.BookmarksViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SurahListViewModel
@@ -38,7 +39,7 @@ internal fun NavGraphBuilder.quranScreens(app: AppState) {
         }
     }
     screen(app, Screen.SURAH_LIST) {
-        val viewModel = viewModel<SurahListViewModel>()
+        val viewModel = injectedViewModel<SurahListViewModel>()
         val bars = defaultBars().copy(
             actions = listOf(
                 TopBarAction(R.string.bookmarks, R.drawable.ic_bookmark) {
@@ -57,7 +58,7 @@ internal fun NavGraphBuilder.quranScreens(app: AppState) {
         }
     }
     screen(app, Screen.QURAN_BOOKMARKS) {
-        val viewModel = viewModel<BookmarksViewModel>()
+        val viewModel = injectedViewModel<BookmarksViewModel>()
         val search = TopBarSearch(R.string.search_bookmarks, viewModel::setSearchQuery)
         Frame(defaultBars().copy(search = search)) {
             QuranBookmarksRoute(
