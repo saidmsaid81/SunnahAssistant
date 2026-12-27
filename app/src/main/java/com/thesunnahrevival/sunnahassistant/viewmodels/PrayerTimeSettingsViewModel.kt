@@ -9,14 +9,16 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.PrayerTimesReposit
 import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoEditor
 import com.thesunnahrevival.sunnahassistant.utilities.ReminderScheduler
-import com.thesunnahrevival.sunnahassistant.utilities.currentInstant
+import com.thesunnahrevival.sunnahassistant.utilities.startOfDay
+import com.thesunnahrevival.sunnahassistant.utilities.today
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.days
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.minus
 
 /** [applicationScope] is for the work that starts when the user leaves the screen. */
 class PrayerTimeSettingsViewModel(
@@ -45,9 +47,9 @@ class PrayerTimeSettingsViewModel(
 
     /** Also adds the suggested to-dos. Returns false if the settings have not been read yet. */
     fun turnOnPrayerAlerts(): Boolean {
-        val yesterday = currentInstant() - 1.days
+        val startOfYesterday = today().minus(1, DateTimeUnit.DAY).startOfDay
         val changedSettings = updateSettings {
-            it.copy(isAutomaticPrayerAlertsEnabled = true, generatePrayerToDosAfter = yesterday)
+            it.copy(isAutomaticPrayerAlertsEnabled = true, generatePrayerToDosAfter = startOfYesterday)
         } ?: return false
         toDoEditor.addAutomaticToDos(changedSettings)
         return true

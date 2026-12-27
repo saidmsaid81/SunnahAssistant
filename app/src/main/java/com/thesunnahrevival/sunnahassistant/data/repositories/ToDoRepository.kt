@@ -10,6 +10,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
 import com.thesunnahrevival.sunnahassistant.data.model.dto.PrayerTimeCalculator
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
+import com.thesunnahrevival.sunnahassistant.utilities.startOfDay
 import com.thesunnahrevival.sunnahassistant.utilities.toDoDay
 import com.thesunnahrevival.sunnahassistant.utilities.toDoMonth
 import com.thesunnahrevival.sunnahassistant.utilities.today
@@ -18,10 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
 import java.util.TreeSet
-import kotlin.time.Instant
 
 /** Everything that reads or changes to-dos shares this one instance. */
 interface ToDoRepository {
@@ -257,9 +255,6 @@ private class DefaultToDoRepository(
         createPrayerTimeCalculator(settings).getPrayerTimeToDos(
             date, settings.enablePrayerTimeAlertsFor, settings.prayerTimeOffsetsInMinutes
         )
-
-    private val LocalDate.startOfDay: Instant
-        get() = atStartOfDayIn(TimeZone.currentSystemDefault())
 
     private val LocalDate.weekDayNumber: String
         get() = dayOfWeek.toDoDay.toString()

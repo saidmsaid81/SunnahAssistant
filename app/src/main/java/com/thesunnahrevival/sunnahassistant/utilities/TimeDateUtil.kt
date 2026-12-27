@@ -10,6 +10,7 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.atDate
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
@@ -46,6 +47,9 @@ fun timeNow(
 /** Now, as exact as the database can save it. */
 fun currentInstant(clock: Clock = Clock.System): Instant =
     Instant.fromEpochMilliseconds(clock.now().toEpochMilliseconds())
+
+val LocalDate.startOfDay: Instant
+    get() = atStartOfDayIn(TimeZone.currentSystemDefault())
 
 /** As in [ToDo.customScheduleDays]: 1 for Sunday to 7 for Saturday. */
 val DayOfWeek.toDoDay: Int
