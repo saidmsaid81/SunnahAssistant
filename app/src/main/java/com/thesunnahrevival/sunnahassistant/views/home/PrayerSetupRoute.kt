@@ -20,7 +20,6 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.CalculationMethod
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Madhab
 import com.thesunnahrevival.sunnahassistant.data.model.entity.withFirstPrayerTone
-import com.thesunnahrevival.sunnahassistant.data.repositories.LocationSearchResult
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.utilities.formatTime
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
@@ -76,13 +75,7 @@ fun PrayerSetupRoute(
             city = city,
             isCityFieldShown = city == null || isEditingCity,
             isSearchingCity = locationUpdate is LocationUpdate.InProgress,
-            cityError = (locationUpdate as? LocationUpdate.Failed)?.reason?.let { reason ->
-                if (reason == LocationSearchResult.Failure.EmptyAddress) {
-                    context.getString(R.string.enter_your_city)
-                } else {
-                    reason.getMessage(context)
-                }
-            },
+            cityError = (locationUpdate as? LocationUpdate.Failed)?.reason?.getMessage(context),
             prayers = if (city == null) {
                 emptyList()
             } else {
