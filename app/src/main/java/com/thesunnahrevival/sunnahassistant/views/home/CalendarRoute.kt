@@ -21,7 +21,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
-import java.util.Calendar
 import java.util.GregorianCalendar
 
 @Composable
@@ -81,11 +80,6 @@ private suspend fun getDatesWithToDos(
     months.flatMap { visibleMonth -> (1..visibleMonth.lengthOfMonth()).map(visibleMonth::atDay) }
         .filterTo(mutableSetOf()) { date ->
             ensureActive()
-            mainViewModel.thereToDosOnDay(
-                date.toCalendar().get(Calendar.DAY_OF_WEEK).toString(),
-                date.dayOfMonth,
-                date.month.ordinal,
-                date.year
-            )
+            mainViewModel.areThereToDosOnDay(date)
         }
 }

@@ -1,6 +1,5 @@
 package com.thesunnahrevival.sunnahassistant.data.local
 
-import androidx.lifecycle.LiveData
 import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Delete
@@ -52,7 +51,7 @@ interface ToDoDao {
     ): Boolean
 
     @Query("SELECT * FROM reminders_table WHERE id = :id")
-    fun getToDo(id: Int): LiveData<ToDo?>
+    fun getToDoFlow(id: Int): Flow<ToDo?>
 
     @Query("SELECT * FROM reminders_table WHERE id = :id")
     suspend fun getToDoById(id: Int): ToDo?
@@ -61,7 +60,7 @@ interface ToDoDao {
     fun getMalformedToDos(): Flow<List<ToDo>>
 
     @Query("SELECT id FROM reminders_table WHERE id <= -1000 AND id >= -1999 AND isAutomaticToDo = 0")
-    fun getTemplateToDoIds(): LiveData<List<Int>>
+    fun getAddedTemplateIds(): Flow<List<Int>>
 
     @Query("SELECT id FROM reminders_table WHERE id <= -1000 AND id >= -1999")
     fun getTemplateToDoIdsFlow(): Flow<List<Int>>

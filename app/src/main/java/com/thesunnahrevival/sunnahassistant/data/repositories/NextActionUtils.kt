@@ -37,7 +37,7 @@ internal val TRACK_READ_SLEEPING_ADHKAAR_KEY: String
 internal fun getMidnightTime(): Long =
     Instant.now().truncatedTo(ChronoUnit.DAYS).toEpochMilli()
 
-internal fun isNightTime(context: Context, toDoRepository: SunnahAssistantRepository): Boolean {
+internal fun isNightTime(context: Context, toDoRepository: ToDoRepository): Boolean {
     val prayerTimes = getPrayerTimes(context = context, toDoRepository = toDoRepository)
     val ishaOffset = prayerTimes.find { it.id.toString().endsWith(ISHA_INDEX) }?.timeInMilliseconds
     val ishaTime = ishaOffset?.let { getMidnightTime() + it } ?: return false

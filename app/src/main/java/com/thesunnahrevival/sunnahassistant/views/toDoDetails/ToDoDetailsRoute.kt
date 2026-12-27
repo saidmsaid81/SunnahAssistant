@@ -16,7 +16,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.asFlow
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
@@ -246,7 +245,7 @@ private fun PrayerToDoUpdates(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val currentOnPrayerAlertsDisabled by rememberUpdatedState(onPrayerAlertsDisabled)
     LaunchedEffect(viewModel, lifecycle) {
-        mainViewModel.getToDoLiveData(viewModel.toDo.id).asFlow().flowWithLifecycle(lifecycle)
+        mainViewModel.getToDoFlow(viewModel.toDo.id).flowWithLifecycle(lifecycle)
             .collect { updatedToDo ->
                 if (updatedToDo != null) {
                     viewModel.onPrayerTimeUpdated(updatedToDo)

@@ -14,7 +14,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
-import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.utilities.*
 import com.thesunnahrevival.sunnahassistant.views.MainActivity
 import com.thesunnahrevival.sunnahassistant.workers.ReminderSchedulerWorker
@@ -58,7 +58,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
         notificationManager.cancel(id)
 
         CoroutineScope(Dispatchers.IO).launch {
-            val repository = SunnahAssistantRepository.getInstance(context)
+            val repository = ToDoRepository.getInstance(context)
             repository.markAsComplete(id)
         }
     }
@@ -69,7 +69,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
         notificationManager.cancel(id)
 
         CoroutineScope(Dispatchers.IO).launch {
-            val repository = SunnahAssistantRepository.getInstance(context)
+            val repository = ToDoRepository.getInstance(context)
             repository.disableReminder(id)
         }
     }
@@ -82,7 +82,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
         }
 
         CoroutineScope(Dispatchers.IO).launch {
-            val repository = SunnahAssistantRepository.getInstance(context)
+            val repository = ToDoRepository.getInstance(context)
             repository.disableAllAutomaticToDos()
         }
     }
@@ -109,7 +109,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
         if (!TextUtils.isEmpty(notificationTitle)) {
             notificationText?.forEach { (id, text) ->
                 val toDo = runBlocking {
-                    SunnahAssistantRepository.getInstance(context).getToDoById(id)
+                    ToDoRepository.getInstance(context).getToDoById(id)
                 }
                 val isAutomaticToDo = toDo?.isAutomaticToDo == true
                 val markAsCompleteAction = NotificationCompat.Action(

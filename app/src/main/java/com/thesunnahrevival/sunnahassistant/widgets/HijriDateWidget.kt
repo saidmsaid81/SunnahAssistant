@@ -7,7 +7,7 @@ import android.view.View
 import android.widget.RemoteViews
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
-import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.utilities.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -75,7 +75,7 @@ internal suspend fun fetchDateFromDatabase(
     appWidgetManager: AppWidgetManager,
     appWidgetIds: Array<Int>
 ) {
-    val repository = SunnahAssistantRepository.getInstance(context.applicationContext)
+    val repository = ToDoRepository.getInstance(context.applicationContext)
     val appSettings = SettingsRepository.getInstance(context).getSettings()
 
     val hijriText = if (appSettings?.isShowHijriDateWidget == true)

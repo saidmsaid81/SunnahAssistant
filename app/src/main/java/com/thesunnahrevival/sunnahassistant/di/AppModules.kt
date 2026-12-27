@@ -9,6 +9,8 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.BackupRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.BookmarksRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DailyHadithRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DefaultLocationRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.DefaultStoredNamesRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.DefaultToDoTemplateRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DownloadFileRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.LocationRepository
@@ -18,14 +20,19 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.QuranTranslationRe
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
-import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.StoredNamesRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoEditor
+import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoTemplateRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.TrainingInfoRepository
 import com.thesunnahrevival.sunnahassistant.utilities.AdhkaarLanguageProvider
+import com.thesunnahrevival.sunnahassistant.utilities.AlarmReminderScheduler
 import com.thesunnahrevival.sunnahassistant.utilities.DefaultNetworkManager
 import com.thesunnahrevival.sunnahassistant.utilities.DownloadManager
 import com.thesunnahrevival.sunnahassistant.utilities.NetworkManager
+import com.thesunnahrevival.sunnahassistant.utilities.ReminderScheduler
 import com.thesunnahrevival.sunnahassistant.utilities.getAppLanguages
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.utilities.retrofit
@@ -93,14 +100,19 @@ private fun dataModule(applicationContext: Context) = module {
     single { FlagRepository.getInstance(applicationContext) }
     single<GeocodingInterface> { retrofit.create(GeocodingInterface::class.java) }
     singleOf(::DefaultLocationRepository) bind LocationRepository::class
-    single<PrayerTimesRepository> { SunnahAssistantRepository.getInstance(applicationContext) }
+    single { ToDoRepository.getPrayerTimesRepository(applicationContext) }
     single { QuranPageRepository.getInstance(applicationContext) }
     single { QuranTranslationRepository.getInstance(applicationContext) }
     single { ResourcesNextActionRepository.getInstance(applicationContext) }
     single { ResourcesRepository.getInstance(applicationContext) }
     single { SettingsRepository.getInstance(applicationContext) }
+    single<StoredNamesRepository> { DefaultStoredNamesRepository(applicationContext, get()) }
     single { SurahRepository.getInstance(applicationContext) }
+    single<ReminderScheduler> { AlarmReminderScheduler(applicationContext, get(), get()) }
+    single { ToDoEditor(get(), get(), get(), get(), get(APPLICATION_SCOPE)) }
     single { ToDoNudgeRepository.getInstance(applicationContext) }
+    single { ToDoRepository.getInstance(applicationContext) }
+    single<ToDoTemplateRepository> { DefaultToDoTemplateRepository(applicationContext) }
     single { TrainingInfoRepository.getInstance(applicationContext) }
 }
 
@@ -122,7 +134,7 @@ private val viewModelModule = module {
     factoryOf(::DailyHadithViewModel)
     factoryOf(::DownloadFileViewModel)
     factoryOf(::PageTranslationViewModel)
-    factory { PrayerTimeSettingsViewModel(get(), get(), get(), get(APPLICATION_SCOPE)) }
+    factory { PrayerTimeSettingsViewModel(get(), get(), get(), get(), get(APPLICATION_SCOPE)) }
     factoryOf(::QuranReaderViewModel)
     factoryOf(::ResourcesNextActionViewModel)
     factoryOf(::ResourcesViewModel)

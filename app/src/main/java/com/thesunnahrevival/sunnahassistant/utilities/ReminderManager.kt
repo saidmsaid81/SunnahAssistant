@@ -18,14 +18,25 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
-import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.receivers.ToDoBroadcastReceiver
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.*
 
 class ReminderManager private constructor() {
 
-    suspend fun refreshScheduledReminders(applicationContext: Context) {
-        val repository = SunnahAssistantRepository.getInstance(applicationContext)
+    private val refreshLock = Mutex()
+
+    /**
+     * One at a time: otherwise one that has read the to-dos before a change could finish last, and
+     * put the old alarm back.
+     */
+    suspend fun refreshScheduledReminders(applicationContext: Context) =
+        refreshLock.withLock { scheduleRemindersAgain(applicationContext) }
+
+    private suspend fun scheduleRemindersAgain(applicationContext: Context) {
+        val repository = ToDoRepository.getInstance(applicationContext)
         val settings = SettingsRepository.getInstance(applicationContext).getSettings()
         val isForegroundEnabled = settings?.showNextToDoNotification ?: false
 
@@ -114,7 +125,7 @@ class ReminderManager private constructor() {
     }
 
     private suspend fun getTomorrowsReminders(
-        repository: SunnahAssistantRepository,
+        repository: ToDoRepository,
         nextTimeForReminderTomorrow: Long,
         timeInMilliseconds: Long
     ) = repository.getNextScheduledToDosForDay(

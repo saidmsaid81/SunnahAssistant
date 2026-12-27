@@ -7,6 +7,7 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.LocationRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.LocationSearchResult
 import com.thesunnahrevival.sunnahassistant.data.repositories.PrayerTimesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
+import com.thesunnahrevival.sunnahassistant.utilities.ReminderScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +20,7 @@ class PrayerTimeSettingsViewModel(
     private val settingsRepository: SettingsRepository,
     private val locationRepository: LocationRepository,
     private val prayerTimesRepository: PrayerTimesRepository,
+    private val reminderScheduler: ReminderScheduler,
     private val applicationScope: CoroutineScope
 ) : ViewModel() {
 
@@ -37,12 +39,15 @@ class PrayerTimeSettingsViewModel(
         return settingsRepository.update(change)
     }
 
-    /** Brings the saved prayer times in line with the settings, if those were changed here. */
+    /** Brings the saved prayer times and their reminders in line with the settings, if those were changed here. */
     fun updatePrayerTimes() {
         if (!arePrayerTimesOutdated) return
         arePrayerTimesOutdated = false
         applicationScope.launch {
-            settingsRepository.getSettings()?.let { prayerTimesRepository.updatePrayerTimes(it) }
+            val savedSettings = settingsRepository.getSettings() ?: return@launch
+            prayerTimesRepository.updatePrayerTimes(savedSettings)
+            // The alarm that was set when the app went to the background may be for the old times.
+            reminderScheduler.refresh()
         }
     }
 

@@ -1,8 +1,8 @@
 package com.thesunnahrevival.sunnahassistant.views.home
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -66,8 +66,8 @@ fun TipsRoute(
     val shuffledTips = remember(context, orderSeed) {
         getShuffledTips(mainViewModel.getTemplateToDos().values, Random(orderSeed))
     }
-    val savedTemplateIds by remember(mainViewModel) { mainViewModel.getTemplateToDoIds() }
-        .observeAsState()
+    val savedTemplateIds by remember(mainViewModel) { mainViewModel.getAddedTemplateIds() }
+        .collectAsState(initial = null)
     val needsPrayerAlertsTip = settings?.needsPrayerAlertsTip == true
     val prayerAlertsTip = Tip(
         TIP_PRAYER_TIME_ALERTS_ID,
