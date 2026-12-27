@@ -11,10 +11,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,6 +33,7 @@ import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -52,7 +52,10 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.views.utilities.FontLoader
@@ -77,6 +80,133 @@ private data class SocialChannel(
     val iconRes: Int,
     val url: String
 )
+
+/** Sizes of the header and the Overview tab, so that Overview fits without scrolling. */
+@Immutable
+private data class AboutSizes(
+    val verticalPadding: Dp,
+    val blockSpacing: Dp,
+    val logoBesideName: Boolean,
+    val logo: Dp,
+    val appName: TextUnit,
+    val headerSpacing: Dp,
+    val tabPadding: Dp,
+    val hadithArabic: TextUnit,
+    val hadithTranslation: TextUnit,
+    val hadithPadding: Dp,
+    val hadithSpacing: Dp,
+    val actionPadding: Dp,
+    val rowPadding: Dp,
+    val rowTitle: TextUnit,
+    val rowSubtitle: TextUnit,
+    val avatar: Dp,
+    val socialButton: Dp,
+    val legalSpacing: Dp,
+    val footerArabic: TextUnit
+)
+
+private val LargeSizes = AboutSizes(
+    verticalPadding = 16.dp,
+    blockSpacing = 16.dp,
+    logoBesideName = false,
+    logo = 60.dp,
+    appName = 20.sp,
+    headerSpacing = 14.dp,
+    tabPadding = 8.dp,
+    hadithArabic = 24.sp,
+    hadithTranslation = 15.sp,
+    hadithPadding = 20.dp,
+    hadithSpacing = 10.dp,
+    actionPadding = 13.dp,
+    rowPadding = 18.dp,
+    rowTitle = 15.5.sp,
+    rowSubtitle = 13.sp,
+    avatar = 40.dp,
+    socialButton = 32.dp,
+    legalSpacing = 7.dp,
+    footerArabic = 19.sp
+)
+
+private val MediumSizes = AboutSizes(
+    verticalPadding = 10.dp,
+    blockSpacing = 10.dp,
+    logoBesideName = false,
+    logo = 48.dp,
+    appName = 19.sp,
+    headerSpacing = 10.dp,
+    tabPadding = 8.dp,
+    hadithArabic = 19.sp,
+    hadithTranslation = 13.sp,
+    hadithPadding = 10.dp,
+    hadithSpacing = 4.dp,
+    actionPadding = 10.dp,
+    rowPadding = 9.dp,
+    rowTitle = 14.sp,
+    rowSubtitle = 12.sp,
+    avatar = 36.dp,
+    socialButton = 28.dp,
+    legalSpacing = 4.dp,
+    footerArabic = 18.sp
+)
+
+private val SmallSizes = MediumSizes.copy(
+    verticalPadding = 8.dp,
+    blockSpacing = 8.dp,
+    logoBesideName = true,
+    logo = 44.dp,
+    appName = 18.sp,
+    headerSpacing = 6.dp,
+    tabPadding = 6.dp,
+    hadithArabic = 18.sp,
+    hadithTranslation = 12.5.sp,
+    hadithPadding = 6.dp,
+    hadithSpacing = 2.dp,
+    actionPadding = 9.dp,
+    rowPadding = 5.dp,
+    footerArabic = 16.sp
+)
+
+private val SmallHeight = 512.dp
+private val MediumHeight = 650.dp
+private val LargeHeight = 840.dp
+
+private fun lerp(start: AboutSizes, stop: AboutSizes, fraction: Float) = AboutSizes(
+    verticalPadding = lerp(start.verticalPadding, stop.verticalPadding, fraction),
+    blockSpacing = lerp(start.blockSpacing, stop.blockSpacing, fraction),
+    logoBesideName = start.logoBesideName,
+    logo = lerp(start.logo, stop.logo, fraction),
+    appName = lerp(start.appName, stop.appName, fraction),
+    headerSpacing = lerp(start.headerSpacing, stop.headerSpacing, fraction),
+    tabPadding = lerp(start.tabPadding, stop.tabPadding, fraction),
+    hadithArabic = lerp(start.hadithArabic, stop.hadithArabic, fraction),
+    hadithTranslation = lerp(start.hadithTranslation, stop.hadithTranslation, fraction),
+    hadithPadding = lerp(start.hadithPadding, stop.hadithPadding, fraction),
+    hadithSpacing = lerp(start.hadithSpacing, stop.hadithSpacing, fraction),
+    actionPadding = lerp(start.actionPadding, stop.actionPadding, fraction),
+    rowPadding = lerp(start.rowPadding, stop.rowPadding, fraction),
+    rowTitle = lerp(start.rowTitle, stop.rowTitle, fraction),
+    rowSubtitle = lerp(start.rowSubtitle, stop.rowSubtitle, fraction),
+    avatar = lerp(start.avatar, stop.avatar, fraction),
+    socialButton = lerp(start.socialButton, stop.socialButton, fraction),
+    legalSpacing = lerp(start.legalSpacing, stop.legalSpacing, fraction),
+    footerArabic = lerp(start.footerArabic, stop.footerArabic, fraction)
+)
+
+/**
+ * The heights are what each size needs in Arabic, which needs the most. In between, the sizes grow
+ * with the screen, so no large gaps open up. Larger system text counts as a shorter screen.
+ */
+private fun aboutSizesFor(availableHeight: Dp, fontScale: Float): AboutSizes {
+    val height = availableHeight / fontScale
+    return if (height < MediumHeight) {
+        lerp(SmallSizes, MediumSizes, heightFraction(height, SmallHeight, MediumHeight))
+    } else {
+        lerp(MediumSizes, LargeSizes, heightFraction(height, MediumHeight, LargeHeight))
+    }
+}
+
+private fun heightFraction(height: Dp, from: Dp, to: Dp) =
+    ((height - from) / (to - from)).coerceIn(0f, 1f)
 
 @Composable
 fun AboutAppScreen(
@@ -126,38 +256,36 @@ fun AboutAppScreen(
         color = bgColor
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val viewportHeight = maxHeight
-            val isCompactWidth = maxWidth < 380.dp
-            val scrollState = rememberScrollState()
-            val verticalPadding = 16.dp
-            val minContentHeight = (viewportHeight - verticalPadding * 2).coerceAtLeast(0.dp)
+            val sizes = aboutSizesFor(maxHeight, LocalDensity.current.fontScale)
 
             if (selectedTab == AboutTab.Overview) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(scrollState)
-                        .padding(horizontal = 16.dp, vertical = verticalPadding)
-                        .heightIn(min = minContentHeight),
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight)
+                        .padding(horizontal = 16.dp, vertical = sizes.verticalPadding),
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        AboutCompactHeader(versionName)
-                        AboutTabSwitcher(
-                            selectedTab = selectedTab,
-                            onTabSelected = { selectedTab = it }
-                        )
-                    }
+                    AboutHeader(
+                        versionName = versionName,
+                        sizes = sizes,
+                        selectedTab = selectedTab,
+                        onTabSelected = { selectedTab = it }
+                    )
+
+                    HadithCard(
+                        sizes = sizes,
+                        onClick = { onUrlClick(HADITH_SUNNAH_URL) },
+                        modifier = Modifier.padding(top = sizes.blockSpacing)
+                    )
 
                     Column(
-                        modifier = Modifier.padding(vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        modifier = Modifier.padding(vertical = sizes.blockSpacing),
+                        verticalArrangement = Arrangement.spacedBy(sizes.blockSpacing)
                     ) {
-                        HadithQuote(onClick = { onUrlClick(HADITH_SUNNAH_URL) })
-
                         QuickActionsRow(
+                            sizes = sizes,
                             onShareClick = onShareClick,
                             onRateClick = onRateClick,
                             onContactClick = onContactClick
@@ -165,29 +293,30 @@ fun AboutAppScreen(
 
                         OverviewInfoCard(
                             channels = socialChannels,
-                            isCompactWidth = isCompactWidth,
+                            sizes = sizes,
                             onDeveloperClick = { onUrlClick(DEVELOPER_X_URL) },
                             onWebsiteClick = onWebsiteClick,
                             onChannelClick = { onUrlClick(it.url) },
                             onHelpTranslateClick = onHelpTranslateClick,
                             onPrivacyPolicyClick = onPrivacyPolicyClick,
+                            onCreditsClick = { selectedTab = AboutTab.Credits },
                             onOssLicensesClick = onOssLicensesClick
                         )
                     }
 
-                    AboutFooter()
+                    AboutFooter(sizes)
                 }
             } else {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(scrollState)
-                        .padding(horizontal = 16.dp, vertical = verticalPadding),
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = sizes.verticalPadding),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    AboutCompactHeader(versionName)
-
-                    AboutTabSwitcher(
+                    AboutHeader(
+                        versionName = versionName,
+                        sizes = sizes,
                         selectedTab = selectedTab,
                         onTabSelected = { selectedTab = it }
                     )
@@ -220,54 +349,81 @@ fun AboutAppScreen(
 }
 
 @Composable
-private fun AboutCompactHeader(versionName: String) {
-    val isDark = isSystemInDarkTheme()
-    val cardBg = colorResource(R.color.about_card_bg)
-    val cardBorder = colorResource(R.color.about_card_border)
-    val textPrimary = colorResource(R.color.about_text_primary)
-    val textSecondary = colorResource(R.color.about_text_secondary)
+private fun AboutHeader(
+    versionName: String,
+    sizes: AboutSizes,
+    selectedTab: AboutTab,
+    onTabSelected: (AboutTab) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(sizes.headerSpacing)) {
+        if (sizes.logoBesideName) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AppLogo(sizes.logo)
+                AppNameAndVersion(versionName, sizes)
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(sizes.blockSpacing / 2)
+            ) {
+                AppLogo(sizes.logo)
+                AppNameAndVersion(versionName, sizes)
+            }
+        }
+        AboutTabSwitcher(
+            selectedTab = selectedTab,
+            verticalPadding = sizes.tabPadding,
+            onTabSelected = onTabSelected
+        )
+    }
+}
+
+@Composable
+private fun AppLogo(size: Dp) {
+    Surface(
+        modifier = Modifier.size(size),
+        shape = RoundedCornerShape(16.dp),
+        color = colorResource(R.color.about_card_bg),
+        border = BorderStroke(1.dp, colorResource(R.color.about_card_border)),
+        elevation = if (isSystemInDarkTheme()) 0.dp else 2.dp
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Image(
+                painter = painterResource(R.drawable.logo),
+                contentDescription = stringResource(R.string.icon),
+                modifier = Modifier.size(size * 0.7f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppNameAndVersion(versionName: String, sizes: AboutSizes) {
+    val textAlign = if (sizes.logoBesideName) TextAlign.Start else TextAlign.Center
     val versionText = stringResource(R.string.about_version_badge, versionName)
     val orgText = stringResource(R.string.about_brand_org)
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = if (sizes.logoBesideName) Alignment.Start else Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Surface(
-            modifier = Modifier.size(60.dp),
-            shape = RoundedCornerShape(16.dp),
-            color = cardBg,
-            border = BorderStroke(1.dp, cardBorder),
-            elevation = if (isDark) 0.dp else 2.dp
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Image(
-                    painter = painterResource(R.drawable.logo),
-                    contentDescription = stringResource(R.string.icon),
-                    modifier = Modifier.size(42.dp)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
         Text(
             text = stringResource(R.string.app_name),
-            fontSize = 20.sp,
+            fontSize = sizes.appName,
             fontWeight = FontWeight.Bold,
-            color = textPrimary,
-            textAlign = TextAlign.Center
+            color = colorResource(R.color.about_text_primary),
+            textAlign = textAlign
         )
-
-        Spacer(modifier = Modifier.height(2.dp))
-
         Text(
             text = "$versionText · $orgText",
             fontSize = 13.sp,
-            color = textSecondary,
-            textAlign = TextAlign.Center
+            color = colorResource(R.color.about_text_secondary),
+            textAlign = textAlign
         )
     }
 }
@@ -275,6 +431,7 @@ private fun AboutCompactHeader(versionName: String) {
 @Composable
 private fun AboutTabSwitcher(
     selectedTab: AboutTab,
+    verticalPadding: Dp,
     onTabSelected: (AboutTab) -> Unit
 ) {
     val isDark = isSystemInDarkTheme()
@@ -298,6 +455,7 @@ private fun AboutTabSwitcher(
             textPrimary = textPrimary,
             textSecondary = textSecondary,
             isDark = isDark,
+            verticalPadding = verticalPadding,
             onClick = { onTabSelected(AboutTab.Overview) },
             modifier = Modifier.weight(1f)
         )
@@ -308,6 +466,7 @@ private fun AboutTabSwitcher(
             textPrimary = textPrimary,
             textSecondary = textSecondary,
             isDark = isDark,
+            verticalPadding = verticalPadding,
             onClick = { onTabSelected(AboutTab.Credits) },
             modifier = Modifier.weight(1f)
         )
@@ -322,6 +481,7 @@ private fun AboutTabPill(
     textPrimary: Color,
     textSecondary: Color,
     isDark: Boolean,
+    verticalPadding: Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -335,7 +495,7 @@ private fun AboutTabPill(
         elevation = if (selected && !isDark) 1.dp else 0.dp
     ) {
         Box(
-            modifier = Modifier.padding(vertical = 8.dp, horizontal = 12.dp),
+            modifier = Modifier.padding(vertical = verticalPadding, horizontal = 12.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -351,7 +511,11 @@ private fun AboutTabPill(
 }
 
 @Composable
-private fun HadithQuote(onClick: () -> Unit) {
+private fun HadithCard(
+    sizes: AboutSizes,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val textPrimary = colorResource(R.color.about_text_primary)
     val textSecondary = colorResource(R.color.about_text_secondary)
     val textTertiary = colorResource(R.color.about_text_tertiary)
@@ -359,63 +523,65 @@ private fun HadithQuote(onClick: () -> Unit) {
     val uthmaniFont = FontLoader.loadUthmaniFont()
     val arabicLocale = isArabic()
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.about_hadith_arabic),
-            fontFamily = uthmaniFont,
-            fontSize = 19.sp,
-            lineHeight = 30.sp,
-            color = textPrimary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        if (!arabicLocale) {
-            Text(
-                text = stringResource(R.string.about_hadith_translation),
-                fontSize = 13.sp,
-                lineHeight = 20.sp,
-                fontStyle = FontStyle.Italic,
-                color = textSecondary,
-                textAlign = TextAlign.Center
-            )
-        }
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
+    AboutCard(modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 12.dp, vertical = sizes.hadithPadding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(sizes.hadithSpacing)
         ) {
             Text(
-                text = stringResource(R.string.about_hadith_source),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = primary
+                text = stringResource(R.string.about_hadith_arabic),
+                fontFamily = uthmaniFont,
+                fontSize = sizes.hadithArabic,
+                lineHeight = sizes.hadithArabic * 1.6f,
+                color = textPrimary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
-            Text(
-                text = "·",
-                fontSize = 12.sp,
-                color = textTertiary
-            )
-            Text(
-                text = "sunnah.com ↗",
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Medium,
-                color = textTertiary
-            )
+
+            if (!arabicLocale) {
+                Text(
+                    text = stringResource(R.string.about_hadith_translation),
+                    fontSize = sizes.hadithTranslation,
+                    lineHeight = sizes.hadithTranslation * 1.45f,
+                    fontStyle = FontStyle.Italic,
+                    color = textSecondary,
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.about_hadith_source),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = primary
+                )
+                Text(
+                    text = "·",
+                    fontSize = 12.sp,
+                    color = textTertiary
+                )
+                Text(
+                    text = "sunnah.com ↗",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = textTertiary
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun QuickActionsRow(
+    sizes: AboutSizes,
     onShareClick: () -> Unit,
     onRateClick: () -> Unit,
     onContactClick: () -> Unit
@@ -427,18 +593,21 @@ private fun QuickActionsRow(
         QuickActionPill(
             icon = Icons.Outlined.Share,
             label = stringResource(R.string.about_action_share),
+            verticalPadding = sizes.actionPadding,
             onClick = onShareClick,
             modifier = Modifier.weight(1f)
         )
         QuickActionPill(
             icon = Icons.Outlined.StarBorder,
             label = stringResource(R.string.about_action_rate),
+            verticalPadding = sizes.actionPadding,
             onClick = onRateClick,
             modifier = Modifier.weight(1f)
         )
         QuickActionPill(
             icon = Icons.Outlined.Email,
             label = stringResource(R.string.about_action_contact),
+            verticalPadding = sizes.actionPadding,
             onClick = onContactClick,
             modifier = Modifier.weight(1f)
         )
@@ -449,6 +618,7 @@ private fun QuickActionsRow(
 private fun QuickActionPill(
     icon: ImageVector,
     label: String,
+    verticalPadding: Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -467,7 +637,7 @@ private fun QuickActionPill(
         elevation = 0.dp
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = verticalPadding),
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -490,13 +660,13 @@ private fun QuickActionPill(
 }
 
 @Composable
-private fun AboutCard(content: @Composable () -> Unit) {
+private fun AboutCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val isDark = isSystemInDarkTheme()
     val cardBg = colorResource(R.color.about_card_bg)
     val cardBorder = colorResource(R.color.about_card_border)
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         backgroundColor = cardBg,
         border = BorderStroke(1.dp, cardBorder),
@@ -508,12 +678,13 @@ private fun AboutCard(content: @Composable () -> Unit) {
 @Composable
 private fun OverviewInfoCard(
     channels: List<SocialChannel>,
-    isCompactWidth: Boolean,
+    sizes: AboutSizes,
     onDeveloperClick: () -> Unit,
     onWebsiteClick: () -> Unit,
     onChannelClick: (SocialChannel) -> Unit,
     onHelpTranslateClick: () -> Unit,
     onPrivacyPolicyClick: () -> Unit,
+    onCreditsClick: () -> Unit,
     onOssLicensesClick: () -> Unit
 ) {
     val cardBorder = colorResource(R.color.about_card_border)
@@ -532,7 +703,7 @@ private fun OverviewInfoCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onDeveloperClick)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = 16.dp, vertical = sizes.rowPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -541,7 +712,7 @@ private fun OverviewInfoCard(
                     contentDescription = stringResource(R.string.about_developer_name),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(sizes.avatar)
                         .clip(CircleShape)
                         .background(Color.White)
                         .border(1.dp, cardBorder, CircleShape)
@@ -550,13 +721,13 @@ private fun OverviewInfoCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.about_developer_name),
-                        fontSize = 14.5.sp,
+                        fontSize = sizes.rowTitle,
                         fontWeight = FontWeight.SemiBold,
                         color = textPrimary
                     )
                     Text(
                         text = "${stringResource(R.string.about_developer_role)} · @saidmsaid81",
-                        fontSize = 12.sp,
+                        fontSize = sizes.rowSubtitle,
                         color = textSecondary
                     )
                 }
@@ -574,116 +745,56 @@ private fun OverviewInfoCard(
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
 
-            // Community / website + monochrome social icons (inline on regular phones, stacked on narrow screens)
-            if (isCompactWidth) {
+            // Community / website + monochrome social icons
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = sizes.rowPadding),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onWebsiteClick)
+                        .padding(vertical = 2.dp)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable(onClick = onWebsiteClick)
-                            .padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.about_brand_org),
-                                fontSize = 14.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = textPrimary
-                            )
-                            Text(
-                                text = "thesunnahrevival.com",
-                                fontSize = 12.sp,
-                                color = textSecondary
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-                            contentDescription = null,
-                            tint = textTertiary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        channels.forEach { channel ->
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .clickable { onChannelClick(channel) },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(channel.iconRes),
-                                    contentDescription = channel.name,
-                                    tint = socialIconColor,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    }
+                    Text(
+                        text = stringResource(R.string.about_brand_org),
+                        fontSize = sizes.rowTitle,
+                        fontWeight = FontWeight.SemiBold,
+                        color = textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "thesunnahrevival.com",
+                        fontSize = sizes.rowSubtitle,
+                        color = textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable(onClick = onWebsiteClick)
-                            .padding(vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.about_brand_org),
-                            fontSize = 14.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "thesunnahrevival.com",
-                            fontSize = 12.sp,
-                            color = textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
 
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        channels.forEach { channel ->
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape)
-                                    .clickable { onChannelClick(channel) },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(channel.iconRes),
-                                    contentDescription = channel.name,
-                                    tint = socialIconColor,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    channels.forEach { channel ->
+                        Box(
+                            modifier = Modifier
+                                .size(sizes.socialButton)
+                                .clip(CircleShape)
+                                .clickable { onChannelClick(channel) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(channel.iconRes),
+                                contentDescription = channel.name,
+                                tint = socialIconColor,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                     }
                 }
@@ -699,20 +810,20 @@ private fun OverviewInfoCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onHelpTranslateClick)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = 16.dp, vertical = sizes.rowPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.help_translate_app_button),
-                        fontSize = 14.5.sp,
+                        fontSize = sizes.rowTitle,
                         fontWeight = FontWeight.SemiBold,
                         color = textPrimary
                     )
                     Text(
                         text = stringResource(R.string.about_translate_subtitle),
-                        fontSize = 12.sp,
+                        fontSize = sizes.rowSubtitle,
                         color = textSecondary
                     )
                 }
@@ -742,39 +853,42 @@ private fun OverviewInfoCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    .padding(horizontal = 12.dp, vertical = sizes.rowPadding),
+                horizontalArrangement = Arrangement.spacedBy(sizes.legalSpacing, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = stringResource(R.string.read_privacy_policy),
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = textSecondary,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable(onClick = onPrivacyPolicyClick)
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                )
-                Box(
-                    modifier = Modifier
-                        .size(3.dp)
-                        .clip(CircleShape)
-                        .background(textTertiary)
-                )
-                Text(
-                    text = stringResource(R.string.open_source_licenses),
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = textSecondary,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable(onClick = onOssLicensesClick)
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                )
+                LegalLink(stringResource(R.string.read_privacy_policy), onPrivacyPolicyClick)
+                LegalLinkSeparator()
+                LegalLink(stringResource(R.string.about_tab_credits), onCreditsClick)
+                LegalLinkSeparator()
+                LegalLink(stringResource(R.string.open_source_licenses), onOssLicensesClick)
             }
         }
     }
+}
+
+@Composable
+private fun LegalLink(text: String, onClick: () -> Unit) {
+    Text(
+        text = text,
+        fontSize = 12.5.sp,
+        fontWeight = FontWeight.Medium,
+        color = colorResource(R.color.about_text_secondary),
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 2.dp)
+    )
+}
+
+@Composable
+private fun LegalLinkSeparator() {
+    Box(
+        modifier = Modifier
+            .size(3.dp)
+            .clip(CircleShape)
+            .background(colorResource(R.color.about_text_tertiary))
+    )
 }
 
 @Composable
@@ -967,21 +1081,21 @@ private fun OpenSourceLicensesCard(onClick: () -> Unit) {
 }
 
 @Composable
-private fun AboutFooter() {
+private fun AboutFooter(sizes: AboutSizes) {
     val textTertiary = colorResource(R.color.about_text_tertiary)
     val uthmaniFont = FontLoader.loadUthmaniFont()
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 2.dp, bottom = 12.dp),
+            .padding(bottom = sizes.verticalPadding / 2),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(
             text = stringResource(R.string.about_footer_dua_arabic),
             fontFamily = uthmaniFont,
-            fontSize = 19.sp,
+            fontSize = sizes.footerArabic,
             color = MaterialTheme.colors.primary
         )
         Text(
