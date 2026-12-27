@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -14,9 +15,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.repositories.RestoreResult
 import com.thesunnahrevival.sunnahassistant.viewmodels.BackupRestoreProgress
 import com.thesunnahrevival.sunnahassistant.viewmodels.BackupRestoreViewModel
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.dialogs.EncryptBackupSheet
 import com.thesunnahrevival.sunnahassistant.views.dialogs.EnterDecryptionPasswordSheet
 import java.text.SimpleDateFormat
@@ -26,10 +27,7 @@ import java.util.Locale
 private const val BACK_UP_OPTION = 0
 
 @Composable
-fun BackupRestoreRoute(
-    mainViewModel: SunnahAssistantViewModel,
-    viewModel: BackupRestoreViewModel
-) {
+fun BackupRestoreRoute(viewModel: BackupRestoreViewModel) {
     val context = LocalContext.current
     val progress by viewModel.progress.collectAsState()
     val isEncryptSheetOpen by viewModel.isEncryptSheetOpen.collectAsState()
@@ -42,13 +40,7 @@ fun BackupRestoreRoute(
         if (uri == null) {
             viewModel.cancelOperation()
         } else {
-            viewModel.backUp { password ->
-                if (password == null) {
-                    mainViewModel.backupPlainData(uri)
-                } else {
-                    mainViewModel.backupEncryptedData(uri, password)
-                }
-            }
+            viewModel.backUp(uri)
         }
     }
     val openFile = rememberLauncherForActivityResult(
@@ -58,7 +50,7 @@ fun BackupRestoreRoute(
         if (uri == null) {
             viewModel.cancelOperation()
         } else {
-            viewModel.restore(uri, mainViewModel::restorePlainData)
+            viewModel.restore(uri)
         }
     }
 
@@ -88,9 +80,7 @@ fun BackupRestoreRoute(
     }
     encryptedBackupUri?.let { uri ->
         EnterDecryptionPasswordSheet(
-            onRestore = { password ->
-                viewModel.restore(uri) { mainViewModel.restoreEncryptedData(it, password) }
-            },
+            onRestore = { password -> viewModel.restore(uri, password) },
             onCancel = viewModel::cancelOperation
         )
     }
@@ -116,14 +106,25 @@ private fun getStatusMessage(progress: BackupRestoreProgress): String? = when (p
     BackupRestoreProgress.BackingUp -> stringResource(R.string.backing_up_data_please_wait)
     BackupRestoreProgress.Restoring -> stringResource(R.string.restoring_data_please_wait)
     BackupRestoreProgress.Restored -> stringResource(R.string.restore_successful)
-    is BackupRestoreProgress.Finished -> progress.message
+    BackupRestoreProgress.BackedUp -> stringResource(R.string.backup_successful)
+    BackupRestoreProgress.BackupFailed -> stringResource(R.string.backup_failed)
+    is BackupRestoreProgress.RestoreFailed -> stringResource(progress.reason.messageId)
 }
+
+@get:StringRes
+private val RestoreResult.Failure.messageId: Int
+    get() = when (this) {
+        RestoreResult.Failure.INCORRECT_PASSWORD -> R.string.restore_failed_incorrect_password
+        RestoreResult.Failure.INVALID_FILE -> R.string.restore_failed_invalid_file
+        RestoreResult.Failure.OTHER -> R.string.restore_failed
+    }
 
 private fun getStatus(progress: BackupRestoreProgress): BackupRestoreStatus? = when (progress) {
     BackupRestoreProgress.Idle -> null
     BackupRestoreProgress.BackingUp,
     BackupRestoreProgress.Restoring -> BackupRestoreStatus.IN_PROGRESS
+    BackupRestoreProgress.BackedUp,
     BackupRestoreProgress.Restored -> BackupRestoreStatus.SUCCESS
-    is BackupRestoreProgress.Finished ->
-        if (progress.isSuccessful) BackupRestoreStatus.SUCCESS else BackupRestoreStatus.ERROR
+    BackupRestoreProgress.BackupFailed,
+    is BackupRestoreProgress.RestoreFailed -> BackupRestoreStatus.ERROR
 }

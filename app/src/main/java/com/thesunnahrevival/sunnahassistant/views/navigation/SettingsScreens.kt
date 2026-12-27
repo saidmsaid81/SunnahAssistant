@@ -1,7 +1,7 @@
 package com.thesunnahrevival.sunnahassistant.views.navigation
 
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
+import com.thesunnahrevival.sunnahassistant.di.injectedViewModel
 import com.thesunnahrevival.sunnahassistant.views.settings.BackupRestoreRoute
 import com.thesunnahrevival.sunnahassistant.views.settings.CustomizeCategoriesRoute
 import com.thesunnahrevival.sunnahassistant.views.settings.FontSettingsRoute
@@ -47,7 +47,7 @@ internal fun NavGraphBuilder.settingsScreens(app: AppState) {
         Frame { FontSettingsRoute(app.mainViewModel) }
     }
     screen(app, Screen.BACKUP_RESTORE) {
-        Frame { BackupRestoreRoute(mainViewModel = app.mainViewModel, viewModel = viewModel()) }
+        Frame { BackupRestoreRoute(injectedViewModel()) }
     }
     screen(app, Screen.PRIVACY_SETTINGS) {
         Frame {

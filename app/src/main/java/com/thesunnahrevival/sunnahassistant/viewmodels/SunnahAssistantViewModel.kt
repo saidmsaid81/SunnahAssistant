@@ -4,14 +4,10 @@ import android.app.Application
 import android.app.NotificationManager
 import android.content.Context
 import android.content.res.Configuration
-import android.database.DatabaseUtils
-import android.database.sqlite.SQLiteDatabase
 import android.media.RingtoneManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.net.Uri
 import android.os.Build
-import android.util.Log
 import android.widget.Toast
 import androidx.annotation.ArrayRes
 import androidx.compose.runtime.getValue
@@ -33,6 +29,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.Ayah
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Surah
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
+import com.thesunnahrevival.sunnahassistant.data.repositories.BackupRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.QuranTranslationRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
@@ -40,9 +37,6 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRep
 import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository.Companion.getInstance
 import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.TRACK_READ_SURAH_PREFIX
-import com.thesunnahrevival.sunnahassistant.utilities.DB_NAME
-import com.thesunnahrevival.sunnahassistant.utilities.DB_NAME_TEMP
-import com.thesunnahrevival.sunnahassistant.utilities.Encryption
 import com.thesunnahrevival.sunnahassistant.utilities.NOTIFICATION_PERMISSION_REQUESTS_COUNT_KEY
 import com.thesunnahrevival.sunnahassistant.utilities.RETRY_AFTER_KEY
 import com.thesunnahrevival.sunnahassistant.utilities.ReminderManager
@@ -66,20 +60,16 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.IOException
-import java.io.ObjectInputStream
-import java.io.ObjectOutputStream
 import java.time.LocalDate
 import java.util.Date
 import java.util.Locale
-import javax.crypto.BadPaddingException
 import kotlin.math.roundToLong
 
 
 class SunnahAssistantViewModel(application: Application) : AndroidViewModel(application) {
     private val mRepository: SunnahAssistantRepository = getInstance(application)
     private val flagRepository: FlagRepository = FlagRepository.getInstance(application)
+    private val backupRepository: BackupRepository = BackupRepository.getInstance(application)
 
     private val resourcesRepository: ResourcesRepository = ResourcesRepository.getInstance(application)
 
@@ -108,11 +98,8 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     private var locationUpdateJob: Job? = null
     var isPrayerSettingsUpdated = false
 
-    @Volatile
-    private var settingsSave: Job? = null
-
     val isSavingSettings: Boolean
-        get() = settingsSave?.isActive == true
+        get() = mRepository.isSavingSettings
     var hasShownTallQuranUpgradePromptThisSession = false
     private val _reminderParametersFlow =
         MutableStateFlow(Pair(System.currentTimeMillis(), ""))
@@ -133,7 +120,7 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     private val _banner = MutableStateFlow<AppBannerType?>(null)
     val banner: StateFlow<AppBannerType?> = _banner.asStateFlow()
 
-    val isDataRestored: StateFlow<Boolean> = mRepository.isDataRestored
+    val isDataRestored: StateFlow<Boolean> = backupRepository.isDataRestored
     val statusBarHeight = MutableLiveData(0)
     val navBarHeight = MutableLiveData(0)
 
@@ -333,10 +320,9 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     }
 
     fun updatePrayerTimesData() {
-        val pendingSave = settingsSave
         viewModelScope.launch(Dispatchers.IO) {
             // The prayer times are calculated from the saved settings.
-            pendingSave?.join()
+            mRepository.awaitSettingsSaves()
             val settings = getAppSettingsValue()
             if (settings?.formattedAddress?.isNotBlank() == true) {
                 if (settings.isAutomaticPrayerAlertsEnabled) {
@@ -367,17 +353,8 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         return mRepository.getAppSettingsValue()
     }
 
-    /**
-     * Saves one at a time, so that the last change is also the one that stays. After a restore,
-     * screens that are still open must not put the old settings back.
-     */
-    @Synchronized
     fun updateSettings(settings: AppSettings) {
-        val previousSave = settingsSave
-        settingsSave = viewModelScope.launch(Dispatchers.IO) {
-            previousSave?.join()
-            if (!isDataRestored.value) mRepository.updateAppSettings(settings)
-        }
+        mRepository.saveSettings(settings)
     }
 
     /** Forgets the last result, and stops the update if it is still running. */
@@ -576,7 +553,7 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
             longitude = result.geometry.location.lng
         )
         settingsValue = updatedSettings
-        mRepository.updateAppSettings(updatedSettings)
+        mRepository.saveSettings(updatedSettings).join()
         isPrayerSettingsUpdated = true
     }
 
@@ -605,7 +582,7 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
 
     /** Brings what is stored in line with the app's language, and counts the launch if it is one. */
     suspend fun onAppOpened(isNewLaunch: Boolean): AppSettings? = mRepository.restoreLock.withLock {
-        settingsSave?.join()
+        mRepository.awaitSettingsSaves()
         val initialValue = settingsValue
         val savedSettings = getAppSettingsValue() ?: return@withLock null
         val language = getLocale().language
@@ -678,198 +655,7 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
 
     fun getTemplateToDos() = TemplateToDos().getTemplateToDos(getContext())
 
-    fun backupPlainData(dataUri: Uri?): Pair<Boolean, String> {
-        return doBackup(dataUri, readDatabaseFile())
-    }
-
-    fun backupEncryptedData(dataUri: Uri?, password: String): Pair<Boolean, String> {
-        return doBackup(dataUri, Encryption().encrypt(readDatabaseFile(), password))
-    }
-
-    /** Closes the database only if it has to, because open screens stop updating after that. */
-    private fun readDatabaseFile(): ByteArray {
-        if (!mRepository.flushDBToFile()) mRepository.closeDB()
-        return getContext().getDatabasePath(DB_NAME).readBytes()
-    }
-
-    private fun doBackup(dataUri: Uri?, inputData: Any): Pair<Boolean, String> {
-        return try {
-            val outputStream =
-                dataUri?.let { getContext().contentResolver.openOutputStream(it) }
-                    ?: return Pair(false, "")
-
-            if (inputData is ByteArray) { //Plain Text
-                outputStream.use {
-                    it.write(inputData)
-                }
-            } else { //Encrypted
-                ObjectOutputStream(outputStream).use {
-                    it.writeObject(inputData)
-                }
-            }
-
-            Pair(true, getContext().getString(R.string.backup_successful))
-        } catch (exception: Exception) {
-            Log.e("Back up Exception", exception.message.toString())
-            Pair(false, getContext().getString(R.string.backup_failed))
-        }
-    }
-
-    /** Returns null instead of whether it worked if the file is not a database, so may be encrypted. */
-    suspend fun restorePlainData(dataUri: Uri?): Pair<Boolean?, String> {
-        val backupInputStream =
-            dataUri?.let { getContext().contentResolver.openInputStream(it) }
-                ?: return Pair(false, "")
-
-        return mRepository.restoreLock.withLock {
-            val backup = backupInputStream.use { it.readBytes() }
-            // Checked before the database is replaced, because open screens still read it.
-            if (backup.isSQLiteDatabase()) doRestore(backup) else Pair(null, "")
-        }
-    }
-
-    suspend fun restoreEncryptedData(dataUri: Uri?, password: String): Pair<Boolean, String> {
-        val backupInputStream =
-            dataUri?.let { getContext().contentResolver.openInputStream(it) }
-                ?: return Pair(false, "")
-
-        return withContext(Dispatchers.IO) {
-            mRepository.restoreLock.withLock {
-                try {
-                    ObjectInputStream(backupInputStream).use {
-                        when (val data = it.readObject()) {
-                            is Map<*, *> -> {
-                                if (data.containsKey("iv") && data.containsKey("salt") && data.containsKey(
-                                        "encrypted"
-                                    )
-                                ) {
-                                    val iv = data["iv"]
-                                    val salt = data["salt"]
-                                    val encrypted = data["encrypted"]
-
-                                    val decrypted =
-                                        if (iv is ByteArray && salt is ByteArray && encrypted is ByteArray) {
-                                            Encryption().decrypt(
-                                                hashMapOf(
-                                                    "iv" to iv,
-                                                    "salt" to salt,
-                                                    "encrypted" to encrypted
-                                                ), password
-                                            )
-                                        } else
-                                            null
-                                    // A few wrong passwords decrypt to garbage without an error.
-                                    if (decrypted?.isSQLiteDatabase() == false) {
-                                        throw BadPaddingException()
-                                    }
-                                    if (decrypted != null)
-                                        return@withContext doRestore(decrypted)
-
-                                }
-                            }
-                        }
-                    }
-                    return@withContext Pair(
-                        false,
-                        getContext().getString(R.string.restore_failed_invalid_file)
-                    )
-                } catch (exception: Exception) {
-                    Log.e("Decryption Exception", exception.toString())
-                    when (exception) {
-                        is BadPaddingException -> {
-                            return@withContext Pair(
-                                false,
-                                getContext().getString(R.string.restore_failed_incorrect_password)
-                            )
-                        }
-                        else -> return@withContext Pair(
-                            false,
-                            getContext().getString(R.string.restore_failed_invalid_file)
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    private suspend fun doRestore(dataToRestore: ByteArray): Pair<Boolean, String> {
-        return withContext(Dispatchers.IO) {
-            // Checked first: open screens stop updating once the database is closed.
-            if (!isAppBackup(dataToRestore)) {
-                return@withContext Pair(
-                    false,
-                    getContext().getString(R.string.restore_failed_invalid_file)
-                )
-            }
-            settingsSave?.join()
-            val existingDataTempFile = getContext().getDatabasePath(DB_NAME_TEMP)
-            val databaseFile = getContext().getDatabasePath(DB_NAME)
-            try {
-                //The temp db file will be used if restoring fails
-                mRepository.runWhileDBClosed {
-                    databaseFile.copyTo(existingDataTempFile, overwrite = true)
-                }
-            } catch (exception: IOException) {
-                Log.e("Restore Exception", exception.toString())
-                existingDataTempFile.delete()
-                return@withContext Pair(false, getContext().getString(R.string.restore_failed))
-            }
-
-            val restoredSettings = try {
-                mRepository.runWhileDBClosed { databaseFile.writeBytes(dataToRestore) }
-                getAppSettingsValue()
-            } catch (exception: Exception) {
-                Log.e("Restore Exception", exception.toString())
-                null
-            }
-
-            if (restoredSettings == null) {
-                mRepository.runWhileDBClosed {
-                    existingDataTempFile.copyTo(databaseFile, overwrite = true)
-                }
-                existingDataTempFile.delete()
-                return@withContext Pair(
-                    false,
-                    getContext().getString(R.string.restore_failed_invalid_file)
-                )
-            }
-            mRepository.updateAppSettings(
-                restoredSettings.copy(
-                    notificationToneUri = RingtoneManager.getActualDefaultRingtoneUri(
-                        getContext(), RingtoneManager.TYPE_NOTIFICATION
-                    )
-                )
-            )
-            QuranTranslationRepository.getInstance(getContext()).resetUpdateCheckCache()
-            existingDataTempFile.delete()
-            mRepository.setDataRestored(true)
-            Pair(true, getContext().getString(R.string.restore_successful))
-        }
-    }
-
-    fun onRestartedAfterRestore() = mRepository.setDataRestored(false)
-
-    /** False for another app's database, a damaged file and a backup from a newer app version. */
-    private fun isAppBackup(data: ByteArray): Boolean {
-        val copy = File(getContext().cacheDir, "backup_to_check.db")
-        return try {
-            copy.writeBytes(data)
-            SQLiteDatabase.openDatabase(copy.path, null, SQLiteDatabase.OPEN_READWRITE).use {
-                it.version <= mRepository.getDBVersion() &&
-                    DatabaseUtils.queryNumEntries(it, "app_settings") > 0
-            }
-        } catch (exception: Exception) {
-            Log.e("Restore Exception", exception.toString())
-            false
-        } finally {
-            SQLiteDatabase.deleteDatabase(copy)
-        }
-    }
-
-    private fun ByteArray.isSQLiteDatabase(): Boolean {
-        val header = "SQLite format 3\u0000".toByteArray()
-        return size > header.size && copyOf(header.size).contentEquals(header)
-    }
+    suspend fun onRestartedAfterRestore() = backupRepository.onAppRestarted()
 
     fun setSelectedAyahId(ayahId: Int?) {
         _selectedAyahId.value = ayahId
