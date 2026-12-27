@@ -153,9 +153,6 @@
         ‣ Fixed sharing a To-Do from a reminder notification.\n
         ‣ Fixed weekly reminders such as Reading Suratul Kahf sometimes notifying on the wrong day.\n
         ‣ Fixed some reminders for the next day notifying a day early.\n
-        ‣ Fixed reminders notifying at a different time than the one shown in some countries, and around the days when the clocks change.\n
-        ‣ Fixed suggestions that depend on prayer times sometimes appearing at the wrong time.\n
-        ‣ Fixed Daily Hadith not loading when the app is in Arabic and some other languages.\n
         ‣ Improved app stability and overall performance.
     </string>
     <string name="add_or_delete_categories">Add or Delete Categories</string>
