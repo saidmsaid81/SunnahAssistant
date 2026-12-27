@@ -648,10 +648,6 @@
 
     <!-- Adhan column on prayer rows with a custom time -->
     <string name="adhan_label">الأذان</string>
-    <string name="adhan_in">بعد %s</string>
-    <string name="duration_minutes">%d د</string>
-    <string name="duration_hours">%d س</string>
-    <string name="duration_hours_minutes">%1$d س %2$d د</string>
 
     <!-- Full-screen tall Quran pages upgrade -->
     <string name="tall_quran_upgrade_title">صفحات قرآن أكبر بملء الشاشة</string>

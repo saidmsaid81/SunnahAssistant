@@ -128,9 +128,6 @@ fun ToDoListHost(
         snackbarHostState = snackbarHostState,
         formatTime = { millis -> formatTimeInMilliseconds(context, millis) },
         isReminderDisabled = ::isReminderDisabled,
-        formatAdhanCountdown = { minutes ->
-            resources.getString(R.string.adhan_in, formatDuration(resources, minutes))
-        },
         onCategorySelected = viewModel::showCategory,
         onNudgeClick = onNudgeClick,
         onNudgeDismiss = onNudgeDismiss,
@@ -197,14 +194,4 @@ private fun getCategoryChips(categories: Set<String>?, resources: Resources): Li
     val sortedCategories = listOf(prayerCategory) + (categories - prayerCategory)
     return listOf(CategoryChipItem(resources.getString(R.string.display_all), filterValue = "")) +
         sortedCategories.map { CategoryChipItem(label = it, filterValue = it) }
-}
-
-private fun formatDuration(resources: Resources, totalMinutes: Int): String {
-    val hours = totalMinutes / 60
-    val minutes = totalMinutes % 60
-    return when {
-        hours == 0 -> resources.getString(R.string.duration_minutes, minutes)
-        minutes == 0 -> resources.getString(R.string.duration_hours, hours)
-        else -> resources.getString(R.string.duration_hours_minutes, hours, minutes)
-    }
 }

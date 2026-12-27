@@ -94,7 +94,6 @@ data class TodayUiState(
     val banner: AppBannerState? = null,
     val sunriseTimeText: String? = null,
     val adhanTimes: AdhanTimes? = null,
-    val currentTimeMillis: Long = 0L,
     val showOnboardingCoach: Boolean = false,
     val calendarSelectedDate: LocalDate = today(),
     val calendarToday: LocalDate = today(),
@@ -110,7 +109,6 @@ fun TodayScreen(
     snackbarHostState: SnackbarHostState,
     formatTime: (Long) -> String,
     isReminderDisabled: (ToDo) -> Boolean,
-    formatAdhanCountdown: (Int) -> String,
     onCategorySelected: (String) -> Unit,
     onNudgeClick: () -> Unit,
     onNudgeDismiss: () -> Unit,
@@ -283,10 +281,8 @@ fun TodayScreen(
                                 isComplete = false,
                                 sunriseTimeText = uiState.sunriseTimeText,
                                 adhanTimes = uiState.adhanTimes,
-                                currentTimeMillis = uiState.currentTimeMillis,
                                 formatTime = formatTime,
-                                isReminderDisabled = isReminderDisabled,
-                                formatAdhanCountdown = formatAdhanCountdown
+                                isReminderDisabled = isReminderDisabled
                             )
                             val boundsModifier = if (uiState.showOnboardingCoach && index == 0) {
                                 Modifier.onGloballyPositioned { coords ->
@@ -318,11 +314,9 @@ fun TodayScreen(
                                 toDo = toDo,
                                 isComplete = true,
                                 sunriseTimeText = uiState.sunriseTimeText,
-                                adhanTimes = null,
-                                currentTimeMillis = uiState.currentTimeMillis,
+                                adhanTimes = uiState.adhanTimes,
                                 formatTime = formatTime,
-                                isReminderDisabled = isReminderDisabled,
-                                formatAdhanCountdown = formatAdhanCountdown
+                                isReminderDisabled = isReminderDisabled
                             )
 
                             ToDoSwipeCard(
@@ -377,19 +371,16 @@ private fun buildToDoCardModel(
     isComplete: Boolean,
     sunriseTimeText: String?,
     adhanTimes: AdhanTimes?,
-    currentTimeMillis: Long,
     formatTime: (Long) -> String,
-    isReminderDisabled: (ToDo) -> Boolean,
-    formatAdhanCountdown: (Int) -> String
+    isReminderDisabled: (ToDo) -> Boolean
 ): ToDoCardUiModel {
     val isFajr = toDo.isAutomaticPrayerTime() && toDo.id.toString().endsWith("0")
-    val adhanColumnModel = if (toDo.isAutomaticPrayerTime() && !isComplete) {
+    val adhanColumnModel = if (toDo.isAutomaticPrayerTime()) {
         val prayerIndex = abs(toDo.id) % 10
-        adhanTimes?.columnFor(prayerIndex, currentTimeMillis)?.let { column ->
+        adhanTimes?.columnFor(prayerIndex)?.let { column ->
             AdhanColumnUiModel(
                 adhanTimeText = formatTime(column.adhanAtMillis),
-                isSetBeforeAdhan = column.isSetBeforeAdhan,
-                countdownText = column.minutesUntilAdhan?.let(formatAdhanCountdown)
+                isSetBeforeAdhan = column.isSetBeforeAdhan
             )
         }
     } else {

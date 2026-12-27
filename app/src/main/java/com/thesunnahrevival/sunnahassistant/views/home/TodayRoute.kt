@@ -84,7 +84,6 @@ fun TodayRoute(
             isHijriDateShown = includeHijriDate,
             nudgeText = nudge?.let { getNudgeText(it) },
             banner = rememberAppBanner(appViewModel, AppBannerType.entries, onOpenWebView),
-            currentTimeMillis = currentTimeMillis,
             showOnboardingCoach = showOnboardingCoach
         ),
         onNavigate = onNavigate,

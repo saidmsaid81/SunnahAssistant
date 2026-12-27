@@ -61,8 +61,7 @@ import kotlin.math.roundToInt
 @Immutable
 data class AdhanColumnUiModel(
     val adhanTimeText: String,
-    val isSetBeforeAdhan: Boolean,
-    val countdownText: String?
+    val isSetBeforeAdhan: Boolean
 )
 
 @Immutable
@@ -342,32 +341,20 @@ fun ToDoCard(
                         Text(
                             text = stringResource(R.string.adhan_label),
                             fontSize = 11.sp,
-                            color = extendedColors.textSecondary,
+                            color = secondaryTextColor,
                             maxLines = 1
                         )
                         Text(
                             text = adhan.adhanTimeText,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (adhan.isSetBeforeAdhan) {
+                            color = if (adhan.isSetBeforeAdhan && !item.isComplete) {
                                 extendedColors.adhanWarning
                             } else {
-                                extendedColors.textPrimary
+                                primaryTextColor
                             },
                             maxLines = 1
                         )
-                        adhan.countdownText?.let { countdown ->
-                            Text(
-                                text = countdown,
-                                style = MaterialTheme.typography.caption,
-                                color = if (adhan.isSetBeforeAdhan) {
-                                    extendedColors.adhanWarning
-                                } else {
-                                    extendedColors.adhanUpcoming
-                                },
-                                maxLines = 1
-                            )
-                        }
                     }
                 }
             }

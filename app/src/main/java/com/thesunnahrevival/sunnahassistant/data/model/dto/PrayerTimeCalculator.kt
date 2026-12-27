@@ -14,12 +14,9 @@ import com.thesunnahrevival.sunnahassistant.utilities.parseSavedTime
 import com.thesunnahrevival.sunnahassistant.utilities.toDoMonth
 import com.thesunnahrevival.sunnahassistant.utilities.toToDoSeconds
 import com.thesunnahrevival.sunnahassistant.utilities.withoutSeconds
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
@@ -68,19 +65,13 @@ class PrayerTimeCalculator(
     /** Null when they cannot be calculated for that day. */
     fun getAdhanTimes(date: LocalDate): AdhanTimes? {
         val calculated = calculate(date)?.toList() ?: return null
-        val previousDayIsha = calculate(date.minus(1, DateTimeUnit.DAY))?.isha
         val differences = calculated.mapIndexed { index, adhan ->
             customMinusAdhanMinutes(
                 customTimes[index], adhan.toTimeOfDay(), wrapsMidnight = index == ISHA_INDEX
             )
         }
         return AdhanTimes(
-            // Drop the seconds so the countdown agrees with the HH:mm shown on the row
-            adhanAtMillis = calculated.map(::truncateToMinute),
-            previousDayIshaMillis = truncateToMinute(
-                // Without a calculated Isha, this day's Fajr is next from midnight on
-                previousDayIsha ?: date.atStartOfDayIn(timeZone)
-            ),
+            adhanAtMillis = calculated.map { it.toEpochMilliseconds() },
             customMinusAdhanMinutes = differences
         )
     }
@@ -137,7 +128,6 @@ private const val ISHA_INDEX = 4
 private const val SECONDS_IN_MINUTE = 60
 private const val MINUTES_IN_DAY = 24 * 60
 private const val MINUTES_IN_HALF_DAY = 12 * 60
-private const val MINUTE_MILLIS = 60_000L
 
 /** In the order of the prayers, so without the sunrise. */
 private fun PrayerTimes.toList(): List<Instant> = listOf(fajr, dhuhr, asr, maghrib, isha)
@@ -172,9 +162,6 @@ private fun toAdhanHighLatitudeRule(savedNumber: Int): HighLatitudeRule = when (
     1 -> HighLatitudeRule.SEVENTH_OF_THE_NIGHT
     else -> HighLatitudeRule.TWILIGHT_ANGLE
 }
-
-private fun truncateToMinute(instant: Instant): Long =
-    instant.toEpochMilliseconds().let { it - it % MINUTE_MILLIS }
 
 private fun customMinusAdhanMinutes(
     customTime: String?,

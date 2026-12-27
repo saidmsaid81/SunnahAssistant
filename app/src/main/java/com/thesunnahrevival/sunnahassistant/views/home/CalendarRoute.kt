@@ -59,7 +59,6 @@ fun CalendarRoute(
             banner = rememberAppBanner(
                 appViewModel, listOf(AppBannerType.FIX_NOTIFICATIONS), onOpenWebView
             ),
-            currentTimeMillis = currentTimeMillis,
             calendarSelectedDate = clampCalendarDate(selectedDate, today),
             calendarToday = today,
             includeHijriDateInCalendar = settings?.includeHijriDateInCalendar ?: true,
