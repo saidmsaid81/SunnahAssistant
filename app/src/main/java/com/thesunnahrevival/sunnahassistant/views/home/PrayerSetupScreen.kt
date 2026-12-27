@@ -1,7 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.views.home
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +29,7 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
 import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
+import com.thesunnahrevival.sunnahassistant.views.customviews.ScreenHeading
 import com.thesunnahrevival.sunnahassistant.views.settings.SettingsClickableRow
 import com.thesunnahrevival.sunnahassistant.views.settings.SettingsDropdownRow
 
@@ -86,23 +86,6 @@ fun PrayerSetupScreen(
                 LinkButton(stringResource(R.string.not_now), onNotNowClick)
             }
         }
-    }
-}
-
-@Composable
-internal fun ScreenHeading(title: String, text: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.h6,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.extendedColors.textPrimary
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.body2,
-            color = MaterialTheme.extendedColors.textSecondary
-        )
     }
 }
 
@@ -180,18 +163,16 @@ private fun TodaysPrayerTimes(uiState: PrayerSetupUiState) {
                 }
             }
         }
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = stringResource(
-                    when {
-                        uiState.city == null -> R.string.prayer_times_need_city
-                        uiState.prayerTimes.isEmpty() -> R.string.no_prayer_times_today
-                        else -> R.string.compare_with_your_mosque
-                    }
-                ),
-                style = MaterialTheme.typography.body2,
-                color = extendedColors.textSecondary
-            )
-        }
+        Text(
+            text = stringResource(
+                when {
+                    uiState.city == null -> R.string.prayer_times_need_city
+                    uiState.prayerTimes.isEmpty() -> R.string.no_prayer_times_today
+                    else -> R.string.compare_with_your_mosque
+                }
+            ),
+            style = MaterialTheme.typography.body2,
+            color = extendedColors.textSecondary
+        )
     }
 }

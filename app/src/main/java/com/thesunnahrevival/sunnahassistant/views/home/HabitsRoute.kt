@@ -57,7 +57,11 @@ fun HabitsRoute(
         onTimeClick = { id -> editedHabitId = id },
         onAddClick = {
             val toDos = viewModel.addSelected()
-            if (toDos.any { it.isReminderEnabled }) onRequestNotificationPermission()
+            // It has already been asked when prayer alerts were turned on.
+            val isPermissionAsked = choices?.areTimesSuggested == true
+            if (!isPermissionAsked && toDos.any { it.isReminderEnabled }) {
+                onRequestNotificationPermission()
+            }
             if (toDos.any(::isHiddenUntilFriday)) {
                 Toast.makeText(context, R.string.kahf_shows_on_fridays, Toast.LENGTH_LONG).show()
             }
@@ -65,12 +69,13 @@ fun HabitsRoute(
         },
         onNotNowClick = onClose
     )
-    editedHabitId?.let { id ->
+    val editedHabit = choices?.habits?.find { it.template.id == editedHabitId }
+    if (editedHabit != null) {
         TimePickerDialog(
-            initialTime = choices?.habits?.find { it.template.id == id }?.time ?: timeNow(),
+            initialTime = editedHabit.time ?: timeNow(),
             onConfirm = { time ->
                 editedHabitId = null
-                viewModel.setTime(id, time)
+                viewModel.setTime(editedHabit.template.id, time)
             },
             onDismiss = { editedHabitId = null }
         )

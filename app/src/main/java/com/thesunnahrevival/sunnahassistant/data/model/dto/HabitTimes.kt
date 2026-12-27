@@ -11,6 +11,8 @@ import kotlinx.datetime.LocalTime
 
 private const val MINUTES_IN_DAY = 24 * 60
 private const val ROUND_TO_MINUTES = 5
+private const val MINUTES_FROM_SUNRISE_TO_DHUHA = 20
+private val USUAL_DHUHA_TIME = LocalTime(8, 0)
 
 /** The templates in the list of Sunnah habits, in the order in which they are shown. */
 val HABIT_TEMPLATE_IDS = listOf(
@@ -25,15 +27,15 @@ val HABIT_TEMPLATE_IDS = listOf(
 
 /**
  * A time for every habit by its template id, going by [prayerTimes], which start with Fajr. Dhuha
- * has none on a day when the usual time for it is not between Fajr and Dhuhr.
+ * waits until the sun has risen, and has no time on a day when that is too close to Dhuhr.
  */
-fun getSuggestedHabitTimes(prayerTimes: List<LocalTime>): Map<Int, LocalTime> {
+fun getSuggestedHabitTimes(prayerTimes: List<LocalTime>, sunrise: LocalTime): Map<Int, LocalTime> {
     val (fajr, dhuhr, asr, _, isha) = prayerTimes
-    val dhuha = LocalTime(8, 0)
+    val dhuha = maxOf(USUAL_DHUHA_TIME, sunrise.plusMinutesRoundedUp(MINUTES_FROM_SUNRISE_TO_DHUHA))
     return buildMap {
         put(READING_MORNING_ADHKAAR_ID, fajr.plusMinutesRoundedUp(25))
         put(READING_QURAN_ID, fajr.plusMinutesRoundedUp(30))
-        if (dhuha in fajr..dhuhr) put(PRAYING_DHUHA_ID, dhuha)
+        if (dhuha < dhuhr) put(PRAYING_DHUHA_ID, dhuha)
         put(READING_EVENING_ADHKAAR_ID, asr.plusMinutesRoundedUp(25))
         put(READING_SURATUL_KAHF_ID, fajr.plusMinutesRoundedUp(45))
         put(READING_SURATUL_MULK_ID, isha.plusMinutesRoundedUp(30))

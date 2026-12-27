@@ -33,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.thesunnahrevival.sunnahassistant.R
@@ -162,9 +161,7 @@ private fun SwipeBackground(action: SwipeAction) {
             painter = painterResource(
                 if (isComplete) R.drawable.ic_mark_as_complete else R.drawable.ic_delete
             ),
-            contentDescription = stringResource(
-                if (isComplete) R.string.mark_as_complete else R.string.delete
-            ),
+            contentDescription = null,
             tint = MaterialTheme.colors.onPrimary,
             modifier = Modifier.size(32.dp)
         )

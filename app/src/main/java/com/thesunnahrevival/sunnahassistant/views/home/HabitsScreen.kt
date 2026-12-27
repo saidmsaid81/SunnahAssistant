@@ -36,6 +36,7 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
 import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
+import com.thesunnahrevival.sunnahassistant.views.customviews.ScreenHeading
 
 /** [timeText] is null while no time is chosen. */
 @Immutable

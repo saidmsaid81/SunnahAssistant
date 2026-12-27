@@ -38,7 +38,7 @@ fun PrimaryButton(
         shape = ButtonShape,
         colors = ButtonDefaults.buttonColors(
             backgroundColor = MaterialTheme.colors.primary,
-            contentColor = Color.White
+            contentColor = MaterialTheme.colors.onPrimary
         ),
         modifier = modifier
             .fillMaxWidth()

@@ -50,6 +50,8 @@ class TodayViewModel(
 
     fun updateSettings(isPrayerAlertsEnabled: Boolean, hasLocation: Boolean) {
         _settingsState.value = SettingsState(isPrayerAlertsEnabled, hasLocation)
+        // Or it would ask again when the user turns the alerts off later.
+        if (isPrayerAlertsEnabled && hasLocation) firstRunGuide.dismissPrayerCard()
     }
 
     fun onPracticeStepDone(step: PracticeStep) = firstRunGuide.onPracticeStepDone(step)
