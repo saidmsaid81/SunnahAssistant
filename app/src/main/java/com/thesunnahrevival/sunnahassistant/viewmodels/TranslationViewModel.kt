@@ -1,11 +1,10 @@
 package com.thesunnahrevival.sunnahassistant.viewmodels
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Translation
 import com.thesunnahrevival.sunnahassistant.data.repositories.QuranTranslationRepository
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -13,9 +12,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-open class TranslationViewModel(application: Application) : AndroidViewModel(application) {
-    private val quranTranslationRepository =
-        QuranTranslationRepository.getInstance(application)
+/** The translations that can be chosen, for the screens that show ayahs with them. */
+abstract class TranslationViewModel(
+    protected val quranTranslationRepository: QuranTranslationRepository,
+    protected val ioDispatcher: CoroutineDispatcher
+) : ViewModel() {
 
     private val _translationsDownloadInProgress = MutableStateFlow<Set<Int>>(emptySet())
     private val _translationsWithUpdatesAvailable = MutableStateFlow<Set<Int>>(emptySet())
@@ -46,7 +47,7 @@ open class TranslationViewModel(application: Application) : AndroidViewModel(app
     )
 
     fun toggleTranslationSelection(translation: Translation, order: Int, callback: suspend () -> Unit) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             _translationsDownloadInProgress.value = _translationsDownloadInProgress.value + translation.id
             val didUpdate = try {
                 val updatedTranslation = translation.copy(selected = !translation.selected)
@@ -68,13 +69,13 @@ open class TranslationViewModel(application: Application) : AndroidViewModel(app
 
     fun refreshInstalledTranslationUpdates() {
         if (refreshUpdatesJob?.isActive == true) return
-        refreshUpdatesJob = viewModelScope.launch(Dispatchers.IO) {
+        refreshUpdatesJob = viewModelScope.launch(ioDispatcher) {
             _translationsWithUpdatesAvailable.value = quranTranslationRepository.getInstalledTranslationUpdates()
         }
     }
 
     fun updateInstalledTranslations(onComplete: suspend (Boolean) -> Unit = {}) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             _isUpdatingInstalledTranslations.value = true
             _updateProgress.value = null
             val updatesToDownload = _translationsWithUpdatesAvailable.value
@@ -98,7 +99,7 @@ open class TranslationViewModel(application: Application) : AndroidViewModel(app
         translation: Translation,
         onComplete: suspend (Boolean) -> Unit = {}
     ) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             _translationsDownloadInProgress.value = _translationsDownloadInProgress.value + translation.id
             val didUpdate = try {
                 val updated = quranTranslationRepository.updateInstalledTranslation(translation.id)

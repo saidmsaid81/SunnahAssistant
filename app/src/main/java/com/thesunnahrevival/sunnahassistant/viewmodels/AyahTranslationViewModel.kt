@@ -1,22 +1,22 @@
 package com.thesunnahrevival.sunnahassistant.viewmodels
 
-import android.app.Application
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.lifecycle.viewModelScope
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FullAyahDetails
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Footnote
 import com.thesunnahrevival.sunnahassistant.data.repositories.QuranTranslationRepository
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-open class AyahTranslationViewModel(application: Application) : TranslationViewModel(application) {
-
-    private val quranTranslationRepository = QuranTranslationRepository.getInstance(getApplication())
+open class AyahTranslationViewModel(
+    quranTranslationRepository: QuranTranslationRepository,
+    ioDispatcher: CoroutineDispatcher
+) : TranslationViewModel(quranTranslationRepository, ioDispatcher) {
 
     private val _selectedAyah = MutableStateFlow<FullAyahDetails?>(null)
     val selectedAyah = _selectedAyah.asStateFlow()
@@ -29,7 +29,7 @@ open class AyahTranslationViewModel(application: Application) : TranslationViewM
     fun loadAyah(ayahId: Int) {
         loadAyahJob?.cancel()
         loadAyahJob = viewModelScope.launch {
-            val ayah = withContext(Dispatchers.IO) {
+            val ayah = withContext(ioDispatcher) {
                 quranTranslationRepository.getFullAyahDetailsById(ayahId)
             } ?: return@launch
             if (_selectedAyah.value == null) refreshInstalledTranslationUpdates()
@@ -47,12 +47,11 @@ open class AyahTranslationViewModel(application: Application) : TranslationViewM
         val footnoteKey = "$ayahTranslationId-$footnoteNumber"
 
         if (_visibleFootnotes.remove(footnoteKey) == null) {
-            viewModelScope.launch(Dispatchers.IO) {
+            viewModelScope.launch(ioDispatcher) {
                 quranTranslationRepository.getFootnote(ayahTranslationId, footnoteNumber)?.let { footnote ->
                     _visibleFootnotes[footnoteKey] = footnote
                 }
             }
         }
     }
-
 }

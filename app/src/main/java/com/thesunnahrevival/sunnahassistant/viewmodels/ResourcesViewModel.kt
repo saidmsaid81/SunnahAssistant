@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 
 class ResourcesViewModel(
@@ -42,13 +43,10 @@ class ResourcesViewModel(
                 
                 repository.prepopulateResourcesData()
 
-                val language = adhkaarLanguage.current()
-
-                
                 combine(
                     surahRepository.getFirst3Surahs(),
                     _lastReadSurah,
-                    adhkaarChapterRepository.getFirstThreeChapters(language),
+                    adhkaarLanguage.changes.flatMapLatest(adhkaarChapterRepository::getFirstThreeChapters),
                     repository.isTallUpgradeAvailableFlow()
                 ) { surahs, lastReadSurah, adhkaarChapters, showTallQuranUpgradeCard ->
                     ResourcesUIState(

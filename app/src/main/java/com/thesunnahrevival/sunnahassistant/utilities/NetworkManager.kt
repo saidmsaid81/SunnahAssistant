@@ -11,20 +11,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-class NetworkManager private constructor(private val applicationContext: Context) {
+interface NetworkManager {
 
-    companion object {
-        @Volatile
-        private var instance: NetworkManager? = null
+    /** Null while there is no connection. */
+    val networkCapabilitiesFlow: Flow<NetworkCapabilities?>
+}
 
-        fun getInstance(context: Context): NetworkManager {
-            return instance ?: synchronized(this) {
-                instance ?: NetworkManager(context.applicationContext).also { instance = it }
-            }
-        }
-    }
+class DefaultNetworkManager(private val applicationContext: Context) : NetworkManager {
 
-    val networkCapabilitiesFlow: Flow<NetworkCapabilities?> = callbackFlow {
+    override val networkCapabilitiesFlow: Flow<NetworkCapabilities?> = callbackFlow {
         val connectivityManager =
             applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
@@ -62,5 +57,4 @@ class NetworkManager private constructor(private val applicationContext: Context
             connectivityManager.unregisterNetworkCallback(networkCallback)
         }
     }.distinctUntilChanged()
-
 }

@@ -1,29 +1,31 @@
 package com.thesunnahrevival.sunnahassistant.viewmodels
 
-import android.app.Application
-import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNextActionRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextActionsData
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class ResourcesNextActionViewModel(application: Application) : AndroidViewModel(application) {
-    private val resourcesNextActionRepository = ResourcesNextActionRepository.getInstance(getApplication())
-    private val adhkaarResourcesNextActionRepository = AdhkaarResourcesNextActionRepository.getInstance(getApplication())
+class ResourcesNextActionViewModel(
+    private val resourcesNextActionRepository: ResourcesNextActionRepository,
+    private val adhkaarResourcesNextActionRepository: AdhkaarResourcesNextActionRepository,
+    private val ioDispatcher: CoroutineDispatcher
+) : ViewModel() {
 
     private val _nextActionsData = MutableStateFlow<NextActionsData?>(null)
     val nextActionsData: StateFlow<NextActionsData?> = _nextActionsData.asStateFlow()
@@ -44,6 +46,11 @@ class ResourcesNextActionViewModel(application: Application) : AndroidViewModel(
     var markedAsCompleteCount by mutableIntStateOf(0)
         private set
 
+    private val _markedAsComplete = Channel<Unit>(Channel.BUFFERED)
+
+    /** Emits once for each to-do that has been marked as complete. Waits while nothing collects it. */
+    val markedAsComplete: Flow<Unit> = _markedAsComplete.receiveAsFlow()
+
     fun onActionUsed() {
         hasUsedAction = true
     }
@@ -51,7 +58,7 @@ class ResourcesNextActionViewModel(application: Application) : AndroidViewModel(
     fun openForQuranPage(page: Int) = openSheet {
         lastQuranPage = page
         _nextActionsData.value =
-            withContext(Dispatchers.IO) { resourcesNextActionRepository.getNextActions(page) }
+            withContext(ioDispatcher) { resourcesNextActionRepository.getNextActions(page) }
     }
 
     fun openForAdhkaarChapter(chapterId: Int) = openSheet {
@@ -79,19 +86,22 @@ class ResourcesNextActionViewModel(application: Application) : AndroidViewModel(
     }
 
     fun markToDoAsComplete(toDoId: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
-            resourcesNextActionRepository.markToDoAsComplete(toDoId)
-            lastQuranPage?.let {
-                _nextActionsData.value = resourcesNextActionRepository.getNextActions(it)
+        viewModelScope.launch {
+            withContext(ioDispatcher) {
+                resourcesNextActionRepository.markToDoAsComplete(toDoId)
+                reloadNextActions()
             }
-            lastAdhkaarChapterId?.let {
-                _nextActionsData.value = adhkaarResourcesNextActionRepository.getAdhkaarNextActions(it).first()
-            }
-            withContext(Dispatchers.Main) {
-                markedAsCompleteCount++
-                Toast.makeText(getApplication(), R.string.marked_as_complete, Toast.LENGTH_SHORT).show()
-            }
+            markedAsCompleteCount++
+            _markedAsComplete.send(Unit)
         }
     }
 
+    private suspend fun reloadNextActions() {
+        lastQuranPage?.let {
+            _nextActionsData.value = resourcesNextActionRepository.getNextActions(it)
+        }
+        lastAdhkaarChapterId?.let {
+            _nextActionsData.value = adhkaarResourcesNextActionRepository.getAdhkaarNextActions(it).first()
+        }
+    }
 }

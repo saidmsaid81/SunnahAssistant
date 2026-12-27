@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.di.injectedViewModel
@@ -25,10 +24,10 @@ internal fun NavGraphBuilder.quranScreens(app: AppState) {
         Frame(defaultBars().copy(showUpArrow = false, isFullScreen = true)) {
             QuranReaderRoute(
                 mainViewModel = app.mainViewModel,
-                viewModel = viewModel(),
-                ayahTranslationViewModel = viewModel(),
-                downloadFileViewModel = viewModel(),
-                nextActionViewModel = viewModel(),
+                viewModel = injectedViewModel(),
+                ayahTranslationViewModel = injectedViewModel(),
+                downloadFileViewModel = injectedViewModel(),
+                nextActionViewModel = injectedViewModel(),
                 notificationId = getNumber(NOTIFICATION_ID),
                 onOpenPageTranslation = { navigator.open(Screen.PAGE_TRANSLATION) },
                 onOpenSurahList = navigator::openOrReturnToSurahList,
@@ -52,7 +51,7 @@ internal fun NavGraphBuilder.quranScreens(app: AppState) {
             SurahListRoute(
                 mainViewModel = app.mainViewModel,
                 viewModel = viewModel,
-                downloadFileViewModel = viewModel(),
+                downloadFileViewModel = injectedViewModel(),
                 onOpenQuranReader = { navigator.replaceQuranReader() }
             )
         }
@@ -82,7 +81,7 @@ internal fun NavGraphBuilder.quranScreens(app: AppState) {
         Frame(bars) {
             PageTranslationRoute(
                 mainViewModel = app.mainViewModel,
-                viewModel = viewModel(),
+                viewModel = injectedViewModel(),
                 onTitleChange = { title = it }
             )
         }

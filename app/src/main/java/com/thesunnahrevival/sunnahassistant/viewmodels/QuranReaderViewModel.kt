@@ -1,8 +1,7 @@
 package com.thesunnahrevival.sunnahassistant.viewmodels
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Line
 import com.thesunnahrevival.sunnahassistant.data.repositories.BookmarksRepository
@@ -14,9 +13,7 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepositor
 import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
 import com.thesunnahrevival.sunnahassistant.utilities.QURAN_PAGE_FROM_NOTIFICATION
 import com.thesunnahrevival.sunnahassistant.utilities.QuranPageProfile
-import com.thesunnahrevival.sunnahassistant.utilities.getQuranPageFile
-import com.thesunnahrevival.sunnahassistant.utilities.getQuranPagesDir
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -25,19 +22,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.FileOutputStream
 
 class QuranReaderViewModel(
-    application: Application,
-    private val savedStateHandle: SavedStateHandle
-) : AndroidViewModel(application) {
-
-    private val quranPageRepository = QuranPageRepository.getInstance(getApplication())
-    private val bookmarksRepository = BookmarksRepository.getInstance(getApplication())
-    private val flagRepository = FlagRepository.getInstance(getApplication())
-    private val resourcesRepository = ResourcesRepository.getInstance(getApplication())
-    private val resourcesNextActionRepository = ResourcesNextActionRepository.getInstance(getApplication())
-    private val surahRepository = SurahRepository.getInstance(getApplication())
+    private val savedStateHandle: SavedStateHandle,
+    private val quranPageRepository: QuranPageRepository,
+    private val bookmarksRepository: BookmarksRepository,
+    private val flagRepository: FlagRepository,
+    private val resourcesRepository: ResourcesRepository,
+    private val resourcesNextActionRepository: ResourcesNextActionRepository,
+    private val surahRepository: SurahRepository,
+    private val ioDispatcher: CoroutineDispatcher
+) : ViewModel() {
 
     private val _pageLinesFlow = MutableStateFlow<Pair<Int, List<Line>>?>(null)
     val pageLinesFlow: StateFlow<Pair<Int, List<Line>>?> = _pageLinesFlow.asStateFlow()
@@ -56,7 +51,7 @@ class QuranReaderViewModel(
 
     fun getLinesByPageNumber(pageNumber: Int) {
         currentJob?.cancel()
-        currentJob = viewModelScope.launch(Dispatchers.IO) {
+        currentJob = viewModelScope.launch(ioDispatcher) {
             repeat(3) { attempt ->
                 val result = quranPageRepository.getLinesByPageNumber(pageNumber)
                 if (result.isNotEmpty() || attempt == 2) {
@@ -72,31 +67,11 @@ class QuranReaderViewModel(
 
     suspend fun getLinesByAyahId(ayahId: Int) = quranPageRepository.getLinesByAyahId(ayahId)
 
-    suspend fun downloadQuranPage(pageNumber: Int): QuranPageProfile? {
-        val activeProfile = resourcesRepository.getActiveQuranPageProfile()
-        val result = quranPageRepository.downloadQuranPage(pageNumber, activeProfile)
-        val response = result.response
-
-        if (response?.isSuccessful == true) {
-            resourcesRepository.ensureQuranLinesForProfile(result.profile)
-            val quranPagesDir = getQuranPagesDir(getApplication(), result.profile)
-            if (!quranPagesDir.exists()) {
-                quranPagesDir.mkdirs()
-            }
-            val file = getQuranPageFile(getApplication(), pageNumber, result.profile)
-
-            response.body()?.let { responseBody ->
-                FileOutputStream(file).use { output ->
-                    responseBody.byteStream().use { input ->
-                        input.copyTo(output)
-                    }
-                }
-                return result.profile
-            }
-        }
-
-        return null
-    }
+    /** Returns the profile that the page was saved for, or null if it could not be downloaded. */
+    suspend fun downloadQuranPage(pageNumber: Int): QuranPageProfile? =
+        quranPageRepository.downloadQuranPage(
+            pageNumber, resourcesRepository.getActiveQuranPageProfile()
+        )
 
     suspend fun getActiveQuranPageProfile(): QuranPageProfile =
         resourcesRepository.getActiveQuranPageProfile()

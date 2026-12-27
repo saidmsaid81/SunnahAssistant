@@ -10,12 +10,11 @@ import com.thesunnahrevival.sunnahassistant.data.model.embedded.AdhkaarChapterWi
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarChapterRepository
 import com.thesunnahrevival.sunnahassistant.utilities.AdhkaarLanguageProvider
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 
 class AdhkaarChapterListViewModel(
     private val adhkaarChapterRepository: AdhkaarChapterRepository,
-    private val adhkaarLanguage: AdhkaarLanguageProvider,
+    adhkaarLanguage: AdhkaarLanguageProvider,
     ioDispatcher: CoroutineDispatcher
 ) : ViewModel(), AdhkaarChapterPinnable {
     private val pinHelper = PinHelper(this, ioDispatcher, adhkaarChapterRepository)
@@ -24,12 +23,12 @@ class AdhkaarChapterListViewModel(
 
     private val searchQuery = MutableStateFlow<String?>(null)
 
-    @OptIn(FlowPreview::class)
-    val chaptersFlow: Flow<PagingData<AdhkaarChapterWithPinEmbedded>> = searchQuery
-        .map { it?.trim().orEmpty() }
-        .distinctUntilChanged()
-        .flatMapLatest { query ->
-            val language = adhkaarLanguage.current()
+    val chaptersFlow: Flow<PagingData<AdhkaarChapterWithPinEmbedded>> = combine(
+        searchQuery.map { it?.trim().orEmpty() }.distinctUntilChanged(),
+        adhkaarLanguage.changes,
+        ::Pair
+    )
+        .flatMapLatest { (query, language) ->
             Pager(
                 PagingConfig(
                     pageSize = 20,

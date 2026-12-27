@@ -11,84 +11,104 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-class FlagRepository private constructor(private val applicationContext: Context) {
+interface FlagRepository {
+
+    suspend fun setFlag(key: String, value: Long)
+
+    suspend fun setFlag(key: String, value: Int)
+
+    suspend fun getLongFlag(key: String): Long?
+
+    suspend fun getIntFlag(key: String): Int?
+
+    fun getLongFlagFlow(key: String): Flow<Long?>
+
+    fun getIntFlagFlow(key: String): Flow<Int?>
+
+    suspend fun clearLongFlag(key: String)
+
+    suspend fun clearIntFlag(key: String)
+
+    suspend fun clearFlagsMatching(regex: Regex)
+
+    companion object {
+        @Volatile
+        private var instance: FlagRepository? = null
+
+        fun getInstance(context: Context): FlagRepository =
+            instance ?: synchronized(this) {
+                instance ?: DefaultFlagRepository(context.applicationContext).also { instance = it }
+            }
+    }
+}
+
+private class DefaultFlagRepository(
+    private val applicationContext: Context
+) : FlagRepository {
+
     private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "flags")
 
-    suspend fun setFlag(key: String, value: Long) {
+    override suspend fun setFlag(key: String, value: Long) {
         val flagKey = longPreferencesKey(key)
         applicationContext.dataStore.edit { flags ->
             flags[flagKey] = value
         }
     }
 
-    suspend fun getLongFlag(key: String): Long? {
+    override suspend fun getLongFlag(key: String): Long? {
         val flagKey = longPreferencesKey(key)
         return applicationContext.dataStore.data
             .map { flag -> flag[flagKey] }
             .first()
     }
 
-    suspend fun clearLongFlag(key: String) {
+    override suspend fun clearLongFlag(key: String) {
         val flagKey = longPreferencesKey(key)
         applicationContext.dataStore.edit { flags ->
             flags.remove(flagKey)
         }
     }
 
-    fun getLongFlagFlow(key: String): Flow<Long?> {
+    override fun getLongFlagFlow(key: String): Flow<Long?> {
         val flagKey = longPreferencesKey(key)
         return applicationContext.dataStore.data
             .map { flag -> flag[flagKey] }
     }
 
-    suspend fun setFlag(key: String, value: Int) {
+    override suspend fun setFlag(key: String, value: Int) {
         val flagKey = intPreferencesKey(key)
         applicationContext.dataStore.edit { flags ->
             flags[flagKey] = value
         }
     }
 
-    suspend fun getIntFlag(key: String): Int? {
+    override suspend fun getIntFlag(key: String): Int? {
         val flagKey = intPreferencesKey(key)
         return applicationContext.dataStore.data
             .map { flag -> flag[flagKey] }
             .first()
     }
 
-    fun getIntFlagFlow(key: String): Flow<Int?> {
+    override fun getIntFlagFlow(key: String): Flow<Int?> {
         val flagKey = intPreferencesKey(key)
         return applicationContext.dataStore.data
             .map { flag -> flag[flagKey] }
     }
 
 
-    suspend fun clearIntFlag(key: String) {
+    override suspend fun clearIntFlag(key: String) {
         val flagKey = intPreferencesKey(key)
         applicationContext.dataStore.edit { flags ->
             flags.remove(flagKey)
         }
     }
 
-    suspend fun clearFlagsMatching(regex: Regex) {
+    override suspend fun clearFlagsMatching(regex: Regex) {
         applicationContext.dataStore.edit { flags ->
             val keysToRemove = flags.asMap().keys.filter { regex.matches(it.name) }
             keysToRemove.forEach { key ->
                 flags.remove(key)
             }
         }
-    }
-
-    companion object {
-        @Volatile
-        private var INSTANCE: FlagRepository? = null
-
-        @JvmStatic
-        fun getInstance(context: Context): FlagRepository =
-            INSTANCE ?: synchronized(this) {
-                INSTANCE ?: buildRepository(context).also { INSTANCE = it }
-            }
-
-        private fun buildRepository(context: Context) =
-            FlagRepository(context.applicationContext)
     }
 }

@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.di.injectedViewModel
@@ -49,8 +48,8 @@ internal fun NavGraphBuilder.adhkaarScreens(app: AppState) {
         Frame(bars) {
             AdhkaarReaderRoute(
                 mainViewModel = app.mainViewModel,
-                viewModel = viewModel(),
-                nextActionViewModel = viewModel(),
+                viewModel = injectedViewModel(),
+                nextActionViewModel = injectedViewModel(),
                 initialChapterId = getNumber(ARG_CHAPTER_ID) ?: 1,
                 scrollToItemId = getNumber(ARG_SCROLL_TO_ITEM_ID),
                 notificationId = getNumber(NOTIFICATION_ID),

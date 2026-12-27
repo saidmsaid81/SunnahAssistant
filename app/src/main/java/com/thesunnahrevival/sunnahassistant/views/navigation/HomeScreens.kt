@@ -6,7 +6,6 @@ import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
 import com.thesunnahrevival.sunnahassistant.R
@@ -62,7 +61,7 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
             ResourcesRoute(
                 mainViewModel = app.mainViewModel,
                 viewModel = injectedViewModel(),
-                downloadFileViewModel = viewModel(),
+                downloadFileViewModel = injectedViewModel(),
                 onNavigate = navigator::open,
                 onOpenAdhkaarChapter = { chapterId -> navigator.openAdhkaarReader(chapterId) }
             )
