@@ -8,7 +8,7 @@ import com.thesunnahrevival.sunnahassistant.views.dialogs.EnterLocationDialog
 import com.thesunnahrevival.sunnahassistant.views.dialogs.EnterOffsetDialog
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantAlertDialog
 import com.thesunnahrevival.sunnahassistant.views.dialogs.TimePickerDialog
-import java.time.LocalTime
+import kotlinx.datetime.LocalTime
 
 /** [NOTIFICATION_TONE] is shown by [PrayerTimeSettingsScreen], the others by [PrayerTimeSettingsDialogs]. */
 enum class PrayerTimeSettingsDialog { LOCATION, CUSTOM_TIME, CUSTOM_OFFSET, DND_PERMISSION, NOTIFICATION_TONE }

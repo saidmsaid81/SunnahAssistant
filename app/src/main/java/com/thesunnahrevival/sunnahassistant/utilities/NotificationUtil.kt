@@ -19,7 +19,6 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.views.MainActivity
-import java.time.LocalDate
 
 fun createNotification(
     context: Context,
@@ -64,7 +63,7 @@ fun areNotificationsAllowed(context: Context): Boolean =
         PackageManager.PERMISSION_GRANTED
 
 fun cancelNotificationIfCompletedToday(context: Context, toDo: ToDo) {
-    if (toDo.isComplete(LocalDate.now())) {
+    if (toDo.isComplete(today())) {
         val notificationManager =
             context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.cancel(toDo.id)

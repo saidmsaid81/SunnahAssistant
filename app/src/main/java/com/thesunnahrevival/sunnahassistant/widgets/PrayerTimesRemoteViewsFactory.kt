@@ -11,7 +11,6 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.utilities.*
-import java.time.LocalDate
 
 class PrayerTimesRemoteViewsFactory(
     private val context: Context,
@@ -36,11 +35,9 @@ class PrayerTimesRemoteViewsFactory(
         val repository = ToDoRepository.getInstance(context.applicationContext)
 
         mPrayerToDos = repository.getPrayerTimesValue(
-            getDayDate(System.currentTimeMillis()),
-            getMonthNumber(System.currentTimeMillis()),
-            getYear(System.currentTimeMillis()).toInt(),
+            today(),
             context.resources.getStringArray(R.array.categories)[2]
-        ).sortedBy { it.isComplete(LocalDate.now()) }
+        ).sortedBy { it.isComplete(today()) }
     }
 
     override fun hasStableIds(): Boolean {
@@ -68,7 +65,7 @@ class PrayerTimesRemoteViewsFactory(
                 intent?.getIntExtra(TEXT_COLOR, Color.BLACK) ?: Color.BLACK
             )
 
-            if (mPrayerToDos[position].isComplete(LocalDate.now()))
+            if (mPrayerToDos[position].isComplete(today()))
                 remoteViews.setInt(
                     R.id.to_do_name, "setPaintFlags",
                     Paint.STRIKE_THRU_TEXT_FLAG or Paint.ANTI_ALIAS_FLAG

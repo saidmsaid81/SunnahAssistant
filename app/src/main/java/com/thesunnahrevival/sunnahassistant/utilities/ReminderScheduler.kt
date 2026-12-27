@@ -68,7 +68,6 @@ class AlarmReminderScheduler(
             isVibrate = settings.isVibrate,
             doNotDisturbMinutes = settings.doNotDisturbMinutes,
             useReliableAlarms = settings.useReliableAlarms,
-            calculateDelayFromMidnight = false,
             isSnooze = true
         )
     }

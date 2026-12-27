@@ -23,9 +23,9 @@ import androidx.compose.ui.unit.dp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
-import java.text.DateFormatSymbols
+import com.thesunnahrevival.sunnahassistant.utilities.getWeekdayNames
 
-/** Days are numbered as in [java.util.Calendar]: 1 is Sunday. [onConfirm] may get no days at all. */
+/** Days are numbered from 1 for Sunday. [onConfirm] may get no days at all. */
 @Composable
 fun SelectDaysDialog(
     initialDays: Set<Int>,
@@ -35,7 +35,7 @@ fun SelectDaysDialog(
     // Saved as a list: the days may come in as a set that cannot be saved.
     var checkedDays by rememberSaveable { mutableStateOf(initialDays.toList()) }
     val locale = getLocale()
-    val weekdays = remember(locale) { DateFormatSymbols.getInstance(locale).weekdays }
+    val weekdays = remember(locale) { getWeekdayNames(locale) }
 
     SunnahAssistantDialog(onDismissRequest = onDismiss) {
         SunnahAssistantDialogContent(

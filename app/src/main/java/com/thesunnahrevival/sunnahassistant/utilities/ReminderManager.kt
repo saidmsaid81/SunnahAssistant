@@ -22,7 +22,13 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.receivers.ToDoBroadcastReceiver
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.util.*
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.plus
+
+/** When the next day is looked at if there is nothing to remind of. */
+private val NEXT_DAY_CHECK_TIME = LocalTime(9, 0)
 
 class ReminderManager private constructor() {
 
@@ -40,22 +46,16 @@ class ReminderManager private constructor() {
         val settings = SettingsRepository.getInstance(applicationContext).getSettings()
         val isForegroundEnabled = settings?.showNextToDoNotification ?: false
 
-        val timeInMilliseconds = System.currentTimeMillis()
+        val today = today()
+        val tomorrow = today.plus(1, DateTimeUnit.DAY)
         var dayString = applicationContext.getString(R.string.at)
 
         val nextTimeForToDoToday = repository.getNextTimeForToDosForDay(
-            calculateOffsetFromMidnight(),
-            dayOfTheWeek.toString(),
-            getDayDate(timeInMilliseconds),
-            getMonthNumber(timeInMilliseconds), Integer.parseInt(getYear(timeInMilliseconds))
+            timeNow().toToDoSeconds(), today
         )
 
         val nextTimeForToDoTomorrow = repository.getNextTimeForToDosForDay(
-            -(86400 - calculateOffsetFromMidnight()),
-            tomorrowDayOfTheWeek.toString(),
-            getDayDate(timeInMilliseconds + 86400000),
-            getMonthNumber(timeInMilliseconds + 86400000),
-            Integer.parseInt(getYear(timeInMilliseconds + 86400000))
+            -(86400 - timeNow().toToDoSeconds()), tomorrow
         )
 
         val nextScheduledToDos = arrayListOf<ToDo>()
@@ -69,20 +69,14 @@ class ReminderManager private constructor() {
                 ?: (24 * 60 * 60)) -> {
                 isNextToDoTomorrow = true
                 nextScheduledToDos.addAll(
-                    getTomorrowsReminders(repository, nextTimeForToDoTomorrow, timeInMilliseconds)
+                    repository.getNextScheduledToDosForDay(nextTimeForToDoTomorrow, tomorrow)
                 )
             }
 
             nextTimeForToDoToday != null -> {
                 //Get Today Reminders
                 nextScheduledToDos.addAll(
-                    repository.getNextScheduledToDosForDay(
-                        nextTimeForToDoToday,
-                        dayOfTheWeek.toString(),
-                        getDayDate(timeInMilliseconds),
-                        getMonthNumber(timeInMilliseconds),
-                        Integer.parseInt(getYear(timeInMilliseconds))
-                    )
+                    repository.getNextScheduledToDosForDay(nextTimeForToDoToday, today)
                 )
 
                 //Check to see if tomorrows reminders trigger time is offset to same as today reminders
@@ -90,11 +84,7 @@ class ReminderManager private constructor() {
                     ((24 * 60 * 60) + nextTimeForToDoTomorrow) == nextTimeForToDoToday
                 ) {
                     nextScheduledToDos.addAll(
-                        getTomorrowsReminders(
-                            repository,
-                            nextTimeForToDoTomorrow,
-                            timeInMilliseconds
-                        )
+                        repository.getNextScheduledToDosForDay(nextTimeForToDoTomorrow, tomorrow)
                     )
                 }
             }
@@ -102,7 +92,7 @@ class ReminderManager private constructor() {
             nextTimeForToDoTomorrow != null -> {
                 isNextToDoTomorrow = true
                 nextScheduledToDos.addAll(
-                    getTomorrowsReminders(repository, nextTimeForToDoTomorrow, timeInMilliseconds)
+                    repository.getNextScheduledToDosForDay(nextTimeForToDoTomorrow, tomorrow)
                 )
             }
         }
@@ -118,28 +108,16 @@ class ReminderManager private constructor() {
                 applicationContext,
                 isForegroundEnabled,
                 dayString,
-                isNextToDoTomorrow
+                if (isNextToDoTomorrow) tomorrow else today
             )
             updateWidgets(applicationContext)
         }
     }
 
-    private suspend fun getTomorrowsReminders(
-        repository: ToDoRepository,
-        nextTimeForReminderTomorrow: Long,
-        timeInMilliseconds: Long
-    ) = repository.getNextScheduledToDosForDay(
-        nextTimeForReminderTomorrow,
-        tomorrowDayOfTheWeek.toString(),
-        getDayDate(timeInMilliseconds + 86400000),
-        getMonthNumber(timeInMilliseconds + 86400000),
-        Integer.parseInt(getYear(timeInMilliseconds + 86400000))
-    )
-
     private fun scheduleTheNextReminder(
         settings: AppSettings, nextScheduledToDos: List<ToDo>,
         context: Context, isForegroundEnabled: Boolean, dayString: String,
-        isNextToDoTomorrow: Boolean
+        date: LocalDate
     ) {
         val title: String
         val text = context.getString(R.string.tap_to_disable_sticky_notification)
@@ -166,8 +144,8 @@ class ReminderManager private constructor() {
                 formatTimeInMilliseconds(context, nextScheduledReminder.timeInMilliseconds)
             )
 
-            val timeFromMidnight =
-                nextScheduledReminder.timeInMilliseconds + (nextScheduledReminder.offsetInMinutes * 60 * 1000)
+            val reminderTimeInSeconds =
+                nextScheduledReminder.timeInSeconds + nextScheduledReminder.offsetInMinutes * 60
 
             notificationToneUri?.let {
                 scheduleReminder(
@@ -175,17 +153,10 @@ class ReminderManager private constructor() {
                     title = context.getString(R.string.reminder),
                     texts = names,
                     categories = categories,
-                    // Tomorrow's to-dos must be anchored to tomorrow's midnight. Letting
-                    // calculateDelayFromMidnight guess the day would fire them today if
-                    // their time of day hasn't passed yet.
-                    timeInMilliseconds = if (isNextToDoTomorrow)
-                        getMidnightInMilliseconds() + 86400000 + timeFromMidnight
-                    else
-                        timeFromMidnight,
+                    timeInMilliseconds = getNextDueTime(date, reminderTimeInSeconds).toEpochMilliseconds(),
                     notificationUri = it,
                     isVibrate = isVibrate,
                     doNotDisturbMinutes = settings.doNotDisturbMinutes,
-                    calculateDelayFromMidnight = !isNextToDoTomorrow,
                     useReliableAlarms = settings.useReliableAlarms
                 )
 
@@ -200,8 +171,8 @@ class ReminderManager private constructor() {
                     title = "",
                     texts = mapOf(),
                     categories = mapOf(),
-                    timeInMilliseconds =
-                    (-TimeZone.getDefault().rawOffset + 10).toLong() + (9 * 60 * 60 * 1000), //9AM local time
+                    timeInMilliseconds = getNextDueTime(date, NEXT_DAY_CHECK_TIME.toToDoSeconds())
+                        .toEpochMilliseconds(),
                     notificationUri = it,
                     isVibrate = isVibrate,
                     doNotDisturbMinutes = settings.doNotDisturbMinutes,
@@ -223,7 +194,6 @@ class ReminderManager private constructor() {
         notificationUri: Uri,
         isVibrate: Boolean,
         doNotDisturbMinutes: Int,
-        calculateDelayFromMidnight: Boolean = true,
         isOneShot: Boolean = false,
         useReliableAlarms: Boolean = false,
         isSnooze: Boolean = false
@@ -241,16 +211,11 @@ class ReminderManager private constructor() {
             isSnooze
         )
 
-        val delay = if (calculateDelayFromMidnight)
-            calculateDelayFromMidnight(timeInMilliseconds)
-        else
-            timeInMilliseconds
-
-        if (delay - System.currentTimeMillis() < 0) //In the past
+        if (timeInMilliseconds - System.currentTimeMillis() < 0) //In the past
             return
 
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val alarm = AlarmClockInfo(delay, null)
+        val alarm = AlarmClockInfo(timeInMilliseconds, null)
         val canScheduleExactAlarms: Boolean = if (VERSION.SDK_INT >= VERSION_CODES.S) {
             alarmManager.canScheduleExactAlarms()
         } else {
@@ -262,9 +227,9 @@ class ReminderManager private constructor() {
                 alarmManager.setAlarmClock(alarm, pendingIntent)
             } else {
                 if (VERSION.SDK_INT >= VERSION_CODES.M) {
-                    alarmManager.setExactAndAllowWhileIdle(RTC_WAKEUP, delay, pendingIntent)
+                    alarmManager.setExactAndAllowWhileIdle(RTC_WAKEUP, timeInMilliseconds, pendingIntent)
                 } else {
-                    alarmManager.setExact(RTC_WAKEUP, delay, pendingIntent)
+                    alarmManager.setExact(RTC_WAKEUP, timeInMilliseconds, pendingIntent)
                 }
             }
         } else {
@@ -322,25 +287,6 @@ class ReminderManager private constructor() {
                 )
             }
         }
-    }
-
-    private fun getMidnightInMilliseconds(): Long {
-        // today
-        val midnight: Calendar = GregorianCalendar()
-        // reset hour, minutes, seconds and millis to midnight of that day
-        midnight[Calendar.HOUR_OF_DAY] = 0
-        midnight[Calendar.MINUTE] = 0
-        midnight[Calendar.SECOND] = 0
-        midnight[Calendar.MILLISECOND] = 0
-        midnight.timeZone = TimeZone.getTimeZone("UTC")
-        return midnight.timeInMillis
-    }
-
-    private fun calculateDelayFromMidnight(timeInMilliseconds: Long): Long {
-        val delay = getMidnightInMilliseconds() + timeInMilliseconds
-        return if (delay <= System.currentTimeMillis()) //Time Has Passed
-            delay + 86400000 //Schedule it the next day
-        else delay
     }
 
     fun showNotificationForRequestingAlarmPermission(

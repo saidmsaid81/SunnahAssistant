@@ -11,7 +11,7 @@ import com.thesunnahrevival.sunnahassistant.views.utilities.CUSTOM_OFFSET_OPTION
 import com.thesunnahrevival.sunnahassistant.views.utilities.NO_NOTIFICATION_OPTION
 import com.thesunnahrevival.sunnahassistant.views.utilities.getNotifyOption
 import com.thesunnahrevival.sunnahassistant.views.utilities.offsetByNotifyOption
-import java.time.LocalTime
+import kotlinx.datetime.LocalTime
 import java.util.Locale
 
 private const val LEGACY_MAKKAH_FULL = "adhan_makkah_full"

@@ -13,12 +13,11 @@ import com.thesunnahrevival.sunnahassistant.utilities.READING_EVENING_ADHKAAR_ID
 import com.thesunnahrevival.sunnahassistant.utilities.READING_MORNING_ADHKAAR_ID
 import com.thesunnahrevival.sunnahassistant.utilities.READING_SLEEPING_ADHKAAR_ID
 import com.thesunnahrevival.sunnahassistant.utilities.TemplateToDos
-import com.thesunnahrevival.sunnahassistant.utilities.getPrayerTimes
+import com.thesunnahrevival.sunnahassistant.utilities.today
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import java.time.LocalDate
 
 interface AdhkaarResourcesNextActionRepository {
 
@@ -70,20 +69,7 @@ private class DefaultAdhkaarResourcesNextActionRepository(
     }.flowOn(Dispatchers.IO)
 
     private suspend fun MutableList<NextAction>.populateEveningAdhkaarActions() {
-        val prayerTimes = getPrayerTimes(
-            context = applicationContext,
-            toDoRepository = toDoRepository
-        )
-
-        val asrOffset = prayerTimes.find { it.id.toString().endsWith(ASR_INDEX) }?.timeInMilliseconds
-        val asrTime = asrOffset?.let { getMidnightTime() + it } ?: return
-
-        val ishaOffset = prayerTimes.find { it.id.toString().endsWith(ISHA_INDEX) }?.timeInMilliseconds
-        val ishaTime = ishaOffset?.let { getMidnightTime() + it } ?: return
-
-        val currentTime = System.currentTimeMillis()
-
-        if (currentTime !in asrTime..ishaTime) return
+        if (!isEveningAdhkaarTime(applicationContext, toDoRepository)) return
 
         val readingEveningAdhkaarId = READING_EVENING_ADHKAAR_ID
         val eveningAdhkaarReminder = toDoRepository.getToDoById(readingEveningAdhkaarId)
@@ -116,23 +102,9 @@ private class DefaultAdhkaarResourcesNextActionRepository(
     private suspend fun MutableList<NextAction>.populateMorningAdhkaarActions() {
         val prayerTimeCalculator = getPrayerTimesCalculator() ?: return
 
-        val now = LocalDate.now()
-        val sunrise = prayerTimeCalculator.getSunrise(
-            day = now.dayOfMonth,
-            month = now.month.ordinal, // Repo expects 0-indexed months
-            year = now.year
-        ) ?: return
+        val sunrise = prayerTimeCalculator.getSunrise(today()) ?: return
 
-        val prayerTimes = getPrayerTimes(
-            context = applicationContext,
-            toDoRepository = toDoRepository
-        )
-        val fajrOffset = prayerTimes.find { it.id.toString().endsWith(FAJR_INDEX) }?.timeInMilliseconds
-        val fajrTime = fajrOffset?.let { getMidnightTime() + it } ?: return
-
-        val currentTime = System.currentTimeMillis()
-
-        if (currentTime !in fajrTime..sunrise) return
+        if (!isMorningAdhkaarTime(applicationContext, toDoRepository, sunrise)) return
 
         val readingMorningAdhkaarId = READING_MORNING_ADHKAAR_ID
         val isMorningAdhkaar = toDoRepository.getToDoById(readingMorningAdhkaarId)

@@ -11,9 +11,9 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoEditor
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.utilities.toLocalTime
 import com.thesunnahrevival.sunnahassistant.utilities.toToDoSeconds
-import java.time.LocalDate
-import java.util.TreeSet
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
+import java.util.TreeSet
 
 /**
  * Holds what is being edited in To-Do Details, so that it survives rotation, a visit to another

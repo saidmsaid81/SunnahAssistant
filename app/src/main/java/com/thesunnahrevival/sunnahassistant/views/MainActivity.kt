@@ -55,6 +55,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.SUPPORTED_LOCALES
 import com.thesunnahrevival.sunnahassistant.utilities.TO_DO_ID
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
+import com.thesunnahrevival.sunnahassistant.utilities.today
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
@@ -68,12 +69,11 @@ import com.thesunnahrevival.sunnahassistant.views.navigation.currentScreen
 import com.thesunnahrevival.sunnahassistant.views.navigation.openFromNotification
 import com.thesunnahrevival.sunnahassistant.views.navigation.openRestoredBackup
 import com.thesunnahrevival.sunnahassistant.views.navigation.openWebView
-import java.time.LocalDate
-import java.util.Locale
-import kotlin.random.Random
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.core.parameter.parametersOf
+import java.util.Locale
+import kotlin.random.Random
 
 class MainActivity : AppCompatActivity(), AppActions {
 
@@ -223,13 +223,13 @@ class MainActivity : AppCompatActivity(), AppActions {
     private suspend fun shareToDo(toDoId: Int) {
         Toast.makeText(this, R.string.launching_share_menu_please_wait, Toast.LENGTH_SHORT).show()
         val toDo = appViewModel.getToDo(toDoId) ?: return
-        val now = LocalDate.now()
+        val now = today()
         val month = now.month.name.lowercase().replaceFirstChar { it.titlecase() }
         val time = formatTimeInMilliseconds(applicationContext, toDo.timeInMilliseconds)
         val appLink = getSunnahAssistantAppLink(utmCampaign = "Share-To-Do")
         val text = "${getString(R.string.to_do)}: ${toDo.name}\n" +
             "${getString(R.string.to_do_category)}: ${toDo.category}\n" +
-            "${getString(R.string.date)}: ${now.dayOfMonth} $month, ${now.year}\n" +
+            "${getString(R.string.date)}: ${now.day} $month, ${now.year}\n" +
             "${getString(R.string.time_label)}: $time\n\n" +
             getString(R.string.app_promotional_message, appLink)
         val shareIntent = Intent(Intent.ACTION_SEND)

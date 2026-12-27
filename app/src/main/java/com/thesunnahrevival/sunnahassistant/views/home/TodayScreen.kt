@@ -70,9 +70,10 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.utilities.today
 import com.thesunnahrevival.sunnahassistant.views.customviews.SunnahCalendar
 import com.thesunnahrevival.sunnahassistant.views.utilities.SunnahAssistantSnackbar
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import kotlin.math.abs
 
 @Immutable
@@ -95,8 +96,8 @@ data class TodayUiState(
     val adhanTimes: AdhanTimes? = null,
     val currentTimeMillis: Long = 0L,
     val showOnboardingCoach: Boolean = false,
-    val calendarSelectedDate: LocalDate = LocalDate.now(),
-    val calendarToday: LocalDate = LocalDate.now(),
+    val calendarSelectedDate: LocalDate = today(),
+    val calendarToday: LocalDate = today(),
     val includeHijriDateInCalendar: Boolean = true,
     val calendarEventDates: Set<LocalDate> = emptySet()
 )

@@ -3,10 +3,13 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 import androidx.compose.runtime.Immutable
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
+import com.thesunnahrevival.sunnahassistant.utilities.getLengthOfMonth
+import com.thesunnahrevival.sunnahassistant.utilities.toDoMonth
 import com.thesunnahrevival.sunnahassistant.utilities.toLocalTime
+import com.thesunnahrevival.sunnahassistant.utilities.today
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import java.io.Serializable
-import java.time.LocalDate
-import java.time.LocalTime
 
 /** What the user has filled in for a to-do. [month] counts from 0, like [ToDo.month]. */
 @Immutable
@@ -45,17 +48,17 @@ data class ToDoForm(
 
     /** Keeps the parts of the date that the frequency uses, and replaces what is not a real date. */
     fun withDate(day: Int, month: Int, year: Int): ToDoForm {
-        val today = LocalDate.now()
+        val today = today()
         return when (frequency) {
             Frequency.OneTime -> {
                 if (year < 1970) {
-                    return copy(day = today.dayOfMonth, month = today.month.ordinal, year = today.year)
+                    return copy(day = today.day, month = today.toDoMonth, year = today.year)
                 }
-                val validMonth = if (month in 0..11) month else today.month.ordinal
-                val lengthOfMonth = LocalDate.of(year, validMonth + 1, 1).lengthOfMonth()
+                val validMonth = if (month in 0..11) month else today.toDoMonth
+                val lengthOfMonth = getLengthOfMonth(year, validMonth)
                 copy(day = if (day in 1..lengthOfMonth) day else 1, month = validMonth, year = year)
             }
-            Frequency.Monthly -> copy(day = if (day in 1..31) day else today.dayOfMonth)
+            Frequency.Monthly -> copy(day = if (day in 1..31) day else today.day)
             Frequency.Daily, Frequency.Weekly -> this
         }
     }
@@ -74,15 +77,15 @@ enum class ToDoFormError { NO_DAYS, NO_NAME }
 
 /** [date] is the day for which the form shows whether the to-do is complete. */
 fun ToDo.toForm(date: LocalDate): ToDoForm {
-    val today = LocalDate.now()
+    val today = today()
     val isNew = id == 0
     return ToDoForm(
         name = name.orEmpty(),
         additionalInfo = additionalInfo.orEmpty(),
         frequency = frequency ?: Frequency.OneTime,
         category = category.orEmpty(),
-        day = today.dayOfMonth,
-        month = today.month.ordinal,
+        day = today.day,
+        month = today.toDoMonth,
         year = today.year,
         customScheduleDays = customScheduleDays.orEmpty().toSet(),
         time = toLocalTime(timeInSeconds),

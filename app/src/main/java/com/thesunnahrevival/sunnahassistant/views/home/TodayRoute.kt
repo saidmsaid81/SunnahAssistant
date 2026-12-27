@@ -22,13 +22,13 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository.Nudge
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository.NudgeActionType
 import com.thesunnahrevival.sunnahassistant.utilities.generateDateText
+import com.thesunnahrevival.sunnahassistant.utilities.today
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
-import java.time.LocalDate
 
 @Composable
 fun TodayRoute(
@@ -46,7 +46,7 @@ fun TodayRoute(
     var showOnboardingCoach by rememberSaveable { mutableStateOf(false) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        toDoListViewModel.showDate(LocalDate.now())
+        toDoListViewModel.showDate(today())
     }
 
     val isPrayerAlertsEnabled = settings?.isAutomaticPrayerAlertsEnabled
@@ -71,7 +71,7 @@ fun TodayRoute(
     }
 
     val includeHijriDate = settings?.isDisplayHijriDate ?: true
-    val today = remember(currentTimeMillis) { LocalDate.now() }
+    val today = remember(currentTimeMillis) { today() }
     val dateText = remember(includeHijriDate, today) {
         generateDateText(includeHijriDate = includeHijriDate)
     }

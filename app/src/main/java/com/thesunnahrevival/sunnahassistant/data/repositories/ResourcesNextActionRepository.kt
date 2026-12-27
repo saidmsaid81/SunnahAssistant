@@ -8,9 +8,6 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActio
 import com.thesunnahrevival.sunnahassistant.utilities.READING_SURATUL_KAHF_ID
 import com.thesunnahrevival.sunnahassistant.utilities.READING_SURATUL_MULK_ID
 import com.thesunnahrevival.sunnahassistant.utilities.TemplateToDos
-import com.thesunnahrevival.sunnahassistant.utilities.getPrayerTimes
-import java.time.DayOfWeek
-import java.time.LocalDate
 
 private const val SURATUL_KAHF_LAST_PAGE = 304
 private const val SURATUL_MULK_LAST_PAGE = 564
@@ -100,27 +97,7 @@ private class DefaultResourcesNextActionRepository(
     }
 
     private suspend fun MutableList<NextAction>.populateSuratulKahfActions() {
-        val now = LocalDate.now()
-        val day = now.dayOfWeek
-
-        if (day != DayOfWeek.THURSDAY && day != DayOfWeek.FRIDAY) return
-
-        val prayerTimes = getPrayerTimes(
-            context = applicationContext,
-            toDoRepository = toDoRepository
-        )
-
-        val maghribOffset = prayerTimes.find { it.id.toString().endsWith(MAGHRIB_INDEX) }?.timeInMilliseconds
-        val maghribTime = maghribOffset?.let { getMidnightTime() + it } ?: return
-
-        val currentTime = System.currentTimeMillis()
-        val isKahfTime = when (day) {
-            DayOfWeek.THURSDAY -> currentTime >= maghribTime
-            DayOfWeek.FRIDAY -> currentTime <= maghribTime
-            else -> false
-        }
-
-        if (!isKahfTime) return
+        if (!isSuratulKahfTime(applicationContext, toDoRepository)) return
 
         val readingSuratulKahfToDoId = READING_SURATUL_KAHF_ID
         val readingSuratulKahfReminder = toDoRepository.getToDoById(readingSuratulKahfToDoId)

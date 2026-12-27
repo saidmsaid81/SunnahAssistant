@@ -282,7 +282,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
                         context, "", text, categories,
                         (System.currentTimeMillis() + (doNotDisturbMinutes * 60 * 1000)),
                         notificationToneUri, isVibrate, doNotDisturbMinutes,
-                        calculateDelayFromMidnight = false, isOneShot = true
+                        isOneShot = true
                     )
                 }
             }
