@@ -13,12 +13,10 @@ import com.thesunnahrevival.sunnahassistant.utilities.generateDateText
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
 import com.thesunnahrevival.sunnahassistant.views.customviews.MAX_CALENDAR_YEAR
 import com.thesunnahrevival.sunnahassistant.views.customviews.MIN_CALENDAR_YEAR
 import com.thesunnahrevival.sunnahassistant.views.customviews.clampCalendarDate
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.GregorianCalendar
@@ -26,25 +24,27 @@ import java.util.GregorianCalendar
 @Composable
 fun CalendarRoute(
     mainViewModel: SunnahAssistantViewModel,
+    toDoListViewModel: ToDoListViewModel,
     settingsViewModel: SettingsViewModel,
     onNavigate: (AppDestination) -> Unit,
     onOpenWebView: (link: String) -> Unit
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
-    val selectedDate by rememberSelectedDate(mainViewModel)
+    val filter by toDoListViewModel.filter.collectAsState()
+    val selectedDate = filter.date
     val currentTimeMillis = rememberCurrentTimeMillis()
     val today = remember(currentTimeMillis) { LocalDate.now() }
     var visibleMonth by remember { mutableStateOf(YearMonth.from(clampCalendarDate(selectedDate))) }
-    val toDosVersion by mainViewModel.toDosVersion.collectAsState()
-    val eventDates by produceState(emptySet<LocalDate>(), mainViewModel, visibleMonth, toDosVersion) {
-        value = getDatesWithToDos(mainViewModel, visibleMonth)
+    val toDosVersion by toDoListViewModel.toDosVersion.collectAsState()
+    val eventDates by produceState(emptySet<LocalDate>(), toDoListViewModel, visibleMonth, toDosVersion) {
+        value = toDoListViewModel.getDatesWithToDos(getDatesAround(visibleMonth))
     }
 
     val includeHijriDate = settings?.isDisplayHijriDate ?: true
     ToDoListHost(
-        mainViewModel = mainViewModel,
+        viewModel = toDoListViewModel,
+        toDoSession = mainViewModel.toDoSession,
         settings = settings,
-        selectedDate = selectedDate,
         baseUiState = TodayUiState(
             showCalendar = true,
             isHijriDateShown = includeHijriDate,
@@ -61,9 +61,7 @@ fun CalendarRoute(
             calendarEventDates = eventDates
         ),
         onNavigate = onNavigate,
-        onCalendarDateSelected = { date ->
-            mainViewModel.setToDoParameters(date = date.toCalendar().timeInMillis)
-        },
+        onCalendarDateSelected = toDoListViewModel::showDate,
         onCalendarVisibleMonthChanged = { year, month -> visibleMonth = YearMonth.of(year, month) }
     )
 }
@@ -71,15 +69,7 @@ fun CalendarRoute(
 private fun LocalDate.toCalendar() = GregorianCalendar(year, month.ordinal, dayOfMonth)
 
 /** Covers the months next to [month] too, so that their marks are ready when they scroll into view. */
-private suspend fun getDatesWithToDos(
-    mainViewModel: SunnahAssistantViewModel,
-    month: YearMonth
-): Set<LocalDate> = withContext(Dispatchers.IO) {
-    val months = listOf(month.minusMonths(1), month, month.plusMonths(1))
+private fun getDatesAround(month: YearMonth): List<LocalDate> =
+    listOf(month.minusMonths(1), month, month.plusMonths(1))
         .filter { it.year in MIN_CALENDAR_YEAR..MAX_CALENDAR_YEAR }
-    months.flatMap { visibleMonth -> (1..visibleMonth.lengthOfMonth()).map(visibleMonth::atDay) }
-        .filterTo(mutableSetOf()) { date ->
-            ensureActive()
-            mainViewModel.areThereToDosOnDay(date)
-        }
-}
+        .flatMap { visibleMonth -> (1..visibleMonth.lengthOfMonth()).map(visibleMonth::atDay) }

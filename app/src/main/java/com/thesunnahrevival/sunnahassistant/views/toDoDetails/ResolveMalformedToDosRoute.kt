@@ -37,7 +37,7 @@ fun ResolveMalformedToDosRoute(
     ResolveMalformedToDosScreen(
         malformedToDos = malformedToDos.orEmpty(),
         onFixClick = { toDo ->
-            mainViewModel.selectToDo(toDo, isTemplate = true)
+            mainViewModel.toDoSession.selectToDo(toDo, isTemplate = true)
             onOpenToDoDetails()
         },
         onDeleteClick = { toDo ->

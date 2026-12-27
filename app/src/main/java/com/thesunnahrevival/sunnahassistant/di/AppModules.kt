@@ -53,6 +53,8 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewMo
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SurahListViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
 import com.thesunnahrevival.sunnahassistant.workers.QuranDownloader
 import com.thesunnahrevival.sunnahassistant.workers.WorkManagerQuranDownloader
@@ -116,8 +118,9 @@ private fun dataModule(applicationContext: Context) = module {
     single { TrainingInfoRepository.getInstance(applicationContext) }
 }
 
-/** The caller keeps the session, and gives the scope that it ends with. */
+/** The caller keeps the sessions. The Quran session ends with the scope that it is given. */
 private val sessionModule = module {
+    factoryOf(::ToDoSession)
     factory<QuranSession> { (scope: CoroutineScope) ->
         DefaultQuranSession(get(), get(), scope, get())
     }
@@ -140,5 +143,6 @@ private val viewModelModule = module {
     factoryOf(::ResourcesViewModel)
     factoryOf(::SettingsViewModel)
     factoryOf(::SurahListViewModel)
+    factory { (session: ToDoSession) -> ToDoListViewModel(session, get(), get(), get(), get()) }
     factoryOf(::TodayViewModel)
 }

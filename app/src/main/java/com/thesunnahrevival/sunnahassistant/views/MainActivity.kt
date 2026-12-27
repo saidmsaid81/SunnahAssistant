@@ -43,6 +43,7 @@ import com.google.firebase.analytics.ktx.analytics
 import com.google.firebase.ktx.Firebase
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
+import com.thesunnahrevival.sunnahassistant.di.injectedViewModels
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.EXTRA_IS_DATA_RESTORED
 import com.thesunnahrevival.sunnahassistant.utilities.InAppBrowser
@@ -57,6 +58,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantAlertDialog
 import com.thesunnahrevival.sunnahassistant.views.navigation.AppActions
 import com.thesunnahrevival.sunnahassistant.views.navigation.AppNavHost
@@ -74,11 +76,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.koin.core.parameter.parametersOf
 
 class MainActivity : AppCompatActivity(), AppActions {
 
     private lateinit var firebaseAnalytics: FirebaseAnalytics
     private lateinit var mViewModel: SunnahAssistantViewModel
+    private val toDoListViewModel by injectedViewModels<ToDoListViewModel> {
+        parametersOf(mViewModel.toDoSession)
+    }
     private val snackbarHostState = SnackbarHostState()
     private var showAlarmPermissionDialog by mutableStateOf(false)
 
@@ -156,7 +162,13 @@ class MainActivity : AppCompatActivity(), AppActions {
                 // Before the screens, so that Today does not count as seen when another one opens.
                 LaunchRequests(navController)
                 val app = remember(navController) {
-                    AppState(navController, mViewModel, snackbarHostState, actions = this@MainActivity)
+                    AppState(
+                        navController = navController,
+                        mainViewModel = mViewModel,
+                        toDoListViewModel = toDoListViewModel,
+                        snackbarHostState = snackbarHostState,
+                        actions = this@MainActivity
+                    )
                 }
                 AppNavHost(app)
                 LogScreenViews(app)

@@ -5,18 +5,11 @@ import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
-import androidx.paging.Pager
-import androidx.paging.PagingConfig
-import androidx.paging.PagingData
-import androidx.paging.cachedIn
 import com.thesunnahrevival.sunnahassistant.R
-import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
-import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.repositories.BackupRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
-import com.thesunnahrevival.sunnahassistant.data.repositories.PrayerTimesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.RepeatingToDoDeletion
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
@@ -29,21 +22,15 @@ import com.thesunnahrevival.sunnahassistant.utilities.NOTIFICATION_PERMISSION_RE
 import com.thesunnahrevival.sunnahassistant.utilities.NetworkManager
 import com.thesunnahrevival.sunnahassistant.utilities.ReminderScheduler
 import com.thesunnahrevival.sunnahassistant.utilities.TemplateToDos
-import com.thesunnahrevival.sunnahassistant.utilities.generateLocalDatefromDate
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.core.parameter.parametersOf
 import org.koin.mp.KoinPlatform
 import java.time.LocalDate
-import java.util.Date
 
 
 class SunnahAssistantViewModel(application: Application) : AndroidViewModel(application) {
@@ -55,38 +42,12 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     private val networkManager: NetworkManager = KoinPlatform.getKoin().get()
     private val resourcesRepository: ResourcesRepository = ResourcesRepository.getInstance(application)
 
-    /** What To-Do Details opens with. */
-    var selectedToDo =
-        ToDo(
-            name = "", frequency = Frequency.OneTime,
-            category = application.resources.getStringArray(R.array.categories)[0], //Uncategorized
-            day = LocalDate.now().dayOfMonth,
-            month = LocalDate.now().month.ordinal,
-            year = LocalDate.now().year
-        )
-        private set
-
-    /** True when [selectedToDo] is a suggestion or needs fixing, so that saving it always counts. */
-    var isToDoTemplate = false
-        private set
-
-    private val _reminderParametersFlow =
-        MutableStateFlow(Pair(System.currentTimeMillis(), ""))
-    val reminderParametersFlow: StateFlow<Pair<Long, String>> =
-        _reminderParametersFlow.asStateFlow()
-
-    val selectedToDoDate: LocalDate
-        get() = generateLocalDatefromDate(Date(_reminderParametersFlow.value.first))
-
-    private val categoryToDisplay: String
-        get() = _reminderParametersFlow.value.second
+    /** Here so that it lasts as long as this ViewModel, for all the screens of the activity. */
+    val toDoSession: ToDoSession = KoinPlatform.getKoin().get()
 
     private val toDoEditor: ToDoEditor = KoinPlatform.getKoin().get()
     private val storedNamesRepository: StoredNamesRepository = KoinPlatform.getKoin().get()
     private val reminderScheduler: ReminderScheduler = KoinPlatform.getKoin().get()
-    private val prayerTimesRepository: PrayerTimesRepository = KoinPlatform.getKoin().get()
-
-    val toDosVersion: StateFlow<Int> = toDoEditor.version
 
     private val _banner = MutableStateFlow<AppBannerType?>(null)
     val banner: StateFlow<AppBannerType?> = _banner.asStateFlow()
@@ -110,36 +71,14 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         }
     }
 
-    fun setToDoParameters(date: Long? = null, category: String? = null) {
-        val current = _reminderParametersFlow.value
-        _reminderParametersFlow.value = Pair(date ?: current.first, category ?: current.second)
-    }
+    fun selectTemplateToDo(templateId: Int?): Boolean = toDoSession.selectTemplate(templateId)
 
-    fun selectToDo(toDo: ToDo, isTemplate: Boolean = false) {
-        selectedToDo = toDo
-        isToDoTemplate = isTemplate
-    }
-
-    /** Returns false if there is no such template. */
-    fun selectTemplateToDo(templateId: Int?): Boolean {
-        val template = getTemplateToDos()[templateId]?.second ?: return false
-        selectToDo(template, isTemplate = true)
-        return true
-    }
-
-    /** Like [selectTemplateToDo], but selects the to-do that was already made from it, if any. */
-    suspend fun selectToDoFromTemplate(templateId: Int): Boolean {
-        val existingToDo = getToDoById(templateId)?.takeUnless { it.isAutomaticToDo }
-            ?: return selectTemplateToDo(templateId)
-        selectToDo(existingToDo)
-        return true
-    }
+    suspend fun selectToDoFromTemplate(templateId: Int): Boolean =
+        toDoSession.selectToDoFromTemplate(templateId)
 
     fun insertToDo(toDo: ToDo) = toDoEditor.save(toDo)
 
     fun createAutomaticSunnahToDos(settings: AppSettings) = toDoEditor.addAutomaticToDos(settings)
-
-    fun updateToDo(toDo: ToDo) = toDoEditor.saveCompletion(toDo)
 
     fun deleteToDo(toDo: ToDo) = toDoEditor.delete(toDo)
 
@@ -148,8 +87,6 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
 
     fun deleteListOfToDos(toDos: List<ToDo>) = toDoEditor.deleteAll(toDos)
 
-    fun areThereToDosOnDay(date: LocalDate): Boolean = mRepository.areThereToDosOnDay(date)
-
     fun getToDoFlow(id: Int) = mRepository.getToDoFlow(id)
 
     suspend fun getToDoById(id: Int) = mRepository.getToDoById(id)
@@ -157,44 +94,6 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     fun getAddedTemplateIds() = mRepository.getAddedTemplateIds()
 
     fun getMalformedToDos() = mRepository.getMalformedToDos()
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val incompleteToDosFlow: Flow<PagingData<ToDo>> = _reminderParametersFlow
-        .distinctUntilChanged { old, new ->
-            old.second == new.second &&
-                generateLocalDatefromDate(Date(old.first)) == generateLocalDatefromDate(Date(new.first))
-        }
-        .flatMapLatest { (dateOfReminders, category) ->
-            Pager(
-                PagingConfig(15),
-                pagingSourceFactory = {
-                    mRepository.getIncompleteToDosOnDay(generateLocalDatefromDate(Date(dateOfReminders)), category)
-                }
-            ).flow
-        }
-        .cachedIn(viewModelScope)
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val completeToDosFlow: Flow<PagingData<ToDo>> = _reminderParametersFlow
-        .distinctUntilChanged { old, new ->
-            old.second == new.second &&
-                generateLocalDatefromDate(Date(old.first)) == generateLocalDatefromDate(Date(new.first))
-        }
-        .flatMapLatest { (dateOfReminders, category) ->
-            Pager(
-                PagingConfig(15),
-                pagingSourceFactory = {
-                    mRepository.getCompleteToDosOnDay(generateLocalDatefromDate(Date(dateOfReminders)), category)
-                }
-            ).flow
-        }
-        .cachedIn(viewModelScope)
-
-    fun getSunriseTime(settings: AppSettings, date: LocalDate): Long =
-        prayerTimesRepository.getSunriseTime(settings, date)
-
-    fun getAdhanTimes(settings: AppSettings, date: LocalDate): AdhanTimes =
-        prayerTimesRepository.getAdhanTimes(settings, date)
 
     fun updatePrayerTimeDetails(oldPrayerDetails: ToDo, newPrayerDetails: ToDo) =
         toDoEditor.savePrayer(oldPrayerDetails, newPrayerDetails)
@@ -266,9 +165,7 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         val isLanguageChanged = storedNamesRepository.isStoredInOtherLanguage(savedSettings, language)
         if (isLanguageChanged) {
             storedNamesRepository.translateToDos(language)
-            setToDoParameters(
-                category = storedNamesRepository.translateCategory(categoryToDisplay, language)
-            )
+            toDoSession.translateCategory(language)
         }
 
         val settings = settingsRepository.update {

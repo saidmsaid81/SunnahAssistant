@@ -6,9 +6,7 @@ import androidx.compose.material.SnackbarHostState
 import androidx.compose.material.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -30,26 +28,23 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.utilities.cancelNotificationIfCompletedToday
 import com.thesunnahrevival.sunnahassistant.utilities.formatDate
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
-import com.thesunnahrevival.sunnahassistant.utilities.generateLocalDatefromDate
 import com.thesunnahrevival.sunnahassistant.utilities.isReminderDisabled
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.views.dialogs.DeleteToDoDialog
 import java.time.LocalDate
-import java.util.Date
-import java.util.TreeSet
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 
 /**
- * The to-dos of [selectedDate], with everything that can be done to them. Today and Calendar share
+ * The to-dos of the selected day, with everything that can be done to them. Today and Calendar share
  * it, and each puts what only it shows in [baseUiState].
  */
 @Composable
 fun ToDoListHost(
-    mainViewModel: SunnahAssistantViewModel,
+    viewModel: ToDoListViewModel,
+    toDoSession: ToDoSession,
     settings: AppSettings?,
-    selectedDate: LocalDate,
     baseUiState: TodayUiState,
     onNavigate: (AppDestination) -> Unit,
     onNudgeClick: () -> Unit = {},
@@ -62,12 +57,13 @@ fun ToDoListHost(
     val resources = context.resources
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    val reminderParameters by mainViewModel.reminderParametersFlow.collectAsState()
-    val incompleteToDos = mainViewModel.incompleteToDosFlow.collectAsLazyPagingItems()
-    val completeToDos = mainViewModel.completeToDosFlow.collectAsLazyPagingItems()
+    val filter by viewModel.filter.collectAsState()
+    val selectedDate = filter.date
+    val incompleteToDos = viewModel.incompleteToDos.collectAsLazyPagingItems()
+    val completeToDos = viewModel.completeToDos.collectAsLazyPagingItems()
     var toDoToDelete by rememberSaveable { mutableStateOf<ToDo?>(null) }
 
-    MalformedToDosCheck(mainViewModel) { onNavigate(AppDestination.MALFORMED_TO_DOS) }
+    MalformedToDosCheck(viewModel) { onNavigate(AppDestination.MALFORMED_TO_DOS) }
 
     fun showUndoDeleteSnackbar(toDo: ToDo) {
         scope.launch {
@@ -77,7 +73,7 @@ fun ToDoListHost(
                 actionLabel = resources.getString(R.string.undo_delete),
                 duration = SnackbarDuration.Short
             )
-            if (result == SnackbarResult.ActionPerformed) mainViewModel.insertToDo(toDo)
+            if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete(toDo)
         }
     }
 
@@ -89,7 +85,7 @@ fun ToDoListHost(
                 snackbarHostState.showSnackbar(resources.getString(R.string.cannot_delete_prayer_time))
             }
             toDo.frequency == Frequency.OneTime -> {
-                mainViewModel.deleteToDo(toDo)
+                viewModel.delete(toDo)
                 showUndoDeleteSnackbar(toDo)
             }
             else -> toDoToDelete = toDo
@@ -97,24 +93,18 @@ fun ToDoListHost(
     }
 
     fun setComplete(toDo: ToDo, isComplete: Boolean) {
-        val date = selectedDate.toString()
-        val updatedToDo = toDo.copy(
-            completedDates = TreeSet(toDo.completedDates).apply {
-                if (isComplete) add(date) else remove(date)
-            }
-        )
-        mainViewModel.updateToDo(updatedToDo)
+        val updatedToDo = viewModel.setComplete(toDo, selectedDate, isComplete)
         cancelNotificationIfCompletedToday(context, updatedToDo)
     }
 
     fun openToDoDetails(toDo: ToDo) {
-        mainViewModel.selectToDo(toDo)
+        toDoSession.selectToDo(toDo)
         onNavigate(AppDestination.TO_DO_DETAILS)
     }
 
     val sunriseTime = remember(settings, selectedDate) {
         if (settings?.isAutomaticPrayerAlertsEnabled == true) {
-            mainViewModel.getSunriseTime(settings, selectedDate)
+            viewModel.getSunriseTime(settings, selectedDate)
         } else {
             null
         }
@@ -124,13 +114,13 @@ fun ToDoListHost(
             categories = remember(settings?.categories, resources) {
                 getCategoryChips(settings?.categories, resources)
             },
-            selectedCategory = reminderParameters.second,
+            selectedCategory = filter.category,
             sunriseTimeText = remember(sunriseTime) {
                 sunriseTime?.let { formatTimeInMilliseconds(context, it) }
             },
             adhanTimes = remember(settings, selectedDate) {
                 settings?.takeIf { it.isAutomaticPrayerAlertsEnabled }
-                    ?.let { mainViewModel.getAdhanTimes(it, selectedDate) }
+                    ?.let { viewModel.getAdhanTimes(it, selectedDate) }
             }
         ),
         incompleteToDos = incompleteToDos,
@@ -141,7 +131,7 @@ fun ToDoListHost(
         formatAdhanCountdown = { minutes ->
             resources.getString(R.string.adhan_in, formatDuration(resources, minutes))
         },
-        onCategorySelected = { category -> mainViewModel.setToDoParameters(category = category) },
+        onCategorySelected = viewModel::showCategory,
         onNudgeClick = onNudgeClick,
         onNudgeDismiss = onNudgeDismiss,
         onToDoClick = ::openToDoDetails,
@@ -149,9 +139,8 @@ fun ToDoListHost(
         onToDoSwipeComplete = { toDo -> setComplete(toDo, !toDo.isComplete(selectedDate)) },
         onToDoSwipeDelete = ::delete,
         onAddToDoClick = {
-            openToDoDetails(
-                createEmptyToDo(selectedDate, reminderParameters.second, settings?.categories, resources)
-            )
+            toDoSession.selectNewToDo(settings?.categories)
+            onNavigate(AppDestination.TO_DO_DETAILS)
         },
         onOnboardingFinish = {
             onOnboardingFinish()
@@ -167,20 +156,11 @@ fun ToDoListHost(
             showFutureRepetitions = toDo.endsOnDate != selectedDate.toString(),
             onDelete = { deletion ->
                 toDoToDelete = null
-                mainViewModel.deleteRepeatingToDo(toDo, deletion, selectedDate)
+                viewModel.deleteRepeating(toDo, deletion, selectedDate)
                 showUndoDeleteSnackbar(toDo)
             },
             onDismiss = { toDoToDelete = null }
         )
-    }
-}
-
-/** The day whose to-dos are shown, on Today and Calendar alike. */
-@Composable
-fun rememberSelectedDate(mainViewModel: SunnahAssistantViewModel): State<LocalDate> {
-    val reminderParameters = mainViewModel.reminderParametersFlow.collectAsState()
-    return remember(reminderParameters) {
-        derivedStateOf { generateLocalDatefromDate(Date(reminderParameters.value.first)) }
     }
 }
 
@@ -202,13 +182,12 @@ fun rememberCurrentTimeMillis(): Long {
 
 @Composable
 private fun MalformedToDosCheck(
-    mainViewModel: SunnahAssistantViewModel,
+    viewModel: ToDoListViewModel,
     onMalformedToDosFound: () -> Unit
 ) {
     val currentOnMalformedToDosFound by rememberUpdatedState(onMalformedToDosFound)
-    LaunchedEffect(mainViewModel) {
-        val malformedToDos = mainViewModel.getMalformedToDos().firstOrNull()
-        if (!malformedToDos.isNullOrEmpty()) currentOnMalformedToDosFound()
+    LaunchedEffect(viewModel) {
+        if (viewModel.hasMalformedToDos()) currentOnMalformedToDosFound()
     }
 }
 
@@ -218,23 +197,6 @@ private fun getCategoryChips(categories: Set<String>?, resources: Resources): Li
     val sortedCategories = listOf(prayerCategory) + (categories - prayerCategory)
     return listOf(CategoryChipItem(resources.getString(R.string.display_all), filterValue = "")) +
         sortedCategories.map { CategoryChipItem(label = it, filterValue = it) }
-}
-
-private fun createEmptyToDo(
-    date: LocalDate,
-    selectedCategory: String,
-    categories: Set<String>?,
-    resources: Resources
-): ToDo {
-    val uncategorized = resources.getStringArray(R.array.categories)[0]
-    return ToDo(
-        name = "",
-        frequency = Frequency.OneTime,
-        category = categories?.find { it == selectedCategory } ?: uncategorized,
-        day = date.dayOfMonth,
-        month = date.month.ordinal,
-        year = date.year
-    )
 }
 
 private fun formatDuration(resources: Resources, totalMinutes: Int): String {

@@ -33,6 +33,7 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
         Frame(tabBars(AppTab.TODAY, settingsViewModel)) {
             TodayRoute(
                 mainViewModel = app.mainViewModel,
+                toDoListViewModel = app.toDoListViewModel,
                 settingsViewModel = settingsViewModel,
                 viewModel = injectedViewModel(),
                 onNavigate = navigator::open,
@@ -45,6 +46,7 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
         Frame(tabBars(AppTab.CALENDAR, settingsViewModel)) {
             CalendarRoute(
                 mainViewModel = app.mainViewModel,
+                toDoListViewModel = app.toDoListViewModel,
                 settingsViewModel = settingsViewModel,
                 onNavigate = navigator::open,
                 onOpenWebView = { link -> navigator.openWebView(link) }

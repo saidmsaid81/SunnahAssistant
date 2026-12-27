@@ -12,6 +12,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
 import com.thesunnahrevival.sunnahassistant.views.shell.AppShell
 import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
 
@@ -31,6 +32,7 @@ interface AppActions {
 internal class AppState(
     val navController: NavHostController,
     val mainViewModel: SunnahAssistantViewModel,
+    val toDoListViewModel: ToDoListViewModel,
     val snackbarHostState: SnackbarHostState,
     val actions: AppActions
 ) {

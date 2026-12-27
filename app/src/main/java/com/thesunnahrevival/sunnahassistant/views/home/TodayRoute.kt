@@ -25,12 +25,14 @@ import com.thesunnahrevival.sunnahassistant.utilities.generateDateText
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
 import java.time.LocalDate
 
 @Composable
 fun TodayRoute(
     mainViewModel: SunnahAssistantViewModel,
+    toDoListViewModel: ToDoListViewModel,
     settingsViewModel: SettingsViewModel,
     viewModel: TodayViewModel,
     onNavigate: (AppDestination) -> Unit,
@@ -38,12 +40,11 @@ fun TodayRoute(
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val nudge by viewModel.nudge.collectAsState()
-    val selectedDate by rememberSelectedDate(mainViewModel)
     val currentTimeMillis = rememberCurrentTimeMillis()
     var showOnboardingCoach by rememberSaveable { mutableStateOf(false) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        mainViewModel.setToDoParameters(date = System.currentTimeMillis())
+        toDoListViewModel.showDate(LocalDate.now())
     }
 
     val isPrayerAlertsEnabled = settings?.isAutomaticPrayerAlertsEnabled
@@ -73,9 +74,9 @@ fun TodayRoute(
         generateDateText(includeHijriDate = includeHijriDate)
     }
     ToDoListHost(
-        mainViewModel = mainViewModel,
+        viewModel = toDoListViewModel,
+        toDoSession = mainViewModel.toDoSession,
         settings = settings,
-        selectedDate = selectedDate,
         baseUiState = TodayUiState(
             dateHeaderHtml = stringResource(R.string.hijri_date, dateText),
             isHijriDateShown = includeHijriDate,

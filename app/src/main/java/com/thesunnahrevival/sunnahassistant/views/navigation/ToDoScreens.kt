@@ -52,8 +52,8 @@ internal fun NavGraphBuilder.toDoScreens(app: AppState) {
 private fun toDoDetailsViewModel(mainViewModel: SunnahAssistantViewModel) = viewModel {
     ToDoDetailsViewModel(
         savedState = createSavedStateHandle(),
-        selectedToDo = mainViewModel.selectedToDo,
-        isTemplate = mainViewModel.isToDoTemplate,
-        selectedDate = mainViewModel.selectedToDoDate
+        selectedToDo = mainViewModel.toDoSession.selectedToDo,
+        isTemplate = mainViewModel.toDoSession.isTemplate,
+        selectedDate = mainViewModel.toDoSession.listFilter.value.date
     )
 }
