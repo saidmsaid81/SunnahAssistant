@@ -54,6 +54,7 @@ fun ToDoListHost(
     onNudgeDismiss: () -> Unit = {},
     onPracticeStepDone: (PracticeStep) -> Unit = {},
     onPrayerCardDismiss: () -> Unit = {},
+    onResourcesTipDismiss: () -> Unit = {},
     onCalendarDateSelected: (LocalDate) -> Unit = {},
     onCalendarVisibleMonthChanged: (Int, Int) -> Unit = { _, _ -> }
 ) {
@@ -147,6 +148,7 @@ fun ToDoListHost(
         onSetPrayerAlertsClick = { onNavigate(AppDestination.PRAYER_SETUP) },
         onBrowseHabitsClick = { onNavigate(AppDestination.HABITS) },
         onOpenResources = { onNavigate(AppDestination.RESOURCES) },
+        onResourcesTipDismiss = onResourcesTipDismiss,
         onPracticeStepDone = onPracticeStepDone,
         onPrayerCardDismiss = onPrayerCardDismiss,
         onCalendarDateSelected = onCalendarDateSelected,

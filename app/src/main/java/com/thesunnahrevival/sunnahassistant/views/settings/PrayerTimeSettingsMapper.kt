@@ -106,8 +106,7 @@ class PrayerTimeSettingsMapper(private val resources: Resources) {
     fun toUiState(
         settings: AppSettings?,
         prayerNotificationToneLabel: String,
-        isDndPolicyGranted: Boolean,
-        showToneDialog: Boolean
+        isDndPolicyGranted: Boolean
     ): PrayerTimeSettingsUiState {
         val address = settings?.formattedAddress
         val doNotDisturbMinutes = settings?.doNotDisturbMinutes ?: 0
@@ -126,7 +125,6 @@ class PrayerTimeSettingsMapper(private val resources: Resources) {
             selectedHighLatitudeIndex =
                 (settings?.latitudeAdjustmentMethod ?: 2).coerceIn(highLatitudeOptions.indices),
             prayerNotificationToneLabel = prayerNotificationToneLabel,
-            selectedToneOptionIndex = settings?.adhanTone?.ordinal ?: AdhanTone.entries.size,
             timeModeOptions = timeModeOptions,
             notifyOptions = notifyOptions,
             prayers = List(PRAYER_COUNT) { index -> toPrayerConfig(settings, index) },
@@ -136,8 +134,7 @@ class PrayerTimeSettingsMapper(private val resources: Resources) {
             selectedDoNotDisturbIndex = doNotDisturbOptions
                 .indexOfFirst { it.extractNumber() == doNotDisturbMinutes }
                 .coerceAtLeast(0),
-            isDndPolicyGranted = isDndPolicyGranted,
-            showToneDialog = showToneDialog
+            isDndPolicyGranted = isDndPolicyGranted
         )
     }
 

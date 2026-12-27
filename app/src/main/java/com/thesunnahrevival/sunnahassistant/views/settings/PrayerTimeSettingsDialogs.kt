@@ -10,7 +10,7 @@ import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantAlertDi
 import com.thesunnahrevival.sunnahassistant.views.dialogs.TimePickerDialog
 import kotlinx.datetime.LocalTime
 
-/** [NOTIFICATION_TONE] is shown by [PrayerTimeSettingsScreen], the others by [PrayerTimeSettingsDialogs]. */
+/** [NOTIFICATION_TONE] is shown by [PrayerTonePicker], the others by [PrayerTimeSettingsDialogs]. */
 enum class PrayerTimeSettingsDialog { LOCATION, CUSTOM_TIME, CUSTOM_OFFSET, DND_PERMISSION, NOTIFICATION_TONE }
 
 /** [customTime] and [offsetInMinutes] belong to the prayer whose dialog is open. */

@@ -1,17 +1,17 @@
 package com.thesunnahrevival.sunnahassistant.views.home
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.GenericShape
@@ -20,12 +20,14 @@ import androidx.compose.material.Card
 import androidx.compose.material.Checkbox
 import androidx.compose.material.CheckboxDefaults
 import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -33,26 +35,27 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.thesunnahrevival.sunnahassistant.R
+import androidx.compose.ui.unit.LayoutDirection
 import com.thesunnahrevival.sunnahassistant.data.model.dto.PracticeStep
+import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
 import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
@@ -269,13 +272,18 @@ internal fun PrayerAlertsCard(onSetPrayerAlertsClick: () -> Unit, onDismiss: () 
 
 /** Stands right above the Resources tab and points at it. */
 @Composable
-internal fun ResourcesTip(onClick: () -> Unit, modifier: Modifier = Modifier) = TipBubble(
+internal fun ResourcesTip(
+    onClick: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) = TipBubble(
     title = stringResource(R.string.resources_tip_title),
     text = stringResource(R.string.resources_tip_text),
     containerColor = MaterialTheme.extendedColors.snackbarBackground,
     titleColor = MaterialTheme.extendedColors.snackbarContent,
     textColor = MaterialTheme.extendedColors.snackbarContent,
     isPointerAtTop = false,
+    onDismiss = onDismiss,
     modifier = modifier
         .widthIn(max = 260.dp)
         .clip(RoundedCornerShape(12.dp))
@@ -290,27 +298,48 @@ private fun TipBubble(
     titleColor: Color,
     textColor: Color,
     isPointerAtTop: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onDismiss: (() -> Unit)? = null
 ) {
     val density = LocalDensity.current
     val shape = remember(density, isPointerAtTop) { bubbleShape(density, isPointerAtTop) }
-    Column(
+    Row(
         modifier = modifier
             .background(containerColor, shape)
             .padding(
                 top = if (isPointerAtTop) POINTER_HEIGHT else 0.dp,
                 bottom = if (isPointerAtTop) 0.dp else POINTER_HEIGHT
             )
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.body1,
-            fontWeight = FontWeight.Bold,
-            color = titleColor
-        )
-        Text(text = text, style = MaterialTheme.typography.body2, color = textColor)
+        Column(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .padding(
+                    start = 16.dp,
+                    end = if (onDismiss == null) 16.dp else 0.dp,
+                    top = 12.dp,
+                    bottom = 12.dp
+                )
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.body1,
+                fontWeight = FontWeight.Bold,
+                color = titleColor
+            )
+            Text(text = text, style = MaterialTheme.typography.body2, color = textColor)
+        }
+        if (onDismiss != null) {
+            IconButton(onClick = onDismiss) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.dismiss),
+                    tint = textColor,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
     }
 }
 

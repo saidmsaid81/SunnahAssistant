@@ -1,34 +1,19 @@
 package com.thesunnahrevival.sunnahassistant.views.settings
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.AlertDialog
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
-import androidx.compose.material.Text
-import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 
@@ -54,7 +39,6 @@ data class PrayerTimeSettingsUiState(
     val highLatitudeOptions: List<String>,
     val selectedHighLatitudeIndex: Int,
     val prayerNotificationToneLabel: String,
-    val selectedToneOptionIndex: Int,
     val timeModeOptions: List<String>,
     val notifyOptions: List<String>,
     val prayers: List<PrayerConfigUiModel>,
@@ -62,8 +46,7 @@ data class PrayerTimeSettingsUiState(
     val doNotDisturbValueLabel: String,
     val doNotDisturbOptions: List<String>,
     val selectedDoNotDisturbIndex: Int,
-    val isDndPolicyGranted: Boolean,
-    val showToneDialog: Boolean
+    val isDndPolicyGranted: Boolean
 )
 
 @Composable
@@ -75,11 +58,6 @@ fun PrayerTimeSettingsScreen(
     onAsrMethodSelected: (Int) -> Unit,
     onHighLatitudeMethodSelected: (Int) -> Unit,
     onNotificationToneClick: () -> Unit,
-    onPreviewBuiltInTone: (Int) -> Unit,
-    onConfirmBuiltInTone: (Int) -> Unit,
-    onPickPhoneRingtone: () -> Unit,
-    onOpenAdhanAudioCredit: () -> Unit,
-    onDismissToneDialog: () -> Unit,
     onPrayerTimeModeSelected: (prayerIndex: Int, optionIndex: Int) -> Unit,
     onPrayerCustomTimeClick: (prayerIndex: Int) -> Unit,
     onPrayerNotifyOptionSelected: (prayerIndex: Int, optionIndex: Int) -> Unit,
@@ -152,7 +130,7 @@ fun PrayerTimeSettingsScreen(
                 )
 
                 SettingsClickableRow(
-                    title = stringResource(R.string.notification_tone),
+                    title = stringResource(R.string.alert_sound),
                     value = uiState.prayerNotificationToneLabel,
                     onClick = onNotificationToneClick
                 )
@@ -206,17 +184,6 @@ fun PrayerTimeSettingsScreen(
             }
         }
     }
-
-    if (uiState.showToneDialog) {
-        PrayerNotificationToneDialog(
-            initialSelectedIndex = uiState.selectedToneOptionIndex,
-            onPreviewBuiltInTone = onPreviewBuiltInTone,
-            onConfirmBuiltInTone = onConfirmBuiltInTone,
-            onPickPhoneRingtone = onPickPhoneRingtone,
-            onOpenAdhanAudioCredit = onOpenAdhanAudioCredit,
-            onDismiss = onDismissToneDialog
-        )
-    }
 }
 
 @Composable
@@ -244,7 +211,7 @@ private fun PrayerConfigSection(
 
     if (prayer.customTime != null) {
         SettingsClickableRow(
-            title = stringResource(R.string.custom_time),
+            title = stringResource(R.string.fixed_time),
             value = prayer.customTime,
             onClick = onCustomTimeClick
         )
@@ -256,94 +223,5 @@ private fun PrayerConfigSection(
         options = notifyOptions,
         selectedIndex = prayer.selectedNotifyOptionIndex,
         onOptionSelected = onNotifyOptionSelected
-    )
-}
-
-@Composable
-private fun PrayerNotificationToneDialog(
-    initialSelectedIndex: Int,
-    onPreviewBuiltInTone: (Int) -> Unit,
-    onConfirmBuiltInTone: (Int) -> Unit,
-    onPickPhoneRingtone: () -> Unit,
-    onOpenAdhanAudioCredit: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val extendedColors = MaterialTheme.extendedColors
-    var selectedIndex by rememberSaveable(initialSelectedIndex) { mutableIntStateOf(initialSelectedIndex) }
-    val options = listOf(
-        stringResource(R.string.adhan_makkah_short),
-        stringResource(R.string.adhan_madinah_short),
-        stringResource(R.string.phone_notification_sound)
-    )
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        backgroundColor = extendedColors.cardBackground,
-        contentColor = extendedColors.textPrimary,
-        title = {
-            Text(
-                text = stringResource(R.string.notification_tone),
-                color = extendedColors.textPrimary,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-        },
-        text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                options.forEachIndexed { index, label ->
-                    SettingsRadioOptionRow(
-                        label = label,
-                        selected = selectedIndex == index,
-                        onClick = {
-                            selectedIndex = index
-                            when (index) {
-                                0, 1 -> onPreviewBuiltInTone(index)
-                                else -> onPickPhoneRingtone()
-                            }
-                        }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = stringResource(R.string.adhan_audio_credit),
-                    color = MaterialTheme.colors.primary,
-                    fontSize = 12.sp,
-                    textDecoration = TextDecoration.Underline,
-                    modifier = Modifier
-                        .clickable(role = Role.Button, onClick = onOpenAdhanAudioCredit)
-                        .padding(vertical = 4.dp)
-                )
-            }
-        },
-        buttons = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.End
-            ) {
-                TextButton(onClick = onDismiss) {
-                    Text(
-                        text = stringResource(R.string.cancel).uppercase(),
-                        color = MaterialTheme.colors.primary
-                    )
-                }
-                TextButton(
-                    onClick = {
-                        when (selectedIndex) {
-                            0, 1 -> onConfirmBuiltInTone(selectedIndex)
-                            else -> onPickPhoneRingtone()
-                        }
-                    }
-                ) {
-                    Text(
-                        text = stringResource(R.string.ok).uppercase(),
-                        color = MaterialTheme.colors.primary
-                    )
-                }
-            }
-        }
     )
 }

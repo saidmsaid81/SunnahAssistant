@@ -94,7 +94,8 @@ fun TodayRoute(
         },
         onNudgeDismiss = viewModel::dismissNudgesForToday,
         onPracticeStepDone = viewModel::onPracticeStepDone,
-        onPrayerCardDismiss = viewModel::dismissPrayerCard
+        onPrayerCardDismiss = viewModel::dismissPrayerCard,
+        onResourcesTipDismiss = viewModel::dismissResourcesTip
     )
 }
 

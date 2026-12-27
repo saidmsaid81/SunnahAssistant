@@ -119,7 +119,7 @@ private fun DailyHadithTopBar(
 
     LaunchedEffect(context, hadithItems, pagerState) {
         currentOnTopBarChange(
-            listOf(TopBarAction(R.string.share, R.drawable.ic_share, ::shareCurrentHadith)),
+            listOf(TopBarAction(R.string.share, R.drawable.ic_share, onClick = ::shareCurrentHadith)),
             listOf(OverflowItem(R.string.set_reminder, ::openReminder))
         )
     }
