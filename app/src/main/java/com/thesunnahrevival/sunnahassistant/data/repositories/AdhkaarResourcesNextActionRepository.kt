@@ -60,10 +60,10 @@ interface AdhkaarResourcesNextActionRepository {
 /** The to-do for reading a chapter. */
 private enum class ChapterHabit(val toDoId: Int, val nameResId: Int, val reminderResId: Int) {
     MORNING(
-        READING_MORNING_ADHKAAR_ID, R.string.morning_adhkar, R.string.morning_adhkaar_daily_reminder
+        READING_MORNING_ADHKAAR_ID, R.string.morning_adhkaar, R.string.morning_adhkaar_daily_reminder
     ),
     EVENING(
-        READING_EVENING_ADHKAAR_ID, R.string.evening_adhkar, R.string.evening_adhkaar_daily_reminder
+        READING_EVENING_ADHKAAR_ID, R.string.evening_adhkaar, R.string.evening_adhkaar_daily_reminder
     ),
     SLEEPING(
         READING_SLEEPING_ADHKAAR_ID, R.string.sleeping_adhkaar, R.string.sleeping_adhkaar_daily_reminder

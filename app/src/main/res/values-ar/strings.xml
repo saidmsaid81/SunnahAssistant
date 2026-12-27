@@ -175,8 +175,8 @@
     <string name="successfuly_added_sunnah_to_dos">تمت الإضافة بنجاح</string>
     <string name="sticky_notification_description">إشعار مثبت لعرض المهام التالي</string>
     <string name="dhuha_prayer">صلاة الضحى</string>
-    <string name="morning_adhkar">اذكار الصباح</string>
-    <string name="evening_adhkar">أذكار المساء</string>
+    <string name="morning_adhkaar">أذكار الصباح</string>
+    <string name="evening_adhkaar">أذكار المساء</string>
     <string name="tahajjud">صلاة التهجد</string>
     <string name="reading_the_quran">قراءة القرآن</string>
     <string name="reading_suratul_kahf">قراءة سورة الكهف</string>
