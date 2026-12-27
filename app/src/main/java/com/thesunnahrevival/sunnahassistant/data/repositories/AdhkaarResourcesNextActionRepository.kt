@@ -44,8 +44,6 @@ private class DefaultAdhkaarResourcesNextActionRepository(
 
     private val flagRepository = FlagRepository.getInstance(applicationContext)
 
-    private val templateToDos = TemplateToDos().getTemplateToDos(applicationContext)
-
     override fun getAdhkaarNextActions(chapterId: Int): Flow<NextActionsData> = flow {
         trackReadAdhkaar(chapterId)
         val nextActions = buildList {
@@ -56,6 +54,8 @@ private class DefaultAdhkaarResourcesNextActionRepository(
             }
         }
 
+        // Read every time, because the app's language can change while it runs.
+        val templateToDos = TemplateToDos().getTemplateToDos(applicationContext)
         val firstActionWithToDoId = nextActions.find { it.toDoId != null && templateToDos.containsKey(it.toDoId) }
         val templateToDoId = firstActionWithToDoId?.toDoId
         val templateToDo = templateToDoId?.let { templateToDos[it]?.second }

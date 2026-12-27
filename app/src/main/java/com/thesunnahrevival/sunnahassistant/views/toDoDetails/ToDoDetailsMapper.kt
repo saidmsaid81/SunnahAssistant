@@ -1,7 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.views.toDoDetails
 
 import android.content.Context
-import android.util.Patterns
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
@@ -52,7 +51,7 @@ class ToDoDetailsMapper(private val context: Context) {
         markAsCompleteOptions = markAsCompleteOptions,
         isAutomaticPrayerTime = toDo.isAutomaticPrayerTime(),
         tipText = getTipText(toDo),
-        isTipClickable = toDo.isAutomaticPrayerTime() || toDo.hasTipLink,
+        sunnahSummary = SunnahSummary.of(toDo.id),
         snackbarMessage = snackbarMessage
     )
 
@@ -111,11 +110,8 @@ class ToDoDetailsMapper(private val context: Context) {
     }
 
     private fun getTipText(toDo: ToDo): String {
-        if (!toDo.isAutomaticPrayerTime()) return toDo.predefinedToDoInfo
+        if (!toDo.isAutomaticPrayerTime()) return ""
         val date = LocalDate(toDo.year, toDo.month + 1, toDo.day).format("EEEE d MMMM, yyyy")
         return resources.getString(R.string.automatic_prayer_time_info, toDo.name.orEmpty(), date)
     }
 }
-
-val ToDo.hasTipLink: Boolean
-    get() = predefinedToDoInfo.isNotBlank() && Patterns.WEB_URL.matcher(predefinedToDoLink).matches()
