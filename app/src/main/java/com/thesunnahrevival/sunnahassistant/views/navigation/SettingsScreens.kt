@@ -31,7 +31,7 @@ internal fun NavGraphBuilder.settingsScreens(app: AppState) {
             PrayerTimeSettingsRoute(
                 viewModel = injectedViewModel(),
                 onNotificationPermissionRequested =
-                    app.mainViewModel::incrementNotificationPermissionRequestsCount,
+                    app.appViewModel::onNotificationPermissionRequested,
                 onNotificationsAllowed = app.actions::showAlarmPermissionDialogIfNeeded
             )
         }

@@ -18,10 +18,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.asFlow
 import androidx.lifecycle.compose.LifecycleEventEffect
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
-import kotlinx.coroutines.flow.merge
+import com.thesunnahrevival.sunnahassistant.viewmodels.SystemBarHeights
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Keeps the screen on, and hides the system bars in immersive mode. [immersiveRequests] hides them
@@ -61,15 +60,15 @@ data class ReaderInsets(val topPx: Int = 0, val bottomPx: Int = 0)
 /** The room for the system bars, which stays the same while they are hidden so that the page never moves. */
 @Composable
 internal fun rememberReaderInsets(
-    mainViewModel: SunnahAssistantViewModel,
+    systemBarHeights: StateFlow<SystemBarHeights>,
     isImmersive: Boolean
 ): State<ReaderInsets> {
     val view = LocalView.current
-    val insets = remember(view) { mutableStateOf(readInsets(view, mainViewModel)) }
+    val insets = remember(view) { mutableStateOf(readInsets(view, systemBarHeights.value)) }
     val currentIsImmersive = rememberUpdatedState(isImmersive)
 
     fun refresh() {
-        val measured = readInsets(view, mainViewModel)
+        val measured = readInsets(view, systemBarHeights.value)
         val previous = insets.value
         insets.value = if (currentIsImmersive.value) {
             ReaderInsets(
@@ -82,14 +81,13 @@ internal fun rememberReaderInsets(
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh() }
-    LaunchedEffect(view, mainViewModel) {
-        merge(mainViewModel.statusBarHeight.asFlow(), mainViewModel.navBarHeight.asFlow())
-            .collect { refresh() }
+    LaunchedEffect(view, systemBarHeights) {
+        systemBarHeights.collect { refresh() }
     }
     return insets
 }
 
-private fun readInsets(view: View, mainViewModel: SunnahAssistantViewModel): ReaderInsets {
+private fun readInsets(view: View, systemBarHeights: SystemBarHeights): ReaderInsets {
     val windowInsets = ViewCompat.getRootWindowInsets(view)
     val top = windowInsets?.getInsetsIgnoringVisibility(
         WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
@@ -99,7 +97,7 @@ private fun readInsets(view: View, mainViewModel: SunnahAssistantViewModel): Rea
     )?.bottom ?: 0
 
     return ReaderInsets(
-        topPx = top.takeIf { it > 0 } ?: mainViewModel.statusBarHeight.value ?: 0,
-        bottomPx = bottom.takeIf { it > 0 } ?: mainViewModel.navBarHeight.value ?: 0
+        topPx = top.takeIf { it > 0 } ?: systemBarHeights.top,
+        bottomPx = bottom.takeIf { it > 0 } ?: systemBarHeights.bottom
     )
 }

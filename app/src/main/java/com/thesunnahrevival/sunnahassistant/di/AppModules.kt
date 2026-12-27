@@ -40,6 +40,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.retrofit
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarBookmarksViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarChapterListViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.AppViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.AyahTranslationViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.BackupRestoreViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.BookmarksViewModel
@@ -69,6 +70,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
+import org.koin.core.parameter.parametersOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -136,6 +138,21 @@ private val viewModelModule = module {
     factoryOf(::AdhkaarBookmarksViewModel)
     factoryOf(::AdhkaarChapterListViewModel)
     factoryOf(::AdhkaarViewModel)
+    factory {
+        AppViewModel(
+            settingsRepository = get(),
+            backupRepository = get(),
+            flagRepository = get(),
+            resourcesRepository = get(),
+            toDoRepository = get(),
+            storedNamesRepository = get(),
+            reminderScheduler = get(),
+            toDoSession = get(),
+            createQuranSession = { scope -> get { parametersOf(scope) } },
+            ioDispatcher = get(),
+            applicationScope = get(APPLICATION_SCOPE)
+        )
+    }
     factoryOf(::AyahTranslationViewModel)
     factoryOf(::BackupRestoreViewModel)
     factoryOf(::BookmarksViewModel)

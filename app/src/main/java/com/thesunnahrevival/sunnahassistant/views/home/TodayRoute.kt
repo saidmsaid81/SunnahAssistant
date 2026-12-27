@@ -23,8 +23,8 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepositor
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository.NudgeActionType
 import com.thesunnahrevival.sunnahassistant.utilities.generateDateText
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
+import com.thesunnahrevival.sunnahassistant.viewmodels.AppViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
@@ -32,7 +32,7 @@ import java.time.LocalDate
 
 @Composable
 fun TodayRoute(
-    mainViewModel: SunnahAssistantViewModel,
+    appViewModel: AppViewModel,
     toDoListViewModel: ToDoListViewModel,
     toDoSession: ToDoSession,
     settingsViewModel: SettingsViewModel,
@@ -83,7 +83,7 @@ fun TodayRoute(
             dateHeaderHtml = stringResource(R.string.hijri_date, dateText),
             isHijriDateShown = includeHijriDate,
             nudgeText = nudge?.let { getNudgeText(it) },
-            banner = rememberAppBanner(mainViewModel, AppBannerType.entries, onOpenWebView),
+            banner = rememberAppBanner(appViewModel, AppBannerType.entries, onOpenWebView),
             currentTimeMillis = currentTimeMillis,
             showOnboardingCoach = showOnboardingCoach
         ),

@@ -33,7 +33,7 @@ internal fun NavGraphBuilder.snoozeOptions(app: AppState) = dialog(
             options = stringArrayResource(R.array.snooze_options).toList(),
             onOptionClick = { position ->
                 val toDoId = entry.arguments?.getInt(ARG_TO_DO_ID) ?: 0
-                app.mainViewModel.snoozeNotification(toDoId, snoozeMinutes[position])
+                app.appViewModel.snoozeNotification(toDoId, snoozeMinutes[position])
                 navigator.close()
             },
             onCancel = navigator::close

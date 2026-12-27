@@ -32,7 +32,7 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
         val settingsViewModel = injectedViewModel<SettingsViewModel>()
         Frame(tabBars(AppTab.TODAY, settingsViewModel)) {
             TodayRoute(
-                mainViewModel = app.mainViewModel,
+                appViewModel = app.appViewModel,
                 toDoListViewModel = app.toDoListViewModel,
                 toDoSession = app.toDoSession,
                 settingsViewModel = settingsViewModel,
@@ -46,7 +46,7 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
         val settingsViewModel = injectedViewModel<SettingsViewModel>()
         Frame(tabBars(AppTab.CALENDAR, settingsViewModel)) {
             CalendarRoute(
-                mainViewModel = app.mainViewModel,
+                appViewModel = app.appViewModel,
                 toDoListViewModel = app.toDoListViewModel,
                 toDoSession = app.toDoSession,
                 settingsViewModel = settingsViewModel,

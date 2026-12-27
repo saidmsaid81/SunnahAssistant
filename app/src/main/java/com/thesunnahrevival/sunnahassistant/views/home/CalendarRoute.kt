@@ -11,8 +11,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
 import com.thesunnahrevival.sunnahassistant.utilities.generateDateText
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
+import com.thesunnahrevival.sunnahassistant.viewmodels.AppViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.views.customviews.MAX_CALENDAR_YEAR
@@ -24,7 +24,7 @@ import java.util.GregorianCalendar
 
 @Composable
 fun CalendarRoute(
-    mainViewModel: SunnahAssistantViewModel,
+    appViewModel: AppViewModel,
     toDoListViewModel: ToDoListViewModel,
     toDoSession: ToDoSession,
     settingsViewModel: SettingsViewModel,
@@ -54,7 +54,7 @@ fun CalendarRoute(
                 generateDateText(selectedDate.toCalendar(), includeHijriDate)
             },
             banner = rememberAppBanner(
-                mainViewModel, listOf(AppBannerType.FIX_NOTIFICATIONS), onOpenWebView
+                appViewModel, listOf(AppBannerType.FIX_NOTIFICATIONS), onOpenWebView
             ),
             currentTimeMillis = currentTimeMillis,
             calendarSelectedDate = clampCalendarDate(selectedDate, today),

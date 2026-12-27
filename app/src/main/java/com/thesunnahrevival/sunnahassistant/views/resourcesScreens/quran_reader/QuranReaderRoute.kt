@@ -19,16 +19,17 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.QuranReaderViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.SystemBarHeights
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.NextActionNavigation
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionSheetHost
 import com.thesunnahrevival.sunnahassistant.views.utilities.CancelNotificationEffect
+import kotlinx.coroutines.flow.StateFlow
 
 /** [notificationId] is the notification that opened the reader, if any. */
 @Composable
 fun QuranReaderRoute(
-    mainViewModel: SunnahAssistantViewModel,
+    systemBarHeights: StateFlow<SystemBarHeights>,
     toDoSession: ToDoSession,
     settingsViewModel: SettingsViewModel,
     session: QuranSession,
@@ -51,7 +52,7 @@ fun QuranReaderRoute(
         isDeviceOffline = { viewModel.isOffline }
     )
     val uiState = state.uiState
-    val insets by rememberReaderInsets(mainViewModel, uiState.isImmersive)
+    val insets by rememberReaderInsets(systemBarHeights, uiState.isImmersive)
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
     CancelNotificationEffect(notificationId)

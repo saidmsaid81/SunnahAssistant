@@ -153,17 +153,6 @@ fun UmmalquraCalendar.getHijriMonthName(): String {
     return hijriMonthName
 }
 
-fun generateLocalDatefromDate(date: Date): LocalDate {
-    val gregorianCalendar = GregorianCalendar().apply {
-        time = date
-    }
-    val day = gregorianCalendar.get(Calendar.DAY_OF_MONTH)
-    val month = gregorianCalendar.get(Calendar.MONTH) + 1
-    val year = gregorianCalendar.get(Calendar.YEAR)
-
-    return LocalDate.of(year, month, day)
-}
-
 fun getFormattedOffset(
     offsetInMinutes: Int,
     offsetOptions: Array<String>,
