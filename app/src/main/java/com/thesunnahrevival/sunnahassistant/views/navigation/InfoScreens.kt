@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.navigation.NavGraphBuilder
+import com.thesunnahrevival.sunnahassistant.di.injectedViewModel
 import com.thesunnahrevival.sunnahassistant.views.others.AboutAppRoute
 import com.thesunnahrevival.sunnahassistant.views.others.ChangelogRoute
 import com.thesunnahrevival.sunnahassistant.views.others.PrivacyPolicyRoute
@@ -17,7 +18,7 @@ internal fun NavGraphBuilder.infoScreens(app: AppState) {
     screen(app, Screen.WELCOME) {
         Frame(defaultBars().copy(showUpArrow = false, backExitsApp = true)) {
             WelcomeRoute(
-                mainViewModel = app.mainViewModel,
+                settingsViewModel = injectedViewModel(),
                 onSetupFinished = { navigator.openTab(AppTab.TODAY) },
                 onOpenBackupRestore = { navigator.open(Screen.BACKUP_RESTORE) },
                 onOpenPrivacyPolicy = { navigator.open(Screen.PRIVACY_POLICY) }
@@ -27,7 +28,7 @@ internal fun NavGraphBuilder.infoScreens(app: AppState) {
     screen(app, Screen.CHANGELOG) {
         Frame {
             ChangelogRoute(
-                mainViewModel = app.mainViewModel,
+                settingsViewModel = injectedViewModel(),
                 onOpenPrivacyPolicy = { navigator.open(Screen.PRIVACY_POLICY) }
             )
         }

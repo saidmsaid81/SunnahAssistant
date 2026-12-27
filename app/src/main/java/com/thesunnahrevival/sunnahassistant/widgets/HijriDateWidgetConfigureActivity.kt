@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -33,8 +34,10 @@ class HijriDateWidgetConfigureActivity : SunnahAssistantConfigureWidgetActivity(
         val context = applicationContext
         val appWidgetIds = arrayOf(appWidgetId)
         // Must outlive this screen, which closes at once.
+        SettingsRepository.getInstance(context).update {
+            it.copy(isShowHijriDateWidget = isHijriDateShown, isShowNextToDoWidget = isNextToDoShown)
+        }
         CoroutineScope(Dispatchers.IO).launch {
-            updateWidgetSettings(context, isHijriDateShown, isNextToDoShown)
             fetchDateFromDatabase(context, AppWidgetManager.getInstance(context), appWidgetIds)
         }
         finishWithWidget()

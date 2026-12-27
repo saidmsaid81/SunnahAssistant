@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
+import com.thesunnahrevival.sunnahassistant.di.injectedViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoDetailsViewModel
 import com.thesunnahrevival.sunnahassistant.views.toDoDetails.ResolveMalformedToDosRoute
@@ -21,6 +22,7 @@ internal fun NavGraphBuilder.toDoScreens(app: AppState) {
         Frame(bars) {
             ToDoDetailsRoute(
                 mainViewModel = app.mainViewModel,
+                settingsViewModel = injectedViewModel(),
                 viewModel = viewModel,
                 onTopBarChange = { title, actions, overflowItems ->
                     bars = bars.copy(title = title, actions = actions, overflowItems = overflowItems)

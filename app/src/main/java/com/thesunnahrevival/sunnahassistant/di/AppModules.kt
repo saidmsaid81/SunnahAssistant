@@ -1,18 +1,24 @@
 package com.thesunnahrevival.sunnahassistant.di
 
 import android.content.Context
+import com.thesunnahrevival.sunnahassistant.data.remote.GeocodingInterface
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarChapterRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarItemRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNextActionRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.BackupRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.BookmarksRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DailyHadithRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.DefaultLocationRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DownloadFileRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.LocationRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.PrayerTimesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.QuranPageRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.QuranTranslationRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.TrainingInfoRepository
@@ -22,6 +28,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.DownloadManager
 import com.thesunnahrevival.sunnahassistant.utilities.NetworkManager
 import com.thesunnahrevival.sunnahassistant.utilities.getAppLanguages
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
+import com.thesunnahrevival.sunnahassistant.utilities.retrofit
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarBookmarksViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarChapterListViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarViewModel
@@ -31,12 +38,13 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.BookmarksViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DailyHadithViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DefaultQuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
-import com.thesunnahrevival.sunnahassistant.viewmodels.LastReadPageSaver
 import com.thesunnahrevival.sunnahassistant.viewmodels.PageTranslationViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.PrayerTimeSettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranReaderViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SurahListViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
 import com.thesunnahrevival.sunnahassistant.workers.QuranDownloader
@@ -44,8 +52,15 @@ import com.thesunnahrevival.sunnahassistant.workers.WorkManagerQuranDownloader
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.dsl.factoryOf
+import org.koin.core.module.dsl.singleOf
+import org.koin.core.qualifier.named
+import org.koin.dsl.bind
 import org.koin.dsl.module
+
+/** For work that must be finished when its screen is already closed. */
+private val APPLICATION_SCOPE = named("applicationScope")
 
 fun appModules(applicationContext: Context) =
     listOf(dataModule(applicationContext), sessionModule, viewModelModule)
@@ -62,6 +77,7 @@ private fun dataModule(applicationContext: Context) = module {
             applicationContext.getLocale().language
         }
     }
+    single(APPLICATION_SCOPE) { CoroutineScope(SupervisorJob() + get<CoroutineDispatcher>()) }
     single<NetworkManager> { DefaultNetworkManager(applicationContext) }
     single<QuranDownloader> {
         WorkManagerQuranDownloader(applicationContext, DownloadManager.getInstance())
@@ -75,19 +91,23 @@ private fun dataModule(applicationContext: Context) = module {
     single { DailyHadithRepository.getInstance(applicationContext) }
     single { DownloadFileRepository.getInstance(applicationContext) }
     single { FlagRepository.getInstance(applicationContext) }
+    single<GeocodingInterface> { retrofit.create(GeocodingInterface::class.java) }
+    singleOf(::DefaultLocationRepository) bind LocationRepository::class
+    single<PrayerTimesRepository> { SunnahAssistantRepository.getInstance(applicationContext) }
     single { QuranPageRepository.getInstance(applicationContext) }
     single { QuranTranslationRepository.getInstance(applicationContext) }
     single { ResourcesNextActionRepository.getInstance(applicationContext) }
     single { ResourcesRepository.getInstance(applicationContext) }
+    single { SettingsRepository.getInstance(applicationContext) }
     single { SurahRepository.getInstance(applicationContext) }
     single { ToDoNudgeRepository.getInstance(applicationContext) }
     single { TrainingInfoRepository.getInstance(applicationContext) }
 }
 
-/** The caller keeps the session: it gives the scope that the session ends with, and saves the last read page. */
+/** The caller keeps the session, and gives the scope that it ends with. */
 private val sessionModule = module {
-    factory<QuranSession> { (scope: CoroutineScope, lastReadPageSaver: LastReadPageSaver) ->
-        DefaultQuranSession(get(), get(), scope, lastReadPageSaver)
+    factory<QuranSession> { (scope: CoroutineScope) ->
+        DefaultQuranSession(get(), get(), scope, get())
     }
 }
 
@@ -102,9 +122,11 @@ private val viewModelModule = module {
     factoryOf(::DailyHadithViewModel)
     factoryOf(::DownloadFileViewModel)
     factoryOf(::PageTranslationViewModel)
+    factory { PrayerTimeSettingsViewModel(get(), get(), get(), get(APPLICATION_SCOPE)) }
     factoryOf(::QuranReaderViewModel)
     factoryOf(::ResourcesNextActionViewModel)
     factoryOf(::ResourcesViewModel)
+    factoryOf(::SettingsViewModel)
     factoryOf(::SurahListViewModel)
     factoryOf(::TodayViewModel)
 }

@@ -46,6 +46,7 @@ class ToDoNudgeRepository private constructor(
     }
 
     private val toDoRepository = SunnahAssistantRepository.getInstance(applicationContext)
+    private val settingsRepository = SettingsRepository.getInstance(applicationContext)
     private val flagRepository = FlagRepository.getInstance(applicationContext)
 
     // Read every time, because the app's language can change while it runs.
@@ -190,7 +191,7 @@ class ToDoNudgeRepository private constructor(
     }
 
     private suspend fun getPrayerTimesCalculator(): PrayerTimeCalculator? {
-        val settings = toDoRepository.getAppSettingsValue() ?: return null
+        val settings = settingsRepository.getSettings() ?: return null
         return PrayerTimeCalculator(
             settings = settings,
             prayerNames = applicationContext.resources.getStringArray(R.array.categories),

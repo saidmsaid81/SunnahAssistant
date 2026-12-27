@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.res.stringResource
 import com.thesunnahrevival.sunnahassistant.R
-import com.thesunnahrevival.sunnahassistant.viewmodels.LocationUpdate
 import com.thesunnahrevival.sunnahassistant.views.dialogs.EnterLocationDialog
 import com.thesunnahrevival.sunnahassistant.views.dialogs.EnterOffsetDialog
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantAlertDialog
@@ -19,7 +18,8 @@ enum class PrayerTimeSettingsDialog { LOCATION, CUSTOM_TIME, CUSTOM_OFFSET, DND_
 data class PrayerTimeSettingsDialogsUiState(
     val openDialog: PrayerTimeSettingsDialog?,
     val savedLocation: String,
-    val locationUpdate: LocationUpdate,
+    val isUpdatingLocation: Boolean,
+    val locationError: String?,
     val customTime: LocalTime,
     val offsetInMinutes: Int
 )
@@ -37,8 +37,8 @@ fun PrayerTimeSettingsDialogs(
     when (uiState.openDialog) {
         PrayerTimeSettingsDialog.LOCATION -> EnterLocationDialog(
             initialLocation = uiState.savedLocation,
-            isUpdating = uiState.locationUpdate is LocationUpdate.InProgress,
-            errorMessage = (uiState.locationUpdate as? LocationUpdate.Failed)?.message,
+            isUpdating = uiState.isUpdatingLocation,
+            errorMessage = uiState.locationError,
             onLocationInputChange = onLocationInputChange,
             onSave = onSaveLocation,
             onDismiss = onDismiss

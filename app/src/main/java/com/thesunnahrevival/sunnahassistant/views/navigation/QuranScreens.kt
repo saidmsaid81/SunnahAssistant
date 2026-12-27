@@ -24,6 +24,7 @@ internal fun NavGraphBuilder.quranScreens(app: AppState) {
         Frame(defaultBars().copy(showUpArrow = false, isFullScreen = true)) {
             QuranReaderRoute(
                 mainViewModel = app.mainViewModel,
+                settingsViewModel = injectedViewModel(),
                 session = app.quranSession,
                 viewModel = injectedViewModel(),
                 ayahTranslationViewModel = injectedViewModel(),
@@ -81,7 +82,7 @@ internal fun NavGraphBuilder.quranScreens(app: AppState) {
         )
         Frame(bars) {
             PageTranslationRoute(
-                mainViewModel = app.mainViewModel,
+                settingsViewModel = injectedViewModel(),
                 session = app.quranSession,
                 viewModel = injectedViewModel(),
                 onTitleChange = { title = it }

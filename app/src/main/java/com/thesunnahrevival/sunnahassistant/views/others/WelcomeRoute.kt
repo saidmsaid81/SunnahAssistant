@@ -11,24 +11,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
-import com.thesunnahrevival.sunnahassistant.views.utilities.rememberSettingsState
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 
 @Composable
 fun WelcomeRoute(
-    mainViewModel: SunnahAssistantViewModel,
+    settingsViewModel: SettingsViewModel,
     onSetupFinished: () -> Unit,
     onOpenBackupRestore: () -> Unit,
     onOpenPrivacyPolicy: () -> Unit
 ) {
     val context = LocalContext.current
-    val settings = rememberSettingsState(mainViewModel)
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     var shareUsageData by rememberSaveable { mutableStateOf(true) }
     var isSettingUp by rememberSaveable { mutableStateOf(false) }
 
-    val isSetUp = settings.value?.isFirstLaunch == false
+    val isSetUp = settings?.isFirstLaunch == false
     LaunchedEffect(isSetUp) {
         if (isSetUp) onSetupFinished()
     }
@@ -37,17 +37,19 @@ fun WelcomeRoute(
         uiState = WelcomeUiState(
             shareAnonymousUsageData = shareUsageData,
             isSettingUp = isSettingUp,
-            isReady = settings.value != null
+            isReady = settings != null
         ),
         onShareUsageDataChange = { shareUsageData = it },
         onGetStartedClick = {
             isSettingUp = true
             FirebaseAnalytics.getInstance(context).setAnalyticsCollectionEnabled(shareUsageData)
-            settings.update {
+            val isSharingAllowed = shareUsageData
+            val notificationTone = getDefaultNotificationTone(context, settings)
+            settingsViewModel.update {
                 it.copy(
-                    notificationToneUri = getDefaultNotificationTone(context, it),
+                    notificationToneUri = notificationTone,
                     isFirstLaunch = false,
-                    shareAnonymousUsageData = shareUsageData
+                    shareAnonymousUsageData = isSharingAllowed
                 )
             }
         },
@@ -56,9 +58,9 @@ fun WelcomeRoute(
     )
 }
 
-private fun getDefaultNotificationTone(context: Context, settings: AppSettings): Uri? = try {
+private fun getDefaultNotificationTone(context: Context, settings: AppSettings?): Uri? = try {
     RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_NOTIFICATION)
 } catch (exception: SecurityException) {
     Log.i("Info", "Notification tone set to default")
-    settings.notificationToneUri
+    settings?.notificationToneUri
 }

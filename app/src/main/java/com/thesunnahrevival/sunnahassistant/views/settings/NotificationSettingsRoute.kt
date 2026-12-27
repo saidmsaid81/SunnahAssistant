@@ -13,22 +13,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.utilities.updateNudgeNotificationChannel
 import com.thesunnahrevival.sunnahassistant.utilities.updatePrayerNotificationChannel
 import com.thesunnahrevival.sunnahassistant.utilities.updateToDoNotificationChannel
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
-import com.thesunnahrevival.sunnahassistant.views.utilities.rememberSettingsState
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 
 @Composable
-fun NotificationSettingsRoute(mainViewModel: SunnahAssistantViewModel) {
+fun NotificationSettingsRoute(settingsViewModel: SettingsViewModel) {
     val context = LocalContext.current
-    val settings = rememberSettingsState(mainViewModel)
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     var areChannelsOutdated by remember { mutableStateOf(false) }
 
     fun updateChannelSettings(change: (AppSettings) -> AppSettings) {
-        settings.update(change)
+        settingsViewModel.update(change)
         areChannelsOutdated = true
     }
 
@@ -37,7 +37,7 @@ fun NotificationSettingsRoute(mainViewModel: SunnahAssistantViewModel) {
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
-        val currentSettings = mainViewModel.settingsValue
+        val currentSettings = settingsViewModel.settings.value
         if (areChannelsOutdated && currentSettings != null) {
             areChannelsOutdated = false
             updateNotificationChannels(context, currentSettings)
@@ -46,16 +46,16 @@ fun NotificationSettingsRoute(mainViewModel: SunnahAssistantViewModel) {
 
     NotificationSettingsScreen(
         uiState = NotificationSettingsUiState(
-            notificationToneLabel = rememberRingtoneTitle(settings.value?.notificationToneUri),
-            isVibrate = settings.value?.isVibrate ?: false,
+            notificationToneLabel = rememberRingtoneTitle(settings?.notificationToneUri),
+            isVibrate = settings?.isVibrate ?: false,
             vibrationOptions = stringArrayResource(R.array.vibration_options).toList(),
             showImportance = Build.VERSION.SDK_INT > Build.VERSION_CODES.N,
-            selectedPriorityIndex = getPriorityOptionIndex(settings.value?.priority),
+            selectedPriorityIndex = getPriorityOptionIndex(settings?.priority),
             priorityOptions = stringArrayResource(R.array.priority_options).toList(),
-            useReliableAlarms = settings.value?.useReliableAlarms ?: true
+            useReliableAlarms = settings?.useReliableAlarms ?: true
         ),
         onNotificationToneClick = {
-            ringtonePicker.launch(mainViewModel.settingsValue?.notificationToneUri)
+            ringtonePicker.launch(settingsViewModel.settings.value?.notificationToneUri)
         },
         onVibrationOptionSelected = { index ->
             updateChannelSettings { it.copy(isVibrate = index == 0) }
@@ -64,7 +64,7 @@ fun NotificationSettingsRoute(mainViewModel: SunnahAssistantViewModel) {
             updateChannelSettings { it.copy(priority = index + 1) }
         },
         onUseReliableAlarmsChange = { isChecked ->
-            settings.update { it.copy(useReliableAlarms = isChecked) }
+            settingsViewModel.update { it.copy(useReliableAlarms = isChecked) }
         }
     )
 }

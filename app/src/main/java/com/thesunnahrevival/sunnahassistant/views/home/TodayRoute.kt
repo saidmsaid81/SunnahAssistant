@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.withResumed
 import com.thesunnahrevival.sunnahassistant.BuildConfig
 import com.thesunnahrevival.sunnahassistant.R
@@ -22,19 +23,20 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepositor
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository.NudgeActionType
 import com.thesunnahrevival.sunnahassistant.utilities.generateDateText
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
-import com.thesunnahrevival.sunnahassistant.views.utilities.rememberSettingsState
 import java.time.LocalDate
 
 @Composable
 fun TodayRoute(
     mainViewModel: SunnahAssistantViewModel,
+    settingsViewModel: SettingsViewModel,
     viewModel: TodayViewModel,
     onNavigate: (AppDestination) -> Unit,
     onOpenWebView: (link: String) -> Unit
 ) {
-    val settings = rememberSettingsState(mainViewModel)
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val nudge by viewModel.nudge.collectAsState()
     val selectedDate by rememberSelectedDate(mainViewModel)
     val currentTimeMillis = rememberCurrentTimeMillis()
@@ -44,13 +46,13 @@ fun TodayRoute(
         mainViewModel.setToDoParameters(date = System.currentTimeMillis())
     }
 
-    val isPrayerAlertsEnabled = settings.value?.isAutomaticPrayerAlertsEnabled
-    val hasLocation = !settings.value?.formattedAddress.isNullOrBlank()
+    val isPrayerAlertsEnabled = settings?.isAutomaticPrayerAlertsEnabled
+    val hasLocation = !settings?.formattedAddress.isNullOrBlank()
     LaunchedEffect(viewModel, isPrayerAlertsEnabled, hasLocation) {
         if (isPrayerAlertsEnabled != null) viewModel.updateSettings(isPrayerAlertsEnabled, hasLocation)
     }
 
-    val startScreen = settings.value?.startScreen
+    val startScreen = settings?.startScreen
     val currentOnNavigate by rememberUpdatedState(onNavigate)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(startScreen, lifecycle) {
@@ -58,21 +60,21 @@ fun TodayRoute(
         startScreen?.let { lifecycle.withResumed { currentOnNavigate(it) } }
     }
 
-    val isTutorialDue = startScreen == null && settings.value?.showOnBoardingTutorial == true
+    val isTutorialDue = startScreen == null && settings?.showOnBoardingTutorial == true
     LaunchedEffect(isTutorialDue) {
         if (!isTutorialDue) return@LaunchedEffect
         showOnboardingCoach = true
-        settings.update { it.copy(showOnBoardingTutorial = false) }
+        settingsViewModel.update { it.copy(showOnBoardingTutorial = false) }
     }
 
-    val includeHijriDate = settings.value?.isDisplayHijriDate ?: true
+    val includeHijriDate = settings?.isDisplayHijriDate ?: true
     val today = remember(currentTimeMillis) { LocalDate.now() }
     val dateText = remember(includeHijriDate, today) {
         generateDateText(includeHijriDate = includeHijriDate)
     }
     ToDoListHost(
         mainViewModel = mainViewModel,
-        settings = settings.value,
+        settings = settings,
         selectedDate = selectedDate,
         baseUiState = TodayUiState(
             dateHeaderHtml = stringResource(R.string.hijri_date, dateText),

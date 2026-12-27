@@ -18,6 +18,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranReaderViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.NextActionNavigation
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionSheetHost
@@ -27,6 +28,7 @@ import com.thesunnahrevival.sunnahassistant.views.utilities.CancelNotificationEf
 @Composable
 fun QuranReaderRoute(
     mainViewModel: SunnahAssistantViewModel,
+    settingsViewModel: SettingsViewModel,
     session: QuranSession,
     viewModel: QuranReaderViewModel,
     ayahTranslationViewModel: AyahTranslationViewModel,
@@ -75,7 +77,7 @@ fun QuranReaderRoute(
     )
 
     AyahTranslationSheetHost(
-        mainViewModel = mainViewModel,
+        settingsViewModel = settingsViewModel,
         session = session,
         viewModel = ayahTranslationViewModel,
         onFontSettingsClick = {

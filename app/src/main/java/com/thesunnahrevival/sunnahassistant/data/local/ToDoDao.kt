@@ -9,7 +9,6 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.thesunnahrevival.sunnahassistant.data.model.dto.ToDoDate
-import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.utilities.PRAYER_TIMES_REMINDERS_ID
 import kotlinx.coroutines.flow.Flow
@@ -225,19 +224,4 @@ interface ToDoDao {
 
     @Query("UPDATE reminders_table SET isEnabled = 0 WHERE isAutomaticToDo == 1")
     suspend fun disableAllAutomaticToDos()
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertSettings(settings: AppSettings)
-
-    @Query("SELECT * FROM app_settings WHERE id = 1")
-    fun getAppSettings(): Flow<AppSettings?>
-
-    @Query("SELECT * FROM app_settings WHERE id = 1")
-    fun getAppSettingsValue(): AppSettings?
-
-    @Update
-    suspend fun updateAppSettings(appSettings: AppSettings)
-
-    @Query("UPDATE app_settings SET isShowHijriDateWidget =:isShowHijriDateWidget, isShowNextReminderWidget =:isDisplayNextToDo WHERE id = 1")
-    suspend fun updateWidgetSettings(isShowHijriDateWidget: Boolean, isDisplayNextToDo: Boolean)
 }

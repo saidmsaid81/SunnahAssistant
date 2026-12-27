@@ -13,6 +13,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.DB_NAME
 import com.thesunnahrevival.sunnahassistant.utilities.DB_NAME_TEMP
 import com.thesunnahrevival.sunnahassistant.utilities.Encryption
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.io.FileNotFoundException
@@ -44,6 +45,9 @@ interface BackupRepository {
 
     suspend fun onAppRestarted()
 
+    /** Runs [action] when no backup or restore is running. The next one waits until it is done. */
+    suspend fun <T> withRestoresPaused(action: suspend () -> T): T
+
     companion object {
         @Volatile
         private var instance: BackupRepository? = null
@@ -68,7 +72,7 @@ private class DefaultBackupRepository(
     private val applicationContext: Context
 ) : BackupRepository {
 
-    private val toDoRepository = SunnahAssistantRepository.getInstance(applicationContext)
+    private val settingsControl = SettingsRepository.getRestoreControl(applicationContext)
     private val quranTranslationRepository = QuranTranslationRepository.getInstance(applicationContext)
 
     // Asked for every time, because a restore closes the database.
@@ -78,11 +82,17 @@ private class DefaultBackupRepository(
     private val databaseFile: File
         get() = applicationContext.getDatabasePath(DB_NAME)
 
-    override val isDataRestored: StateFlow<Boolean> = toDoRepository.isDataRestored
+    /** Always taken before the settings are paused, never the other way round. */
+    private val restoreLock = Mutex()
+
+    override val isDataRestored: StateFlow<Boolean> = settingsControl.isDataRestored
+
+    override suspend fun <T> withRestoresPaused(action: suspend () -> T): T =
+        restoreLock.withLock { action() }
 
     override suspend fun backUp(uri: Uri, password: String?): Boolean =
         try {
-            val data = toDoRepository.restoreLock.withLock { readDatabaseFile() }
+            val data = restoreLock.withLock { readDatabaseFile() }
             writeBackup(uri, data, password)
             true
         } catch (exception: Exception) {
@@ -141,7 +151,7 @@ private class DefaultBackupRepository(
             val inputStream = applicationContext.contentResolver.openInputStream(uri)
                 ?: throw FileNotFoundException("Cannot read the picked file")
             inputStream.use {
-                toDoRepository.restoreLock.withLock { restore(it) }
+                restoreLock.withLock { restore(it) }
             }
         } catch (exception: Exception) {
             Log.e(LOG_TAG, "Restore failed", exception)
@@ -161,7 +171,7 @@ private class DefaultBackupRepository(
         // Checked first: open screens stop updating once the database is closed.
         if (!isAppBackup(backup)) return Failure.INVALID_FILE
 
-        return toDoRepository.withSettingsSavesPaused {
+        return settingsControl.withSavesPaused {
             val safetyCopy = applicationContext.getDatabasePath(DB_NAME_TEMP)
             when {
                 !copyDatabaseTo(safetyCopy) -> Failure.OTHER
@@ -172,7 +182,7 @@ private class DefaultBackupRepository(
                 }
                 else -> {
                     safetyCopy.delete()
-                    toDoRepository.setDataRestored(true)
+                    settingsControl.onDataRestored()
                     RestoreResult.Restored
                 }
             }
@@ -193,7 +203,7 @@ private class DefaultBackupRepository(
     private suspend fun tryToReplaceDatabase(backup: ByteArray): Boolean =
         try {
             database.runWhileClosed { databaseFile.writeBytes(backup) }
-            val restoredSettings = toDoRepository.getAppSettingsValue()
+            val restoredSettings = database.appSettingsDao().getSettingsValue()
             if (restoredSettings != null) adaptToThisPhone(restoredSettings)
             restoredSettings != null
         } catch (exception: Exception) {
@@ -206,7 +216,8 @@ private class DefaultBackupRepository(
         val defaultTone = RingtoneManager.getActualDefaultRingtoneUri(
             applicationContext, RingtoneManager.TYPE_NOTIFICATION
         )
-        toDoRepository.updateAppSettings(restoredSettings.copy(notificationToneUri = defaultTone))
+        database.appSettingsDao()
+            .updateSettings(restoredSettings.copy(notificationToneUri = defaultTone))
         quranTranslationRepository.resetUpdateCheckCache()
     }
 
@@ -232,9 +243,5 @@ private class DefaultBackupRepository(
         return size > header.size && copyOf(header.size).contentEquals(header)
     }
 
-    override suspend fun onAppRestarted() {
-        // One that was waiting for the restore to finish must still see that it is too late.
-        toDoRepository.awaitSettingsSaves()
-        toDoRepository.setDataRestored(false)
-    }
+    override suspend fun onAppRestarted() = settingsControl.onAppRestarted()
 }

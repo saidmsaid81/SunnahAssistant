@@ -2,29 +2,30 @@ package com.thesunnahrevival.sunnahassistant.views.others
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.BuildConfig
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.utilities.openPlayStore
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.views.sendFeedbackEmail
 import com.thesunnahrevival.sunnahassistant.views.translateLink
-import com.thesunnahrevival.sunnahassistant.views.utilities.rememberSettingsState
 import java.util.TreeSet
 
 @Composable
-fun ChangelogRoute(mainViewModel: SunnahAssistantViewModel, onOpenPrivacyPolicy: () -> Unit) {
+fun ChangelogRoute(settingsViewModel: SettingsViewModel, onOpenPrivacyPolicy: () -> Unit) {
     val context = LocalContext.current
-    val settings = rememberSettingsState(mainViewModel)
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val defaultCategories = stringArrayResource(R.array.categories)
 
-    val isAppUpdated = settings.value?.isFromOtherAppVersion() == true
+    val isAppUpdated = settings?.isFromOtherAppVersion() == true
     LaunchedEffect(isAppUpdated) {
         if (!isAppUpdated) return@LaunchedEffect
-        settings.update {
+        settingsViewModel.update {
             it.copy(
                 appVersion = BuildConfig.VERSION_NAME,
                 appVersionCode = BuildConfig.VERSION_CODE,

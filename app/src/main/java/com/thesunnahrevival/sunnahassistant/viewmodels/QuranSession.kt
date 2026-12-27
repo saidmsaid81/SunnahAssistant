@@ -1,6 +1,7 @@
 package com.thesunnahrevival.sunnahassistant.viewmodels
 
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Surah
+import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -52,16 +53,12 @@ interface QuranSession {
 /** [page] is part of it because another page of the same [surah] is also a change. */
 data class SurahAtPage(val surah: Surah, val page: Int)
 
-fun interface LastReadPageSaver {
-    fun save(page: Int)
-}
-
 /** Ends with [scope]. */
 class DefaultQuranSession(
     private val surahRepository: SurahRepository,
     private val ioDispatcher: CoroutineDispatcher,
     private val scope: CoroutineScope,
-    private val lastReadPageSaver: LastReadPageSaver
+    private val settingsRepository: SettingsRepository
 ) : QuranSession {
 
     private var openedPage: Int? = null
@@ -88,7 +85,7 @@ class DefaultQuranSession(
 
     override fun updateCurrentPage(page: Int, updateLastReadPage: Boolean) {
         openedPage = page
-        if (updateLastReadPage) lastReadPageSaver.save(page)
+        if (updateLastReadPage) settingsRepository.update { it.copy(lastReadPage = page) }
 
         readSurahJob?.cancel()
         readSurahJob = scope.launch {

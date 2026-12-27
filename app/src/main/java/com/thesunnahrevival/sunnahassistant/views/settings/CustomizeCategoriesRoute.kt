@@ -11,16 +11,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.entity.withCategory
+import com.thesunnahrevival.sunnahassistant.data.model.entity.withoutCategory
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.dialogs.AddCategoryDialog
-import com.thesunnahrevival.sunnahassistant.views.utilities.rememberSettingsState
-import java.util.TreeSet
 
 @Composable
-fun CustomizeCategoriesRoute(mainViewModel: SunnahAssistantViewModel) {
+fun CustomizeCategoriesRoute(
+    mainViewModel: SunnahAssistantViewModel,
+    settingsViewModel: SettingsViewModel
+) {
     val context = LocalContext.current
-    val settings = rememberSettingsState(mainViewModel)
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val defaultCategories = stringArrayResource(R.array.categories)
     val deletedCategories = remember { mutableSetOf<String>() }
     var snackbarEvent by remember { mutableStateOf<CategorySnackbarEvent?>(null) }
@@ -41,8 +46,7 @@ fun CustomizeCategoriesRoute(mainViewModel: SunnahAssistantViewModel) {
                 message = context.getString(R.string.category_cannot_be_deleted, category)
             )
         } else {
-            settings.update { it.copy(categories = TreeSet(it.categories.orEmpty()).apply { remove(category) }) }
-                ?: return
+            settingsViewModel.update { it.withoutCategory(category) } ?: return
             deletedCategories.add(category)
             CategorySnackbarEvent(
                 id = nextSnackbarId++,
@@ -55,14 +59,14 @@ fun CustomizeCategoriesRoute(mainViewModel: SunnahAssistantViewModel) {
 
     CustomizeCategoriesScreen(
         uiState = CustomizeCategoriesUiState(
-            categories = settings.value?.categories?.toList().orEmpty(),
+            categories = settings?.categories?.toList().orEmpty(),
             snackbarEvent = snackbarEvent
         ),
         onAddCategoryClick = { isAddingCategory = true },
         onDeleteCategoryClick = ::deleteCategory,
         onUndoDeleteCategory = { category ->
             deletedCategories.remove(category)
-            mainViewModel.addCategory(category)
+            settingsViewModel.update { it.withCategory(category) }
         },
         onSnackbarConsumed = { consumedId ->
             if (snackbarEvent?.id == consumedId) snackbarEvent = null
@@ -73,7 +77,7 @@ fun CustomizeCategoriesRoute(mainViewModel: SunnahAssistantViewModel) {
             onSave = { name ->
                 isAddingCategory = false
                 deletedCategories.remove(name)
-                mainViewModel.addCategory(name)
+                settingsViewModel.update { it.withCategory(name) }
             },
             onDismiss = { isAddingCategory = false }
         )
