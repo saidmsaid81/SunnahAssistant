@@ -39,7 +39,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.github.msarhan.ummalqura.calendar.UmmalquraCalendar
 import com.kizitonwose.calendar.compose.HorizontalCalendar
 import com.kizitonwose.calendar.compose.rememberCalendarState
 import com.kizitonwose.calendar.core.CalendarDay
@@ -51,16 +50,14 @@ import com.kizitonwose.calendar.core.minusMonths
 import com.kizitonwose.calendar.core.plusMonths
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
-import com.thesunnahrevival.sunnahassistant.utilities.getHijriMonthName
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
+import com.thesunnahrevival.sunnahassistant.utilities.toHijriDate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.datetime.number
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.Month
-import java.util.Calendar
-import java.util.GregorianCalendar
 import java.util.Locale
 
 const val MIN_CALENDAR_YEAR = 1970
@@ -85,40 +82,25 @@ fun formatHijriMonthRange(
     monthNumber: Int,
     locale: Locale = getLocale()
 ): String {
-    val gregorianCalendar = GregorianCalendar(year, monthNumber - 1, 1)
-    val hijriCalendar = UmmalquraCalendar().apply {
-        time = gregorianCalendar.time
-    }
+    val firstDay = LocalDate.of(year, monthNumber, 1)
+    val start = firstDay.toHijriDate(locale)
+    val end = firstDay.withDayOfMonth(firstDay.lengthOfMonth()).toHijriDate(locale)
 
-    val startHijriMonth = hijriCalendar.getHijriMonthName()
-    val startHijriYear = hijriCalendar.get(Calendar.YEAR)
-
-    val daysInMonth = java.time.YearMonth.of(year, monthNumber).lengthOfMonth()
-    gregorianCalendar.set(Calendar.DAY_OF_MONTH, daysInMonth)
-    hijriCalendar.time = gregorianCalendar.time
-
-    val endHijriMonth = hijriCalendar.getHijriMonthName()
-    val endHijriYear = hijriCalendar.get(Calendar.YEAR)
-
-    val builder = StringBuilder(startHijriMonth)
-    if (endHijriMonth != startHijriMonth) {
-        if (startHijriYear != endHijriYear) {
-            builder.append(" ${String.format(locale, "%d", startHijriYear)}")
+    val builder = StringBuilder(start.monthName)
+    if (end.month != start.month) {
+        if (start.year != end.year) {
+            builder.append(" ${String.format(locale, "%d", start.year)}")
         }
-        builder.append(" - $endHijriMonth ")
+        builder.append(" - ${end.monthName} ")
     } else {
         builder.append(" ")
     }
-    builder.append(String.format(locale, "%d", endHijriYear))
+    builder.append(String.format(locale, "%d", end.year))
     return builder.toString()
 }
 
-fun getHijriDayOfMonth(year: Int, monthNumber: Int, dayOfMonth: Int): Int {
-    val gregorianCalendar = GregorianCalendar(year, monthNumber - 1, dayOfMonth)
-    return UmmalquraCalendar().apply {
-        time = gregorianCalendar.time
-    }.get(Calendar.DAY_OF_MONTH)
-}
+fun getHijriDayOfMonth(year: Int, monthNumber: Int, dayOfMonth: Int): Int =
+    LocalDate.of(year, monthNumber, dayOfMonth).toHijriDate().day
 
 @Composable
 fun SunnahCalendar(

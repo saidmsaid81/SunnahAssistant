@@ -47,10 +47,9 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.DailyHadith
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.utilities.generateDateText
-import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.views.utilities.SunnahAssistantSnackbar
-import java.util.Date
-import java.util.GregorianCalendar
+import java.time.Instant
+import java.time.ZoneId
 
 /** Stays on screen until its action is tapped or the problem is solved. */
 enum class DailyHadithNotice(@StringRes val message: Int, @StringRes val actionLabel: Int) {
@@ -191,9 +190,8 @@ fun DailyHadithPage(
 
         val dateText = remember(hadith.pubDateMilliseconds, showHijriDate) {
             generateDateText(
-                GregorianCalendar(getLocale()).apply {
-                    time = Date(hadith.pubDateMilliseconds)
-                },
+                Instant.ofEpochMilli(hadith.pubDateMilliseconds)
+                    .atZone(ZoneId.systemDefault()).toLocalDate(),
                 includeHijriDate = showHijriDate
             )
         }

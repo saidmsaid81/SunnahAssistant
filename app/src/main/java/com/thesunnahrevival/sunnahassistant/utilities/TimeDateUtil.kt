@@ -5,9 +5,9 @@ package com.thesunnahrevival.sunnahassistant.utilities
 import android.content.Context
 import android.text.format.DateFormat
 import android.util.Log
-import com.github.msarhan.ummalqura.calendar.UmmalquraCalendar
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
+import java.text.NumberFormat
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.time.Instant
@@ -106,51 +106,33 @@ fun getTimestampInSeconds(timeString: String?): Long {
 }
 
 fun generateDateText(
-    gregorianCalendar: GregorianCalendar = GregorianCalendar(),
+    date: LocalDate = LocalDate.now(),
     includeHijriDate: Boolean = true,
     includeGregorianDate: Boolean = true
 ): String {
+    val locale = getLocale()
     val stringBuilder = StringBuilder()
-    val simpleDateFormat = SimpleDateFormat("EEEE", getLocale())
-    stringBuilder.append("${simpleDateFormat.format(gregorianCalendar.time)} ")
+    val time = GregorianCalendar(date.year, date.monthValue - 1, date.dayOfMonth).time
+    val simpleDateFormat = SimpleDateFormat("EEEE", locale)
+    stringBuilder.append("${simpleDateFormat.format(time)} ")
 
     if (includeGregorianDate) {
         simpleDateFormat.applyPattern("d MMMM, yyyy")
-        stringBuilder.append(simpleDateFormat.format(gregorianCalendar.time))
+        stringBuilder.append(simpleDateFormat.format(time))
     }
 
     if (includeGregorianDate && includeHijriDate)
         stringBuilder.append(" / ")
 
     if (includeHijriDate) {
-        val ummalquraCalendar = UmmalquraCalendar()
-        ummalquraCalendar.time = gregorianCalendar.time
-        simpleDateFormat.calendar = ummalquraCalendar
-        simpleDateFormat.applyPattern("d")
-
-        val hijriDay = simpleDateFormat.format(ummalquraCalendar.time)
-        val month = ummalquraCalendar.getHijriMonthName()
-        val year = simpleDateFormat.apply {
-            applyPattern("yyyy")
-        }.format(ummalquraCalendar.time)
-
-        stringBuilder.append("$hijriDay $month, $year AH")
-
+        val hijriDate = date.toHijriDate(locale)
+        val numberFormat = NumberFormat.getIntegerInstance(locale).apply { isGroupingUsed = false }
+        val day = numberFormat.format(hijriDate.day)
+        val year = numberFormat.format(hijriDate.year)
+        stringBuilder.append("$day ${hijriDate.monthName}, $year AH")
     }
 
     return stringBuilder.toString()
-}
-
-fun UmmalquraCalendar.getHijriMonthName(): String {
-    val hijriMonthName = this.getDisplayName(Calendar.MONTH, Calendar.LONG, getLocale()) ?: ""
-    if (getLocale().language.contains("en")) {
-        if (hijriMonthName.contains("Thul-Qi'dah")) {
-            return "Dhul-Qa'dah"
-        } else if (hijriMonthName.contains("Thul-Hijjah")) {
-            return "Dhul-Hijjah"
-        }
-    }
-    return hijriMonthName
 }
 
 fun getFormattedOffset(
