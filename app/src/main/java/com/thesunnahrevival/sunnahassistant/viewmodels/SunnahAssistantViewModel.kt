@@ -553,6 +553,8 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
                 calculateDelayFromMidnight = false,
                 isSnooze = true
             )
+            // It comes back at the chosen time. Android only clears it by itself on a tap outside its buttons.
+            notificationManager.cancel(id)
 
             withContext(Dispatchers.Main) {
                 Toast.makeText(

@@ -518,6 +518,7 @@ class DownloadWorker(context: Context, parameters: WorkerParameters) :
                 .setTicker(applicationContext.getString(R.string.app_name))
                 .setSmallIcon(smallIconRes)
                 .setContentIntent(pendingIntent)
+                .setAutoCancel(true)
 
         if (notificationProgress != null) {
             notification.setProgress(
