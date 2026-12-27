@@ -210,7 +210,7 @@ fun PrayerTimeSettingsRoute(
     )
 }
 
-private fun LocationSearchResult.Failure.getMessage(context: Context): String = when (this) {
+internal fun LocationSearchResult.Failure.getMessage(context: Context): String = when (this) {
     Failure.EmptyAddress -> context.getString(R.string.location_cannot_be_empty)
     Failure.NoConnection -> context.getString(R.string.error_updating_location)
     Failure.NotFound -> context.getString(R.string.unavailable_location)

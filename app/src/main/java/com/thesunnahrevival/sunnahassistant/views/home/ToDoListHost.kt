@@ -23,6 +23,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
 import com.thesunnahrevival.sunnahassistant.data.model.dto.HabitReading
+import com.thesunnahrevival.sunnahassistant.data.model.dto.PracticeStep
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
@@ -51,7 +52,8 @@ fun ToDoListHost(
     onRead: (HabitReading) -> Unit,
     onNudgeClick: () -> Unit = {},
     onNudgeDismiss: () -> Unit = {},
-    onOnboardingFinish: () -> Unit = {},
+    onPracticeStepDone: (PracticeStep) -> Unit = {},
+    onPrayerCardDismiss: () -> Unit = {},
     onCalendarDateSelected: (LocalDate) -> Unit = {},
     onCalendarVisibleMonthChanged: (Int, Int) -> Unit = { _, _ -> }
 ) {
@@ -142,11 +144,11 @@ fun ToDoListHost(
             toDoSession.selectNewToDo(settings?.categories)
             onNavigate(AppDestination.TO_DO_DETAILS)
         },
-        onOnboardingFinish = {
-            onOnboardingFinish()
-            // The tutorial explains deleting, so it ends with deleting the example.
-            if (incompleteToDos.itemCount > 0) incompleteToDos.peek(0)?.let(::delete)
-        },
+        onSetPrayerAlertsClick = { onNavigate(AppDestination.PRAYER_SETUP) },
+        onBrowseHabitsClick = { onNavigate(AppDestination.HABITS) },
+        onOpenResources = { onNavigate(AppDestination.RESOURCES) },
+        onPracticeStepDone = onPracticeStepDone,
+        onPrayerCardDismiss = onPrayerCardDismiss,
         onCalendarDateSelected = onCalendarDateSelected,
         onCalendarVisibleMonthChanged = onCalendarVisibleMonthChanged
     )

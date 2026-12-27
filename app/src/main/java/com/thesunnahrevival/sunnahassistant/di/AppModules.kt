@@ -13,6 +13,7 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.DefaultLocationRep
 import com.thesunnahrevival.sunnahassistant.data.repositories.DefaultStoredNamesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DefaultToDoTemplateRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DownloadFileRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.FirstRunGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.LocationRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.QuranPageRepository
@@ -47,6 +48,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.CategoriesViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DailyHadithViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DefaultQuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.HabitsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.MalformedToDosViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.PageTranslationViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.PrayerTimeSettingsViewModel
@@ -54,6 +56,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.QuranReaderViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsListViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SurahListViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.TipsViewModel
@@ -61,6 +64,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoDetailsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.WelcomeViewModel
 import com.thesunnahrevival.sunnahassistant.workers.QuranDownloader
 import com.thesunnahrevival.sunnahassistant.workers.WorkManagerQuranDownloader
 import kotlinx.coroutines.CoroutineDispatcher
@@ -105,6 +109,7 @@ private fun dataModule(applicationContext: Context) = module {
     single { BookmarksRepository.getInstance(applicationContext) }
     single { DailyHadithRepository.getInstance(applicationContext) }
     single { DownloadFileRepository.getInstance(applicationContext) }
+    single { FirstRunGuide(get(), get(APPLICATION_SCOPE)) }
     single { FlagRepository.getInstance(applicationContext) }
     single<GeocodingInterface> { retrofit.create(GeocodingInterface::class.java) }
     singleOf(::DefaultLocationRepository) bind LocationRepository::class
@@ -117,7 +122,7 @@ private fun dataModule(applicationContext: Context) = module {
     single<StoredNamesRepository> { DefaultStoredNamesRepository(applicationContext, get()) }
     single { SurahRepository.getInstance(applicationContext) }
     single<ReminderScheduler> { AlarmReminderScheduler(applicationContext, get(), get()) }
-    single { ToDoEditor(get(), get(), get(), get(), get(APPLICATION_SCOPE)) }
+    single { ToDoEditor(get(), get(), get(), get(APPLICATION_SCOPE)) }
     single { ToDoNudgeRepository.getInstance(applicationContext) }
     single { ToDoRepository.getInstance(applicationContext) }
     single<ToDoTemplateRepository> { DefaultToDoTemplateRepository(applicationContext) }
@@ -158,14 +163,16 @@ private val viewModelModule = module {
     factoryOf(::CategoriesViewModel)
     factoryOf(::DailyHadithViewModel)
     factoryOf(::DownloadFileViewModel)
+    factoryOf(::HabitsViewModel)
     factoryOf(::MalformedToDosViewModel)
     factoryOf(::PageTranslationViewModel)
     factory {
-        PrayerTimeSettingsViewModel(get(), get(), get(), get(), get(), get(APPLICATION_SCOPE))
+        PrayerTimeSettingsViewModel(get(), get(), get(), get(), get(APPLICATION_SCOPE))
     }
     factoryOf(::QuranReaderViewModel)
     factoryOf(::ResourcesNextActionViewModel)
     factoryOf(::ResourcesViewModel)
+    factoryOf(::SettingsListViewModel)
     factoryOf(::SettingsViewModel)
     factoryOf(::SurahListViewModel)
     factory { (savedState: SavedStateHandle, session: ToDoSession) ->
@@ -174,4 +181,5 @@ private val viewModelModule = module {
     factory { (session: ToDoSession) -> ToDoListViewModel(session, get(), get(), get(), get()) }
     factoryOf(::TipsViewModel)
     factoryOf(::TodayViewModel)
+    factoryOf(::WelcomeViewModel)
 }

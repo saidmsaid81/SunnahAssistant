@@ -95,19 +95,6 @@ fun openDeveloperPage(context: Context) {
     }
 }
 
-fun demoToDo(name: String, category: String): ToDo {
-    val now = today()
-    return ToDo(
-        name = name,
-        frequency = Frequency.OneTime,
-        category = category,
-        day = now.day,
-        month = now.toDoMonth,
-        year = now.year,
-        id = 1
-    )
-}
-
 fun initialSettings(categories: TreeSet<String>): AppSettings {
     val appSettings = AppSettings()
     appSettings.categories = categories

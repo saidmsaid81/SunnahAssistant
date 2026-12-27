@@ -1,17 +1,8 @@
 package com.thesunnahrevival.sunnahassistant.views.home
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.rememberSplineBasedDecay
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.AnchoredDraggableState
-import androidx.compose.foundation.gestures.DraggableAnchors
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.anchoredDraggable
-import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,15 +27,8 @@ import androidx.compose.material.Text
 import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -53,14 +36,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
-import kotlinx.coroutines.delay
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 @Immutable
 data class AdhanColumnUiModel(
@@ -84,13 +63,6 @@ data class ToDoCardUiModel(
     val isReadable: Boolean
 )
 
-private enum class SwipeAnchor {
-    Start,
-    Settled,
-    End
-}
-
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ToDoSwipeCard(
     item: ToDoCardUiModel,
@@ -101,98 +73,22 @@ fun ToDoSwipeCard(
     onReadClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val currentOnSwipeComplete by rememberUpdatedState(onSwipeComplete)
-    val currentOnSwipeDelete by rememberUpdatedState(onSwipeDelete)
-    val density = LocalDensity.current
-    val decaySpec = rememberSplineBasedDecay<Float>()
-    val extendedColors = MaterialTheme.extendedColors
-
-    val swipeState = remember(item.id, item.isComplete, density) {
-        AnchoredDraggableState(
-            initialValue = SwipeAnchor.Settled,
-            positionalThreshold = { totalDistance: Float -> totalDistance * 0.5f },
-            velocityThreshold = { with(density) { 1000.dp.toPx() } },
-            snapAnimationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
-            decayAnimationSpec = decaySpec
-        )
-    }
-
-    LaunchedEffect(swipeState.settledValue) {
-        when (swipeState.settledValue) {
-            SwipeAnchor.End -> {
-                currentOnSwipeComplete()
-                delay(150)
-                swipeState.animateTo(SwipeAnchor.Settled)
+    SwipeBox(
+        key = item.id to item.isComplete,
+        onSwipe = { action ->
+            when (action) {
+                SwipeAction.COMPLETE -> onSwipeComplete()
+                SwipeAction.DELETE -> onSwipeDelete()
             }
-            SwipeAnchor.Start -> {
-                currentOnSwipeDelete()
-                delay(150)
-                swipeState.animateTo(SwipeAnchor.Settled)
-            }
-            SwipeAnchor.Settled -> Unit
-        }
-    }
-
-    val currentOffset = if (swipeState.offset.isNaN()) 0f else swipeState.offset
-    val isSwiping = abs(currentOffset) > 1f
-    val isCompleteSwipe = currentOffset > 0f
-
-    Box(
+        },
         modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 22.dp, vertical = 3.dp)
-            .height(IntrinsicSize.Min)
-            .onSizeChanged { size ->
-                val widthPx = size.width.toFloat()
-                if (widthPx > 0f) {
-                    swipeState.updateAnchors(
-                        DraggableAnchors {
-                            SwipeAnchor.Start at -widthPx
-                            SwipeAnchor.Settled at 0f
-                            SwipeAnchor.End at widthPx
-                        }
-                    )
-                }
-            }
-    ) {
-        if (isSwiping) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (isCompleteSwipe) extendedColors.brand else extendedColors.danger)
-                    .padding(horizontal = 20.dp),
-                contentAlignment = if (isCompleteSwipe) {
-                    androidx.compose.ui.AbsoluteAlignment.CenterLeft
-                } else {
-                    androidx.compose.ui.AbsoluteAlignment.CenterRight
-                }
-            ) {
-                Icon(
-                    painter = painterResource(
-                        id = if (isCompleteSwipe) R.drawable.ic_mark_as_complete else R.drawable.ic_delete
-                    ),
-                    contentDescription = stringResource(
-                        id = if (isCompleteSwipe) R.string.mark_as_complete else R.string.delete
-                    ),
-                    tint = MaterialTheme.colors.onPrimary,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-        }
-
+    ) { cardModifier ->
         ToDoCard(
             item = item,
             onClick = onClick,
             onToggleComplete = onToggleComplete,
             onReadClick = onReadClick,
-            modifier = Modifier
-                .offset { IntOffset(x = currentOffset.roundToInt(), y = 0) }
-                .anchoredDraggable(
-                    state = swipeState,
-                    orientation = Orientation.Horizontal
-                )
+            modifier = cardModifier
         )
     }
 }

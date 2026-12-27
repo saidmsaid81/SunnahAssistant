@@ -1,6 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.views.others
 
-import androidx.compose.foundation.BorderStroke
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,19 +15,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Button
-import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.Checkbox
 import androidx.compose.material.CheckboxDefaults
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
-import androidx.compose.material.OutlinedButton
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
@@ -40,19 +37,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
+import com.thesunnahrevival.sunnahassistant.views.customviews.SecondaryButton
 
 data class WelcomeUiState(
     val shareAnonymousUsageData: Boolean = true,
     val isSettingUp: Boolean = false,
     val isReady: Boolean = false
 )
-
-private val ButtonShape = RoundedCornerShape(12.dp)
 
 @Composable
 fun WelcomeScreen(
@@ -115,13 +113,59 @@ private fun Greeting(modifier: Modifier = Modifier) {
             color = MaterialTheme.extendedColors.textPrimary,
             textAlign = TextAlign.Center
         )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.tagline),
-            style = MaterialTheme.typography.body1,
-            color = MaterialTheme.extendedColors.textSecondary,
-            textAlign = TextAlign.Center
+        Spacer(modifier = Modifier.height(24.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            FeatureRow(
+                R.drawable.ic_today,
+                stringResource(R.string.welcome_plan_title),
+                stringResource(R.string.welcome_plan_text)
+            )
+            FeatureRow(
+                R.drawable.ic_bell_outline,
+                stringResource(R.string.welcome_pray_title),
+                stringResource(R.string.welcome_pray_text)
+            )
+            FeatureRow(
+                R.drawable.ic_resources,
+                stringResource(R.string.welcome_read_title),
+                stringResource(R.string.welcome_read_text)
+            )
+        }
+    }
+}
+
+@Composable
+private fun FeatureRow(@DrawableRes icon: Int, title: String, text: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = MaterialTheme.extendedColors.brand,
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(MaterialTheme.extendedColors.brandTint)
+                .padding(10.dp)
+                .size(24.dp)
         )
+        Column {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.subtitle1,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.extendedColors.textPrimary
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.body2,
+                color = MaterialTheme.extendedColors.textSecondary
+            )
+        }
     }
 }
 
@@ -131,42 +175,14 @@ private fun SetupActions(
     onGetStartedClick: () -> Unit,
     onRestoreClick: () -> Unit
 ) {
-    val buttonModifier = Modifier
-        .fillMaxWidth()
-        .heightIn(min = 50.dp)
-
-    Button(
-        onClick = onGetStartedClick,
-        enabled = isReady,
-        shape = ButtonShape,
-        colors = ButtonDefaults.buttonColors(
-            backgroundColor = MaterialTheme.colors.primary,
-            contentColor = Color.White
-        ),
-        modifier = buttonModifier
-    ) {
-        Text(text = stringResource(R.string.quick_setup), fontWeight = FontWeight.Bold)
-    }
+    PrimaryButton(stringResource(R.string.quick_setup), onGetStartedClick, enabled = isReady)
     Spacer(modifier = Modifier.height(12.dp))
-    OutlinedButton(
+    SecondaryButton(
+        text = stringResource(R.string.restore_from_a_backup),
         onClick = onRestoreClick,
         enabled = isReady,
-        shape = ButtonShape,
-        border = BorderStroke(1.dp, MaterialTheme.colors.primary),
-        colors = ButtonDefaults.outlinedButtonColors(
-            backgroundColor = Color.Transparent,
-            contentColor = MaterialTheme.colors.primary
-        ),
-        modifier = buttonModifier
-    ) {
-        Icon(
-            imageVector = Icons.Filled.Restore,
-            contentDescription = null,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(text = stringResource(R.string.restore_from_a_backup), fontWeight = FontWeight.Bold)
-    }
+        icon = Icons.Filled.Restore
+    )
 }
 
 @Composable

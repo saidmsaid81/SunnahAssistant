@@ -11,11 +11,16 @@ import com.thesunnahrevival.sunnahassistant.views.settings.NotificationSettingsR
 import com.thesunnahrevival.sunnahassistant.views.settings.PrayerTimeSettingsRoute
 import com.thesunnahrevival.sunnahassistant.views.settings.PrivacySettingsRoute
 import com.thesunnahrevival.sunnahassistant.views.settings.SettingsListRoute
+import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 
 internal fun NavGraphBuilder.settingsScreens(app: AppState) {
     screen(app, Screen.SETTINGS) {
         Frame {
-            SettingsListRoute(onOpenSettings = { destination -> navigator.open(destination.screen) })
+            SettingsListRoute(
+                viewModel = injectedViewModel(),
+                onOpenSettings = { destination -> navigator.open(destination.screen) },
+                onOpenToday = { navigator.openTab(AppTab.TODAY) }
+            )
         }
     }
     screen(app, Screen.HIJRI_DATE_SETTINGS) {

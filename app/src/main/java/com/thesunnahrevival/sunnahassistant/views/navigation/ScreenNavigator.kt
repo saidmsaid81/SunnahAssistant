@@ -67,6 +67,13 @@ internal class ScreenNavigator(
         HabitReading.DailyHadith -> open(Screen.DAILY_HADITH)
     }
 
+    /** Back then leads to where the prayer setup was opened. */
+    fun replacePrayerSetupWithHabits() = ifShown {
+        navigate(Screen.HABITS.route()) {
+            popUpTo(Screen.PRAYER_SETUP.pattern) { inclusive = true }
+        }
+    }
+
     fun returnToToday() = ifShown { popBackStack(Screen.TODAY.pattern, inclusive = false) }
 
     fun close() = ifShown { popBackStack() }

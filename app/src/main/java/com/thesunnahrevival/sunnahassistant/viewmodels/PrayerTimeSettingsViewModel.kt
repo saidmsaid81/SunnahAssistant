@@ -7,7 +7,6 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.LocationRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.LocationSearchResult
 import com.thesunnahrevival.sunnahassistant.data.repositories.PrayerTimesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
-import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoEditor
 import com.thesunnahrevival.sunnahassistant.utilities.ReminderScheduler
 import com.thesunnahrevival.sunnahassistant.utilities.startOfDay
 import com.thesunnahrevival.sunnahassistant.utilities.today
@@ -18,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.minus
 
 /** [applicationScope] is for the work that starts when the user leaves the screen. */
@@ -25,7 +25,6 @@ class PrayerTimeSettingsViewModel(
     private val settingsRepository: SettingsRepository,
     private val locationRepository: LocationRepository,
     private val prayerTimesRepository: PrayerTimesRepository,
-    private val toDoEditor: ToDoEditor,
     private val reminderScheduler: ReminderScheduler,
     private val applicationScope: CoroutineScope
 ) : ViewModel() {
@@ -45,14 +44,16 @@ class PrayerTimeSettingsViewModel(
         return settingsRepository.update(change)
     }
 
-    /** Also adds the suggested to-dos. Returns false if the settings have not been read yet. */
+    /** Starts with Fajr. Null when they cannot be calculated, as happens in the far north. */
+    fun getTodaysPrayerTimes(settings: AppSettings): List<LocalTime>? =
+        prayerTimesRepository.getAdhanTimes(settings, today())?.getPrayerTimes()
+
+    /** Returns false if the settings have not been read yet. */
     fun turnOnPrayerAlerts(): Boolean {
         val startOfYesterday = today().minus(1, DateTimeUnit.DAY).startOfDay()
-        val changedSettings = updateSettings {
+        return updateSettings {
             it.copy(isAutomaticPrayerAlertsEnabled = true, generatePrayerToDosAfter = startOfYesterday)
-        } ?: return false
-        toDoEditor.addAutomaticToDos(changedSettings)
-        return true
+        } != null
     }
 
     /** Brings the saved prayer times and their reminders in line with the settings, if those were changed here. */

@@ -18,7 +18,7 @@ internal fun NavGraphBuilder.infoScreens(app: AppState) {
     screen(app, Screen.WELCOME) {
         Frame(defaultBars().copy(showUpArrow = false, backExitsApp = true)) {
             WelcomeRoute(
-                settingsViewModel = injectedViewModel(),
+                viewModel = injectedViewModel(),
                 onSetupFinished = { navigator.openTab(AppTab.TODAY) },
                 onOpenBackupRestore = { navigator.open(Screen.BACKUP_RESTORE) },
                 onOpenPrivacyPolicy = { navigator.open(Screen.PRIVACY_POLICY) }

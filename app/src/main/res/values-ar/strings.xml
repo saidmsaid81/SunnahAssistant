@@ -34,7 +34,6 @@
     <string name="value">القيمة</string>
     <string name="add_prayer_time">تفعيل التنبيهات الزمنية الخاصة بصلاة تلقائية</string>
     <string name="welcome">مرحبا بكم في مساعد السنة</string>
-    <string name="tagline">رفيقك اليومي لحياة إسلامية أكثر إنتاجية — مهامك، مواقيت الصلاة، السنن اليومية، القرآن والأذكار في مكان واحد.</string>
     <string name="quick_setup">ابدأ الاستخدام</string>
     <string name="restore_from_a_backup">الاستعادة من نسخة احتياطية</string>
     <string name="delete_to_do">تم حذف المهام</string>
@@ -59,17 +58,7 @@
     <string name="facebook_logo">شعار الفيسبوك</string>
     <string name="no_email_app_installed">لا يوجد تطبيق بريد إلكتروني مثبت</string>
     <string name="contact_us">اتصل بنا عبر البريد الإلكتروني</string>
-    <string name="change_theme">انقر لتغيير السمة</string>
-    <string name="change_theme_description">السمة المظلمة أو السمة الخفيفة</string>
     <string name="add_new_to_do">إضافة المهمة</string>
-    <string name="add_new_to_do_description">انقر لإضافة أي مهام</string>
-    <string name="edit_to_do_description">    انقر لتعديل مهام
-  </string>
-    <string name="gestures_demo">    انتقاد الإيماءات
-  </string>
-    <string name="gestures_description">    ⬅️ اسحب لليسار لحذف
-    \n➡️ اسحب لليمين لوضع علامة كاملة\n\n\n
-  </string>
     <string name="spinner_tutorial">مفتاح تبديل المهام</string>
     <string name="spinner_tutorial_description">التبديل بين اليوم ، غدا ، أسبوعيا وشهريا لتذكيرات</string>
     <string name="support_developer">دعم المطورين</string>
@@ -192,7 +181,6 @@
     <string name="reading_the_quran">قراءة القرآن</string>
     <string name="reading_suratul_kahf">قراءة سورة الكهف</string>
     <string name="fasting_on_monday_and_thursday">صيام يوم الاثنين والخميس</string>
-    <string name="demo_to_dos">المهام التجريبي</string>
     <string name="tomorrow_at">غدا الساعة&#160;</string>
     <string name="today_at">اليوم الساعة&#160;</string>
     <string name="daily">يوميًا&#160;</string>
@@ -454,6 +442,7 @@
         <item>إعدادات الخط</item>
         <item>نسخة احتياطية/استعادة البيانات (تجريبية)</item>
         <item>إعدادات الخصوصية</item>
+        <item>عرض تدريب السحب مرة أخرى</item>
         <item>إتصل بنا</item>
         <item>@string/about_app</item>
         <item>@string/what_s_new</item>
@@ -713,4 +702,59 @@
     <string name="phone_notification_sound">نغمة إشعارات الهاتف</string>
     <string name="silent">صامت</string>
     <string name="adhan_audio_credit">مصدر صوت الأذان: أرشيف الإنترنت (المجال العام)</string>
+    <string name="welcome_plan_title">نظّم يومك</string>
+    <string name="welcome_plan_text">مهام وسنن يومية مع تذكيرات</string>
+    <string name="welcome_pray_title">صلِّ في الوقت</string>
+    <string name="welcome_pray_text">مواقيت الصلاة وتنبيهاتها لمدينتك</string>
+    <string name="welcome_read_title">اقرأ كل يوم</string>
+    <string name="welcome_read_text">القرآن والحديث والأذكار داخل التطبيق</string>
+    <string name="nothing_planned_yet">لا توجد مهام بعد</string>
+    <string name="nothing_planned_with_prayers_description">أضف أي شيء تريد تذكّره، أو ابدأ بمواقيت الصلاة.</string>
+    <string name="nothing_planned_description">أضف أي شيء تريد تذكّره اليوم.</string>
+    <string name="add_a_to_do">أضف مهمة</string>
+    <string name="set_prayer_time_alerts">اضبط تنبيهات أوقات الصلاة</string>
+    <string name="browse_sunnah_habits">تصفّح السنن اليومية</string>
+    <string name="practice_to_do">مهمة للتجربة</string>
+    <string name="not_a_real_to_do">ليست مهمة حقيقية</string>
+    <string name="practice_complete_title">اسحب لليمين عند الانتهاء</string>
+    <string name="practice_complete_text">جرّب ذلك هنا.</string>
+    <string name="practice_delete_title">الآن اسحب لليسار للحذف</string>
+    <string name="practice_delete_text">هذه البطاقة للتجربة فقط.</string>
+    <string name="prayer_card_title">هل تريد تذكيرًا عند كل صلاة؟</string>
+    <string name="prayer_card_text">حدّد مدينتك، وعندها يمكن اقتراح أوقات مناسبة للسنن مثل أذكار الصباح.</string>
+    <string name="not_now">ليس الآن</string>
+    <string name="resources_tip_title">هناك المزيد هنا</string>
+    <string name="resources_tip_text">القرآن والحديث والأذكار في قسم المصادر.</string>
+    <string name="where_do_you_pray">أين تصلي؟</string>
+    <string name="where_do_you_pray_description">نستخدم مدينتك لحساب مواقيت الصلاة واقتراح أوقات للسنن اليومية.</string>
+    <string name="city">المدينة</string>
+    <string name="tap_to_enter_your_city">اضغط لإدخال مدينتك</string>
+    <string name="calculation_method">طريقة الحساب</string>
+    <string name="asr_method">طريقة حساب العصر</string>
+    <string name="prayer_times_need_city">ستظهر هنا مواقيت الصلاة لهذا اليوم.</string>
+    <string name="no_prayer_times_today">لا يمكن حساب مواقيت الصلاة لهذا المكان اليوم.</string>
+    <string name="compare_with_your_mosque">هذه مواقيت اليوم. قارنها بمواقيت مسجدك.</string>
+    <string name="turn_on_prayer_alerts">تفعيل تنبيهات الصلاة</string>
+    <string name="sunnah_habits">السنن اليومية</string>
+    <string name="habits_title">ما الذي تودّ المداومة عليه؟</string>
+    <string name="habits_times_suggested">الأوقات مقترحة حسب مواقيت الصلاة، ويمكنك تغيير أي منها.</string>
+    <string name="habits_choose_times">اختر وقتًا لكل واحدة.</string>
+    <string name="habits_all_added">لديك كل هذه السنن بالفعل.</string>
+    <string name="add_to_my_list">أضف إلى قائمتي</string>
+    <string name="set_time">حدّد الوقت</string>
+    <string name="time_for_habit">وقت %1$s: %2$s</string>
+    <string name="every_day">كل يوم</string>
+    <string name="every_day_after_fajr">كل يوم بعد الفجر</string>
+    <string name="every_day_after_asr">كل يوم بعد العصر</string>
+    <string name="every_day_after_isha">كل يوم بعد العشاء</string>
+    <string name="every_friday">كل يوم جمعة</string>
+    <string name="every_friday_after_fajr">كل يوم جمعة بعد الفجر</string>
+    <string name="kahf_shows_on_fridays">ستظهر سورة الكهف أيام الجمعة</string>
+    <string-array name="prayer_short_names">
+        <item>الفجر</item>
+        <item>الظهر</item>
+        <item>العصر</item>
+        <item>المغرب</item>
+        <item>العشاء</item>
+    </string-array>
 </resources>

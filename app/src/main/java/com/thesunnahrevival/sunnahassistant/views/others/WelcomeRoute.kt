@@ -14,17 +14,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
-import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.WelcomeViewModel
 
 @Composable
 fun WelcomeRoute(
-    settingsViewModel: SettingsViewModel,
+    viewModel: WelcomeViewModel,
     onSetupFinished: () -> Unit,
     onOpenBackupRestore: () -> Unit,
     onOpenPrivacyPolicy: () -> Unit
 ) {
     val context = LocalContext.current
-    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
     var shareUsageData by rememberSaveable { mutableStateOf(true) }
     var isSettingUp by rememberSaveable { mutableStateOf(false) }
 
@@ -43,15 +43,7 @@ fun WelcomeRoute(
         onGetStartedClick = {
             isSettingUp = true
             FirebaseAnalytics.getInstance(context).setAnalyticsCollectionEnabled(shareUsageData)
-            val isSharingAllowed = shareUsageData
-            val notificationTone = getDefaultNotificationTone(context, settings)
-            settingsViewModel.update {
-                it.copy(
-                    notificationToneUri = notificationTone,
-                    isFirstLaunch = false,
-                    shareAnonymousUsageData = isSharingAllowed
-                )
-            }
+            viewModel.finishSetup(getDefaultNotificationTone(context, settings), shareUsageData)
         },
         onRestoreClick = onOpenBackupRestore,
         onReadPrivacyPolicyClick = onOpenPrivacyPolicy
