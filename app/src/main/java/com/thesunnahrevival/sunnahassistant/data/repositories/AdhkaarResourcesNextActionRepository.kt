@@ -21,8 +21,11 @@ import kotlinx.coroutines.flow.flowOn
 
 interface AdhkaarResourcesNextActionRepository {
 
-    /** What to suggest after reading the chapter. Also remembers that it has been read. */
+    /** What to suggest after reading the chapter. */
     fun getAdhkaarNextActions(chapterId: Int): Flow<NextActionsData>
+
+    /** Remembers that the chapter has been read. Not for a chapter that is only loaded in advance. */
+    suspend fun onChapterRead(chapterId: Int)
 
     companion object {
         @Volatile
@@ -42,10 +45,10 @@ private class DefaultAdhkaarResourcesNextActionRepository(
     private val toDoRepository = ToDoRepository.getInstance(applicationContext)
     private val settingsRepository = SettingsRepository.getInstance(applicationContext)
 
-    private val flagRepository = FlagRepository.getInstance(applicationContext)
+    private val nightReadings =
+        NightReadingTracker(applicationContext, toDoRepository, FlagRepository.getInstance(applicationContext))
 
     override fun getAdhkaarNextActions(chapterId: Int): Flow<NextActionsData> = flow {
-        trackReadAdhkaar(chapterId)
         val nextActions = buildList {
             when (chapterId) {
                 MORNING_ADHKAAR_CHAPTER_ID -> populateMorningAdhkaarActions()
@@ -136,20 +139,20 @@ private class DefaultAdhkaarResourcesNextActionRepository(
         addMarkAsCompleteIfEligible(isMorningAdhkaar)
     }
 
-    private suspend fun trackReadAdhkaar(chapterId: Int) {
+    override suspend fun onChapterRead(chapterId: Int) {
         if (chapterId == BEFORE_SLEEPING_ADHKAAR_CHAPTER_ID) {
-            flagRepository.setFlag(TRACK_READ_SLEEPING_ADHKAAR_KEY, 1)
+            nightReadings.markAsRead(NightReading.SLEEPING_ADHKAAR)
         }
     }
 
     private suspend fun MutableList<NextAction>.populateBeforeSleepingAdhkaarActions() {
         if (!isNightTime(applicationContext, toDoRepository)) return
 
-        if (flagRepository.getIntFlag(TRACK_READ_SURAH_MULK_KEY) == null) {
+        if (!nightReadings.isRead(NightReading.SURATUL_MULK)) {
             add(getSuratulMulkNavigateAction())
         }
 
-        if (flagRepository.getIntFlag(TRACK_READ_SURAH_SAJDAH_KEY) == null) {
+        if (!nightReadings.isRead(NightReading.SURATUL_SAJDAH)) {
             add(getSuratulSajdahNavigateAction())
         }
 
@@ -168,7 +171,10 @@ private class DefaultAdhkaarResourcesNextActionRepository(
             )
         }
 
-        addMarkAsCompleteIfEligible(sleepingAdhkaarReminder)
+        addMarkAsCompleteIfEligible(
+            sleepingAdhkaarReminder,
+            date = getNightDate(applicationContext, toDoRepository)
+        )
     }
 
     private suspend fun getPrayerTimesCalculator(): PrayerTimeCalculator? {

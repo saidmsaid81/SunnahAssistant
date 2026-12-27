@@ -258,6 +258,8 @@
     <string name="mark_as_complete">وضع علامة كمكتمل</string>
     <string name="mark_as_complete_subtitle">ضع علامة على هذا كمنجز اليوم</string>
     <string name="marked_as_complete">تم وضع علامة كمكتمل</string>
+    <string name="mark_as_complete_last_night_subtitle">ضع علامة على هذا كمنجز الليلة الماضية</string>
+    <string name="marked_as_complete_last_night">تم وضع علامة كمكتمل لليلة الماضية</string>
     <string name="disable_this_nudge">تعطيل هذا الاقتراح</string>
     <string name="disable_all_nudges">تعطيل جميع الاقتراحات</string>
     <string name="notify">تنبيه</string>

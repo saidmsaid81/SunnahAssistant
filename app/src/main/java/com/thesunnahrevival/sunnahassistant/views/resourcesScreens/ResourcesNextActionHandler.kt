@@ -29,7 +29,7 @@ class ResourcesNextActionHandler(
     private val navigation: NextActionNavigation
 ) {
     fun onActionClick(action: NextAction) {
-        when (action.actionType) {
+        when (val actionType = action.actionType) {
             ActionType.NavigateToTodo -> openToDoTemplate(action.toDoId)
             ActionType.ShareText -> action.shareTextResId?.let { shareText(it, action.titleResId) }
             ActionType.NavigateToSurah -> {
@@ -40,7 +40,8 @@ class ResourcesNextActionHandler(
                 viewModel.closeSheet()
                 action.adhkaarChapterNumber?.let(navigation.onOpenAdhkaarChapter)
             }
-            ActionType.MarkAsComplete -> action.toDoId?.let(viewModel::markToDoAsComplete)
+            is ActionType.MarkAsComplete ->
+                action.toDoId?.let { viewModel.markToDoAsComplete(it, actionType.date) }
         }
     }
 

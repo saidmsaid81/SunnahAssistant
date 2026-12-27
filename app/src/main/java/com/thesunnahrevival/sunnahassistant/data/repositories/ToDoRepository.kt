@@ -57,7 +57,8 @@ interface ToDoRepository {
 
     suspend fun getNextScheduledToDosForDay(timeForToDos: Long, date: LocalDate): List<ToDo>
 
-    suspend fun markAsComplete(id: Int)
+    /** For [date] only, if the to-do repeats. */
+    suspend fun setComplete(id: Int, date: LocalDate, isComplete: Boolean)
 
     suspend fun disableReminder(id: Int)
 
@@ -167,9 +168,11 @@ private class DefaultToDoRepository(
         timeForToDos, date.weekDayNumber, date.day, date.toDoMonth, date.year
     )
 
-    override suspend fun markAsComplete(id: Int) {
+    override suspend fun setComplete(id: Int, date: LocalDate, isComplete: Boolean) {
         val toDo = mToDoDao.getToDoById(id) ?: return
-        val completedDates = TreeSet(toDo.completedDates).apply { add(today().toString()) }
+        val completedDates = TreeSet(toDo.completedDates).apply {
+            if (isComplete) add(date.toString()) else remove(date.toString())
+        }
         updateToDo(toDo.copy(completedDates = completedDates))
     }
 

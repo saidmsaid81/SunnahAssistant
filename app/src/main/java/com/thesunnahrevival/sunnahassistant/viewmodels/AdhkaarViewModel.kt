@@ -36,6 +36,10 @@ class AdhkaarViewModel(
         viewModelScope.launch(ioDispatcher) { adhkaarItemRepository.loadAdhkaarItems() }
     }
 
+    fun onChapterOpened(chapterId: Int) {
+        viewModelScope.launch(ioDispatcher) { adhkaarResourcesNextActionRepository.onChapterRead(chapterId) }
+    }
+
     /** Reads the next actions again when [revision] is a new one. */
     fun refreshNextActions(revision: Int) {
         _nextActionsRevision.value = revision

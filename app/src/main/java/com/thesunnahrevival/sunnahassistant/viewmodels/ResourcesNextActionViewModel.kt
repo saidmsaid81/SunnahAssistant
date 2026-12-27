@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
 
 class ResourcesNextActionViewModel(
     private val resourcesNextActionRepository: ResourcesNextActionRepository,
@@ -46,10 +47,13 @@ class ResourcesNextActionViewModel(
     var markedAsCompleteCount by mutableIntStateOf(0)
         private set
 
-    private val _markedAsComplete = Channel<Unit>(Channel.BUFFERED)
+    private val _markedAsComplete = Channel<LocalDate>(Channel.BUFFERED)
 
-    /** Emits once for each to-do that has been marked as complete. Waits while nothing collects it. */
-    val markedAsComplete: Flow<Unit> = _markedAsComplete.receiveAsFlow()
+    /**
+     * Emits once for each to-do that has been marked as complete, with the day that it is for. Waits
+     * while nothing collects it.
+     */
+    val markedAsComplete: Flow<LocalDate> = _markedAsComplete.receiveAsFlow()
 
     fun onActionUsed() {
         hasUsedAction = true
@@ -85,14 +89,14 @@ class ResourcesNextActionViewModel(
         isSheetOpen = false
     }
 
-    fun markToDoAsComplete(toDoId: Int) {
+    fun markToDoAsComplete(toDoId: Int, date: LocalDate) {
         viewModelScope.launch {
             withContext(ioDispatcher) {
-                resourcesNextActionRepository.markToDoAsComplete(toDoId)
+                resourcesNextActionRepository.markToDoAsComplete(toDoId, date)
                 reloadNextActions()
             }
             markedAsCompleteCount++
-            _markedAsComplete.send(Unit)
+            _markedAsComplete.send(date)
         }
     }
 

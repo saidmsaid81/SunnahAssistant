@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.minus
 
 /** Stored instead of the number of requests when the user does not want to be asked again. */
 private const val NEVER_ASK_AGAIN = -1L
@@ -66,8 +68,10 @@ class AppViewModel(
     init {
         viewModelScope.launch(ioDispatcher) {
             resourcesRepository.prepopulateResourcesData()
-            val todayDate = today().toString()
-            flagRepository.clearFlagsMatching(Regex("$TRACK_READ_SURAH_PREFIX-(?!$todayDate).*"))
+            val today = today()
+            // Until Fajr, what is read still counts for yesterday.
+            val yesterday = today.minus(1, DateTimeUnit.DAY)
+            flagRepository.clearFlagsMatching(Regex("$TRACK_READ_SURAH_PREFIX-(?!$today|$yesterday).*"))
         }
     }
 

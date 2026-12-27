@@ -9,8 +9,10 @@ import com.thesunnahrevival.sunnahassistant.utilities.BEFORE_SLEEPING_ADHKAAR_CH
 import com.thesunnahrevival.sunnahassistant.utilities.getDueTime
 import com.thesunnahrevival.sunnahassistant.utilities.getPrayerTimes
 import com.thesunnahrevival.sunnahassistant.utilities.today
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -20,22 +22,8 @@ const val ASR_INDEX = '2'
 const val MAGHRIB_INDEX = '3'
 const val ISHA_INDEX = '4'
 
-const val TRACK_READ_SURAH_PREFIX = "track-read-surah"
-
 internal const val SURATUL_MULK_FIRST_PAGE = 562
 internal const val SURATUL_SAJDAH_FIRST_PAGE = 415
-
-private fun getTrackReadSurahKey(date: LocalDate = today()): String =
-    "$TRACK_READ_SURAH_PREFIX-$date"
-
-internal val TRACK_READ_SURAH_MULK_KEY: String
-    get() = "${getTrackReadSurahKey()}-mulk"
-
-internal val TRACK_READ_SURAH_SAJDAH_KEY: String
-    get() = "${getTrackReadSurahKey()}-sajdah"
-
-internal val TRACK_READ_SLEEPING_ADHKAAR_KEY: String
-    get() = "${getTrackReadSurahKey()}-sleeping-adhkaar"
 
 /** When the prayer with [index] is today. Null if it has no time. */
 internal fun List<ToDo>.getPrayerTime(index: Char): Instant? =
@@ -48,6 +36,13 @@ internal fun isNightTime(context: Context, toDoRepository: ToDoRepository): Bool
     val fajrTime = prayerTimes.getPrayerTime(FAJR_INDEX) ?: return false
     val now = Clock.System.now()
     return now <= fajrTime || now >= ishaTime
+}
+
+/** The day on which this night began, so the day before from midnight to Fajr. */
+internal fun getNightDate(context: Context, toDoRepository: ToDoRepository): LocalDate {
+    val today = today()
+    val fajrTime = getPrayerTimes(context, toDoRepository).getPrayerTime(FAJR_INDEX) ?: return today
+    return if (Clock.System.now() <= fajrTime) today.minus(1, DateTimeUnit.DAY) else today
 }
 
 /** From Asr to Isha. */
@@ -95,19 +90,23 @@ internal fun getSuratulSajdahNavigateAction(): NextAction = NextAction(
     surahPageNumber = SURATUL_SAJDAH_FIRST_PAGE
 )
 
-internal fun MutableList<NextAction>.addMarkAsCompleteIfEligible(toDo: ToDo?) {
-    if (toDo != null && !toDo.isAutomaticToDo && !toDo.isComplete(today())) {
+/** [date] is the day that the to-do would be completed for. */
+internal fun MutableList<NextAction>.addMarkAsCompleteIfEligible(toDo: ToDo?, date: LocalDate = today()) {
+    if (toDo != null && !toDo.isAutomaticToDo && !toDo.isComplete(date)) {
         add(
             NextAction(
                 titleResId = R.string.mark_as_complete,
-                subtitleResId = R.string.mark_as_complete_subtitle,
+                subtitleResId = getMarkAsCompleteSubtitle(date),
                 actionResId = R.string.mark_as_complete,
-                actionType = ActionType.MarkAsComplete,
+                actionType = ActionType.MarkAsComplete(date),
                 toDoId = toDo.id
             )
         )
     }
 }
+
+private fun getMarkAsCompleteSubtitle(date: LocalDate): Int =
+    if (date < today()) R.string.mark_as_complete_last_night_subtitle else R.string.mark_as_complete_subtitle
 
 internal fun getSleepingAdhkaarNavigateAction(): NextAction = NextAction(
     titleResId = R.string.read_adhkaar_before_sleeping,

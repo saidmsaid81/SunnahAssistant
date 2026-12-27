@@ -308,7 +308,10 @@ class QuranReaderState(
         val pageNumber = readerState.currentPage
         scope.launch { updateBookmark(pageNumber) }
         scope.launch {
-            val nextAction = withContext(Dispatchers.IO) { viewModel.getNextAction(pageNumber) }
+            val nextAction = withContext(Dispatchers.IO) {
+                viewModel.onPageRead(pageNumber)
+                viewModel.getNextAction(pageNumber)
+            }
             if (readerState.currentPage != pageNumber) return@launch
             readerState = readerState.copy(
                 currentPageNextActionLabel = nextAction?.let(mapper::getNextActionLabel)

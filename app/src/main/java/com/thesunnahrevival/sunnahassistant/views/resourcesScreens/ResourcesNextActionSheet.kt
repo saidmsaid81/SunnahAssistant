@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
+import com.thesunnahrevival.sunnahassistant.utilities.today
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
@@ -58,8 +59,10 @@ fun ResourcesNextActionSheetHost(
     val context = LocalContext.current
     // Before the return, because the sheet can be closed by then.
     LaunchedEffect(viewModel, context) {
-        viewModel.markedAsComplete.collect {
-            Toast.makeText(context, R.string.marked_as_complete, Toast.LENGTH_SHORT).show()
+        viewModel.markedAsComplete.collect { date ->
+            val message =
+                if (date < today()) R.string.marked_as_complete_last_night else R.string.marked_as_complete
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         }
     }
 

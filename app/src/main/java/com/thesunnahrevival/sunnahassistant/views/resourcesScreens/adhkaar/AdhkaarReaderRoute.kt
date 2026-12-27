@@ -58,6 +58,10 @@ fun AdhkaarReaderRoute(
 
     CancelNotificationEffect(notificationId)
     AdhkaarReaderTopBar(viewModel, pagerState, onTopBarChange, onOpenFontSettings)
+    LaunchedEffect(viewModel, pagerState) {
+        // The pages beside this one are only loaded in advance.
+        snapshotFlow { pagerState.settledPage }.collect { viewModel.onChapterOpened(it + 1) }
+    }
     LaunchedEffect(nextActionViewModel.markedAsCompleteCount) {
         viewModel.refreshNextActions(nextActionViewModel.markedAsCompleteCount)
     }
