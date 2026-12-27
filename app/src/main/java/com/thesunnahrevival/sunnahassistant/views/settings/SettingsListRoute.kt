@@ -7,6 +7,7 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import com.thesunnahrevival.sunnahassistant.BuildConfig
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsListViewModel
 import com.thesunnahrevival.sunnahassistant.views.getWebsiteLink
 import com.thesunnahrevival.sunnahassistant.views.openLinkOutsideApp
 import com.thesunnahrevival.sunnahassistant.views.sendFeedbackEmail
@@ -25,23 +26,34 @@ enum class SettingsDestination {
     CHANGELOG
 }
 
-/** In the order of `R.array.settings_lists`. Null is Contact Us, which opens an email instead. */
-private val settingsListDestinations = listOf(
-    SettingsDestination.HIJRI_DATE,
-    SettingsDestination.PRAYER_TIMES,
-    SettingsDestination.CATEGORIES,
-    SettingsDestination.NOTIFICATIONS,
-    SettingsDestination.LAYOUT,
-    SettingsDestination.FONT,
-    SettingsDestination.BACKUP_RESTORE,
-    SettingsDestination.PRIVACY,
-    null,
-    SettingsDestination.ABOUT,
-    SettingsDestination.CHANGELOG
+private sealed interface SettingsListItem {
+    data class Open(val destination: SettingsDestination) : SettingsListItem
+    data object SwipePractice : SettingsListItem
+    data object ContactUs : SettingsListItem
+}
+
+/** In the order of `R.array.settings_lists`. */
+private val settingsListItems = listOf(
+    SettingsListItem.Open(SettingsDestination.HIJRI_DATE),
+    SettingsListItem.Open(SettingsDestination.PRAYER_TIMES),
+    SettingsListItem.Open(SettingsDestination.CATEGORIES),
+    SettingsListItem.Open(SettingsDestination.NOTIFICATIONS),
+    SettingsListItem.Open(SettingsDestination.LAYOUT),
+    SettingsListItem.Open(SettingsDestination.FONT),
+    SettingsListItem.Open(SettingsDestination.BACKUP_RESTORE),
+    SettingsListItem.Open(SettingsDestination.PRIVACY),
+    SettingsListItem.SwipePractice,
+    SettingsListItem.ContactUs,
+    SettingsListItem.Open(SettingsDestination.ABOUT),
+    SettingsListItem.Open(SettingsDestination.CHANGELOG)
 )
 
 @Composable
-fun SettingsListRoute(onOpenSettings: (SettingsDestination) -> Unit) {
+fun SettingsListRoute(
+    viewModel: SettingsListViewModel,
+    onOpenSettings: (SettingsDestination) -> Unit,
+    onOpenToday: () -> Unit
+) {
     val context = LocalContext.current
     SettingsListScreen(
         uiState = SettingsListUiState(
@@ -49,8 +61,14 @@ fun SettingsListRoute(onOpenSettings: (SettingsDestination) -> Unit) {
             versionLabel = stringResource(R.string.version, BuildConfig.VERSION_NAME)
         ),
         onItemClick = { position ->
-            val destination = settingsListDestinations[position]
-            if (destination != null) onOpenSettings(destination) else sendFeedbackEmail(context)
+            when (val item = settingsListItems[position]) {
+                is SettingsListItem.Open -> onOpenSettings(item.destination)
+                SettingsListItem.ContactUs -> sendFeedbackEmail(context)
+                SettingsListItem.SwipePractice -> {
+                    viewModel.restartSwipePractice()
+                    onOpenToday()
+                }
+            }
         },
         onSocialClick = { channel -> openLinkOutsideApp(context, getSocialLink(context, channel)) }
     )

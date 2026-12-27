@@ -34,7 +34,6 @@
     <string name="value">Value</string>
     <string name="add_prayer_time">Activate automatic Salah(Prayer) time alerts</string>
     <string name="welcome">Welcome to Sunnah Assistant</string>
-    <string name="tagline">Your daily companion for a more productive Muslim life — tasks, prayer times, Sunnah habits, Quran &amp; adhkaar in one place.</string>
     <string name="quick_setup">Get Started</string>
     <string name="restore_from_a_backup">Restore from a backup</string>
     <string name="delete_to_do">To-Do Deleted</string>
@@ -58,17 +57,7 @@
     <string name="facebook_logo">Facebook logo</string>
     <string name="no_email_app_installed">No Email App Installed</string>
     <string name="contact_us">Contact Us via E-mail</string>
-    <string name="change_theme">Tap to Change Theme</string>
-    <string name="change_theme_description">Dark Theme or Light Theme</string>
     <string name="add_new_to_do">Add To-Do</string>
-    <string name="add_new_to_do_description">Tap To add any To-Do</string>
-    <string name="edit_to_do_description">    Tap To edit To-Do
-  </string>
-    <string name="gestures_demo">    Swipe Gestures
-  </string>
-    <string name="gestures_description">    ⬅️ Swipe Left To Delete
-    \n➡️ Swipe Right to Mark as Complete\n\n\n
-  </string>
     <string name="spinner_tutorial">To-Do\'s Switcher</string>
     <string name="spinner_tutorial_description">Switch between today, tomorrow, weekly and monthly to-dos</string>
     <string name="support_developer">Support Developer</string>
@@ -165,7 +154,6 @@
     <string name="reading_the_quran">Reading the Quran</string>
     <string name="reading_suratul_kahf">Reading Suratul Kahf</string>
     <string name="fasting_on_monday_and_thursday">Fasting On Monday And Thursday</string>
-    <string name="demo_to_dos">Demo To-Do</string>
     <string name="tomorrow_at">Tomorrow at&#160;</string>
     <string name="today_at">Today at&#160;</string>
     <string name="daily">Daily&#160;</string>
@@ -461,6 +449,8 @@
     <string name="search_surah">Search surah</string>
     <string name="search_bookmarks">Search bookmarks</string>
     <string name="search_adhkaar_bookmarks">Search adhkaar bookmarks</string>
+    <string name="read">Read</string>
+    <string name="read_to_do">Read: %1$s</string>
     <string name="read_quran">Read Quran</string>
     <string name="read_adhkaar">Read Adhkaar</string>
     <string name="reading_daily_hadith">Read Daily Hadith</string>
@@ -545,6 +535,7 @@
         <item>Font Settings</item>
         <item>Backup/ Restore Data (Experimental)</item>
         <item>Privacy Settings</item>
+        <item>Show the Swipe Practice Again</item>
         <item>Contact Us</item>
         <item>@string/about_app</item>
         <item>@string/what_s_new</item>
@@ -716,4 +707,59 @@
     <string name="phone_notification_sound">Phone notification sound</string>
     <string name="silent">Silent</string>
     <string name="adhan_audio_credit">Adhan audio source: Internet Archive (Public Domain)</string>
+    <string name="welcome_plan_title">Plan your day</string>
+    <string name="welcome_plan_text">To-dos and Sunnah habits with reminders</string>
+    <string name="welcome_pray_title">Pray on time</string>
+    <string name="welcome_pray_text">Prayer times and alerts for your city</string>
+    <string name="welcome_read_title">Read every day</string>
+    <string name="welcome_read_text">Quran, Hadith and Adhkar in the app</string>
+    <string name="nothing_planned_yet">Nothing planned yet</string>
+    <string name="nothing_planned_with_prayers_description">Add anything you want to remember, or start with your prayer times.</string>
+    <string name="nothing_planned_description">Add anything you want to remember today.</string>
+    <string name="add_a_to_do">Add a to-do</string>
+    <string name="set_prayer_time_alerts">Set Prayer Time Alerts</string>
+    <string name="browse_sunnah_habits">Browse Sunnah habits</string>
+    <string name="practice_to_do">Practice to-do</string>
+    <string name="not_a_real_to_do">Not a real to-do</string>
+    <string name="practice_complete_title">Swipe right when it is done</string>
+    <string name="practice_complete_text">Try it here.</string>
+    <string name="practice_delete_title">Now swipe left to delete</string>
+    <string name="practice_delete_text">This card is only for practice.</string>
+    <string name="prayer_card_title">Want a reminder at each prayer?</string>
+    <string name="prayer_card_text">Set your city. Sunnah habits like the morning adhkar can then be suggested at the right time.</string>
+    <string name="not_now">Not now</string>
+    <string name="resources_tip_title">There is more here</string>
+    <string name="resources_tip_text">Quran, Hadith and Adhkar are in Resources.</string>
+    <string name="where_do_you_pray">Where do you pray?</string>
+    <string name="where_do_you_pray_description">We use your city to work out prayer times and to suggest times for your Sunnah habits.</string>
+    <string name="city">City</string>
+    <string name="tap_to_enter_your_city">Tap to enter your city</string>
+    <string name="calculation_method">Calculation method</string>
+    <string name="asr_method">Asr method</string>
+    <string name="prayer_times_need_city">Your prayer times for today will show here.</string>
+    <string name="no_prayer_times_today">Prayer times cannot be calculated for this place today.</string>
+    <string name="compare_with_your_mosque">These are your times for today. Compare them with your mosque.</string>
+    <string name="turn_on_prayer_alerts">Turn on prayer alerts</string>
+    <string name="sunnah_habits">Sunnah habits</string>
+    <string name="habits_title">What would you like to keep up?</string>
+    <string name="habits_times_suggested">Times are filled in from your prayer times. Change any of them.</string>
+    <string name="habits_choose_times">Choose a time for each one.</string>
+    <string name="habits_all_added">You already have all of these habits.</string>
+    <string name="add_to_my_list">Add to my list</string>
+    <string name="set_time">Set time</string>
+    <string name="time_for_habit">Time for %1$s: %2$s</string>
+    <string name="every_day">Every day</string>
+    <string name="every_day_after_fajr">Every day, after Fajr</string>
+    <string name="every_day_after_asr">Every day, after Asr</string>
+    <string name="every_day_after_isha">Every day, after Isha</string>
+    <string name="every_friday">Every Friday</string>
+    <string name="every_friday_after_fajr">Every Friday, after Fajr</string>
+    <string name="kahf_shows_on_fridays">Suratul Kahf will show on Fridays</string>
+    <string-array name="prayer_short_names">
+        <item>Fajr</item>
+        <item>Dhuhr</item>
+        <item>Asr</item>
+        <item>Maghrib</item>
+        <item>Isha</item>
+    </string-array>
 </resources>

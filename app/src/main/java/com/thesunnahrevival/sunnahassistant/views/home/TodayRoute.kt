@@ -4,11 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -18,6 +15,8 @@ import androidx.lifecycle.withResumed
 import com.thesunnahrevival.sunnahassistant.BuildConfig
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
+import com.thesunnahrevival.sunnahassistant.data.model.dto.FirstRunGuideState
+import com.thesunnahrevival.sunnahassistant.data.model.dto.HabitReading
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository.Nudge
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository.NudgeActionType
@@ -38,12 +37,13 @@ fun TodayRoute(
     settingsViewModel: SettingsViewModel,
     viewModel: TodayViewModel,
     onNavigate: (AppDestination) -> Unit,
+    onRead: (HabitReading) -> Unit,
     onOpenWebView: (link: String) -> Unit
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val nudge by viewModel.nudge.collectAsState()
     val currentTimeMillis = rememberCurrentTimeMillis()
-    var showOnboardingCoach by rememberSaveable { mutableStateOf(false) }
+    val firstRunGuide by viewModel.firstRunGuideState.collectAsStateWithLifecycle()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         toDoListViewModel.showDate(today())
@@ -63,13 +63,6 @@ fun TodayRoute(
         startScreen?.let { lifecycle.withResumed { currentOnNavigate(it) } }
     }
 
-    val isTutorialDue = startScreen == null && settings?.showOnBoardingTutorial == true
-    LaunchedEffect(isTutorialDue) {
-        if (!isTutorialDue) return@LaunchedEffect
-        showOnboardingCoach = true
-        settingsViewModel.update { it.copy(showOnBoardingTutorial = false) }
-    }
-
     val includeHijriDate = settings?.isDisplayHijriDate ?: true
     val today = remember(currentTimeMillis) { today() }
     val dateText = remember(includeHijriDate, today) {
@@ -82,11 +75,13 @@ fun TodayRoute(
         baseUiState = TodayUiState(
             dateHeaderHtml = stringResource(R.string.hijri_date, dateText),
             isHijriDateShown = includeHijriDate,
-            nudgeText = nudge?.let { getNudgeText(it) },
+            nudgeText = nudge?.takeIf { firstRunGuide?.allows(it) == true }?.let { getNudgeText(it) },
             banner = rememberAppBanner(appViewModel, AppBannerType.entries, onOpenWebView),
-            showOnboardingCoach = showOnboardingCoach
+            firstRunGuide = firstRunGuide ?: FirstRunGuideState(),
+            canSetPrayerAlerts = isPrayerAlertsEnabled == false || !hasLocation
         ),
         onNavigate = onNavigate,
+        onRead = onRead,
         onNudgeClick = {
             when (nudge?.actionType) {
                 NudgeActionType.NavigateToPrayerSettings ->
@@ -99,7 +94,8 @@ fun TodayRoute(
             }
         },
         onNudgeDismiss = viewModel::dismissNudgesForToday,
-        onOnboardingFinish = { showOnboardingCoach = false }
+        onPracticeStepDone = viewModel::onPracticeStepDone,
+        onPrayerCardDismiss = viewModel::dismissPrayerCard
     )
 }
 
@@ -110,6 +106,10 @@ private val AppSettings.startScreen: AppDestination?
         appVersionCode < BuildConfig.VERSION_CODE -> AppDestination.CHANGELOG
         else -> null
     }
+
+/** A new user first practises, and is asked about prayer alerts with a card instead of a nudge. */
+private fun FirstRunGuideState.allows(nudge: Nudge): Boolean = practiceStep == null &&
+    !(isPrayerCardDue && nudge.actionType == NudgeActionType.NavigateToPrayerSettings)
 
 @Composable
 private fun getNudgeText(nudge: Nudge): String =

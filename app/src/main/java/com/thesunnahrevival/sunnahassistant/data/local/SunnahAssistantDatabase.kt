@@ -30,7 +30,6 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.Translation
 import com.thesunnahrevival.sunnahassistant.data.typeconverters.RoomTypeConverter
 import com.thesunnahrevival.sunnahassistant.utilities.DB_NAME
 import com.thesunnahrevival.sunnahassistant.utilities.DB_NAME_TEMP
-import com.thesunnahrevival.sunnahassistant.utilities.demoToDo
 import com.thesunnahrevival.sunnahassistant.utilities.initialSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -708,13 +707,6 @@ abstract class SunnahAssistantDatabase : RoomDatabase() {
                         val tempDBBackup = context.getDatabasePath(DB_NAME_TEMP)
                         if (!tempDBBackup.exists()) {
                             CoroutineScope(Dispatchers.IO).launch {
-                                INSTANCE?.toDoDao()?.insertToDo(
-                                    demoToDo(
-                                        context.getString(R.string.demo_to_dos),
-                                        context.resources.getStringArray(R.array.categories)[3]
-                                    )
-                                )
-
                                 val categories = TreeSet<String>()
                                 categories.addAll(context.resources.getStringArray(R.array.categories))
                                 INSTANCE?.appSettingsDao()?.insertSettings(initialSettings(categories))

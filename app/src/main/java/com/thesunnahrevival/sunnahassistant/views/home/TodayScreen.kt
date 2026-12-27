@@ -38,17 +38,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -68,6 +64,9 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
+import com.thesunnahrevival.sunnahassistant.data.model.dto.FirstRunGuideState
+import com.thesunnahrevival.sunnahassistant.data.model.dto.HabitReading
+import com.thesunnahrevival.sunnahassistant.data.model.dto.PracticeStep
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.utilities.today
@@ -94,7 +93,8 @@ data class TodayUiState(
     val banner: AppBannerState? = null,
     val sunriseTimeText: String? = null,
     val adhanTimes: AdhanTimes? = null,
-    val showOnboardingCoach: Boolean = false,
+    val firstRunGuide: FirstRunGuideState = FirstRunGuideState(),
+    val canSetPrayerAlerts: Boolean = false,
     val calendarSelectedDate: LocalDate = today(),
     val calendarToday: LocalDate = today(),
     val includeHijriDateInCalendar: Boolean = true,
@@ -116,8 +116,13 @@ fun TodayScreen(
     onToDoToggleComplete: (ToDo, Boolean) -> Unit,
     onToDoSwipeComplete: (ToDo) -> Unit,
     onToDoSwipeDelete: (ToDo) -> Unit,
+    onToDoReadClick: (ToDo) -> Unit,
     onAddToDoClick: () -> Unit,
-    onOnboardingFinish: () -> Unit,
+    onSetPrayerAlertsClick: () -> Unit,
+    onBrowseHabitsClick: () -> Unit,
+    onOpenResources: () -> Unit,
+    onPracticeStepDone: (PracticeStep) -> Unit,
+    onPrayerCardDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     onCalendarDateSelected: (LocalDate) -> Unit = {},
     onCalendarVisibleMonthChanged: (Int, Int) -> Unit = { _, _ -> }
@@ -132,30 +137,13 @@ fun TodayScreen(
         incompleteToDos.itemCount == 0 &&
         completeToDos.itemCount == 0
 
-    var rootCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    var fabBounds by remember { mutableStateOf<Rect?>(null) }
-    var firstCardBounds by remember { mutableStateOf<Rect?>(null) }
-
-    val rootBoundsModifier = if (uiState.showOnboardingCoach) {
-        Modifier.onGloballyPositioned { coords ->
-            if (coords.isAttached) {
-                rootCoords = coords
-            }
-        }
-    } else {
-        Modifier
-    }
-
-    val fabBoundsModifier = if (uiState.showOnboardingCoach) {
-        Modifier.onGloballyPositioned { coords ->
-            val root = rootCoords
-            if (root != null && root.isAttached && coords.isAttached) {
-                fabBounds = root.localBoundingBoxOf(coords, clipBounds = false)
-            }
-        }
-    } else {
-        Modifier
-    }
+    val hasToDos = !isInitialLoading && !isEmpty
+    val showStartOptions = isEmpty && !uiState.showCalendar && uiState.selectedCategory.isEmpty()
+    val practiceStep = uiState.firstRunGuide.getVisiblePracticeStep(hasToDos)
+    val areTipsAllowed = hasToDos && uiState.firstRunGuide.practiceStep == null
+    val showPrayerCard =
+        areTipsAllowed && uiState.firstRunGuide.isPrayerCardDue && uiState.canSetPrayerAlerts
+    val showResourcesTip = areTipsAllowed && uiState.firstRunGuide.isResourcesTipDue
 
     var snackbarHeightPx by remember { mutableIntStateOf(0) }
     val isSnackbarVisible = snackbarHostState.currentSnackbarData != null
@@ -170,9 +158,7 @@ fun TodayScreen(
         color = extendedColors.screenBackground
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(rootBoundsModifier)
+            modifier = Modifier.fillMaxSize()
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 AnimatedVisibility(visible = uiState.banner != null) {
@@ -183,7 +169,7 @@ fun TodayScreen(
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 88.dp),
+                    contentPadding = PaddingValues(bottom = if (showResourcesTip) 180.dp else 88.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     if (uiState.showCalendar) {
@@ -255,6 +241,18 @@ fun TodayScreen(
                         }
                     }
 
+                    if (showPrayerCard) {
+                        item(key = "prayer_card") {
+                            PrayerAlertsCard(onSetPrayerAlertsClick, onPrayerCardDismiss)
+                        }
+                    }
+
+                    if (practiceStep != null) {
+                        item(key = "practice") {
+                            SwipePractice(practiceStep, onPracticeStepDone)
+                        }
+                    }
+
                     if (isInitialLoading) {
                         item(key = "loading") {
                             Box(
@@ -268,7 +266,16 @@ fun TodayScreen(
                         }
                     } else if (isEmpty) {
                         item(key = "empty_state") {
-                            NoTasksView()
+                            if (showStartOptions) {
+                                NothingPlannedView(
+                                    canSetPrayerAlerts = uiState.canSetPrayerAlerts,
+                                    onAddToDoClick = onAddToDoClick,
+                                    onSetPrayerAlertsClick = onSetPrayerAlertsClick,
+                                    onBrowseHabitsClick = onBrowseHabitsClick
+                                )
+                            } else {
+                                NoTasksView()
+                            }
                         }
                     } else {
                         items(
@@ -284,24 +291,13 @@ fun TodayScreen(
                                 formatTime = formatTime,
                                 isReminderDisabled = isReminderDisabled
                             )
-                            val boundsModifier = if (uiState.showOnboardingCoach && index == 0) {
-                                Modifier.onGloballyPositioned { coords ->
-                                    val root = rootCoords
-                                    if (root != null && root.isAttached && coords.isAttached) {
-                                        firstCardBounds = root.localBoundingBoxOf(coords, clipBounds = false)
-                                    }
-                                }
-                            } else {
-                                Modifier
-                            }
-
                             ToDoSwipeCard(
                                 item = cardModel,
                                 onClick = { onToDoClick(toDo) },
                                 onToggleComplete = { checked -> onToDoToggleComplete(toDo, checked) },
                                 onSwipeComplete = { onToDoSwipeComplete(toDo) },
                                 onSwipeDelete = { onToDoSwipeDelete(toDo) },
-                                modifier = boundsModifier
+                                onReadClick = { onToDoReadClick(toDo) }
                             )
                         }
 
@@ -324,22 +320,29 @@ fun TodayScreen(
                                 onClick = { onToDoClick(toDo) },
                                 onToggleComplete = { checked -> onToDoToggleComplete(toDo, checked) },
                                 onSwipeComplete = { onToDoSwipeComplete(toDo) },
-                                onSwipeDelete = { onToDoSwipeDelete(toDo) }
+                                onSwipeDelete = { onToDoSwipeDelete(toDo) },
+                                onReadClick = { onToDoReadClick(toDo) }
                             )
                         }
                     }
                 }
             }
 
-            PulsingAddToDoFab(
-                shouldPulse = isEmpty,
-                onClick = onAddToDoClick,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset { IntOffset(x = 0, y = -fabLiftPx) }
-                    .padding(16.dp)
-                    .then(fabBoundsModifier)
-            )
+            Column(
+                modifier = Modifier.align(Alignment.BottomEnd),
+                horizontalAlignment = Alignment.End
+            ) {
+                PulsingAddToDoFab(
+                    shouldPulse = isEmpty && !showStartOptions,
+                    onClick = onAddToDoClick,
+                    modifier = Modifier
+                        .offset { IntOffset(x = 0, y = -fabLiftPx) }
+                        .padding(16.dp)
+                )
+                if (showResourcesTip && !isSnackbarVisible) {
+                    ResourcesTip(onOpenResources, modifier = Modifier.padding(horizontal = 8.dp))
+                }
+            }
 
             SnackbarHost(
                 hostState = snackbarHostState,
@@ -354,14 +357,6 @@ fun TodayScreen(
                     SunnahAssistantSnackbar(data)
                 }
             )
-
-            if (uiState.showOnboardingCoach) {
-                OnboardingCoachOverlay(
-                    fabBounds = fabBounds,
-                    firstCardBounds = firstCardBounds,
-                    onFinish = onOnboardingFinish
-                )
-            }
         }
     }
 }
@@ -398,7 +393,8 @@ private fun buildToDoCardModel(
         hasAdditionalInfo = !toDo.additionalInfo.isNullOrEmpty(),
         isRepeating = (toDo.frequency?.ordinal ?: 0) > 0,
         sunriseTimeText = if (isFajr) sunriseTimeText else null,
-        adhanColumn = adhanColumnModel
+        adhanColumn = adhanColumnModel,
+        isReadable = HabitReading.of(toDo.id) != null
     )
 }
 

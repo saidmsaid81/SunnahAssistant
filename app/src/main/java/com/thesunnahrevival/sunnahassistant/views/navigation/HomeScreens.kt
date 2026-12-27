@@ -38,6 +38,9 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
                 settingsViewModel = settingsViewModel,
                 viewModel = injectedViewModel(),
                 onNavigate = navigator::open,
+                onRead = { reading ->
+                    navigator.openReading(reading, settingsViewModel.settings.value?.lastReadPage)
+                },
                 onOpenWebView = { link -> navigator.openWebView(link) }
             )
         }
@@ -51,6 +54,9 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
                 toDoSession = app.toDoSession,
                 settingsViewModel = settingsViewModel,
                 onNavigate = navigator::open,
+                onRead = { reading ->
+                    navigator.openReading(reading, settingsViewModel.settings.value?.lastReadPage)
+                },
                 onOpenWebView = { link -> navigator.openWebView(link) }
             )
         }

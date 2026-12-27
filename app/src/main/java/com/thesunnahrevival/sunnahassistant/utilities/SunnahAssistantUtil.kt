@@ -13,7 +13,6 @@ import com.thesunnahrevival.sunnahassistant.BuildConfig
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FullAyahDetails
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
-import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Translation
 import com.thesunnahrevival.sunnahassistant.data.remote.UserAgentInterceptor
@@ -93,19 +92,6 @@ fun openDeveloperPage(context: Context) {
             )
         )
     }
-}
-
-fun demoToDo(name: String, category: String): ToDo {
-    val now = today()
-    return ToDo(
-        name = name,
-        frequency = Frequency.OneTime,
-        category = category,
-        day = now.day,
-        month = now.toDoMonth,
-        year = now.year,
-        id = 1
-    )
 }
 
 fun initialSettings(categories: TreeSet<String>): AppSettings {

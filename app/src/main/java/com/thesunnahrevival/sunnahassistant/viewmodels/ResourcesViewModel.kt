@@ -8,6 +8,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.AdhkaarChapter
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ResourceItem
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Surah
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarChapterRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.FirstRunGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.TrainingInfoRepository
@@ -26,6 +27,7 @@ class ResourcesViewModel(
     private val adhkaarChapterRepository: AdhkaarChapterRepository,
     private val trainingInfoRepository: TrainingInfoRepository,
     private val adhkaarLanguage: AdhkaarLanguageProvider,
+    firstRunGuide: FirstRunGuide,
     private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel(), AdhkaarChapterPinnable, SurahPinnable {
 
@@ -37,6 +39,7 @@ class ResourcesViewModel(
     private val _lastReadSurah = MutableStateFlow<Surah?>(null)
 
     init {
+        firstRunGuide.dismissResourcesTip()
         viewModelScope.launch(ioDispatcher) {
             try {
                 _uiState.value = _uiState.value.copy(isLoading = true)

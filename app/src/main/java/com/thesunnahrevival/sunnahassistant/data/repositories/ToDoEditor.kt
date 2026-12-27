@@ -1,6 +1,5 @@
 package com.thesunnahrevival.sunnahassistant.data.repositories
 
-import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.utilities.ReminderScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -20,7 +19,6 @@ enum class RepeatingToDoDeletion { ONLY_THIS_DATE, FUTURE_REPETITIONS, ALL }
  */
 class ToDoEditor(
     private val toDoRepository: ToDoRepository,
-    private val templateRepository: ToDoTemplateRepository,
     private val storedNamesRepository: StoredNamesRepository,
     private val reminderScheduler: ReminderScheduler,
     private val applicationScope: CoroutineScope
@@ -31,7 +29,11 @@ class ToDoEditor(
     val version: StateFlow<Int> = _version.asStateFlow()
 
     /** Adds [toDo], or replaces the one with the same id. */
-    fun save(toDo: ToDo) = changeToDos { toDoRepository.insertToDo(toDo.withTranslatedCategory()) }
+    fun save(toDo: ToDo) = saveAll(listOf(toDo))
+
+    fun saveAll(toDos: List<ToDo>) = changeToDos {
+        toDos.forEach { toDoRepository.insertToDo(it.withTranslatedCategory()) }
+    }
 
     /** For changes that do not affect the reminders, such as completing it. */
     fun saveCompletion(toDo: ToDo) {
@@ -59,13 +61,6 @@ class ToDoEditor(
             toDoRepository.updatePrayerDetails(savedPrayer, editedPrayer)
             reminderScheduler.refresh()
         }
-    }
-
-    /** Keeps the suggested to-dos that already exist. */
-    fun addAutomaticToDos(settings: AppSettings) = changeToDos {
-        templateRepository.getAutomaticToDos(settings)
-            .filter { toDoRepository.getToDoById(it.id) == null }
-            .forEach { toDoRepository.insertToDo(it.withTranslatedCategory()) }
     }
 
     fun moveToUncategorized(deletedCategories: Collection<String>) {

@@ -7,6 +7,8 @@ import androidx.compose.runtime.setValue
 import androidx.navigation.NavGraphBuilder
 import com.thesunnahrevival.sunnahassistant.di.injectedViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoDetailsViewModel
+import com.thesunnahrevival.sunnahassistant.views.home.HabitsRoute
+import com.thesunnahrevival.sunnahassistant.views.home.PrayerSetupRoute
 import com.thesunnahrevival.sunnahassistant.views.toDoDetails.ResolveMalformedToDosRoute
 import com.thesunnahrevival.sunnahassistant.views.toDoDetails.ToDoDetailsRoute
 
@@ -27,6 +29,25 @@ internal fun NavGraphBuilder.toDoScreens(app: AppState) {
                 onOpenWebView = navigator::openWebView,
                 onRequestNotificationPermission = app.actions::requestNotificationPermission,
                 onPrayerAlertsDisabled = navigator::returnToToday,
+                onClose = navigator::close
+            )
+        }
+    }
+    screen(app, Screen.PRAYER_SETUP) {
+        Frame {
+            PrayerSetupRoute(
+                viewModel = injectedViewModel(),
+                onRequestNotificationPermission = app.actions::requestNotificationPermission,
+                onPrayerAlertsTurnedOn = navigator::replacePrayerSetupWithHabits,
+                onClose = navigator::close
+            )
+        }
+    }
+    screen(app, Screen.HABITS) {
+        Frame {
+            HabitsRoute(
+                viewModel = injectedViewModel(),
+                onRequestNotificationPermission = app.actions::requestNotificationPermission,
                 onClose = navigator::close
             )
         }

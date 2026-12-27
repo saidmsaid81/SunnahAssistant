@@ -41,6 +41,8 @@ internal enum class Screen(
     MALFORMED_TO_DOS(
         "malformed_to_dos", "ResolveMalformedToDosFragment", R.string.resolve_malformed_to_dos
     ),
+    PRAYER_SETUP("prayer_setup", "PrayerSetupScreen", R.string.prayer_times),
+    HABITS("habits", "HabitsScreen", R.string.sunnah_habits),
 
     WELCOME("welcome", "WelcomeFragment", R.string.app_name),
     CHANGELOG("changelog", "ChangelogFragment", R.string.what_s_new),
@@ -139,6 +141,9 @@ internal val AppDestination.screen: Screen
         AppDestination.MALFORMED_TO_DOS -> Screen.MALFORMED_TO_DOS
         AppDestination.WELCOME -> Screen.WELCOME
         AppDestination.CHANGELOG -> Screen.CHANGELOG
+        AppDestination.PRAYER_SETUP -> Screen.PRAYER_SETUP
+        AppDestination.HABITS -> Screen.HABITS
+        AppDestination.RESOURCES -> Screen.RESOURCES
         AppDestination.PRAYER_TIME_SETTINGS -> Screen.PRAYER_TIME_SETTINGS
         AppDestination.SURAH_LIST -> Screen.SURAH_LIST
         AppDestination.QURAN_READER -> Screen.QURAN_READER

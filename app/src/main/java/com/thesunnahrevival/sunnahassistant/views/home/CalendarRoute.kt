@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
+import com.thesunnahrevival.sunnahassistant.data.model.dto.HabitReading
 import com.thesunnahrevival.sunnahassistant.utilities.generateDateText
 import com.thesunnahrevival.sunnahassistant.utilities.today
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
@@ -32,6 +33,7 @@ fun CalendarRoute(
     toDoSession: ToDoSession,
     settingsViewModel: SettingsViewModel,
     onNavigate: (AppDestination) -> Unit,
+    onRead: (HabitReading) -> Unit,
     onOpenWebView: (link: String) -> Unit
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
@@ -65,6 +67,7 @@ fun CalendarRoute(
             calendarEventDates = eventDates
         ),
         onNavigate = onNavigate,
+        onRead = onRead,
         onCalendarDateSelected = toDoListViewModel::showDate,
         onCalendarVisibleMonthChanged = { year, month -> visibleMonth = YearMonth(year, month) }
     )

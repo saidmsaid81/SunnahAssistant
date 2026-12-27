@@ -2,6 +2,9 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thesunnahrevival.sunnahassistant.data.model.dto.FirstRunGuideState
+import com.thesunnahrevival.sunnahassistant.data.model.dto.PracticeStep
+import com.thesunnahrevival.sunnahassistant.data.repositories.FirstRunGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository.Nudge
 import kotlinx.coroutines.CoroutineDispatcher
@@ -16,8 +19,16 @@ import kotlinx.coroutines.launch
 
 class TodayViewModel(
     private val toDoNudgeRepository: ToDoNudgeRepository,
+    private val firstRunGuide: FirstRunGuide,
     private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
+
+    /** Null until it has been read. */
+    val firstRunGuideState: StateFlow<FirstRunGuideState?> = firstRunGuide.state.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = null
+    )
 
     private val _settingsState = MutableStateFlow<SettingsState?>(null)
 
@@ -39,6 +50,16 @@ class TodayViewModel(
 
     fun updateSettings(isPrayerAlertsEnabled: Boolean, hasLocation: Boolean) {
         _settingsState.value = SettingsState(isPrayerAlertsEnabled, hasLocation)
+        // Or it would ask again when the user turns the alerts off later.
+        if (isPrayerAlertsEnabled && hasLocation) firstRunGuide.dismissPrayerCard()
+    }
+
+    fun onPracticeStepDone(step: PracticeStep) = firstRunGuide.onPracticeStepDone(step)
+
+    /** Also keeps the usual nudge from asking the same thing right after. */
+    fun dismissPrayerCard() {
+        dismissNudgesForToday()
+        firstRunGuide.dismissPrayerCard()
     }
 
     fun dismissNudgesForToday() {
