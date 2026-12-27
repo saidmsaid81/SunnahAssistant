@@ -3,21 +3,39 @@ package com.thesunnahrevival.sunnahassistant.di
 import android.content.Context
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarChapterRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarItemRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNextActionRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.BookmarksRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DailyHadithRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.DownloadFileRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.QuranPageRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.QuranTranslationRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.TrainingInfoRepository
 import com.thesunnahrevival.sunnahassistant.utilities.AdhkaarLanguageProvider
+import com.thesunnahrevival.sunnahassistant.utilities.DefaultNetworkManager
+import com.thesunnahrevival.sunnahassistant.utilities.DownloadManager
+import com.thesunnahrevival.sunnahassistant.utilities.NetworkManager
+import com.thesunnahrevival.sunnahassistant.utilities.getAppLanguages
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarBookmarksViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarChapterListViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.AyahTranslationViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.BookmarksViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DailyHadithViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.PageTranslationViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.QuranReaderViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SurahListViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
+import com.thesunnahrevival.sunnahassistant.workers.QuranDownloader
+import com.thesunnahrevival.sunnahassistant.workers.WorkManagerQuranDownloader
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.dsl.factoryOf
@@ -33,12 +51,26 @@ fun appModules(applicationContext: Context) =
  */
 private fun dataModule(applicationContext: Context) = module {
     single<CoroutineDispatcher> { Dispatchers.IO }
-    single { AdhkaarLanguageProvider { applicationContext.getLocale().language } }
+    single {
+        AdhkaarLanguageProvider(applicationContext.getAppLanguages()) {
+            applicationContext.getLocale().language
+        }
+    }
+    single<NetworkManager> { DefaultNetworkManager(applicationContext) }
+    single<QuranDownloader> {
+        WorkManagerQuranDownloader(applicationContext, DownloadManager.getInstance())
+    }
 
     single { AdhkaarChapterRepository.getInstance(applicationContext) }
     single { AdhkaarItemRepository.getInstance(applicationContext) }
+    single { AdhkaarResourcesNextActionRepository.getInstance(applicationContext) }
     single { BookmarksRepository.getInstance(applicationContext) }
     single { DailyHadithRepository.getInstance(applicationContext) }
+    single { DownloadFileRepository.getInstance(applicationContext) }
+    single { FlagRepository.getInstance(applicationContext) }
+    single { QuranPageRepository.getInstance(applicationContext) }
+    single { QuranTranslationRepository.getInstance(applicationContext) }
+    single { ResourcesNextActionRepository.getInstance(applicationContext) }
     single { ResourcesRepository.getInstance(applicationContext) }
     single { SurahRepository.getInstance(applicationContext) }
     single { ToDoNudgeRepository.getInstance(applicationContext) }
@@ -49,8 +81,14 @@ private fun dataModule(applicationContext: Context) = module {
 private val viewModelModule = module {
     factoryOf(::AdhkaarBookmarksViewModel)
     factoryOf(::AdhkaarChapterListViewModel)
+    factoryOf(::AdhkaarViewModel)
+    factoryOf(::AyahTranslationViewModel)
     factoryOf(::BookmarksViewModel)
     factoryOf(::DailyHadithViewModel)
+    factoryOf(::DownloadFileViewModel)
+    factoryOf(::PageTranslationViewModel)
+    factoryOf(::QuranReaderViewModel)
+    factoryOf(::ResourcesNextActionViewModel)
     factoryOf(::ResourcesViewModel)
     factoryOf(::SurahListViewModel)
     factoryOf(::TodayViewModel)

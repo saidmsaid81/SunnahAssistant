@@ -1,22 +1,14 @@
 package com.thesunnahrevival.sunnahassistant.viewmodels
 
-import android.app.Application
-import android.app.NotificationManager
-import android.content.Context
 import android.net.NetworkCapabilities
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import com.thesunnahrevival.sunnahassistant.data.repositories.DownloadFileRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
-import com.thesunnahrevival.sunnahassistant.utilities.DOWNLOAD_COMPLETE_NOTIFICATION_ID
-import com.thesunnahrevival.sunnahassistant.utilities.DOWNLOAD_WORK_TAG
-import com.thesunnahrevival.sunnahassistant.utilities.DownloadManager
 import com.thesunnahrevival.sunnahassistant.utilities.DownloadManager.Cancelled
 import com.thesunnahrevival.sunnahassistant.utilities.DownloadManager.Completed
 import com.thesunnahrevival.sunnahassistant.utilities.DownloadManager.Error
@@ -31,30 +23,31 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.state.DownloadInProgressS
 import com.thesunnahrevival.sunnahassistant.viewmodels.state.DownloadNetworkErrorState
 import com.thesunnahrevival.sunnahassistant.viewmodels.state.DownloadPromptState
 import com.thesunnahrevival.sunnahassistant.viewmodels.state.DownloadUIState
-import com.thesunnahrevival.sunnahassistant.workers.DownloadWorker
-import kotlinx.coroutines.Dispatchers
+import com.thesunnahrevival.sunnahassistant.workers.QuranDownloader
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+class DownloadFileViewModel(
+    private val quranDownloader: QuranDownloader,
+    private val downloadFileRepository: DownloadFileRepository,
+    private val flagRepository: FlagRepository,
+    private val resourcesRepository: ResourcesRepository,
+    networkManager: NetworkManager,
+    private val ioDispatcher: CoroutineDispatcher
+) : ViewModel() {
 
-class DownloadFileViewModel(application: Application) : AndroidViewModel(application) {
-    private val downloadFileRepository = DownloadFileRepository.getInstance(application)
-    private val flagRepository = FlagRepository.getInstance(application)
-    private val resourcesRepository = ResourcesRepository.getInstance(application)
-
-    private val downloadManager = DownloadManager.getInstance()
-
-    val networkCapabilities: StateFlow<NetworkCapabilities?> = NetworkManager.getInstance(getApplication()).networkCapabilitiesFlow
+    val networkCapabilities: StateFlow<NetworkCapabilities?> = networkManager.networkCapabilitiesFlow
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = null
         )
     val downloadUIState: StateFlow<DownloadUIState> =
-        downloadManager.downloadProgress.map { downloadProgress ->
+        quranDownloader.progress.map { downloadProgress ->
             when (downloadProgress) {
                 NotInitiated -> DownloadPromptState
 
@@ -97,70 +90,42 @@ class DownloadFileViewModel(application: Application) : AndroidViewModel(applica
     }
 
     fun disableDownloadFilesPrompt() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             downloadFileRepository.updateHideDownloadFilePrompt(true)
         }
     }
 
     fun enableDownloadFilesPrompt() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             downloadFileRepository.updateHideDownloadFilePrompt(false)
         }
     }
 
     fun disableTallUpgradePrompt() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             resourcesRepository.setHideTallUpgradePrompt(true)
         }
     }
 
     fun enableTallUpgradePrompt() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             resourcesRepository.setHideTallUpgradePrompt(false)
         }
     }
 
     private fun resetDownloadStateIfTerminal() {
-        when (downloadManager.latestProgress) {
-            Completed, Cancelled, Error, NetworkError -> downloadManager.resetToNotInitiated()
+        when (quranDownloader.latestProgress) {
+            Completed, Cancelled, Error, NetworkError -> quranDownloader.resetToNotInitiated()
             else -> Unit
         }
     }
 
-    fun downloadQuranFiles() {
-        val workManager = WorkManager.getInstance(getApplication())
-        val workInfos = workManager.getWorkInfosByTag(DOWNLOAD_WORK_TAG)
-        try {
-            val isWorkRunning = workInfos.get().any { workInfo ->
-                workInfo.state == androidx.work.WorkInfo.State.RUNNING || 
-                workInfo.state == androidx.work.WorkInfo.State.ENQUEUED
-            }
-            
-            if (isWorkRunning) {
-                return
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+    fun downloadQuranFiles() = quranDownloader.start()
 
-        //Clear any download completion/error notifications
-        val notificationManager = getApplication<Application>().getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        notificationManager.cancel(DOWNLOAD_COMPLETE_NOTIFICATION_ID)
-
-        val downloadRequest = OneTimeWorkRequestBuilder<DownloadWorker>()
-            .addTag(DOWNLOAD_WORK_TAG)
-            .build()
-
-        workManager.enqueue(downloadRequest)
-    }
-
-    fun cancelDownload() {
-        WorkManager.getInstance(getApplication()).cancelAllWorkByTag(DOWNLOAD_WORK_TAG)
-        downloadManager.cancelDownload()
-    }
+    fun cancelDownload() = quranDownloader.cancel()
 
     fun incrementNotificationRequestCount() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             val notificationPermissionRequestCount =
                 flagRepository.getLongFlag(NOTIFICATION_PERMISSION_REQUESTS_COUNT_KEY) ?: 0
             if (notificationPermissionRequestCount != -1L) {
@@ -171,8 +136,6 @@ class DownloadFileViewModel(application: Application) : AndroidViewModel(applica
             }
         }
     }
-
-
 }
 
 enum class DownloadSheet { OFFER, OFFER_TALL_UPGRADE, START_AT_ONCE }

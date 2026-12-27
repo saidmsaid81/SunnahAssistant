@@ -2,6 +2,7 @@ package com.thesunnahrevival.sunnahassistant.views.resourcesScreens
 
 import android.content.res.Configuration
 import android.util.Patterns
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,15 +43,25 @@ import com.thesunnahrevival.sunnahassistant.views.home.resourcesSection.ShimmerR
 import com.thesunnahrevival.sunnahassistant.views.utilities.GrayLine
 import com.thesunnahrevival.sunnahassistant.views.utilities.rememberToDoLinkOpener
 
-/** Runs the action at once, without waiting for a tap, when there is only one. */
+/**
+ * Shows the sheet that [viewModel] has open, if any. Runs the action at once, without waiting for a
+ * tap, when there is only one.
+ */
 @Composable
 fun ResourcesNextActionSheetHost(
     viewModel: ResourcesNextActionViewModel,
     mainViewModel: SunnahAssistantViewModel,
     navigation: NextActionNavigation
 ) {
-    if (!viewModel.isSheetOpen) return
     val context = LocalContext.current
+    // Before the return, because the sheet can be closed by then.
+    LaunchedEffect(viewModel, context) {
+        viewModel.markedAsComplete.collect {
+            Toast.makeText(context, R.string.marked_as_complete, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    if (!viewModel.isSheetOpen) return
     val openLink = rememberToDoLinkOpener(navigation.onOpenWebView)
     val handler = ResourcesNextActionHandler(context, viewModel, mainViewModel, navigation)
     val nextActionsData by viewModel.nextActionsData.collectAsState()

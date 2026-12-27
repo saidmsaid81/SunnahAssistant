@@ -20,21 +20,25 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import java.time.LocalDate
 
-class AdhkaarResourcesNextActionRepository private constructor(
-    private val applicationContext: Context
-) {
+interface AdhkaarResourcesNextActionRepository {
+
+    /** What to suggest after reading the chapter. Also remembers that it has been read. */
+    fun getAdhkaarNextActions(chapterId: Int): Flow<NextActionsData>
+
     companion object {
         @Volatile
         private var instance: AdhkaarResourcesNextActionRepository? = null
 
-        fun getInstance(context: Context): AdhkaarResourcesNextActionRepository {
-            return instance ?: synchronized(this) {
-                instance ?: AdhkaarResourcesNextActionRepository(context.applicationContext).also {
-                    instance = it
-                }
+        fun getInstance(context: Context): AdhkaarResourcesNextActionRepository =
+            instance ?: synchronized(this) {
+                instance ?: DefaultAdhkaarResourcesNextActionRepository(context.applicationContext).also { instance = it }
             }
-        }
     }
+}
+
+private class DefaultAdhkaarResourcesNextActionRepository(
+    private val applicationContext: Context
+) : AdhkaarResourcesNextActionRepository {
 
     private val toDoRepository = SunnahAssistantRepository.getInstance(applicationContext)
 
@@ -42,7 +46,7 @@ class AdhkaarResourcesNextActionRepository private constructor(
 
     private val templateToDos = TemplateToDos().getTemplateToDos(applicationContext)
 
-    fun getAdhkaarNextActions(chapterId: Int): Flow<NextActionsData> = flow {
+    override fun getAdhkaarNextActions(chapterId: Int): Flow<NextActionsData> = flow {
         trackReadAdhkaar(chapterId)
         val nextActions = buildList {
             when (chapterId) {

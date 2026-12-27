@@ -1,7 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.viewmodels
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AdhkaarItem
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarItemRepository
@@ -9,10 +8,9 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNe
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextActionsData
-import com.thesunnahrevival.sunnahassistant.utilities.getLocale
-import kotlinx.coroutines.Dispatchers
+import com.thesunnahrevival.sunnahassistant.utilities.AdhkaarLanguageProvider
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,19 +23,17 @@ import kotlinx.coroutines.launch
 
 private const val HAS_SEEN_SWIPE_ADHKAAR_TUTORIAL = "has_seen_swipe_adhkaar_tutorial"
 
-class AdhkaarViewModel(application: Application) : AndroidViewModel(application) {
-    private val adhkaarItemRepository = AdhkaarItemRepository.getInstance(application)
-    private val isLoading: MutableSharedFlow<Boolean> = MutableSharedFlow()
-    private val flagRepository = FlagRepository.getInstance(getApplication())
-    private val adhkaarResourcesNextActionRepository = AdhkaarResourcesNextActionRepository.getInstance(application)
+class AdhkaarViewModel(
+    private val adhkaarItemRepository: AdhkaarItemRepository,
+    private val adhkaarResourcesNextActionRepository: AdhkaarResourcesNextActionRepository,
+    private val flagRepository: FlagRepository,
+    private val adhkaarLanguage: AdhkaarLanguageProvider,
+    private val ioDispatcher: CoroutineDispatcher
+) : ViewModel() {
     private val _nextActionsRevision = MutableStateFlow(0)
 
     init {
-        viewModelScope.launch(Dispatchers.IO) {
-            isLoading.emit(true)
-            adhkaarItemRepository.loadAdhkaarItems()
-            isLoading.emit(false)
-        }
+        viewModelScope.launch(ioDispatcher) { adhkaarItemRepository.loadAdhkaarItems() }
     }
 
     /** Reads the next actions again when [revision] is a new one. */
@@ -67,11 +63,11 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
     }
 
     suspend fun getChapterNameByChapterId(id: Int): String? {
-        return adhkaarItemRepository.getChapterNameByChapterId(id, getLocale().language)
+        return adhkaarItemRepository.getChapterNameByChapterId(id, adhkaarLanguage.current())
     }
 
     fun setBookmarks(items: List<AdhkaarDisplayItem>, shouldBookmark: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             items.forEach { item ->
                 if (item.bookmarked != shouldBookmark) {
                     adhkaarItemRepository.toggleBookmark(item.itemId)
@@ -88,10 +84,7 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
         flagRepository.getIntFlagFlow(HAS_SEEN_SWIPE_ADHKAAR_TUTORIAL).map { it == 1 }
     
     private fun processAdhkaarItems(items: List<AdhkaarItem>): List<AdhkaarDisplayItem> {
-        val locale = getApplication<Application>().getLocale()
-
-        val isDeviceArabic = locale.language.equals("ar", ignoreCase = true)
-        
+        val isArabic = adhkaarLanguage.current() == AdhkaarLanguageProvider.ARABIC
         val groupedItems = items.groupBy { it.itemId }
         
         return groupedItems.map { (itemId, itemList) ->
@@ -102,8 +95,8 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
             AdhkaarDisplayItem(
                 itemId = itemId,
                 arabicText = arabicItem?.itemTranslation,
-                englishText = if (!isDeviceArabic) englishItem?.itemTranslation else null,
-                reference = if (!isDeviceArabic) englishItem?.reference else arabicItem?.reference,
+                englishText = if (!isArabic) englishItem?.itemTranslation else null,
+                reference = if (!isArabic) englishItem?.reference else arabicItem?.reference,
                 itemOrder = itemOrder,
                 bookmarked = arabicItem?.bookmarked ?: englishItem?.bookmarked ?: false
             )

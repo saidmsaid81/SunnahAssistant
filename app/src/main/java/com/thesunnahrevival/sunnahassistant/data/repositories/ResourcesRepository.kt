@@ -31,24 +31,47 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-class ResourcesRepository private constructor(
-    private val applicationContext: Context
-) {
+private const val QURAN_DATA_PREPOPULATED_FLAG = "quran_data_prepopulated"
+private const val QURAN_LINES_PROFILE_FLAG = "quran_lines_profile"
+private const val HIDE_TALL_QURAN_UPGRADE_PROMPT_FLAG = "hide_tall_quran_upgrade_prompt"
+
+interface ResourcesRepository {
+
+    fun resourceItems(): List<ResourceItem>
+
+    fun isQuranDataPrepopulatedFlow(): Flow<Boolean>
+
+    suspend fun prepopulateResourcesData()
+
+    /** Makes the saved ayah positions match the pages of [targetProfile]. */
+    suspend fun ensureQuranLinesForProfile(targetProfile: QuranPageProfile)
+
+    suspend fun getActiveQuranPageProfile(): QuranPageProfile
+
+    fun getActiveQuranPageProfileFlow(): Flow<QuranPageProfile>
+
+    fun isTallUpgradeAvailableFlow(): Flow<Boolean>
+
+    suspend fun isTallUpgradeAvailable(): Boolean
+
+    suspend fun isHideTallUpgradePrompt(): Boolean
+
+    suspend fun setHideTallUpgradePrompt(hide: Boolean)
 
     companion object {
-        const val QURAN_DATA_PREPOPULATED_FLAG = "quran_data_prepopulated"
-        const val QURAN_LINES_PROFILE_FLAG = "quran_lines_profile"
-        const val HIDE_TALL_QURAN_UPGRADE_PROMPT_FLAG = "hide_tall_quran_upgrade_prompt"
-
         @Volatile
         private var instance: ResourcesRepository? = null
 
-        fun getInstance(context: Context): ResourcesRepository {
-            return instance ?: synchronized(this) {
-                instance ?: ResourcesRepository(context.applicationContext).also { instance = it }
+        fun getInstance(context: Context): ResourcesRepository =
+            instance ?: synchronized(this) {
+                instance ?: DefaultResourcesRepository(context.applicationContext).also { instance = it }
             }
-        }
     }
+}
+
+private class DefaultResourcesRepository(
+    private val applicationContext: Context
+) : ResourcesRepository {
 
     private val surahDao: SurahDao
         get() = SunnahAssistantDatabase.getInstance(applicationContext).surahDao()
@@ -70,7 +93,7 @@ class ResourcesRepository private constructor(
 
     private val flagRepository = FlagRepository.getInstance(applicationContext)
 
-    fun resourceItems(): List<ResourceItem> {
+    override fun resourceItems(): List<ResourceItem> {
         return listOf(
             ResourceItem(
                 1,
@@ -81,13 +104,13 @@ class ResourcesRepository private constructor(
         )
     }
 
-    fun isQuranDataPrepopulatedFlow(): Flow<Boolean> {
+    override fun isQuranDataPrepopulatedFlow(): Flow<Boolean> {
         return flagRepository.getIntFlagFlow(QURAN_DATA_PREPOPULATED_FLAG)
             .map { value -> value == 1 }
             .distinctUntilChanged()
     }
 
-    suspend fun prepopulateResourcesData() = coroutineScope {
+    override suspend fun prepopulateResourcesData() = coroutineScope {
         val targetProfile = resolveTargetProfile()
         updateQuranDataPrepopulatedFlag(targetProfile)
 
@@ -121,7 +144,7 @@ class ResourcesRepository private constructor(
         return stored ?: QuranPageProfile.TALL
     }
 
-    suspend fun ensureQuranLinesForProfile(targetProfile: QuranPageProfile) {
+    override suspend fun ensureQuranLinesForProfile(targetProfile: QuranPageProfile) {
         val currentProfileFlag = flagRepository.getIntFlag(QURAN_LINES_PROFILE_FLAG)
         if (lineDao.countLines() > 0 && currentProfileFlag == targetProfile.flagValue) {
             return
@@ -140,9 +163,9 @@ class ResourcesRepository private constructor(
         }
     }
 
-    suspend fun getActiveQuranPageProfile(): QuranPageProfile = resolveTargetProfile()
+    override suspend fun getActiveQuranPageProfile(): QuranPageProfile = resolveTargetProfile()
 
-    fun getActiveQuranPageProfileFlow(): Flow<QuranPageProfile> {
+    override fun getActiveQuranPageProfileFlow(): Flow<QuranPageProfile> {
         return flagRepository.getIntFlagFlow(QURAN_LINES_PROFILE_FLAG)
             .map { storedValue ->
                 val deviceProfile = resolveQuranPageProfile(applicationContext)
@@ -159,19 +182,19 @@ class ResourcesRepository private constructor(
             .distinctUntilChanged()
     }
 
-    fun isTallUpgradeAvailableFlow(): Flow<Boolean> {
+    override fun isTallUpgradeAvailableFlow(): Flow<Boolean> {
         return getActiveQuranPageProfileFlow()
             .map { activeProfile -> isTallUpgradeAvailable(applicationContext, activeProfile) }
             .distinctUntilChanged()
     }
 
-    suspend fun isTallUpgradeAvailable(): Boolean =
+    override suspend fun isTallUpgradeAvailable(): Boolean =
         isTallUpgradeAvailable(applicationContext, getActiveQuranPageProfile())
 
-    suspend fun isHideTallUpgradePrompt(): Boolean =
+    override suspend fun isHideTallUpgradePrompt(): Boolean =
         flagRepository.getIntFlag(HIDE_TALL_QURAN_UPGRADE_PROMPT_FLAG) == 1
 
-    suspend fun setHideTallUpgradePrompt(hide: Boolean) {
+    override suspend fun setHideTallUpgradePrompt(hide: Boolean) {
         flagRepository.setFlag(HIDE_TALL_QURAN_UPGRADE_PROMPT_FLAG, if (hide) 1 else 0)
     }
 

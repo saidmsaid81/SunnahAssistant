@@ -2,6 +2,9 @@ package com.thesunnahrevival.sunnahassistant.data.repositories
 
 import android.content.Context
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.ActionType
+import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
+import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextActionsData
 import com.thesunnahrevival.sunnahassistant.utilities.READING_SURATUL_KAHF_ID
 import com.thesunnahrevival.sunnahassistant.utilities.READING_SURATUL_MULK_ID
 import com.thesunnahrevival.sunnahassistant.utilities.TemplateToDos
@@ -13,22 +16,53 @@ private const val SURATUL_KAHF_LAST_PAGE = 304
 private const val SURATUL_MULK_LAST_PAGE = 564
 private const val SURATUL_SAJDAH_LAST_PAGE = 417
 
-class ResourcesNextActionRepository private constructor(
-    private val applicationContext: Context
-) {
+interface ResourcesNextActionRepository {
+
+    /** What to suggest after reading [page]. Also remembers that it has been read. */
+    suspend fun getNextActions(page: Int): NextActionsData
+
+    suspend fun markToDoAsComplete(toDoId: Int)
+
+    data class NextActionsData(
+        val predefinedReminderInfo: String = "",
+        val predefinedReminderLink: String = "",
+        val predefinedReminderToDoId: Int? = null,
+        val nextActions: List<NextAction> = listOf()
+    )
+
+    data class NextAction(
+        val titleResId: Int,
+        val subtitleResId: Int,
+        val actionResId: Int,
+        val actionType: ActionType,
+        val toDoId: Int? = null,
+        val shareTextResId: Int? = null,
+        val surahPageNumber: Int? = null,
+        val adhkaarChapterNumber: Int? = null
+    )
+
+    sealed class ActionType {
+        data object NavigateToTodo : ActionType()
+        data object ShareText : ActionType()
+        data object NavigateToSurah : ActionType()
+        data object NavigateToAdhkaar : ActionType()
+        data object MarkAsComplete : ActionType()
+    }
 
     companion object {
         @Volatile
         private var instance: ResourcesNextActionRepository? = null
 
-        fun getInstance(context: Context): ResourcesNextActionRepository {
-            return instance ?: synchronized(this) {
-                instance ?: ResourcesNextActionRepository(context.applicationContext).also {
-                    instance = it
-                }
+        fun getInstance(context: Context): ResourcesNextActionRepository =
+            instance ?: synchronized(this) {
+                instance ?: DefaultResourcesNextActionRepository(context.applicationContext).also { instance = it }
             }
-        }
     }
+}
+
+private class DefaultResourcesNextActionRepository(
+    private val applicationContext: Context
+) : ResourcesNextActionRepository {
 
     private val toDoRepository = SunnahAssistantRepository.getInstance(applicationContext)
 
@@ -36,7 +70,7 @@ class ResourcesNextActionRepository private constructor(
 
     private val templateToDos = TemplateToDos().getTemplateToDos(applicationContext)
 
-    suspend fun getNextActions(page: Int): NextActionsData {
+    override suspend fun getNextActions(page: Int): NextActionsData {
         trackReadSurahs(page)
         val nextActions = buildList {
             when (page) {
@@ -173,33 +207,7 @@ class ResourcesNextActionRepository private constructor(
         toDoId = READING_SURATUL_MULK_ID
     )
 
-    data class NextActionsData(
-        val predefinedReminderInfo: String = "",
-        val predefinedReminderLink: String = "",
-        val predefinedReminderToDoId: Int? = null,
-        val nextActions: List<NextAction> = listOf()
-    )
-
-    data class NextAction(
-        val titleResId: Int,
-        val subtitleResId: Int,
-        val actionResId: Int,
-        val actionType: ActionType,
-        val toDoId: Int? = null,
-        val shareTextResId: Int? = null,
-        val surahPageNumber: Int? = null,
-        val adhkaarChapterNumber: Int? = null
-    )
-
-    sealed class ActionType {
-        data object NavigateToTodo : ActionType()
-        data object ShareText : ActionType()
-        data object NavigateToSurah : ActionType()
-        data object NavigateToAdhkaar : ActionType()
-        data object MarkAsComplete : ActionType()
-    }
-
-    suspend fun markToDoAsComplete(toDoId: Int) {
+    override suspend fun markToDoAsComplete(toDoId: Int) {
         toDoRepository.markAsComplete(toDoId)
     }
 }

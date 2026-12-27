@@ -11,6 +11,7 @@ import com.thesunnahrevival.sunnahassistant.data.local.AyahTranslationDao
 import com.thesunnahrevival.sunnahassistant.data.local.FootnoteDao
 import com.thesunnahrevival.sunnahassistant.data.local.SunnahAssistantDatabase
 import com.thesunnahrevival.sunnahassistant.data.local.TranslationDao
+import com.thesunnahrevival.sunnahassistant.data.model.dto.FullAyahDetails
 import com.thesunnahrevival.sunnahassistant.data.model.dto.TranslationMeta
 import com.thesunnahrevival.sunnahassistant.data.model.dto.toGroupedFullAyahDetails
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AyahBookmark
@@ -18,11 +19,14 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.AyahTranslation
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Footnote
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Translation
 import com.thesunnahrevival.sunnahassistant.data.remote.ResourceApiInterface
+import com.thesunnahrevival.sunnahassistant.data.repositories.QuranTranslationRepository.TranslationBulkUpdateResult
+import com.thesunnahrevival.sunnahassistant.data.repositories.QuranTranslationRepository.TranslationUpdateProgress
 import com.thesunnahrevival.sunnahassistant.data.typeconverters.BooleanAsIntDeserializer
 import com.thesunnahrevival.sunnahassistant.utilities.retrofit
 import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipInputStream
+import kotlinx.coroutines.flow.Flow
 
 private const val TRANSLATIONS_META_FILE_NAME = "translations_meta.json"
 private const val TRANSLATION_VERSION_FLAG_PREFIX = "translation_version_"
@@ -30,20 +34,57 @@ private const val TRANSLATIONS_LAST_UPDATE_CHECK_MS_FLAG = "translations_last_up
 private const val TRANSLATIONS_UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000L
 private const val DEFAULT_INSTALLED_TRANSLATION_VERSION = 1L
 
-class QuranTranslationRepository private constructor(
-    private val applicationContext: Context
-) {
+interface QuranTranslationRepository {
+
+    fun getTranslations(): Flow<List<Translation>>
+
+    suspend fun toggleAyahBookmarkStatus(ayahId: Int)
+
+    /** Also downloads the text of a translation that is selected for the first time. */
+    suspend fun updateTranslation(translation: Translation): Boolean
+
+    /** The ids of the installed translations that have a newer version. */
+    suspend fun getInstalledTranslationUpdates(forceNetwork: Boolean = false): Set<Int>
+
+    suspend fun resetUpdateCheckCache()
+
+    suspend fun updateInstalledTranslations(
+        onProgress: (TranslationUpdateProgress) -> Unit = {}
+    ): TranslationBulkUpdateResult
+
+    suspend fun updateInstalledTranslation(translationId: Int): Boolean
+
+    suspend fun getFullAyahDetailsById(ayahId: Int): FullAyahDetails?
+
+    suspend fun getFullAyahDetailsByPageNumber(pageNumber: Int): List<FullAyahDetails>
+
+    suspend fun getFootnote(ayahTranslationId: Int, number: Int): Footnote?
+
+    data class TranslationUpdateProgress(
+        val currentIndex: Int,
+        val totalCount: Int,
+        val translationName: String
+    )
+
+    data class TranslationBulkUpdateResult(
+        val updatedTranslationIds: Set<Int> = emptySet(),
+        val failedTranslationIds: Set<Int> = emptySet()
+    )
 
     companion object {
         @Volatile
         private var instance: QuranTranslationRepository? = null
 
-        fun getInstance(context: Context): QuranTranslationRepository {
-            return instance ?: synchronized(this) {
-                instance ?: QuranTranslationRepository(context.applicationContext).also { instance = it }
+        fun getInstance(context: Context): QuranTranslationRepository =
+            instance ?: synchronized(this) {
+                instance ?: DefaultQuranTranslationRepository(context.applicationContext).also { instance = it }
             }
-        }
     }
+}
+
+private class DefaultQuranTranslationRepository(
+    private val applicationContext: Context
+) : QuranTranslationRepository {
 
     private val translationDao: TranslationDao
         get() = SunnahAssistantDatabase.getInstance(applicationContext).translationDao()
@@ -72,9 +113,9 @@ class QuranTranslationRepository private constructor(
     @Volatile
     private var hasCheckedMetadataThisLaunch: Boolean = false
 
-    fun getTranslations() = translationDao.getTranslations()
+    override fun getTranslations() = translationDao.getTranslations()
 
-    suspend fun toggleAyahBookmarkStatus(ayahId: Int) {
+    override suspend fun toggleAyahBookmarkStatus(ayahId: Int) {
         val ayahBookmark = ayahBookmarkDao.getAyahBookmark(ayahId)
         when {
             ayahBookmark != null -> {
@@ -86,7 +127,7 @@ class QuranTranslationRepository private constructor(
         }
     }
 
-    suspend fun updateTranslation(translation: Translation): Boolean {
+    override suspend fun updateTranslation(translation: Translation): Boolean {
         translationDao.updateTranslation(translation)
         if (translation.selected && !ayahTranslationDao.exists(translation.id)) {
             val metadata = getTranslationsMetadataByKey()[translation.key]
@@ -102,7 +143,7 @@ class QuranTranslationRepository private constructor(
         return true
     }
 
-    suspend fun getInstalledTranslationUpdates(forceNetwork: Boolean = false): Set<Int> {
+    override suspend fun getInstalledTranslationUpdates(forceNetwork: Boolean): Set<Int> {
         return try {
             val installedTranslationIds = ayahTranslationDao.getInstalledTranslationIds().toSet()
             if (installedTranslationIds.isEmpty()) {
@@ -131,7 +172,7 @@ class QuranTranslationRepository private constructor(
         }
     }
 
-    suspend fun resetUpdateCheckCache() {
+    override suspend fun resetUpdateCheckCache() {
         cachedMetadataByKey = null
         hasCheckedMetadataThisLaunch = false
         flagRepository.clearLongFlag(TRANSLATIONS_LAST_UPDATE_CHECK_MS_FLAG)
@@ -140,8 +181,8 @@ class QuranTranslationRepository private constructor(
         }
     }
 
-    suspend fun updateInstalledTranslations(
-        onProgress: (TranslationUpdateProgress) -> Unit = {}
+    override suspend fun updateInstalledTranslations(
+        onProgress: (TranslationUpdateProgress) -> Unit
     ): TranslationBulkUpdateResult {
         return try {
             val updatesAvailableIds = getInstalledTranslationUpdates()
@@ -191,7 +232,7 @@ class QuranTranslationRepository private constructor(
         }
     }
 
-    suspend fun updateInstalledTranslation(translationId: Int): Boolean {
+    override suspend fun updateInstalledTranslation(translationId: Int): Boolean {
         return try {
             val translation = translationDao.getTranslationsList().firstOrNull { it.id == translationId } ?: return false
             val installedTranslationIds = ayahTranslationDao.getInstalledTranslationIds().toSet()
@@ -444,22 +485,11 @@ class QuranTranslationRepository private constructor(
         .registerTypeAdapter(Boolean::class.java, BooleanAsIntDeserializer())
         .create()
 
-    suspend fun getFullAyahDetailsById(ayahId: Int) = ayahDao.getFullAyahDetailsById(ayahId).toGroupedFullAyahDetails().firstOrNull()
+    override suspend fun getFullAyahDetailsById(ayahId: Int) = ayahDao.getFullAyahDetailsById(ayahId).toGroupedFullAyahDetails().firstOrNull()
 
-    suspend fun getFootnote(ayahTranslationId: Int, number: Int) =
+    override suspend fun getFootnote(ayahTranslationId: Int, number: Int) =
         footnoteDao.getFootnote(ayahTranslationId, number)
 
-    suspend fun getFullAyahDetailsByPageNumber(pageNumber: Int) =
+    override suspend fun getFullAyahDetailsByPageNumber(pageNumber: Int) =
         ayahDao.getFullAyahDetailsByPageNumber(pageNumber).toGroupedFullAyahDetails()
-
-    data class TranslationUpdateProgress(
-        val currentIndex: Int,
-        val totalCount: Int,
-        val translationName: String
-    )
-
-    data class TranslationBulkUpdateResult(
-        val updatedTranslationIds: Set<Int> = emptySet(),
-        val failedTranslationIds: Set<Int> = emptySet()
-    )
 }
