@@ -20,7 +20,6 @@ import com.thesunnahrevival.sunnahassistant.views.customviews.MIN_CALENDAR_YEAR
 import com.thesunnahrevival.sunnahassistant.views.customviews.clampCalendarDate
 import java.time.LocalDate
 import java.time.YearMonth
-import java.util.GregorianCalendar
 
 @Composable
 fun CalendarRoute(
@@ -51,7 +50,7 @@ fun CalendarRoute(
             showCalendar = true,
             isHijriDateShown = includeHijriDate,
             selectedDateText = remember(selectedDate, includeHijriDate) {
-                generateDateText(selectedDate.toCalendar(), includeHijriDate)
+                generateDateText(selectedDate, includeHijriDate)
             },
             banner = rememberAppBanner(
                 appViewModel, listOf(AppBannerType.FIX_NOTIFICATIONS), onOpenWebView
@@ -67,8 +66,6 @@ fun CalendarRoute(
         onCalendarVisibleMonthChanged = { year, month -> visibleMonth = YearMonth.of(year, month) }
     )
 }
-
-private fun LocalDate.toCalendar() = GregorianCalendar(year, month.ordinal, dayOfMonth)
 
 /** Covers the months next to [month] too, so that their marks are ready when they scroll into view. */
 private fun getDatesAround(month: YearMonth): List<LocalDate> =
