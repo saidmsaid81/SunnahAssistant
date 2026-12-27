@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
 import com.thesunnahrevival.sunnahassistant.data.model.dto.HABIT_TEMPLATE_IDS
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
+import com.thesunnahrevival.sunnahassistant.data.model.entity.withFirstPrayerTone
 import com.thesunnahrevival.sunnahassistant.data.repositories.FirstRunGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.LocationRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.LocationSearchResult
@@ -103,7 +104,7 @@ class PrayerTimeSettingsViewModel(
 
     private fun saveLocation(location: LocationSearchResult.Found) {
         updateSettings {
-            it.copy(
+            it.withFirstPrayerTone().copy(
                 formattedAddress = location.formattedAddress,
                 latitude = location.latitude,
                 longitude = location.longitude

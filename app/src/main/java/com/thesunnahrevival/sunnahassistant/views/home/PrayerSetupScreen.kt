@@ -21,14 +21,25 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
@@ -68,8 +79,37 @@ fun PrayerSetupScreen(
     onTurnOnClick: () -> Unit,
     onNotNowClick: () -> Unit
 ) {
-    val extendedColors = MaterialTheme.extendedColors
-    Surface(modifier = Modifier.fillMaxSize(), color = extendedColors.screenBackground) {
+    var cityInput by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue())
+    }
+    // Opens the keyboard once for each time the city is asked for, and not again after a rotation.
+    var isKeyboardDue by rememberSaveable { mutableStateOf(true) }
+    val cityFocusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+
+    fun openKeyboard() {
+        cityFocusRequester.requestFocus()
+        keyboard?.show()
+    }
+
+    fun searchCity() {
+        if (uiState.isSearchingCity) return
+        val city = cityInput.text.trim()
+        if (city.isEmpty()) openKeyboard() else keyboard?.hide()
+        onCitySearch(city)
+    }
+
+    LaunchedEffect(uiState.isCityFieldShown) {
+        if (uiState.isCityFieldShown && isKeyboardDue) {
+            isKeyboardDue = false
+            openKeyboard()
+        }
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.extendedColors.screenBackground
+    ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Column(
                 modifier = Modifier
@@ -85,14 +125,37 @@ fun PrayerSetupScreen(
                     text = stringResource(R.string.where_do_you_pray_description)
                 )
                 PrayerOptions(
-                    uiState,
-                    onCityClick,
-                    onCityInputChange,
-                    onCitySearch,
-                    onCalculationMethodSelected,
-                    onAsrMethodSelected,
-                    onAlertSoundClick
-                )
+                    uiState = uiState,
+                    onCalculationMethodSelected = onCalculationMethodSelected,
+                    onAsrMethodSelected = onAsrMethodSelected,
+                    onAlertSoundClick = onAlertSoundClick
+                ) {
+                    if (uiState.isCityFieldShown) {
+                        CityField(
+                            input = cityInput,
+                            errorMessage = uiState.cityError,
+                            onInputChange = {
+                                // Moving the cursor also comes here, and must not clear the error
+                                val isTextChanged = it.text != cityInput.text
+                                cityInput = it
+                                if (isTextChanged) onCityInputChange()
+                            },
+                            onSearch = ::searchCity,
+                            modifier = Modifier.focusRequester(cityFocusRequester)
+                        )
+                    } else {
+                        val city = uiState.city.orEmpty()
+                        SettingsClickableRow(
+                            title = stringResource(R.string.city),
+                            value = city,
+                            onClick = {
+                                cityInput = TextFieldValue(city, TextRange(city.length))
+                                isKeyboardDue = true
+                                onCityClick()
+                            }
+                        )
+                    }
+                }
                 TodaysPrayerTimes(uiState, onPrayerClick)
             }
             Column(
@@ -101,11 +164,19 @@ fun PrayerSetupScreen(
                     .padding(horizontal = 24.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                PrimaryButton(
-                    text = stringResource(R.string.turn_on_prayer_alerts),
-                    onClick = onTurnOnClick,
-                    enabled = uiState.city != null && !uiState.isCityFieldShown
-                )
+                if (uiState.isCityFieldShown) {
+                    PrimaryButton(
+                        text = stringResource(R.string.show_prayer_times),
+                        onClick = ::searchCity,
+                        isLoading = uiState.isSearchingCity
+                    )
+                } else {
+                    PrimaryButton(
+                        text = stringResource(R.string.turn_on_prayer_alerts),
+                        onClick = onTurnOnClick,
+                        enabled = uiState.city != null
+                    )
+                }
                 LinkButton(stringResource(R.string.not_now), onNotNowClick)
             }
         }
@@ -115,12 +186,10 @@ fun PrayerSetupScreen(
 @Composable
 private fun PrayerOptions(
     uiState: PrayerSetupUiState,
-    onCityClick: () -> Unit,
-    onCityInputChange: () -> Unit,
-    onCitySearch: (String) -> Unit,
     onCalculationMethodSelected: (Int) -> Unit,
     onAsrMethodSelected: (Int) -> Unit,
-    onAlertSoundClick: () -> Unit
+    onAlertSoundClick: () -> Unit,
+    cityRow: @Composable () -> Unit
 ) {
     val methods = stringArrayResource(R.array.calculation_methods).toList()
     val asrMethods = stringArrayResource(R.array.asr_juristic_method).toList()
@@ -130,21 +199,7 @@ private fun PrayerOptions(
         elevation = 4.dp
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-            if (uiState.isCityFieldShown) {
-                CityField(
-                    initialCity = uiState.city.orEmpty(),
-                    isSearching = uiState.isSearchingCity,
-                    errorMessage = uiState.cityError,
-                    onInputChange = onCityInputChange,
-                    onSearch = onCitySearch
-                )
-            } else {
-                SettingsClickableRow(
-                    title = stringResource(R.string.city),
-                    value = uiState.city.orEmpty(),
-                    onClick = onCityClick
-                )
-            }
+            cityRow()
             Divider(color = MaterialTheme.extendedColors.divider)
             SettingsDropdownRow(
                 title = stringResource(R.string.calculation_method),

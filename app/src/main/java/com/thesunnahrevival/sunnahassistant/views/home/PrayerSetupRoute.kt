@@ -19,6 +19,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.CalculationMethod
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Madhab
+import com.thesunnahrevival.sunnahassistant.data.model.entity.withFirstPrayerTone
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.utilities.formatTime
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
@@ -66,7 +67,7 @@ fun PrayerSetupRoute(
         if (locationUpdate is LocationUpdate.Saved) stopEditingCity()
     }
 
-    val alertSound = getPrayerToneLabel(settings)
+    val alertSound = getPrayerToneLabel(settings?.withFirstPrayerTone())
     val uiState = remember(settings, locationUpdate, isEditingCity, alertSound, context) {
         val savedSettings = settings ?: return@remember PrayerSetupUiState()
         val city = savedSettings.formattedAddress?.takeIf { it.isNotBlank() }

@@ -24,7 +24,7 @@
     <string name="hijri_date_settings">Hijri Date Settings</string>
     <string name="prayer_time_settings">Prayer Time Settings</string>
     <string name="enter_city_town_name">City/Town name + Country</string>
-    <string name="city_name_example">*Example:London, United Kingdom</string>
+    <string name="city_name_example">Example: London, United Kingdom</string>
     <string name="location_hint">Enter Location</string>
     <string name="error_updating_location">Error updating Location. Please check your internet connection</string>
     <string name="prayer_time_calculation_method">Calculation Method:</string>
@@ -771,4 +771,6 @@
     <string name="set_a_time_to_get_a_reminder">Set a time to get a reminder</string>
     <string name="alert_sound">Alert sound</string>
     <string name="do_these_match_your_mosque">Do these match your mosque?</string>
+    <string name="show_prayer_times">Show Prayer Times</string>
+    <string name="enter_your_city">Enter your city</string>
 </resources>

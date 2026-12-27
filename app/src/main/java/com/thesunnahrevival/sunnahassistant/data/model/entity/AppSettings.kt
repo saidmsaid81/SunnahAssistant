@@ -186,6 +186,14 @@ data class AppSettings(
     }
 }
 
+/** Prayers start with the adhan for people who set them up now. Others keep the sound they know. */
+fun AppSettings.withFirstPrayerTone(): AppSettings =
+    if (formattedAddress.isNullOrBlank() && prayerNotificationTone == null) {
+        copy(prayerNotificationTone = AppSettings.PRAYER_TONE_MAKKAH_SHORT)
+    } else {
+        this
+    }
+
 fun AppSettings.withCategory(name: String): AppSettings =
     copy(categories = TreeSet(categories.orEmpty()).apply { add(name) })
 

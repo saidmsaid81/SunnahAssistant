@@ -6,13 +6,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,7 +24,6 @@ import androidx.compose.material.CheckboxDefaults
 import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
-import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -32,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -223,45 +223,24 @@ fun ToDoCard(
             if (item.isReadable) ReadButton(item.title, onReadClick)
 
             item.adhanColumn?.let { adhan ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .clickable(onClick = onClick),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .padding(vertical = 10.dp)
-                            .width(1.dp)
-                            .background(extendedColors.divider)
+                EndColumn(onClick = onClick) {
+                    Text(
+                        text = stringResource(R.string.adhan_label),
+                        fontSize = 11.sp,
+                        color = secondaryTextColor,
+                        maxLines = 1
                     )
-
-                    Column(
-                        modifier = Modifier
-                            .widthIn(min = 96.dp)
-                            .padding(start = 10.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = stringResource(R.string.adhan_label),
-                            fontSize = 11.sp,
-                            color = secondaryTextColor,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = adhan.adhanTimeText,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (adhan.isSetBeforeAdhan && !item.isComplete) {
-                                extendedColors.adhanWarning
-                            } else {
-                                primaryTextColor
-                            },
-                            maxLines = 1
-                        )
-                    }
+                    Text(
+                        text = adhan.adhanTimeText,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (adhan.isSetBeforeAdhan && !item.isComplete) {
+                            extendedColors.adhanWarning
+                        } else {
+                            primaryTextColor
+                        },
+                        maxLines = 1
+                    )
                 }
             }
         }
@@ -271,18 +250,49 @@ fun ToDoCard(
 @Composable
 private fun ReadButton(toDoTitle: String, onClick: () -> Unit) {
     val description = stringResource(R.string.read_to_do, toDoTitle)
-    TextButton(
+    EndColumn(
         onClick = onClick,
-        modifier = Modifier
-            .padding(end = 8.dp)
-            .heightIn(min = 48.dp)
-            .semantics { contentDescription = description }
+        role = Role.Button,
+        modifier = Modifier.semantics { contentDescription = description }
     ) {
         Text(
             text = stringResource(R.string.read),
+            style = MaterialTheme.typography.button,
             color = MaterialTheme.extendedColors.brand,
             fontWeight = FontWeight.Bold,
             maxLines = 1
+        )
+    }
+}
+
+/** What stands at the end of a card, behind a line that is at the same place on every card. */
+@Composable
+private fun EndColumn(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    role: Role? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Row(
+        modifier = modifier
+            .fillMaxHeight()
+            .clickable(role = role, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .padding(vertical = 10.dp)
+                .width(1.dp)
+                .background(MaterialTheme.extendedColors.divider)
+        )
+        Column(
+            modifier = Modifier
+                .widthIn(min = 96.dp)
+                .padding(start = 10.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.Center,
+            content = content
         )
     }
 }
