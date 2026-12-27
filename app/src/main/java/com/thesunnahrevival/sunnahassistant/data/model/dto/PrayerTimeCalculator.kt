@@ -15,6 +15,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.getTimestampInSeconds
 import java.lang.Integer.parseInt
 import java.text.SimpleDateFormat
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Locale
 import com.batoulapps.adhan2.CalculationMethod as AdhanCalculationMethod
 import com.batoulapps.adhan2.Madhab as AdhanMadhab
@@ -76,7 +77,8 @@ class PrayerTimeCalculator(
         for ((index, prayerTimeString) in prayerTimesStrings.withIndex()) {
             val isEnabled =
                 prayerTimeString != null && enablePrayerTimeAlertsFor.getOrElse(index) { true }
-            val offset = offsetInMinutes.getOrElse(index) { 0 }
+            val offset =
+                if (prayerTimeString != null) offsetInMinutes.getOrElse(index) { 0 } else 0
             val toDo =
                 createToDo(index, day, month, year, prayerTimeString, isEnabled, offset)
             toDos.add(toDo)
@@ -93,10 +95,11 @@ class PrayerTimeCalculator(
     /** Null when they cannot be calculated for that day. */
     fun getAdhanTimes(day: Int, month: Int, year: Int): AdhanTimes? {
         val calculated = getPrayerTimes(year, month, day)?.toMillis() ?: return null
-        val previousDay = LocalDate.of(year, month + 1, day).minusDays(1)
+        val date = LocalDate.of(year, month + 1, day)
+        val previousDay = date.minusDays(1)
         val previousDayIsha = getPrayerTimes(
             previousDay.year, previousDay.month.ordinal, previousDay.dayOfMonth
-        )?.isha
+        )?.isha?.toEpochMilliseconds()
         val formatter = SimpleDateFormat("HH:mm", Locale.ENGLISH)
         val differences = calculated.mapIndexed { index, adhan ->
             customMinusAdhanMinutes(
@@ -107,7 +110,10 @@ class PrayerTimeCalculator(
         val adhanAtMinute = calculated.map(::truncateToMinute)
         return AdhanTimes(
             adhanAtMillis = adhanAtMinute,
-            previousDayIshaMillis = previousDayIsha?.let { truncateToMinute(it.toEpochMilliseconds()) },
+            previousDayIshaMillis = truncateToMinute(
+                // Without a calculated Isha, this day's Fajr is next from midnight on
+                previousDayIsha ?: date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            ),
             customMinusAdhanMinutes = differences
         )
     }

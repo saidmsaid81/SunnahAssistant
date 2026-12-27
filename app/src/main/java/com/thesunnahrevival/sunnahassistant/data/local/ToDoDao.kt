@@ -14,6 +14,10 @@ import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.util.TreeSet
 
+// Prayers without a time all sort equal. Their ids are negative and end in the prayer's index, so
+// compare the day (id / 10) first and then the index. Other to-dos keep the order of their ids.
+private const val LIST_ORDER = "timeInSeconds, id / 10, ABS(id)"
+
 @Dao
 interface ToDoDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -72,7 +76,7 @@ interface ToDoDao {
                 " (day == 0 AND repeatsFromDate <= :localDate AND (endsOnDate == '' OR endsOnDate >= :localDate) AND deletedDates NOT LIKE '%' || :localDate || '%' ) OR " +
                 " (customScheduleDays LIKE '%' || :numberOfTheWeekDay || '%' AND repeatsFromDate <= :localDate AND (endsOnDate == '' OR endsOnDate >= :localDate) AND deletedDates NOT LIKE '%' || :localDate || '%' )" +
                 ") " +
-                " AND isAutomaticToDo == 0 AND (category LIKE '%' || :category || '%') AND (completedDates NOT LIKE '%' || :localDate || '%') ORDER BY timeInSeconds"
+                " AND isAutomaticToDo == 0 AND (category LIKE '%' || :category || '%') AND (completedDates NOT LIKE '%' || :localDate || '%') ORDER BY $LIST_ORDER"
     )
     fun getIncompleteToDosOnDay(
         numberOfTheWeekDay: String,
@@ -91,7 +95,7 @@ interface ToDoDao {
                 " (customScheduleDays LIKE '%' || :numberOfTheWeekDay || '%' AND repeatsFromDate <= :localDate AND (endsOnDate == '' OR endsOnDate >= :localDate) AND deletedDates NOT LIKE '%' || :localDate || '%' )" +
                 ") " +
                 " AND isAutomaticToDo == 0 AND (category LIKE '%' || :category || '%') " +
-                " AND (completedDates LIKE '%' || :localDate || '%') ORDER BY timeInSeconds"
+                " AND (completedDates LIKE '%' || :localDate || '%') ORDER BY $LIST_ORDER"
     )
     fun getCompleteToDosOnDay(
         numberOfTheWeekDay: String,
@@ -109,7 +113,7 @@ interface ToDoDao {
                 " (day == 0 AND repeatsFromDate <= :date AND (endsOnDate == '' OR endsOnDate >= :date) AND deletedDates NOT LIKE '%' || :date || '%' ) OR " +
                 " (customScheduleDays LIKE '%' || :numberOfTheWeekDay || '%' AND repeatsFromDate <= :date AND (endsOnDate == '' OR endsOnDate >= :date) AND deletedDates NOT LIKE '%' || :date || '%' )" +
                 ") " +
-                " ORDER BY timeInSeconds"
+                " ORDER BY $LIST_ORDER"
     )
     fun getToDosOnDayValue(
         numberOfTheWeekDay: String,
@@ -170,7 +174,7 @@ interface ToDoDao {
         prayerTimesId: Int = PRAYER_TIMES_REMINDERS_ID
     ): Boolean
 
-    @Query("SELECT * FROM reminders_table WHERE (category ==:categoryName AND (day == :day AND month == :month AND year =:year)) ORDER BY timeInSeconds")
+    @Query("SELECT * FROM reminders_table WHERE (category ==:categoryName AND (day == :day AND month == :month AND year =:year)) ORDER BY $LIST_ORDER")
     fun getPrayerTimesValue(day: Int, month: Int, year: Int, categoryName: String): List<ToDo>
 
     @Query(
