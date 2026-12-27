@@ -12,7 +12,7 @@ import androidx.compose.ui.res.stringResource
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.utilities.areNotificationsAllowed
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.AppViewModel
 import com.thesunnahrevival.sunnahassistant.views.shareApp
 import com.thesunnahrevival.sunnahassistant.views.translateLink
 import com.thesunnahrevival.sunnahassistant.views.utilities.rememberLinkOpener
@@ -23,16 +23,16 @@ private const val FEEDBACK_FORM_URL = "https://forms.gle/78xZW7hqSE6SS4Ko6"
 /** The banner to show, if it is one of [allowedTypes]. */
 @Composable
 fun rememberAppBanner(
-    mainViewModel: SunnahAssistantViewModel,
+    appViewModel: AppViewModel,
     allowedTypes: Collection<AppBannerType>,
     onOpenWebView: (link: String) -> Unit
 ): AppBannerState? {
     val context = LocalContext.current
     val openLink = rememberLinkOpener(onOpenWebView)
-    val type by mainViewModel.banner.collectAsState()
+    val type by appViewModel.banner.collectAsState()
 
-    LaunchedEffect(mainViewModel, context) {
-        mainViewModel.updateNotificationsBanner(areNotificationsAllowed(context))
+    LaunchedEffect(appViewModel, context) {
+        appViewModel.updateNotificationsBanner(areNotificationsAllowed(context))
     }
 
     return when (type?.takeIf { it in allowedTypes }) {
@@ -43,12 +43,9 @@ fun rememberAppBanner(
             negativeLabel = stringResource(R.string.don_t_show_this),
             onPositiveClick = {
                 openNotificationSettings(context)
-                mainViewModel.dismissBanner()
+                appViewModel.dismissBanner()
             },
-            onNegativeClick = {
-                mainViewModel.hideFixNotificationsBanner()
-                mainViewModel.dismissBanner()
-            }
+            onNegativeClick = appViewModel::hideNotificationsBannerForever
         )
         AppBannerType.HELP_TRANSLATE -> AppBannerState(
             message = stringResource(R.string.help_translate_app, Locale.getDefault().displayLanguage),
@@ -57,9 +54,9 @@ fun rememberAppBanner(
             negativeLabel = stringResource(R.string.dismiss),
             onPositiveClick = {
                 translateLink(context)
-                mainViewModel.dismissBanner()
+                appViewModel.dismissBanner()
             },
-            onNegativeClick = mainViewModel::dismissBanner
+            onNegativeClick = appViewModel::dismissBanner
         )
         AppBannerType.SEND_FEEDBACK -> AppBannerState(
             message = stringResource(R.string.help_improve_app),
@@ -68,9 +65,9 @@ fun rememberAppBanner(
             negativeLabel = stringResource(R.string.dismiss),
             onPositiveClick = {
                 openLink(FEEDBACK_FORM_URL)
-                mainViewModel.dismissBanner()
+                appViewModel.dismissBanner()
             },
-            onNegativeClick = mainViewModel::dismissBanner
+            onNegativeClick = appViewModel::dismissBanner
         )
         AppBannerType.SHARE_APP -> AppBannerState(
             message = stringResource(R.string.help_us_grow),
@@ -79,9 +76,9 @@ fun rememberAppBanner(
             negativeLabel = stringResource(R.string.dismiss),
             onPositiveClick = {
                 shareApp(context)
-                mainViewModel.dismissBanner()
+                appViewModel.dismissBanner()
             },
-            onNegativeClick = mainViewModel::dismissBanner
+            onNegativeClick = appViewModel::dismissBanner
         )
         null -> null
     }

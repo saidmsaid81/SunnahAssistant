@@ -64,7 +64,7 @@ private class DefaultResourcesNextActionRepository(
     private val applicationContext: Context
 ) : ResourcesNextActionRepository {
 
-    private val toDoRepository = SunnahAssistantRepository.getInstance(applicationContext)
+    private val toDoRepository = ToDoRepository.getInstance(applicationContext)
 
     private val flagRepository = FlagRepository.getInstance(applicationContext)
 

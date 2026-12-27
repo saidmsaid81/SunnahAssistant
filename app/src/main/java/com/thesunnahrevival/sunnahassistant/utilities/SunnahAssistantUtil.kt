@@ -17,7 +17,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Translation
 import com.thesunnahrevival.sunnahassistant.data.remote.UserAgentInterceptor
-import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.widgets.HijriDateWidget
 import com.thesunnahrevival.sunnahassistant.widgets.PrayerTimesWidget
 import com.thesunnahrevival.sunnahassistant.widgets.TodayToDosWidget
@@ -267,7 +267,7 @@ val retrofit: Retrofit = Retrofit.Builder()
     .client(okHttpClient)
     .build()
 
-fun getPrayerTimes(context: Context, toDoRepository: SunnahAssistantRepository): List<ToDo> {
+fun getPrayerTimes(context: Context, toDoRepository: ToDoRepository): List<ToDo> {
     val now = LocalDate.now()
     val categories = context.resources.getStringArray(R.array.categories)
     val prayerTimes = toDoRepository.getPrayerTimesValue(

@@ -9,7 +9,7 @@ import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
-import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.utilities.*
 import java.lang.Integer.parseInt
 import java.time.LocalDate
@@ -35,7 +35,7 @@ class TodaysToDosRemoteViewsFactory(
     }
 
     override fun onDataSetChanged() {
-        val repository = SunnahAssistantRepository.getInstance(context.applicationContext)
+        val repository = ToDoRepository.getInstance(context.applicationContext)
 
         mTodayToDos = repository.getToDosOnDayValue(
             dayOfTheWeek.toString(),

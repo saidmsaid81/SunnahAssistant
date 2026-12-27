@@ -47,7 +47,7 @@ internal fun NavGraphBuilder.adhkaarScreens(app: AppState) {
         var bars by remember { mutableStateOf(defaultBars) }
         Frame(bars) {
             AdhkaarReaderRoute(
-                mainViewModel = app.mainViewModel,
+                toDoSession = app.toDoSession,
                 settingsViewModel = injectedViewModel(),
                 quranSession = app.quranSession,
                 viewModel = injectedViewModel(),
@@ -70,7 +70,7 @@ internal fun NavGraphBuilder.dailyHadithScreen(app: AppState) = screen(app, Scre
     var bars by remember { mutableStateOf(defaultBars) }
     Frame(bars) {
         DailyHadithRoute(
-            mainViewModel = app.mainViewModel,
+            toDoSession = app.toDoSession,
             settingsViewModel = injectedViewModel(),
             viewModel = injectedViewModel(),
             notificationId = getNumber(NOTIFICATION_ID),

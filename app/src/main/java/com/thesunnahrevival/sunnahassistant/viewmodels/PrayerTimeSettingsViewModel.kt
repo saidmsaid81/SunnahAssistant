@@ -7,6 +7,9 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.LocationRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.LocationSearchResult
 import com.thesunnahrevival.sunnahassistant.data.repositories.PrayerTimesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoEditor
+import com.thesunnahrevival.sunnahassistant.utilities.ReminderScheduler
+import java.util.Date
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,11 +17,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+private const val ONE_DAY_MILLIS = 86_400_000L
+
 /** [applicationScope] is for the work that starts when the user leaves the screen. */
 class PrayerTimeSettingsViewModel(
     private val settingsRepository: SettingsRepository,
     private val locationRepository: LocationRepository,
     private val prayerTimesRepository: PrayerTimesRepository,
+    private val toDoEditor: ToDoEditor,
+    private val reminderScheduler: ReminderScheduler,
     private val applicationScope: CoroutineScope
 ) : ViewModel() {
 
@@ -37,12 +44,25 @@ class PrayerTimeSettingsViewModel(
         return settingsRepository.update(change)
     }
 
-    /** Brings the saved prayer times in line with the settings, if those were changed here. */
+    /** Also adds the suggested to-dos. Returns false if the settings have not been read yet. */
+    fun turnOnPrayerAlerts(): Boolean {
+        val yesterday = Date(System.currentTimeMillis() - ONE_DAY_MILLIS)
+        val changedSettings = updateSettings {
+            it.copy(isAutomaticPrayerAlertsEnabled = true, generatePrayerToDosAfter = yesterday)
+        } ?: return false
+        toDoEditor.addAutomaticToDos(changedSettings)
+        return true
+    }
+
+    /** Brings the saved prayer times and their reminders in line with the settings, if those were changed here. */
     fun updatePrayerTimes() {
         if (!arePrayerTimesOutdated) return
         arePrayerTimesOutdated = false
         applicationScope.launch {
-            settingsRepository.getSettings()?.let { prayerTimesRepository.updatePrayerTimes(it) }
+            val savedSettings = settingsRepository.getSettings() ?: return@launch
+            prayerTimesRepository.updatePrayerTimes(savedSettings)
+            // The alarm that was set when the app went to the background may be for the old times.
+            reminderScheduler.refresh()
         }
     }
 
@@ -55,6 +75,8 @@ class PrayerTimeSettingsViewModel(
                 when (val result = locationRepository.findLocation(address, language)) {
                     is LocationSearchResult.Found -> {
                         saveLocation(result)
+                        // The user can have left the app while the search was running.
+                        updatePrayerTimes()
                         LocationUpdate.Saved
                     }
                     is LocationSearchResult.Failure -> LocationUpdate.Failed(result)

@@ -13,7 +13,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
 import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
 import com.thesunnahrevival.sunnahassistant.views.utilities.rememberLinkOpener
@@ -21,7 +21,7 @@ import com.thesunnahrevival.sunnahassistant.views.utilities.rememberLinkOpener
 /** [predefinedToDoId] is the to-do that the page is about, if any. */
 @Composable
 fun WebViewRoute(
-    mainViewModel: SunnahAssistantViewModel,
+    toDoSession: ToDoSession,
     link: String,
     predefinedToDoId: Int?,
     onTopBarChange: (actions: List<TopBarAction>, overflowItems: List<OverflowItem>) -> Unit,
@@ -33,7 +33,7 @@ fun WebViewRoute(
     val currentOnOpenToDoDetails by rememberUpdatedState(onOpenToDoDetails)
 
     fun openTemplateToDo(toDoId: Int) {
-        if (mainViewModel.selectTemplateToDo(toDoId)) currentOnOpenToDoDetails()
+        if (toDoSession.selectTemplate(toDoId)) currentOnOpenToDoDetails()
     }
 
     LaunchedEffect(link, predefinedToDoId) {

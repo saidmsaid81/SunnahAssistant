@@ -23,7 +23,8 @@ internal fun NavGraphBuilder.quranScreens(app: AppState) {
         // The dock replaces the top bar in the reader.
         Frame(defaultBars().copy(showUpArrow = false, isFullScreen = true)) {
             QuranReaderRoute(
-                mainViewModel = app.mainViewModel,
+                systemBarHeights = app.appViewModel.systemBarHeights,
+                toDoSession = app.toDoSession,
                 settingsViewModel = injectedViewModel(),
                 session = app.quranSession,
                 viewModel = injectedViewModel(),

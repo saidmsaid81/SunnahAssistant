@@ -10,8 +10,10 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import com.thesunnahrevival.sunnahassistant.viewmodels.AppViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.views.shell.AppShell
 import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
 
@@ -30,12 +32,16 @@ interface AppActions {
 @Stable
 internal class AppState(
     val navController: NavHostController,
-    val mainViewModel: SunnahAssistantViewModel,
+    val appViewModel: AppViewModel,
+    val toDoListViewModel: ToDoListViewModel,
     val snackbarHostState: SnackbarHostState,
     val actions: AppActions
 ) {
     val quranSession: QuranSession
-        get() = mainViewModel.quranSession
+        get() = appViewModel.quranSession
+
+    val toDoSession: ToDoSession
+        get() = appViewModel.toDoSession
 }
 
 /** An open screen. ViewModels created in it live as long as its [entry]. */

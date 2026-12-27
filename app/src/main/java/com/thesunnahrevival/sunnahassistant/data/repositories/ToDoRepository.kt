@@ -11,19 +11,99 @@ import com.thesunnahrevival.sunnahassistant.data.model.dto.PrayerTimeCalculator
 import com.thesunnahrevival.sunnahassistant.data.model.dto.ToDoDate
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
-import com.thesunnahrevival.sunnahassistant.utilities.generateLocalDatefromDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.Calendar
 import java.util.Date
 import java.util.GregorianCalendar
+import java.util.TreeSet
 
+/** Everything that reads or changes to-dos shares this one instance. */
+interface ToDoRepository {
 
-class SunnahAssistantRepository private constructor(
+    suspend fun insertToDo(toDo: ToDo)
+
+    suspend fun updateToDo(toDo: ToDo)
+
+    suspend fun deleteToDo(toDo: ToDo)
+
+    suspend fun deleteListOfToDos(toDos: List<ToDo>)
+
+    /** Prayers and suggestions do not count. */
+    fun areThereToDosOnDay(date: LocalDate): Boolean
+
+    /** Emits null while there is no such to-do. */
+    fun getToDoFlow(id: Int): Flow<ToDo?>
+
+    suspend fun getToDoById(id: Int): ToDo?
+
+    fun getMalformedToDos(): Flow<List<ToDo>>
+
+    /** The templates that the user has added, so without the ones that are only suggested. */
+    fun getAddedTemplateIds(): Flow<List<Int>>
+
+    fun getTemplateToDoIdsFlow(): Flow<List<Int>>
+
+    fun getIncompleteToDosOnDay(date: LocalDate, category: String): PagingSource<Int, ToDo>
+
+    fun getCompleteToDosOnDay(date: LocalDate, category: String): PagingSource<Int, ToDo>
+
+    fun getToDosOnDayValue(numberOfTheWeekDay: String, day: Int, month: Int, year: Int): List<ToDo>
+
+    suspend fun getNextTimeForToDosForDay(
+        offsetFromMidnight: Long,
+        numberOfTheWeekDay: String,
+        day: Int,
+        month: Int,
+        year: Int
+    ): Long?
+
+    suspend fun getNextScheduledToDosForDay(
+        timeForToDos: Long,
+        numberOfTheWeekDay: String,
+        day: Int,
+        month: Int,
+        year: Int
+    ): List<ToDo>
+
+    suspend fun markAsComplete(id: Int)
+
+    suspend fun disableReminder(id: Int)
+
+    suspend fun disableAllAutomaticToDos()
+
+    suspend fun updatePrayerDetails(oldPrayerDetails: ToDo, newPrayerDetails: ToDo)
+
+    fun getPrayerTimesValue(day: Int, month: Int, year: Int, categoryName: String): List<ToDo>
+
+    suspend fun updatePrayerNames(oldPrayerNames: Array<String>, newPrayerNames: Array<String>)
+
+    suspend fun updateCategory(oldCategory: String, newCategory: String)
+
+    companion object {
+        @Volatile
+        private var instance: DefaultToDoRepository? = null
+
+        @JvmStatic
+        fun getInstance(context: Context): ToDoRepository = getDefaultInstance(context)
+
+        /** Belongs to the same instance as [getInstance]. */
+        fun getPrayerTimesRepository(context: Context): PrayerTimesRepository =
+            getDefaultInstance(context)
+
+        private fun getDefaultInstance(context: Context): DefaultToDoRepository =
+            instance ?: synchronized(this) {
+                instance ?: DefaultToDoRepository(context.applicationContext).also { instance = it }
+            }
+    }
+}
+
+private class DefaultToDoRepository(
     private val applicationContext: Context
-) : PrayerTimesRepository {
+) : ToDoRepository, PrayerTimesRepository {
     private val mToDoDao: ToDoDao
         get() = SunnahAssistantDatabase.getInstance(applicationContext).toDoDao()
 
@@ -36,69 +116,49 @@ class SunnahAssistantRepository private constructor(
     private val prayerCategory: String
         get() = applicationContext.resources.getStringArray(R.array.categories)[2]
 
-    suspend fun insertToDo(toDo: ToDo) = mToDoDao.insertToDo(toDo)
-
-    suspend fun updateToDo(toDo: ToDo) = mToDoDao.updateToDo(toDo)
-
-    suspend fun deleteToDo(toDo: ToDo) = mToDoDao.deleteToDo(toDo)
-
-    suspend fun deleteListOfToDos(toDos: List<ToDo>) = mToDoDao.deleteListOfToDos(toDos)
-
-    fun thereToDosOnDay(
-        excludeCategory: String,
-        dayOfWeek: String,
-        dayOfMonth: Int,
-        month: Int,
-        year: Int
-    ): Boolean {
-        return mToDoDao.thereToDosOnDay(
-            excludeCategory, dayOfWeek, dayOfMonth, month, year
-        )
+    override suspend fun insertToDo(toDo: ToDo) {
+        mToDoDao.insertToDo(toDo)
     }
 
-    fun getToDoLiveData(id: Int) = mToDoDao.getToDo(id)
+    override suspend fun updateToDo(toDo: ToDo) = mToDoDao.updateToDo(toDo)
 
-    suspend fun getToDoById(id: Int) = mToDoDao.getToDoById(id)
+    override suspend fun deleteToDo(toDo: ToDo) = mToDoDao.deleteToDo(toDo)
 
-    fun getMalformedToDos() = mToDoDao.getMalformedToDos()
+    override suspend fun deleteListOfToDos(toDos: List<ToDo>) = mToDoDao.deleteListOfToDos(toDos)
 
-    fun getTemplateToDoIds() = mToDoDao.getTemplateToDoIds()
+    override fun areThereToDosOnDay(date: LocalDate): Boolean {
+        val (day, month, year, dayOfWeek) = getToDoDate(date.toDate())
+        val excludedCategory = applicationContext.getString(R.string.prayer)
+        return mToDoDao.thereToDosOnDay(excludedCategory, dayOfWeek.toString(), day, month, year)
+    }
 
-    fun getTemplateToDoIdsFlow() = mToDoDao.getTemplateToDoIdsFlow()
+    override fun getToDoFlow(id: Int) = mToDoDao.getToDoFlow(id)
 
-    fun getIncompleteToDosOnDay(date: Date, category: String): PagingSource<Int, ToDo> {
-        CoroutineScope(Dispatchers.IO).launch {
-            generatePrayerTimes(date)
-        }
+    override suspend fun getToDoById(id: Int) = mToDoDao.getToDoById(id)
 
-        val (day, month, year, dayOfWeek) = getToDoDate(date)
+    override fun getMalformedToDos() = mToDoDao.getMalformedToDos()
+
+    override fun getAddedTemplateIds() = mToDoDao.getAddedTemplateIds()
+
+    override fun getTemplateToDoIdsFlow() = mToDoDao.getTemplateToDoIdsFlow()
+
+    override fun getIncompleteToDosOnDay(date: LocalDate, category: String): PagingSource<Int, ToDo> {
+        generatePrayerTimesInBackground(date)
+        val (day, month, year, dayOfWeek) = getToDoDate(date.toDate())
         return mToDoDao.getIncompleteToDosOnDay(
-            dayOfWeek.toString(),
-            day,
-            month,
-            year,
-            category,
-            generateLocalDatefromDate(date).toString()
+            dayOfWeek.toString(), day, month, year, category, date.toString()
         )
     }
 
-    fun getCompleteToDosOnDay(date: Date, category: String): PagingSource<Int, ToDo> {
-        CoroutineScope(Dispatchers.IO).launch {
-            generatePrayerTimes(date)
-        }
-
-        val (day, month, year, dayOfWeek) = getToDoDate(date)
+    override fun getCompleteToDosOnDay(date: LocalDate, category: String): PagingSource<Int, ToDo> {
+        generatePrayerTimesInBackground(date)
+        val (day, month, year, dayOfWeek) = getToDoDate(date.toDate())
         return mToDoDao.getCompleteToDosOnDay(
-            dayOfWeek.toString(),
-            day,
-            month,
-            year,
-            category,
-            generateLocalDatefromDate(date).toString()
+            dayOfWeek.toString(), day, month, year, category, date.toString()
         )
     }
 
-    fun getToDosOnDayValue(
+    override fun getToDosOnDayValue(
         numberOfTheWeekDay: String,
         day: Int,
         month: Int,
@@ -108,7 +168,7 @@ class SunnahAssistantRepository private constructor(
         return mToDoDao.getToDosOnDayValue(numberOfTheWeekDay, day, month, year)
     }
 
-    suspend fun getNextTimeForToDosForDay(
+    override suspend fun getNextTimeForToDosForDay(
         offsetFromMidnight: Long,
         numberOfTheWeekDay: String,
         day: Int,
@@ -125,7 +185,7 @@ class SunnahAssistantRepository private constructor(
         )
     }
 
-    suspend fun getNextScheduledToDosForDay(
+    override suspend fun getNextScheduledToDosForDay(
         timeForToDos: Long,
         numberOfTheWeekDay: String,
         day: Int,
@@ -139,19 +199,17 @@ class SunnahAssistantRepository private constructor(
         year
     )
 
-    suspend fun markAsComplete(id: Int) {
-        val toDo = mToDoDao.getToDoById(id)
-        val completedDates = toDo?.completedDates
-        completedDates?.add(LocalDate.now().toString())
-        val newToDo = completedDates?.let { toDo.copy(completedDates = it) }
-        newToDo?.let { updateToDo(it) }
+    override suspend fun markAsComplete(id: Int) {
+        val toDo = mToDoDao.getToDoById(id) ?: return
+        val completedDates = TreeSet(toDo.completedDates).apply { add(LocalDate.now().toString()) }
+        updateToDo(toDo.copy(completedDates = completedDates))
     }
 
-    suspend fun disableReminder(id: Int) = mToDoDao.disableReminder(id)
+    override suspend fun disableReminder(id: Int) = mToDoDao.disableReminder(id)
 
-    suspend fun disableAllAutomaticToDos() = mToDoDao.disableAllAutomaticToDos()
+    override suspend fun disableAllAutomaticToDos() = mToDoDao.disableAllAutomaticToDos()
 
-    suspend fun updatePrayerDetails(oldPrayerDetails: ToDo, newPrayerDetails: ToDo) {
+    override suspend fun updatePrayerDetails(oldPrayerDetails: ToDo, newPrayerDetails: ToDo) {
         mToDoDao.updatePrayerTimeDetails(
             newPrayerDetails.additionalInfo,
             newPrayerDetails.offsetInMinutes,
@@ -161,10 +219,17 @@ class SunnahAssistantRepository private constructor(
         )
     }
 
-    fun getPrayerTimesValue(day: Int, month: Int, year: Int, categoryName: String): List<ToDo> {
+    override fun getPrayerTimesValue(day: Int, month: Int, year: Int, categoryName: String): List<ToDo> {
         generatePrayerTimes(GregorianCalendar(year, month, day).time)
         return mToDoDao.getPrayerTimesValue(day, month, year, categoryName)
     }
+
+    /** The list updates by itself once they are saved. */
+    private fun generatePrayerTimesInBackground(date: LocalDate) {
+        CoroutineScope(Dispatchers.IO).launch { generatePrayerTimes(date.toDate()) }
+    }
+
+    private fun LocalDate.toDate(): Date = GregorianCalendar(year, month.ordinal, dayOfMonth).time
 
     private fun generatePrayerTimes(date: Date) {
         val settings = appSettingsDao.getSettingsValue()
@@ -222,7 +287,7 @@ class SunnahAssistantRepository private constructor(
         }
     }
 
-    suspend fun updatePrayerNames(oldPrayerNames: Array<String>, newPrayerNames: Array<String>) {
+    override suspend fun updatePrayerNames(oldPrayerNames: Array<String>, newPrayerNames: Array<String>) {
         if (oldPrayerNames.size == newPrayerNames.size) {
             oldPrayerNames.forEachIndexed { index, oldPrayerName ->
                 mToDoDao.updatePrayerNames(oldPrayerName, newPrayerNames[index])
@@ -274,33 +339,6 @@ class SunnahAssistantRepository private constructor(
         return ToDoDate(day, month, year, dayOfWeek)
     }
 
-    suspend fun updateCategory(deletedCategory: String, newCategory: String) {
-        mToDoDao.updateCategory(deletedCategory, newCategory)
-    }
-
-    suspend fun updateDeletedCategories(
-        deletedCategories: List<String>,
-        uncategorized: String
-    ) {
-        for (deletedCategory in deletedCategories) {
-            mToDoDao.updateCategory(
-                deletedCategory,
-                uncategorized
-            )
-        }
-    }
-
-    companion object {
-        @Volatile
-        private var INSTANCE: SunnahAssistantRepository? = null
-
-        @JvmStatic
-        fun getInstance(context: Context): SunnahAssistantRepository =
-            INSTANCE ?: synchronized(this) {
-                INSTANCE ?: buildRepository(context).also { INSTANCE = it }
-            }
-
-        private fun buildRepository(context: Context) =
-            SunnahAssistantRepository(context.applicationContext)
-    }
+    override suspend fun updateCategory(oldCategory: String, newCategory: String) =
+        mToDoDao.updateCategory(oldCategory, newCategory)
 }

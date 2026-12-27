@@ -35,20 +35,17 @@ import com.thesunnahrevival.sunnahassistant.utilities.updatePrayerNotificationCh
 import com.thesunnahrevival.sunnahassistant.utilities.areNotificationsAllowed
 import com.thesunnahrevival.sunnahassistant.viewmodels.LocationUpdate
 import com.thesunnahrevival.sunnahassistant.viewmodels.PrayerTimeSettingsViewModel
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.openLinkOutsideApp
 import com.thesunnahrevival.sunnahassistant.views.utilities.CUSTOM_OFFSET_OPTION
 import java.time.LocalTime
-import java.util.Date
 
-private const val ONE_DAY_MILLIS = 86_400_000L
 private const val ADHAN_AUDIO_CREDIT_URL =
     "https://archive.org/details/azaan-of-world-mosques-english"
 
 @Composable
 fun PrayerTimeSettingsRoute(
-    mainViewModel: SunnahAssistantViewModel,
     viewModel: PrayerTimeSettingsViewModel,
+    onNotificationPermissionRequested: () -> Unit,
     onNotificationsAllowed: () -> Unit
 ) {
     val context = LocalContext.current
@@ -78,13 +75,9 @@ fun PrayerTimeSettingsRoute(
     }
 
     fun activatePrayerAlerts() {
-        val yesterday = Date(System.currentTimeMillis() - ONE_DAY_MILLIS)
-        val updated = viewModel.updateSettings {
-            it.copy(isAutomaticPrayerAlertsEnabled = true, generatePrayerToDosAfter = yesterday)
-        } ?: return
-        mainViewModel.createAutomaticSunnahToDos(updated)
+        if (!viewModel.turnOnPrayerAlerts()) return
         if (!areNotificationsAllowed(context) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            mainViewModel.incrementNotificationPermissionRequestsCount()
+            onNotificationPermissionRequested()
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }

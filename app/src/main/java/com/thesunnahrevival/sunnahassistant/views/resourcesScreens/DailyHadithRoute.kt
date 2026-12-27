@@ -30,7 +30,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.READING_DAILY_HADITH_ID
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.viewmodels.DailyHadithViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
 import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
 import com.thesunnahrevival.sunnahassistant.views.utilities.CancelNotificationEffect
@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 /** [notificationId] is the notification that opened the screen, if any. */
 @Composable
 fun DailyHadithRoute(
-    mainViewModel: SunnahAssistantViewModel,
+    toDoSession: ToDoSession,
     settingsViewModel: SettingsViewModel,
     viewModel: DailyHadithViewModel,
     notificationId: Int?,
@@ -54,10 +54,10 @@ fun DailyHadithRoute(
     var isFetched by remember { mutableStateOf(false) }
 
     CancelNotificationEffect(notificationId)
-    DailyHadithTopBar(mainViewModel, hadithItems, pagerState, onTopBarChange, onOpenToDoDetails)
+    DailyHadithTopBar(toDoSession, hadithItems, pagerState, onTopBarChange, onOpenToDoDetails)
 
     LaunchedEffect(viewModel) {
-        if (mainViewModel.isDeviceOffline) {
+        if (viewModel.isOffline) {
             notice = DailyHadithNotice.OFFLINE
         } else {
             viewModel.fetchDailyHadith()
@@ -93,7 +93,7 @@ fun DailyHadithRoute(
 
 @Composable
 private fun DailyHadithTopBar(
-    mainViewModel: SunnahAssistantViewModel,
+    toDoSession: ToDoSession,
     hadithItems: LazyPagingItems<DailyHadith>,
     pagerState: PagerState,
     onTopBarChange: (actions: List<TopBarAction>, overflowItems: List<OverflowItem>) -> Unit,
@@ -111,7 +111,7 @@ private fun DailyHadithTopBar(
 
     fun openReminder() {
         scope.launch {
-            if (mainViewModel.selectToDoFromTemplate(READING_DAILY_HADITH_ID)) {
+            if (toDoSession.selectToDoFromTemplate(READING_DAILY_HADITH_ID)) {
                 currentOnOpenToDoDetails()
             }
         }

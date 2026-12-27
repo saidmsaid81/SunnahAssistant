@@ -56,10 +56,7 @@ private class DefaultFlagRepository(
     }
 
     override suspend fun getLongFlag(key: String): Long? {
-        val flagKey = longPreferencesKey(key)
-        return applicationContext.dataStore.data
-            .map { flag -> flag[flagKey] }
-            .first()
+        return getLongFlagFlow(key).first()
     }
 
     override suspend fun clearLongFlag(key: String) {
@@ -70,9 +67,9 @@ private class DefaultFlagRepository(
     }
 
     override fun getLongFlagFlow(key: String): Flow<Long?> {
-        val flagKey = longPreferencesKey(key)
+        // Older versions could save an Int under the same key, which cannot be read as a Long.
         return applicationContext.dataStore.data
-            .map { flag -> flag[flagKey] }
+            .map { flags -> (flags.asMap()[longPreferencesKey(key)] as? Number)?.toLong() }
     }
 
     override suspend fun setFlag(key: String, value: Int) {

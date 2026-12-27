@@ -23,14 +23,18 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepositor
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository.NudgeActionType
 import com.thesunnahrevival.sunnahassistant.utilities.generateDateText
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
+import com.thesunnahrevival.sunnahassistant.viewmodels.AppViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
 import java.time.LocalDate
 
 @Composable
 fun TodayRoute(
-    mainViewModel: SunnahAssistantViewModel,
+    appViewModel: AppViewModel,
+    toDoListViewModel: ToDoListViewModel,
+    toDoSession: ToDoSession,
     settingsViewModel: SettingsViewModel,
     viewModel: TodayViewModel,
     onNavigate: (AppDestination) -> Unit,
@@ -38,12 +42,11 @@ fun TodayRoute(
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val nudge by viewModel.nudge.collectAsState()
-    val selectedDate by rememberSelectedDate(mainViewModel)
     val currentTimeMillis = rememberCurrentTimeMillis()
     var showOnboardingCoach by rememberSaveable { mutableStateOf(false) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        mainViewModel.setToDoParameters(date = System.currentTimeMillis())
+        toDoListViewModel.showDate(LocalDate.now())
     }
 
     val isPrayerAlertsEnabled = settings?.isAutomaticPrayerAlertsEnabled
@@ -73,14 +76,14 @@ fun TodayRoute(
         generateDateText(includeHijriDate = includeHijriDate)
     }
     ToDoListHost(
-        mainViewModel = mainViewModel,
+        viewModel = toDoListViewModel,
+        toDoSession = toDoSession,
         settings = settings,
-        selectedDate = selectedDate,
         baseUiState = TodayUiState(
             dateHeaderHtml = stringResource(R.string.hijri_date, dateText),
             isHijriDateShown = includeHijriDate,
             nudgeText = nudge?.let { getNudgeText(it) },
-            banner = rememberAppBanner(mainViewModel, AppBannerType.entries, onOpenWebView),
+            banner = rememberAppBanner(appViewModel, AppBannerType.entries, onOpenWebView),
             currentTimeMillis = currentTimeMillis,
             showOnboardingCoach = showOnboardingCoach
         ),
@@ -90,7 +93,7 @@ fun TodayRoute(
                 NudgeActionType.NavigateToPrayerSettings ->
                     onNavigate(AppDestination.PRAYER_TIME_SETTINGS)
                 NudgeActionType.NavigateToToDoDetails ->
-                    if (mainViewModel.selectTemplateToDo(nudge?.toDoId)) {
+                    if (toDoSession.selectTemplate(nudge?.toDoId)) {
                         onNavigate(AppDestination.TO_DO_DETAILS)
                     }
                 null -> Unit

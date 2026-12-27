@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.thesunnahrevival.sunnahassistant.R
-import com.thesunnahrevival.sunnahassistant.viewmodels.RepeatingToDoDeletion
+import com.thesunnahrevival.sunnahassistant.data.repositories.RepeatingToDoDeletion
 import com.thesunnahrevival.sunnahassistant.views.settings.SettingsRadioOptionRow
 
 @Composable

@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.res.stringResource
 import com.thesunnahrevival.sunnahassistant.R
-import com.thesunnahrevival.sunnahassistant.viewmodels.RepeatingToDoDeletion
+import com.thesunnahrevival.sunnahassistant.data.repositories.RepeatingToDoDeletion
 import com.thesunnahrevival.sunnahassistant.views.dialogs.AddCategoryDialog
 import com.thesunnahrevival.sunnahassistant.views.dialogs.DatePickerSheet
 import com.thesunnahrevival.sunnahassistant.views.dialogs.DeleteToDoDialog

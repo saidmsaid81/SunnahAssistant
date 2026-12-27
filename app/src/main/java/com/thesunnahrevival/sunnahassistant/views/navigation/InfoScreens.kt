@@ -44,7 +44,7 @@ internal fun NavGraphBuilder.infoScreens(app: AppState) {
         var bars by remember { mutableStateOf(defaultBars) }
         Frame(bars) {
             WebViewRoute(
-                mainViewModel = app.mainViewModel,
+                toDoSession = app.toDoSession,
                 link = entry.arguments?.getString(ARG_LINK).orEmpty(),
                 predefinedToDoId = getNumber(ARG_PREDEFINED_TO_DO_ID),
                 onTopBarChange = { actions, overflowItems ->

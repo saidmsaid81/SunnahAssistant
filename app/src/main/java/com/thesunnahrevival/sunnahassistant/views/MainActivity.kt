@@ -28,7 +28,6 @@ import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
@@ -43,6 +42,7 @@ import com.google.firebase.analytics.ktx.analytics
 import com.google.firebase.ktx.Firebase
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
+import com.thesunnahrevival.sunnahassistant.di.injectedViewModels
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.EXTRA_IS_DATA_RESTORED
 import com.thesunnahrevival.sunnahassistant.utilities.InAppBrowser
@@ -56,7 +56,8 @@ import com.thesunnahrevival.sunnahassistant.utilities.TO_DO_ID
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.AppViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantAlertDialog
 import com.thesunnahrevival.sunnahassistant.views.navigation.AppActions
 import com.thesunnahrevival.sunnahassistant.views.navigation.AppNavHost
@@ -70,15 +71,17 @@ import com.thesunnahrevival.sunnahassistant.views.navigation.openWebView
 import java.time.LocalDate
 import java.util.Locale
 import kotlin.random.Random
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import org.koin.core.parameter.parametersOf
 
 class MainActivity : AppCompatActivity(), AppActions {
 
     private lateinit var firebaseAnalytics: FirebaseAnalytics
-    private lateinit var mViewModel: SunnahAssistantViewModel
+    private val appViewModel by injectedViewModels<AppViewModel>()
+    private val toDoListViewModel by injectedViewModels<ToDoListViewModel> {
+        parametersOf(appViewModel.toDoSession)
+    }
     private val snackbarHostState = SnackbarHostState()
     private var showAlarmPermissionDialog by mutableStateOf(false)
 
@@ -88,7 +91,7 @@ class MainActivity : AppCompatActivity(), AppActions {
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
             if (isGranted) {
-                mViewModel.dismissBanner()
+                appViewModel.dismissBanner()
                 showAlarmPermissionDialogIfNeeded()
             }
         }
@@ -100,14 +103,14 @@ class MainActivity : AppCompatActivity(), AppActions {
             finish()
             return
         }
-        mViewModel = ViewModelProvider(this)[SunnahAssistantViewModel::class.java]
         firebaseAnalytics = Firebase.analytics
         restoreState(savedInstanceState)
         setContentView(createShellView())
 
         getSettings(isNewLaunch = savedInstanceState == null)
-        mViewModel.refreshScheduledReminders()
+        appViewModel.refreshReminders()
         restartOnceDataIsRestored()
+        confirmSnoozedNotifications()
     }
 
     /**
@@ -146,8 +149,7 @@ class MainActivity : AppCompatActivity(), AppActions {
     private fun createShellView() = ComposeView(this).apply {
         ViewCompat.setOnApplyWindowInsetsListener(this) { _, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-            mViewModel.statusBarHeight.value = insets.top
-            mViewModel.navBarHeight.value = insets.bottom
+            appViewModel.setSystemBarHeights(insets.top, insets.bottom)
             windowInsets
         }
         setContent {
@@ -156,7 +158,13 @@ class MainActivity : AppCompatActivity(), AppActions {
                 // Before the screens, so that Today does not count as seen when another one opens.
                 LaunchRequests(navController)
                 val app = remember(navController) {
-                    AppState(navController, mViewModel, snackbarHostState, actions = this@MainActivity)
+                    AppState(
+                        navController = navController,
+                        appViewModel = appViewModel,
+                        toDoListViewModel = toDoListViewModel,
+                        snackbarHostState = snackbarHostState,
+                        actions = this@MainActivity
+                    )
                 }
                 AppNavHost(app)
                 LogScreenViews(app)
@@ -214,7 +222,7 @@ class MainActivity : AppCompatActivity(), AppActions {
 
     private suspend fun shareToDo(toDoId: Int) {
         Toast.makeText(this, R.string.launching_share_menu_please_wait, Toast.LENGTH_SHORT).show()
-        val toDo = withContext(Dispatchers.IO) { mViewModel.getToDoById(toDoId) } ?: return
+        val toDo = appViewModel.getToDo(toDoId) ?: return
         val now = LocalDate.now()
         val month = now.month.name.lowercase().replaceFirstChar { it.titlecase() }
         val time = formatTimeInMilliseconds(applicationContext, toDo.timeInMilliseconds)
@@ -252,7 +260,7 @@ class MainActivity : AppCompatActivity(), AppActions {
 
     private suspend fun openTemplateToDo(toDoId: Int, navController: NavController) {
         if (navController.currentScreen == Screen.TO_DO_DETAILS) return
-        if (mViewModel.selectToDoFromTemplate(toDoId)) {
+        if (appViewModel.toDoSession.selectToDoFromTemplate(toDoId)) {
             navController.navigate(Screen.TO_DO_DETAILS.route())
         }
     }
@@ -260,9 +268,22 @@ class MainActivity : AppCompatActivity(), AppActions {
     /** Rotation and a theme or language change also create the activity, but are not a launch. */
     private fun getSettings(isNewLaunch: Boolean) {
         lifecycleScope.launch {
-            val settings = mViewModel.onAppOpened(isNewLaunch) ?: return@launch
+            val settings = appViewModel.onAppOpened(isNewLaunch) ?: return@launch
             applySettings(settings)
             if (isNewLaunch) askOccasionally(settings.numberOfLaunches)
+        }
+    }
+
+    /** Here, because the snooze options have closed by then. */
+    private fun confirmSnoozedNotifications() {
+        lifecycleScope.launch {
+            appViewModel.snoozedNotifications.collect {
+                Toast.makeText(
+                    this@MainActivity,
+                    R.string.notification_successfully_snoozed,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
         }
     }
 
@@ -270,7 +291,7 @@ class MainActivity : AppCompatActivity(), AppActions {
         lifecycleScope.launch {
             // Android does not let the app start an activity from the background.
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                mViewModel.isDataRestored.first { isRestored -> isRestored }
+                appViewModel.isDataRestored.first { isRestored -> isRestored }
                 restartAfterRestore()
             }
         }
@@ -324,15 +345,15 @@ class MainActivity : AppCompatActivity(), AppActions {
 
     private fun askForSupport() {
         when (Random.nextInt(1, 5)) {
-            1 -> mViewModel.showBanner(
+            1 -> appViewModel.showBanner(
                 if (Locale.getDefault().language in SUPPORTED_LOCALES) {
                     AppBannerType.SHARE_APP
                 } else {
                     AppBannerType.HELP_TRANSLATE
                 }
             )
-            2 -> mViewModel.showBanner(AppBannerType.SEND_FEEDBACK)
-            3 -> mViewModel.showBanner(AppBannerType.SHARE_APP)
+            2 -> appViewModel.showBanner(AppBannerType.SEND_FEEDBACK)
+            3 -> appViewModel.showBanner(AppBannerType.SHARE_APP)
             4 -> requestReview()
         }
     }
@@ -345,6 +366,7 @@ class MainActivity : AppCompatActivity(), AppActions {
     }
 
     override fun requestNotificationPermission() {
+        appViewModel.onNotificationPermissionRequested()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
@@ -352,7 +374,7 @@ class MainActivity : AppCompatActivity(), AppActions {
 
     /** Starts over, because open screens keep reading the old database after a restore. */
     private suspend fun restartAfterRestore() {
-        mViewModel.onRestartedAfterRestore()
+        appViewModel.onRestartedAfterRestore()
         startActivity(
             Intent(this, MainActivity::class.java)
                 .setAction(Intent.ACTION_MAIN)
@@ -400,7 +422,7 @@ class MainActivity : AppCompatActivity(), AppActions {
         super.onPause()
 
         //Start service to apply any changes done on scheduling notifications
-        mViewModel.refreshScheduledReminders()
+        appViewModel.refreshReminders()
     }
 
     override fun showSnackbar(message: String, actionLabel: String, onAction: () -> Unit) {
