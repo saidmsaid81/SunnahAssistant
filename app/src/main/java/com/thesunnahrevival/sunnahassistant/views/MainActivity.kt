@@ -351,7 +351,7 @@ class MainActivity : AppCompatActivity(), AppActions {
     }
 
     /** Starts over, because open screens keep reading the old database after a restore. */
-    private fun restartAfterRestore() {
+    private suspend fun restartAfterRestore() {
         mViewModel.onRestartedAfterRestore()
         startActivity(
             Intent(this, MainActivity::class.java)

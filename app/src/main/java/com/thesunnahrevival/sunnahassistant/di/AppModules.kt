@@ -4,6 +4,7 @@ import android.content.Context
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarChapterRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarItemRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNextActionRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.BackupRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.BookmarksRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DailyHadithRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DownloadFileRepository
@@ -25,6 +26,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarBookmarksViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarChapterListViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.AyahTranslationViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.BackupRestoreViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.BookmarksViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DailyHadithViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
@@ -64,6 +66,7 @@ private fun dataModule(applicationContext: Context) = module {
     single { AdhkaarChapterRepository.getInstance(applicationContext) }
     single { AdhkaarItemRepository.getInstance(applicationContext) }
     single { AdhkaarResourcesNextActionRepository.getInstance(applicationContext) }
+    single { BackupRepository.getInstance(applicationContext) }
     single { BookmarksRepository.getInstance(applicationContext) }
     single { DailyHadithRepository.getInstance(applicationContext) }
     single { DownloadFileRepository.getInstance(applicationContext) }
@@ -83,6 +86,7 @@ private val viewModelModule = module {
     factoryOf(::AdhkaarChapterListViewModel)
     factoryOf(::AdhkaarViewModel)
     factoryOf(::AyahTranslationViewModel)
+    factoryOf(::BackupRestoreViewModel)
     factoryOf(::BookmarksViewModel)
     factoryOf(::DailyHadithViewModel)
     factoryOf(::DownloadFileViewModel)

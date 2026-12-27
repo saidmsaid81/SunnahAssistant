@@ -16,11 +16,14 @@ import com.thesunnahrevival.sunnahassistant.utilities.generateLocalDatefromDate
 import com.thesunnahrevival.sunnahassistant.utilities.retrofit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import retrofit2.Response
 import java.time.LocalDate
@@ -53,6 +56,40 @@ class SunnahAssistantRepository private constructor(private val applicationConte
     fun setDataRestored(isRestored: Boolean) {
         _isDataRestored.value = isRestored
     }
+
+    private val settingsSaveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val settingsSaveLock = Mutex()
+
+    @Volatile
+    private var lastSettingsSave: Job? = null
+
+    val isSavingSettings: Boolean
+        get() = lastSettingsSave?.isActive == true
+
+    /**
+     * Saves one at a time, so that the last change is also the one that stays. After a restore,
+     * screens that are still open must not put the old settings back.
+     */
+    @Synchronized
+    fun saveSettings(settings: AppSettings): Job {
+        val previousSave = lastSettingsSave
+        val save = settingsSaveScope.launch {
+            previousSave?.join()
+            settingsSaveLock.withLock {
+                if (!isDataRestored.value) updateAppSettings(settings)
+            }
+        }
+        lastSettingsSave = save
+        return save
+    }
+
+    suspend fun awaitSettingsSaves() {
+        lastSettingsSave?.join()
+    }
+
+    /** Waits for a save that is running. The next ones wait until [action] is done. */
+    suspend fun <T> withSettingsSavesPaused(action: suspend () -> T): T =
+        settingsSaveLock.withLock { action() }
 
     suspend fun insertToDo(toDo: ToDo) = mToDoDao.insertToDo(toDo)
 
@@ -346,16 +383,6 @@ class SunnahAssistantRepository private constructor(private val applicationConte
     suspend fun getGeocodingData(address: String, locale: String): Response<GeocodingData?> {
         return mGeocodingRestApi.getGeocodingData(address, locale)
     }
-
-    fun closeDB() = SunnahAssistantDatabase.getInstance(applicationContext).closeDB()
-
-    fun runWhileDBClosed(changeFile: () -> Unit) =
-        SunnahAssistantDatabase.getInstance(applicationContext).runWhileClosed(changeFile)
-
-    fun getDBVersion() =
-        SunnahAssistantDatabase.getInstance(applicationContext).openHelper.readableDatabase.version
-
-    fun flushDBToFile() = SunnahAssistantDatabase.getInstance(applicationContext).flushToFile()
 
     companion object {
         @Volatile

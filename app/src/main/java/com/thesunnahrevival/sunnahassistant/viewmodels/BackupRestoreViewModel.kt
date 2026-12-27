@@ -4,7 +4,9 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.Dispatchers
+import com.thesunnahrevival.sunnahassistant.data.repositories.BackupRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.RestoreResult
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,7 +18,11 @@ import kotlinx.coroutines.withContext
  * Holds a backup or restore while it runs, so that it survives rotation. What the user is being
  * asked is also kept if Android closes the app while the file picker is open.
  */
-class BackupRestoreViewModel(private val savedState: SavedStateHandle) : ViewModel() {
+class BackupRestoreViewModel(
+    private val savedState: SavedStateHandle,
+    private val backupRepository: BackupRepository,
+    private val ioDispatcher: CoroutineDispatcher
+) : ViewModel() {
 
     private val _progress = MutableStateFlow(
         if (savedState.get<Boolean>(ARG_IS_DATA_RESTORED) == true) {
@@ -62,34 +68,42 @@ class BackupRestoreViewModel(private val savedState: SavedStateHandle) : ViewMod
         endOperation(BackupRestoreProgress.Idle)
     }
 
-    /** [writeBackup] gets the password and returns whether it worked, with a message. */
-    fun backUp(writeBackup: suspend (password: String?) -> Pair<Boolean, String>) {
+    /** Uses the password from [onEncryptionChosen]. */
+    fun backUp(uri: Uri) {
         val password = savedState.get<String>(STATE_PASSWORD)
         savedState.remove<String>(STATE_PASSWORD)
         _progress.value = BackupRestoreProgress.BackingUp
         viewModelScope.launch {
-            val (isSuccessful, message) = runToTheEnd { writeBackup(password) }
-            endOperation(BackupRestoreProgress.Finished(isSuccessful, message))
+            val isSuccessful = runToTheEnd { backupRepository.backUp(uri, password) }
+            endOperation(
+                if (isSuccessful) BackupRestoreProgress.BackedUp else BackupRestoreProgress.BackupFailed
+            )
         }
     }
 
-    /** [restore] returns whether it worked, or null if [uri] needs a password. */
-    fun restore(uri: Uri, restore: suspend (Uri) -> Pair<Boolean?, String>) {
+    /** Asks for a password if the backup at [uri] needs one and there is no [password]. */
+    fun restore(uri: Uri, password: String? = null) {
         savedState[STATE_ENCRYPTED_BACKUP_URI] = null
         _progress.value = BackupRestoreProgress.Restoring
         viewModelScope.launch {
-            val (isSuccessful, message) = runToTheEnd { restore(uri) }
-            when (isSuccessful) {
-                null -> savedState[STATE_ENCRYPTED_BACKUP_URI] = uri
-                true -> endOperation(BackupRestoreProgress.Restored)
-                false -> endOperation(BackupRestoreProgress.Finished(isSuccessful = false, message))
+            val result = runToTheEnd {
+                if (password == null) {
+                    backupRepository.restore(uri)
+                } else {
+                    backupRepository.restoreEncrypted(uri, password)
+                }
+            }
+            when (result) {
+                RestoreResult.PasswordNeeded -> savedState[STATE_ENCRYPTED_BACKUP_URI] = uri
+                RestoreResult.Restored -> endOperation(BackupRestoreProgress.Restored)
+                is RestoreResult.Failure -> endOperation(BackupRestoreProgress.RestoreFailed(result))
             }
         }
     }
 
     /** Leaving the screen must not stop halfway through replacing the database. */
     private suspend fun <T> runToTheEnd(operation: suspend () -> T): T =
-        withContext(Dispatchers.IO + NonCancellable) { operation() }
+        withContext(ioDispatcher + NonCancellable) { operation() }
 
     private fun endOperation(result: BackupRestoreProgress) {
         _progress.value = result
@@ -108,7 +122,9 @@ sealed interface BackupRestoreProgress {
     data object Idle : BackupRestoreProgress
     data object BackingUp : BackupRestoreProgress
     data object Restoring : BackupRestoreProgress
-    data class Finished(val isSuccessful: Boolean, val message: String) : BackupRestoreProgress
+    data object BackedUp : BackupRestoreProgress
+    data object BackupFailed : BackupRestoreProgress
+    data class RestoreFailed(val reason: RestoreResult.Failure) : BackupRestoreProgress
 
     /** Also shown again once the app has restarted, see [BackupRestoreViewModel.ARG_IS_DATA_RESTORED]. */
     data object Restored : BackupRestoreProgress
