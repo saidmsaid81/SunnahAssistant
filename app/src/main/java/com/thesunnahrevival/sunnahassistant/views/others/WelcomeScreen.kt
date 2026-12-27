@@ -121,7 +121,7 @@ private fun Greeting(modifier: Modifier = Modifier) {
                 stringResource(R.string.welcome_plan_text)
             )
             FeatureRow(
-                R.drawable.ic_bell_outline,
+                R.drawable.ic_prayer,
                 stringResource(R.string.welcome_pray_title),
                 stringResource(R.string.welcome_pray_text)
             )

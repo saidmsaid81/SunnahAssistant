@@ -270,7 +270,8 @@ fun SettingsRadioOptionRow(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    description: String? = null
 ) {
     val extendedColors = MaterialTheme.extendedColors
     Row(
@@ -295,11 +296,20 @@ fun SettingsRadioOptionRow(
             )
         )
         Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = label,
-            color = if (enabled) extendedColors.textPrimary else extendedColors.textTertiary,
-            fontSize = 15.sp
-        )
+        Column {
+            Text(
+                text = label,
+                color = if (enabled) extendedColors.textPrimary else extendedColors.textTertiary,
+                fontSize = 15.sp
+            )
+            if (description != null) {
+                Text(
+                    text = description,
+                    color = if (enabled) extendedColors.textSecondary else extendedColors.textTertiary,
+                    fontSize = 13.sp
+                )
+            }
+        }
     }
 }
 

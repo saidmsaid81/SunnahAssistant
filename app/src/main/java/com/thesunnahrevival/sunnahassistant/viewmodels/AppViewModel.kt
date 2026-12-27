@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.repositories.BackupRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.FirstRunGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
@@ -35,6 +36,7 @@ class AppViewModel(
     private val settingsRepository: SettingsRepository,
     private val backupRepository: BackupRepository,
     private val flagRepository: FlagRepository,
+    private val firstRunGuide: FirstRunGuide,
     private val resourcesRepository: ResourcesRepository,
     private val toDoRepository: ToDoRepository,
     private val storedNamesRepository: StoredNamesRepository,
@@ -93,6 +95,8 @@ class AppViewModel(
         if (isLanguageChanged) refreshReminders()
         settings
     }
+
+    fun onAppLeft() = firstRunGuide.onAppLeft()
 
     suspend fun onRestartedAfterRestore() = backupRepository.onAppRestarted()
 

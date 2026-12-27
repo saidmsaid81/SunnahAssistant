@@ -174,7 +174,7 @@
     <string name="add_or_delete_categories">إضافة أو حذف الفئة</string>
     <string name="successfuly_added_sunnah_to_dos">تمت الإضافة بنجاح</string>
     <string name="sticky_notification_description">إشعار مثبت لعرض المهام التالي</string>
-    <string name="dhuha_prayer">صلاة ظهر</string>
+    <string name="dhuha_prayer">صلاة الضحى</string>
     <string name="morning_adhkar">اذكار الصباح</string>
     <string name="evening_adhkar">أذكار المساء</string>
     <string name="tahajjud">صلاة التهجد</string>
@@ -732,8 +732,6 @@
     <string name="calculation_method">طريقة الحساب</string>
     <string name="asr_method">طريقة حساب العصر</string>
     <string name="prayer_times_need_city">ستظهر هنا مواقيت الصلاة لهذا اليوم.</string>
-    <string name="no_prayer_times_today">لا يمكن حساب مواقيت الصلاة لهذا المكان اليوم.</string>
-    <string name="compare_with_your_mosque">هذه مواقيت اليوم. قارنها بمواقيت مسجدك.</string>
     <string name="turn_on_prayer_alerts">تفعيل تنبيهات الصلاة</string>
     <string name="sunnah_habits">السنن اليومية</string>
     <string name="habits_title">ما الذي تودّ المداومة عليه؟</string>
@@ -757,4 +755,14 @@
         <item>المغرب</item>
         <item>العشاء</item>
     </string-array>
+    <string name="tap_a_time_to_change_it">هل يختلف الوقت في مسجدك؟ اضغط على الوقت لتغييره.</string>
+    <string name="more_in_prayer_time_settings">صوت الأذان والتذكير قبل الصلاة والمزيد في الإعدادات &gt; إعدادات وقت الصلاة.</string>
+    <string name="fixed">ثابت</string>
+    <string name="calculated_time">محسوب</string>
+    <string name="calculated_time_description">يتغيّر مع الشمس على مدار السنة</string>
+    <string name="fixed_time">وقت ثابت</string>
+    <string name="fixed_time_description">يبقى كما هو كل يوم حتى تغيّره</string>
+    <string name="time_option_with_time">%1$s (%2$s)</string>
+    <string name="fixed_maghrib_warning">يتغيّر وقت الغروب على مدار السنة، فراجع الوقت الثابت باستمرار.</string>
+    <string name="no_prayer_times_today">لا يمكن حساب مواقيت الصلاة لهذا المكان اليوم. اضغط على الوقت لتحديده بنفسك.</string>
 </resources>

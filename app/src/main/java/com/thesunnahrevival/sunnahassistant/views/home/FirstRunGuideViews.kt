@@ -238,7 +238,7 @@ internal fun PrayerAlertsCard(onSetPrayerAlertsClick: () -> Unit, onDismiss: () 
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_bell_outline),
+                painter = painterResource(R.drawable.ic_prayer),
                 contentDescription = null,
                 tint = extendedColors.brand,
                 modifier = Modifier.size(24.dp)

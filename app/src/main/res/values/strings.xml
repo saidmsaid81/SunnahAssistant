@@ -737,8 +737,6 @@
     <string name="calculation_method">Calculation method</string>
     <string name="asr_method">Asr method</string>
     <string name="prayer_times_need_city">Your prayer times for today will show here.</string>
-    <string name="no_prayer_times_today">Prayer times cannot be calculated for this place today.</string>
-    <string name="compare_with_your_mosque">These are your times for today. Compare them with your mosque.</string>
     <string name="turn_on_prayer_alerts">Turn on prayer alerts</string>
     <string name="sunnah_habits">Sunnah habits</string>
     <string name="habits_title">What would you like to keep up?</string>
@@ -762,4 +760,14 @@
         <item>Maghrib</item>
         <item>Isha</item>
     </string-array>
+    <string name="tap_a_time_to_change_it">Different at your mosque? Tap a time to change it.</string>
+    <string name="more_in_prayer_time_settings">Adhan sound, reminders before prayer and more are in Settings &gt; Prayer Time Settings.</string>
+    <string name="fixed">Fixed</string>
+    <string name="calculated_time">Calculated</string>
+    <string name="calculated_time_description">Changes with the sun through the year</string>
+    <string name="fixed_time">Fixed time</string>
+    <string name="fixed_time_description">Stays the same every day until you change it</string>
+    <string name="time_option_with_time">%1$s (%2$s)</string>
+    <string name="fixed_maghrib_warning">Sunset changes through the year, so check a fixed time often.</string>
+    <string name="no_prayer_times_today">Prayer times cannot be calculated for this place today. Tap a time to set it yourself.</string>
 </resources>

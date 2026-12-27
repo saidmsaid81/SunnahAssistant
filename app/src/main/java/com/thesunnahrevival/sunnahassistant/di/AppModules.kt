@@ -147,6 +147,7 @@ private val viewModelModule = module {
             settingsRepository = get(),
             backupRepository = get(),
             flagRepository = get(),
+            firstRunGuide = get(),
             resourcesRepository = get(),
             toDoRepository = get(),
             storedNamesRepository = get(),
@@ -167,7 +168,9 @@ private val viewModelModule = module {
     factoryOf(::MalformedToDosViewModel)
     factoryOf(::PageTranslationViewModel)
     factory {
-        PrayerTimeSettingsViewModel(get(), get(), get(), get(), get(APPLICATION_SCOPE))
+        PrayerTimeSettingsViewModel(
+            get(), get(), get(), get(), get(), get(), get(APPLICATION_SCOPE)
+        )
     }
     factoryOf(::QuranReaderViewModel)
     factoryOf(::ResourcesNextActionViewModel)

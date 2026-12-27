@@ -4,6 +4,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.dto.FirstRunGuideState
 import com.thesunnahrevival.sunnahassistant.data.model.dto.PracticeStep
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -22,15 +23,19 @@ class FirstRunGuide(
     private val flagRepository: FlagRepository,
     private val applicationScope: CoroutineScope
 ) {
+    /** True from the answer to the prayer card until the user leaves the app. */
+    private val isResourcesTipPostponed = MutableStateFlow(false)
+
     val state: Flow<FirstRunGuideState> = combine(
         flagRepository.getIntFlagFlow(PRACTICE_STEP_KEY),
         flagRepository.getIntFlagFlow(PRAYER_CARD_KEY),
-        flagRepository.getIntFlagFlow(RESOURCES_TIP_KEY)
-    ) { practiceStep, prayerCard, resourcesTip ->
+        flagRepository.getIntFlagFlow(RESOURCES_TIP_KEY),
+        isResourcesTipPostponed
+    ) { practiceStep, prayerCard, resourcesTip, isPostponed ->
         FirstRunGuideState(
             practiceStep = practiceStep?.let(PracticeStep.entries::getOrNull),
             isPrayerCardDue = prayerCard == DUE,
-            isResourcesTipDue = resourcesTip == DUE
+            isResourcesTipDue = resourcesTip == DUE && !isPostponed
         )
     }.distinctUntilChanged()
 
@@ -58,7 +63,17 @@ class FirstRunGuide(
     }
 
     fun dismissPrayerCard() {
-        applicationScope.launch { flagRepository.clearIntFlag(PRAYER_CARD_KEY) }
+        applicationScope.launch {
+            // Only after the practice has the card been shown.
+            val isAnswered = flagRepository.getIntFlag(PRAYER_CARD_KEY) == DUE &&
+                flagRepository.getIntFlag(PRACTICE_STEP_KEY) == null
+            if (isAnswered) isResourcesTipPostponed.value = true
+            flagRepository.clearIntFlag(PRAYER_CARD_KEY)
+        }
+    }
+
+    fun onAppLeft() {
+        isResourcesTipPostponed.value = false
     }
 
     fun dismissResourcesTip() {

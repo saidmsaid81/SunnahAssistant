@@ -7,7 +7,6 @@ enum class AppDestination {
     WELCOME,
     CHANGELOG,
     PRAYER_SETUP,
-    PRAYER_TIME_SETTINGS,
     HABITS,
     RESOURCES,
     QURAN_READER,

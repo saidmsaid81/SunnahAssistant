@@ -16,7 +16,7 @@ import java.util.Locale
 
 private const val LEGACY_MAKKAH_FULL = "adhan_makkah_full"
 private const val LEGACY_MADINAH_FULL = "adhan_madinah_full"
-private const val PRAYER_COUNT = 5
+internal const val PRAYER_COUNT = 5
 
 /** The first of the two time options in [PrayerTimeSettingsScreen]. */
 const val AUTOMATIC_TIME_OPTION = 0

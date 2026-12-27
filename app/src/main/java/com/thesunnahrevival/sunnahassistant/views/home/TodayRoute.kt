@@ -84,8 +84,7 @@ fun TodayRoute(
         onRead = onRead,
         onNudgeClick = {
             when (nudge?.actionType) {
-                NudgeActionType.NavigateToPrayerSettings ->
-                    onNavigate(AppDestination.PRAYER_TIME_SETTINGS)
+                NudgeActionType.NavigateToPrayerSetup -> onNavigate(AppDestination.PRAYER_SETUP)
                 NudgeActionType.NavigateToToDoDetails ->
                     if (toDoSession.selectTemplate(nudge?.toDoId)) {
                         onNavigate(AppDestination.TO_DO_DETAILS)
@@ -109,7 +108,7 @@ private val AppSettings.startScreen: AppDestination?
 
 /** A new user first practises, and is asked about prayer alerts with a card instead of a nudge. */
 private fun FirstRunGuideState.allows(nudge: Nudge): Boolean = practiceStep == null &&
-    !(isPrayerCardDue && nudge.actionType == NudgeActionType.NavigateToPrayerSettings)
+    !(isPrayerCardDue && nudge.actionType == NudgeActionType.NavigateToPrayerSetup)
 
 @Composable
 private fun getNudgeText(nudge: Nudge): String =

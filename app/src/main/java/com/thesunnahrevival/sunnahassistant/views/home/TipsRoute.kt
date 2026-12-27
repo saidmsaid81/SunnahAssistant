@@ -73,7 +73,7 @@ fun TipsRoute(
         TIP_PRAYER_TIME_ALERTS_ID,
         stringResource(R.string.prayer_time_alerts),
         R.drawable.ic_mosque,
-        destination = AppDestination.PRAYER_TIME_SETTINGS
+        destination = AppDestination.PRAYER_SETUP
     )
     val tips = remember(shuffledTips, addedTemplateIds, needsPrayerAlertsTip, prayerAlertsTip) {
         val addedIds = addedTemplateIds ?: return@remember emptyList()
