@@ -614,7 +614,7 @@ internal fun QuranNextActionPill(
                     .weight(1f, fill = false)
                     .fillMaxHeight()
                     .clickable(role = Role.Button) { onClick(nextAction.action) }
-                    .padding(start = 12.dp, end = if (nextAction.hasMoreActions) 6.dp else 12.dp)
+                    .padding(start = 10.dp, end = if (nextAction.hasMoreActions) 4.dp else 10.dp)
             ) {
                 Text(
                     text = nextAction.label,
@@ -639,7 +639,7 @@ private fun AllActionsArrow(onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .width(28.dp)
+            .width(26.dp)
             .fillMaxHeight()
             .clickable(role = Role.Button, onClick = onClick)
     ) {

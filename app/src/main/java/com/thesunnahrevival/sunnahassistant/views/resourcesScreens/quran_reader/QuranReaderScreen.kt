@@ -463,16 +463,19 @@ private fun PortraitQuranPageLayout(
                 if (nextAction != null) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        QuranNextActionPill(
-                            nextAction = nextAction,
-                            onClick = onNextActionClick,
-                            onAllActionsClick = onAllActionsClick,
-                            elevationDp = 2f,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
+                        // The page is always right to left, but not the words around it.
+                        CompositionLocalProvider(LocalLayoutDirection provides appLayoutDirection) {
+                            QuranNextActionPill(
+                                nextAction = nextAction,
+                                onClick = onNextActionClick,
+                                onAllActionsClick = onAllActionsClick,
+                                elevationDp = 2f,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                        }
                         if (pageImage != null) {
                             Text(
                                 text = pageNumber.toString(),
@@ -566,15 +569,18 @@ private fun LandscapeQuranPageLayout(
             }
 
             pageMeta.nextAction?.let { nextAction ->
-                QuranNextActionPill(
-                    nextAction = nextAction,
-                    onClick = onNextActionClick,
-                    onAllActionsClick = onAllActionsClick,
-                    elevationDp = 4f,
-                    modifier = Modifier
-                        .align(Alignment.Start)
-                        .padding(start = 16.dp, top = 4.dp)
-                )
+                CompositionLocalProvider(LocalLayoutDirection provides appLayoutDirection) {
+                    QuranNextActionPill(
+                        nextAction = nextAction,
+                        onClick = onNextActionClick,
+                        onAllActionsClick = onAllActionsClick,
+                        elevationDp = 4f,
+                        modifier = Modifier
+                            .align(Alignment.Start)
+                            .padding(horizontal = 16.dp)
+                            .padding(top = 4.dp)
+                    )
+                }
             }
         }
     }
