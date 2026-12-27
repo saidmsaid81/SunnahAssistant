@@ -244,7 +244,7 @@ private fun ReminderCard(html: String) {
 }
 
 @Composable
-private fun HtmlText(html: String, modifier: Modifier = Modifier) {
+private fun HtmlText(html: String) {
     val textColor = MaterialTheme.extendedColors.textPrimary.toArgb()
     val text = remember(html) {
         HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_LEGACY).trim()
@@ -262,6 +262,6 @@ private fun HtmlText(html: String, modifier: Modifier = Modifier) {
             textView.setTextColor(textColor)
             textView.text = text
         },
-        modifier = modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth()
     )
 }
