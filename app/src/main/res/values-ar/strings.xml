@@ -24,7 +24,7 @@
     <string name="hijri_date_settings">إعدادات تاريخ الهجري</string>
     <string name="prayer_time_settings">إعدادات وقت الصلاة</string>
     <string name="enter_city_town_name">اسم المدينة/المدينة + الدولة</string>
-    <string name="city_name_example">* مثال: لندن، المملكة المتحدة</string>
+    <string name="city_name_example">مثال: لندن، المملكة المتحدة</string>
     <string name="location_hint">ادخل الموقع</string>
     <string name="error_updating_location">حدث خطأ أثناء تحديث الموقع. الرجاء التحقق من اتصالك بالإنترنت</string>
     <string name="prayer_time_calculation_method">طريقة الحساب:</string>
@@ -766,4 +766,6 @@
     <string name="set_a_time_to_get_a_reminder">حدّد وقتًا ليصلك تذكير</string>
     <string name="alert_sound">صوت التنبيه</string>
     <string name="do_these_match_your_mosque">هل تطابق هذه الأوقات مسجدك؟</string>
+    <string name="show_prayer_times">اعرض أوقات الصلاة</string>
+    <string name="enter_your_city">أدخل مدينتك</string>
 </resources>

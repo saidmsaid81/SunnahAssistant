@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
+import com.thesunnahrevival.sunnahassistant.data.model.entity.withFirstPrayerTone
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.utilities.updatePrayerNotificationChannel
@@ -67,7 +68,7 @@ fun PrayerTonePicker(
 
     if (!isOpen) return
     PrayerNotificationToneDialog(
-        initialSelectedIndex = settings?.adhanTone?.ordinal ?: AdhanTone.entries.size,
+        initialSelectedIndex = settings?.withFirstPrayerTone()?.adhanTone?.ordinal ?: AdhanTone.entries.size,
         onPreviewBuiltInTone = { index -> adhanPreview.play(AdhanTone.entries[index].rawRes) },
         onConfirmBuiltInTone = { index ->
             close()

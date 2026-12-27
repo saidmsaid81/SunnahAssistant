@@ -80,13 +80,9 @@ internal fun NothingPlannedView(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Image(
-                painter = painterResource(R.drawable.logo),
+                painter = painterResource(R.drawable.no_task),
                 contentDescription = null,
-                modifier = Modifier
-                    .size(88.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Color.White)
-                    .padding(14.dp)
+                modifier = Modifier.size(100.dp)
             )
             Text(
                 text = stringResource(R.string.nothing_planned_yet),
