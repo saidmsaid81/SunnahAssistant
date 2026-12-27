@@ -2,13 +2,16 @@
 package com.thesunnahrevival.sunnahassistant.utilities
 
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.atDate
 import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
@@ -67,6 +70,22 @@ fun toLocalTime(
 fun LocalTime?.toToDoSeconds(timeZone: TimeZone = TimeZone.currentSystemDefault()): Long {
     if (this == null) return TIME_NOT_SET_SECONDS
     return LocalDateTime(SAVED_TIME_DATE, this).toInstant(timeZone).epochSeconds
+}
+
+/**
+ * When a time saved as [ToDo.timeInSeconds], with or without the offset of its reminder, is due on
+ * [date]. The phone can have another offset from UTC than on 1 January 1970, so this goes by what
+ * the clock shows.
+ */
+fun getDueTime(
+    date: LocalDate,
+    timeInSeconds: Long,
+    timeZone: TimeZone = TimeZone.currentSystemDefault()
+): Instant {
+    val savedTime = Instant.fromEpochSeconds(timeInSeconds).toLocalDateTime(timeZone)
+    // Not 0 for a reminder on the day before or after, or a time saved in another time zone.
+    val daysFromDate = savedTime.date.toEpochDays()
+    return savedTime.time.atDate(date.plus(daysFromDate, DateTimeUnit.DAY)).toInstant(timeZone)
 }
 
 /**

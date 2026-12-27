@@ -22,10 +22,14 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.receivers.ToDoBroadcastReceiver
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import java.util.*
-import kotlin.time.Duration.Companion.days
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.plus
+import kotlin.time.Clock
+
+/** When the next day is looked at if there is nothing to remind of. */
+private val NEXT_DAY_CHECK_TIME = LocalTime(9, 0)
 
 class ReminderManager private constructor() {
 
@@ -44,7 +48,7 @@ class ReminderManager private constructor() {
         val isForegroundEnabled = settings?.showNextToDoNotification ?: false
 
         val today = today()
-        val tomorrow = (currentInstant() + 1.days).toLocalDateTime(TimeZone.currentSystemDefault()).date
+        val tomorrow = today.plus(1, DateTimeUnit.DAY)
         var dayString = applicationContext.getString(R.string.at)
 
         val nextTimeForToDoToday = repository.getNextTimeForToDosForDay(
@@ -105,7 +109,7 @@ class ReminderManager private constructor() {
                 applicationContext,
                 isForegroundEnabled,
                 dayString,
-                isNextToDoTomorrow
+                if (isNextToDoTomorrow) tomorrow else today
             )
             updateWidgets(applicationContext)
         }
@@ -114,7 +118,7 @@ class ReminderManager private constructor() {
     private fun scheduleTheNextReminder(
         settings: AppSettings, nextScheduledToDos: List<ToDo>,
         context: Context, isForegroundEnabled: Boolean, dayString: String,
-        isNextToDoTomorrow: Boolean
+        date: LocalDate
     ) {
         val title: String
         val text = context.getString(R.string.tap_to_disable_sticky_notification)
@@ -141,8 +145,8 @@ class ReminderManager private constructor() {
                 formatTimeInMilliseconds(context, nextScheduledReminder.timeInMilliseconds)
             )
 
-            val timeFromMidnight =
-                nextScheduledReminder.timeInMilliseconds + (nextScheduledReminder.offsetInMinutes * 60 * 1000)
+            val reminderTimeInSeconds =
+                nextScheduledReminder.timeInSeconds + nextScheduledReminder.offsetInMinutes * 60
 
             notificationToneUri?.let {
                 scheduleReminder(
@@ -150,17 +154,10 @@ class ReminderManager private constructor() {
                     title = context.getString(R.string.reminder),
                     texts = names,
                     categories = categories,
-                    // Tomorrow's to-dos must be anchored to tomorrow's midnight. Letting
-                    // calculateDelayFromMidnight guess the day would fire them today if
-                    // their time of day hasn't passed yet.
-                    timeInMilliseconds = if (isNextToDoTomorrow)
-                        getMidnightInMilliseconds() + 86400000 + timeFromMidnight
-                    else
-                        timeFromMidnight,
+                    timeInMilliseconds = getAlarmTime(date, reminderTimeInSeconds),
                     notificationUri = it,
                     isVibrate = isVibrate,
                     doNotDisturbMinutes = settings.doNotDisturbMinutes,
-                    calculateDelayFromMidnight = !isNextToDoTomorrow,
                     useReliableAlarms = settings.useReliableAlarms
                 )
 
@@ -175,8 +172,7 @@ class ReminderManager private constructor() {
                     title = "",
                     texts = mapOf(),
                     categories = mapOf(),
-                    timeInMilliseconds =
-                    (-java.util.TimeZone.getDefault().rawOffset + 10).toLong() + (9 * 60 * 60 * 1000), //9AM local time
+                    timeInMilliseconds = getAlarmTime(date, NEXT_DAY_CHECK_TIME.toToDoSeconds()),
                     notificationUri = it,
                     isVibrate = isVibrate,
                     doNotDisturbMinutes = settings.doNotDisturbMinutes,
@@ -198,7 +194,6 @@ class ReminderManager private constructor() {
         notificationUri: Uri,
         isVibrate: Boolean,
         doNotDisturbMinutes: Int,
-        calculateDelayFromMidnight: Boolean = true,
         isOneShot: Boolean = false,
         useReliableAlarms: Boolean = false,
         isSnooze: Boolean = false
@@ -216,16 +211,11 @@ class ReminderManager private constructor() {
             isSnooze
         )
 
-        val delay = if (calculateDelayFromMidnight)
-            calculateDelayFromMidnight(timeInMilliseconds)
-        else
-            timeInMilliseconds
-
-        if (delay - System.currentTimeMillis() < 0) //In the past
+        if (timeInMilliseconds - System.currentTimeMillis() < 0) //In the past
             return
 
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val alarm = AlarmClockInfo(delay, null)
+        val alarm = AlarmClockInfo(timeInMilliseconds, null)
         val canScheduleExactAlarms: Boolean = if (VERSION.SDK_INT >= VERSION_CODES.S) {
             alarmManager.canScheduleExactAlarms()
         } else {
@@ -237,9 +227,9 @@ class ReminderManager private constructor() {
                 alarmManager.setAlarmClock(alarm, pendingIntent)
             } else {
                 if (VERSION.SDK_INT >= VERSION_CODES.M) {
-                    alarmManager.setExactAndAllowWhileIdle(RTC_WAKEUP, delay, pendingIntent)
+                    alarmManager.setExactAndAllowWhileIdle(RTC_WAKEUP, timeInMilliseconds, pendingIntent)
                 } else {
-                    alarmManager.setExact(RTC_WAKEUP, delay, pendingIntent)
+                    alarmManager.setExact(RTC_WAKEUP, timeInMilliseconds, pendingIntent)
                 }
             }
         } else {
@@ -299,23 +289,11 @@ class ReminderManager private constructor() {
         }
     }
 
-    private fun getMidnightInMilliseconds(): Long {
-        // today
-        val midnight: Calendar = GregorianCalendar()
-        // reset hour, minutes, seconds and millis to midnight of that day
-        midnight[Calendar.HOUR_OF_DAY] = 0
-        midnight[Calendar.MINUTE] = 0
-        midnight[Calendar.SECOND] = 0
-        midnight[Calendar.MILLISECOND] = 0
-        midnight.timeZone = java.util.TimeZone.getTimeZone("UTC")
-        return midnight.timeInMillis
-    }
-
-    private fun calculateDelayFromMidnight(timeInMilliseconds: Long): Long {
-        val delay = getMidnightInMilliseconds() + timeInMilliseconds
-        return if (delay <= System.currentTimeMillis()) //Time Has Passed
-            delay + 86400000 //Schedule it the next day
-        else delay
+    /** On the day after [date] if that time has already passed. */
+    private fun getAlarmTime(date: LocalDate, timeInSeconds: Long): Long {
+        val dueTime = getDueTime(date, timeInSeconds).takeIf { it > Clock.System.now() }
+            ?: getDueTime(date.plus(1, DateTimeUnit.DAY), timeInSeconds)
+        return dueTime.toEpochMilliseconds()
     }
 
     fun showNotificationForRequestingAlarmPermission(
