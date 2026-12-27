@@ -60,6 +60,7 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
         Frame(tabBars(AppTab.RESOURCES, app.mainViewModel)) {
             ResourcesRoute(
                 mainViewModel = app.mainViewModel,
+                quranSession = app.quranSession,
                 viewModel = injectedViewModel(),
                 downloadFileViewModel = injectedViewModel(),
                 onNavigate = navigator::open,

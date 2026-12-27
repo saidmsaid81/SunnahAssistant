@@ -2,24 +2,27 @@ package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.thesunnahrevival.sunnahassistant.viewmodels.BookmarksViewModel
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import kotlinx.coroutines.launch
 
 @Composable
 fun QuranBookmarksRoute(
-    mainViewModel: SunnahAssistantViewModel,
+    session: QuranSession,
     viewModel: BookmarksViewModel,
     onOpenQuranReader: () -> Unit,
     onClose: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val selectedTab by session.selectedBookmarksTab.collectAsState()
 
     // The tab is kept when a bookmark is opened, but not when the screen is left.
     BackHandler {
-        mainViewModel.quranBookmarksSelectedTabIndex = 0
+        session.selectBookmarksTab(0)
         onClose()
     }
 
@@ -27,20 +30,20 @@ fun QuranBookmarksRoute(
         bookmarkedAyahs = viewModel.bookmarkedAyahsFlow.collectAsLazyPagingItems(),
         bookmarkedPagesWithSurah = viewModel.bookmarkedPagesFlow.collectAsLazyPagingItems(),
         firstVisiblePosition = viewModel.firstVisiblePosition,
-        selectedTabIndex = mainViewModel.quranBookmarksSelectedTabIndex,
+        selectedTabIndex = selectedTab,
         onAyahClick = { ayahWithSurah ->
             scope.launch {
                 val ayahId = ayahWithSurah.ayah.id
-                viewModel.getPageNumberByAyahId(ayahId)?.let { mainViewModel.updateCurrentPage(it) }
-                mainViewModel.setSelectedAyahId(ayahId)
+                viewModel.getPageNumberByAyahId(ayahId)?.let { session.updateCurrentPage(it) }
+                session.selectAyah(ayahId)
                 onOpenQuranReader()
             }
         },
         onPageClick = { pageBookmarkWithSurah ->
-            mainViewModel.updateCurrentPage(pageBookmarkWithSurah.pageBookmark.pageNumber)
+            session.updateCurrentPage(pageBookmarkWithSurah.pageBookmark.pageNumber)
             onOpenQuranReader()
         },
         onScroll = { index -> viewModel.firstVisiblePosition = index },
-        onTabClick = { index -> mainViewModel.quranBookmarksSelectedTabIndex = index }
+        onTabClick = session::selectBookmarksTab
     )
 }

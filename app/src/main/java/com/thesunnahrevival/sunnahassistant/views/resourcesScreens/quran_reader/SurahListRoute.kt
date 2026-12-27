@@ -10,12 +10,12 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadSheet
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.SurahListViewModel
 
 @Composable
 fun SurahListRoute(
-    mainViewModel: SunnahAssistantViewModel,
+    session: QuranSession,
     viewModel: SurahListViewModel,
     downloadFileViewModel: DownloadFileViewModel,
     onOpenQuranReader: () -> Unit
@@ -32,7 +32,7 @@ fun SurahListRoute(
         },
         onScroll = { index -> viewModel.firstVisiblePosition = index },
         onSurahClick = { surah ->
-            mainViewModel.updateCurrentPage(surah.startPage)
+            session.updateCurrentPage(surah.startPage)
             onOpenQuranReader()
         },
         onSurahPinClick = { surahId ->

@@ -25,8 +25,10 @@ open class AyahTranslationViewModel(
     val visibleFootnotes: SnapshotStateMap<String, Footnote> = _visibleFootnotes
 
     private var loadAyahJob: Job? = null
+    private var requestedAyahId: Int? = null
 
     fun loadAyah(ayahId: Int) {
+        requestedAyahId = ayahId
         loadAyahJob?.cancel()
         loadAyahJob = viewModelScope.launch {
             val ayah = withContext(ioDispatcher) {
@@ -37,7 +39,17 @@ open class AyahTranslationViewModel(
         }
     }
 
+    /** Reads the ayah again after a change to its bookmark or translations, if it is still selected. */
+    fun reloadAyah() {
+        requestedAyahId?.let(::loadAyah)
+    }
+
+    suspend fun toggleAyahBookmark(ayahId: Int) = withContext(ioDispatcher) {
+        quranTranslationRepository.toggleAyahBookmarkStatus(ayahId)
+    }
+
     fun clearSelectedAyah() {
+        requestedAyahId = null
         loadAyahJob?.cancel()
         _selectedAyah.value = null
         _visibleFootnotes.clear()

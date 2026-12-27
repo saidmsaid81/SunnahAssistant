@@ -48,6 +48,7 @@ internal fun NavGraphBuilder.adhkaarScreens(app: AppState) {
         Frame(bars) {
             AdhkaarReaderRoute(
                 mainViewModel = app.mainViewModel,
+                quranSession = app.quranSession,
                 viewModel = injectedViewModel(),
                 nextActionViewModel = injectedViewModel(),
                 initialChapterId = getNumber(ARG_CHAPTER_ID) ?: 1,

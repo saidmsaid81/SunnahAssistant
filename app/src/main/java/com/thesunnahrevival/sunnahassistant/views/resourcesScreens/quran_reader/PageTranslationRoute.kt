@@ -13,14 +13,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.asFlow
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.viewmodels.PageTranslationViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.utilities.rememberSettingsState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -28,6 +29,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun PageTranslationRoute(
     mainViewModel: SunnahAssistantViewModel,
+    session: QuranSession,
     viewModel: PageTranslationViewModel,
     onTitleChange: (String) -> Unit
 ) {
@@ -35,17 +37,17 @@ fun PageTranslationRoute(
     val settings = rememberSettingsState(mainViewModel)
     val translationUiState by viewModel.translationUiState.collectAsState()
     val pagerState = rememberPagerState(
-        initialPage = TOTAL_QURAN_PAGES - mainViewModel.getCurrentQuranPage()
+        initialPage = TOTAL_QURAN_PAGES - session.currentPage
     ) { TOTAL_QURAN_PAGES }
     var bookmarksRevision by remember { mutableIntStateOf(0) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshInstalledTranslationUpdates() }
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }.collect { pageIndex ->
-            mainViewModel.updateCurrentPage(pageNumberAt(pageIndex))
+            session.updateCurrentPage(pageNumberAt(pageIndex))
         }
     }
-    SurahTitleEffect(mainViewModel, onTitleChange)
+    SurahTitleEffect(session, onTitleChange)
 
     PageTranslationScreen(
         pagerState = pagerState,
@@ -69,7 +71,7 @@ fun PageTranslationRoute(
         onFootnoteClick = viewModel::toggleFootnote,
         onBookmarkClick = { ayah ->
             scope.launch {
-                withContext(Dispatchers.IO) { mainViewModel.toggleAyahBookmark(ayah) }
+                viewModel.toggleAyahBookmark(ayah.id)
                 bookmarksRevision++
             }
         }
@@ -79,15 +81,15 @@ fun PageTranslationRoute(
 /** The surah is read after the page changes, so the title only changes when both are known. */
 @Composable
 private fun SurahTitleEffect(
-    mainViewModel: SunnahAssistantViewModel,
+    session: QuranSession,
     onTitleChange: (String) -> Unit
 ) {
     val context = LocalContext.current
     val currentOnTitleChange by rememberUpdatedState(onTitleChange)
 
-    LaunchedEffect(mainViewModel, context) {
-        mainViewModel.selectedSurah.asFlow().collect { surah ->
-            val page = context.getString(R.string.page, mainViewModel.getCurrentQuranPage())
+    LaunchedEffect(session, context) {
+        session.selectedSurah.filterNotNull().collect { (surah, pageNumber) ->
+            val page = context.getString(R.string.page, pageNumber)
             currentOnTitleChange("${surah.getLocalizedName(context.getLocale())}:$page")
         }
     }
