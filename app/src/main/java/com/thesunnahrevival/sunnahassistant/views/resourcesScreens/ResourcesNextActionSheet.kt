@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
+import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantBottomSheet
@@ -51,6 +52,7 @@ import com.thesunnahrevival.sunnahassistant.views.utilities.rememberToDoLinkOpen
 fun ResourcesNextActionSheetHost(
     viewModel: ResourcesNextActionViewModel,
     mainViewModel: SunnahAssistantViewModel,
+    quranSession: QuranSession,
     navigation: NextActionNavigation
 ) {
     val context = LocalContext.current
@@ -63,7 +65,8 @@ fun ResourcesNextActionSheetHost(
 
     if (!viewModel.isSheetOpen) return
     val openLink = rememberToDoLinkOpener(navigation.onOpenWebView)
-    val handler = ResourcesNextActionHandler(context, viewModel, mainViewModel, navigation)
+    val handler =
+        ResourcesNextActionHandler(context, viewModel, mainViewModel, quranSession, navigation)
     val nextActionsData by viewModel.nextActionsData.collectAsState()
 
     LaunchedEffect(nextActionsData) {

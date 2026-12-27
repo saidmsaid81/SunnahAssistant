@@ -10,6 +10,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.shell.AppShell
 import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
@@ -32,7 +33,10 @@ internal class AppState(
     val mainViewModel: SunnahAssistantViewModel,
     val snackbarHostState: SnackbarHostState,
     val actions: AppActions
-)
+) {
+    val quranSession: QuranSession
+        get() = mainViewModel.quranSession
+}
 
 /** An open screen. ViewModels created in it live as long as its [entry]. */
 @Stable

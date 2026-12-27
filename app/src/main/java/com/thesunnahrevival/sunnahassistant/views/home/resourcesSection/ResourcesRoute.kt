@@ -15,6 +15,7 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarChapterRepo
 import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadSheet
+import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.DownloadFileSheetHost
@@ -23,6 +24,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ResourcesRoute(
     mainViewModel: SunnahAssistantViewModel,
+    quranSession: QuranSession,
     viewModel: ResourcesViewModel,
     downloadFileViewModel: DownloadFileViewModel,
     onNavigate: (AppDestination) -> Unit,
@@ -41,7 +43,7 @@ fun ResourcesRoute(
     ResourcesScreen(
         resourcesUIState = uiState,
         surahItemOnClick = { surah ->
-            mainViewModel.updateCurrentPage(surah.startPage)
+            quranSession.updateCurrentPage(surah.startPage)
             viewModel.onTrainingActionCompleted(TrainingSection.QURAN_RESOURCE_SECTION)
             onNavigate(AppDestination.QURAN_READER)
         },

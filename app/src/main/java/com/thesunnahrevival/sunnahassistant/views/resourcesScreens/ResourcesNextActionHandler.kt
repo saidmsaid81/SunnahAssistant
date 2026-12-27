@@ -7,6 +7,7 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.ActionType
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
+import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 
@@ -24,6 +25,7 @@ class ResourcesNextActionHandler(
     private val context: Context,
     private val viewModel: ResourcesNextActionViewModel,
     private val mainViewModel: SunnahAssistantViewModel,
+    private val quranSession: QuranSession,
     private val navigation: NextActionNavigation
 ) {
     fun onActionClick(action: NextAction) {
@@ -59,7 +61,7 @@ class ResourcesNextActionHandler(
     }
 
     private fun openQuranPage(page: Int) {
-        mainViewModel.updateCurrentPage(page)
+        quranSession.updateCurrentPage(page)
         navigation.onOpenQuranPage(page)
     }
 }

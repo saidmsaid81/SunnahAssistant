@@ -10,11 +10,7 @@ import android.net.NetworkCapabilities
 import android.os.Build
 import android.widget.Toast
 import androidx.annotation.ArrayRes
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
@@ -25,17 +21,13 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
 import com.thesunnahrevival.sunnahassistant.data.model.dto.GeocodingData
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
-import com.thesunnahrevival.sunnahassistant.data.model.entity.Ayah
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
-import com.thesunnahrevival.sunnahassistant.data.model.entity.Surah
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.repositories.BackupRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
-import com.thesunnahrevival.sunnahassistant.data.repositories.QuranTranslationRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository.Companion.getInstance
-import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.TRACK_READ_SURAH_PREFIX
 import com.thesunnahrevival.sunnahassistant.utilities.NOTIFICATION_PERMISSION_REQUESTS_COUNT_KEY
 import com.thesunnahrevival.sunnahassistant.utilities.RETRY_AFTER_KEY
@@ -60,6 +52,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.koin.core.parameter.parametersOf
+import org.koin.mp.KoinPlatform
 import java.time.LocalDate
 import java.util.Date
 import java.util.Locale
@@ -72,10 +66,6 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     private val backupRepository: BackupRepository = BackupRepository.getInstance(application)
 
     private val resourcesRepository: ResourcesRepository = ResourcesRepository.getInstance(application)
-
-    private val quranTranslationRepository = QuranTranslationRepository.getInstance(getApplication())
-
-    private val surahRepository: SurahRepository = SurahRepository.getInstance(application)
 
     /** What To-Do Details opens with. */
     var selectedToDo =
@@ -100,7 +90,6 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
 
     val isSavingSettings: Boolean
         get() = mRepository.isSavingSettings
-    var hasShownTallQuranUpgradePromptThisSession = false
     private val _reminderParametersFlow =
         MutableStateFlow(Pair(System.currentTimeMillis(), ""))
     val reminderParametersFlow: StateFlow<Pair<Long, String>> =
@@ -124,13 +113,10 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     val statusBarHeight = MutableLiveData(0)
     val navBarHeight = MutableLiveData(0)
 
-    private val _selectedAyahId: MutableLiveData<Int?> = MutableLiveData()
-    val selectedAyahId: LiveData<Int?> = _selectedAyahId
-
-    private var _currentQuranPage: Int? = null
-    val selectedSurah: MutableLiveData<Surah> = MutableLiveData()
-
-    var quranBookmarksSelectedTabIndex by mutableIntStateOf(0)
+    /** Here so that it lasts as long as this ViewModel, for all the screens of the activity. */
+    val quranSession: QuranSession = KoinPlatform.getKoin().get {
+        parametersOf(viewModelScope, LastReadPageSaver(::saveLastReadPage))
+    }
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
@@ -657,56 +643,10 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
 
     suspend fun onRestartedAfterRestore() = backupRepository.onAppRestarted()
 
-    fun setSelectedAyahId(ayahId: Int?) {
-        _selectedAyahId.value = ayahId
-    }
-
-    fun refreshSelectedAyahId() {
-        _selectedAyahId.value = _selectedAyahId.value
-    }
-
-    fun nextAyah() {
-        val nextAyahId = selectedAyahId.value?.plus(1)
-
-        nextAyahId?.let {
-            _selectedAyahId.value = it
-        }
-    }
-
-    fun previousAyah() {
-        val previousAyahId = selectedAyahId.value?.minus(1)
-        previousAyahId?.let {
-            _selectedAyahId.value = it
-        }
-    }
-
-    suspend fun toggleAyahBookmark(ayah: Ayah) {
-        quranTranslationRepository.toggleAyahBookmarkStatus(ayah.id)
-    }
-
-    /** False until a page is opened, such as when the system restores the reader after closing the app. */
-    val hasCurrentQuranPage: Boolean
-        get() = _currentQuranPage != null
-
-    fun getCurrentQuranPage() = _currentQuranPage ?: 1
-
-    fun updateCurrentPage(page: Int, updateLastReadPage: Boolean = true) {
-        _currentQuranPage = page
-        if (updateLastReadPage) {
-            settingsValue?.copy(lastReadPage = page)?.let { settings ->
-                settingsValue = settings
-                updateSettings(settings)
-            }
-        }
-
-        viewModelScope.launch(Dispatchers.IO) {
-            val surah = surahRepository.getSurahByPage(page)
-            surah?.let {
-                withContext(Dispatchers.Main) {
-                    selectedSurah.value = it
-                }
-            }
-        }
+    private fun saveLastReadPage(page: Int) {
+        val settings = settingsValue?.copy(lastReadPage = page) ?: return
+        settingsValue = settings
+        updateSettings(settings)
     }
 }
 

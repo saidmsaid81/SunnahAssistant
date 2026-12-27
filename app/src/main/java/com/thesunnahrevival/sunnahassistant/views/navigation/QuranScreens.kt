@@ -24,6 +24,7 @@ internal fun NavGraphBuilder.quranScreens(app: AppState) {
         Frame(defaultBars().copy(showUpArrow = false, isFullScreen = true)) {
             QuranReaderRoute(
                 mainViewModel = app.mainViewModel,
+                session = app.quranSession,
                 viewModel = injectedViewModel(),
                 ayahTranslationViewModel = injectedViewModel(),
                 downloadFileViewModel = injectedViewModel(),
@@ -49,7 +50,7 @@ internal fun NavGraphBuilder.quranScreens(app: AppState) {
         )
         Frame(bars) {
             SurahListRoute(
-                mainViewModel = app.mainViewModel,
+                session = app.quranSession,
                 viewModel = viewModel,
                 downloadFileViewModel = injectedViewModel(),
                 onOpenQuranReader = { navigator.replaceQuranReader() }
@@ -61,7 +62,7 @@ internal fun NavGraphBuilder.quranScreens(app: AppState) {
         val search = TopBarSearch(R.string.search_bookmarks, viewModel::setSearchQuery)
         Frame(defaultBars().copy(search = search)) {
             QuranBookmarksRoute(
-                mainViewModel = app.mainViewModel,
+                session = app.quranSession,
                 viewModel = viewModel,
                 onOpenQuranReader = { navigator.open(Screen.QURAN_READER) },
                 onClose = navigator::close
@@ -81,6 +82,7 @@ internal fun NavGraphBuilder.quranScreens(app: AppState) {
         Frame(bars) {
             PageTranslationRoute(
                 mainViewModel = app.mainViewModel,
+                session = app.quranSession,
                 viewModel = injectedViewModel(),
                 onTitleChange = { title = it }
             )

@@ -9,14 +9,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.asFlow
 import com.thesunnahrevival.sunnahassistant.utilities.QuranPageProfile
 import com.thesunnahrevival.sunnahassistant.utilities.resolveQuranPageProfile
 import com.thesunnahrevival.sunnahassistant.viewmodels.AyahTranslationViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranReaderViewModel
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,20 +27,21 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
 /**
- * What the reader shows during one visit. The page itself is in [mainViewModel], because other
- * screens follow it too.
+ * What the reader shows during one visit. The page itself is in [session], because other screens
+ * follow it too.
  */
 class QuranReaderState(
-    private val mainViewModel: SunnahAssistantViewModel,
+    private val session: QuranSession,
     private val viewModel: QuranReaderViewModel,
     private val ayahTranslationViewModel: AyahTranslationViewModel,
     private val downloadFileViewModel: DownloadFileViewModel,
     private val pageImages: QuranPageImages,
     private val mapper: QuranReaderMapper,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val isDeviceOffline: () -> Boolean
 ) {
     private val sharedPage: Int
-        get() = mainViewModel.getCurrentQuranPage().coerceIn(1, TOTAL_QURAN_PAGES)
+        get() = session.currentPage.coerceIn(1, TOTAL_QURAN_PAGES)
 
     private var readerState by mutableStateOf(
         QuranReaderUiState(initialPage = sharedPage, currentPage = sharedPage)
@@ -72,7 +72,6 @@ class QuranReaderState(
         private set
 
     private val pagesBeingDownloaded = mutableSetOf<Int>()
-    private var hasOfferedDownload = false
     private var lastJumpRequestId = 0L
 
     suspend fun observeQuranData() = coroutineScope {
@@ -89,9 +88,8 @@ class QuranReaderState(
         }
     }
 
-    /** Also runs when the same ayah is set again, to read it again after a change. */
     suspend fun observeSelectedAyah() {
-        mainViewModel.selectedAyahId.asFlow().collectLatest { ayahId ->
+        session.selectedAyahId.collectLatest { ayahId ->
             if (ayahId != null && readerState.isQuranDataReady) showAyah(ayahId)
         }
     }
@@ -122,7 +120,7 @@ class QuranReaderState(
 
     fun onPageSelected(newPage: Int) {
         viewModel.getLinesByPageNumber(newPage)
-        mainViewModel.updateCurrentPage(newPage)
+        session.updateCurrentPage(newPage)
 
         val ayahPage = readerState.selectedAyahPage
         val isJumpingToAyah = readerState.pageJumpRequest?.pageNumber == ayahPage
@@ -161,7 +159,7 @@ class QuranReaderState(
         }
         viewModel.getLoadedLines(readerState.currentPage)
             .findLineAt(imageX, imageY)
-            ?.let { line -> mainViewModel.setSelectedAyahId(line.ayahId) }
+            ?.let { line -> session.selectAyah(line.ayahId) }
     }
 
     fun leaveImmersiveMode() {
@@ -171,7 +169,7 @@ class QuranReaderState(
     }
 
     fun closeAyahTranslation() {
-        mainViewModel.setSelectedAyahId(null)
+        session.selectAyah(null)
         ayahTranslationViewModel.clearSelectedAyah()
     }
 
@@ -197,12 +195,14 @@ class QuranReaderState(
     }
 
     private suspend fun offerDownload() {
-        if (hasOfferedDownload) return
-        hasOfferedDownload = true
+        if (session.hasOfferedDownload) return
         val shouldOffer = withContext(Dispatchers.IO) {
             !viewModel.isHideDownloadFilePrompt() && !viewModel.isTallUpgradeAvailable()
         }
-        if (shouldOffer) downloadFileViewModel.openSheet(DownloadSheet.OFFER)
+        // Several pages can be missing at once, and the sheet may have been closed in the meantime.
+        if (shouldOffer && !session.hasOfferedDownload && downloadFileViewModel.openSheet(DownloadSheet.OFFER)) {
+            session.hasOfferedDownload = true
+        }
     }
 
     private suspend fun downloadPage(pageNumber: Int): QuranPageProfile? = try {
@@ -236,18 +236,18 @@ class QuranReaderState(
         if (pageImages.profile != profile) pageImages.switchTo(profile)
         readerState = readerState.copy(isQuranDataReady = true, initialPage = sharedPage)
         // The pager restores its own page, which is behind when another screen has changed it.
-        if (mainViewModel.hasCurrentQuranPage) requestPageJump(sharedPage, animate = false)
-        mainViewModel.selectedAyahId.value?.let { ayahId -> scope.launch { showAyah(ayahId) } }
+        if (session.hasCurrentPage) requestPageJump(sharedPage, animate = false)
+        session.selectedAyahId.value?.let { ayahId -> scope.launch { showAyah(ayahId) } }
         scope.launch { offerTallUpgrade() }
     }
 
     private suspend fun offerTallUpgrade() {
-        if (mainViewModel.isDeviceOffline || mainViewModel.hasShownTallQuranUpgradePromptThisSession) return
+        if (isDeviceOffline() || session.hasShownTallUpgradePrompt) return
         val shouldOffer = withContext(Dispatchers.IO) {
             viewModel.isTallUpgradeAvailable() && !viewModel.isHideTallUpgradePrompt()
         }
         if (shouldOffer && downloadFileViewModel.openSheet(DownloadSheet.OFFER_TALL_UPGRADE)) {
-            mainViewModel.hasShownTallQuranUpgradePromptThisSession = true
+            session.hasShownTallUpgradePrompt = true
         }
     }
 
@@ -267,7 +267,7 @@ class QuranReaderState(
     private suspend fun showAyah(ayahId: Int) {
         val lines = withContext(Dispatchers.IO) { viewModel.getLinesByAyahId(ayahId) }
         // The sheet may have been closed, or moved on to another ayah.
-        if (lines.isEmpty() || mainViewModel.selectedAyahId.value != ayahId) return
+        if (lines.isEmpty() || session.selectedAyahId.value != ayahId) return
 
         val currentPage = readerState.currentPage
         val ayahPage = lines.find { it.pageNumber == currentPage }?.pageNumber
@@ -325,27 +325,29 @@ class QuranReaderState(
 
 @Composable
 internal fun rememberQuranReaderState(
-    mainViewModel: SunnahAssistantViewModel,
+    session: QuranSession,
     viewModel: QuranReaderViewModel,
     ayahTranslationViewModel: AyahTranslationViewModel,
-    downloadFileViewModel: DownloadFileViewModel
+    downloadFileViewModel: DownloadFileViewModel,
+    isDeviceOffline: () -> Boolean
 ): QuranReaderState {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    return remember(mainViewModel, viewModel, ayahTranslationViewModel, downloadFileViewModel, context) {
+    return remember(session, viewModel, ayahTranslationViewModel, downloadFileViewModel, context) {
         // Must be known before the first frame, which would otherwise show another page.
         viewModel.takeRequestedPage()?.let { page ->
-            mainViewModel.updateCurrentPage(page, updateLastReadPage = false)
+            session.updateCurrentPage(page, updateLastReadPage = false)
         }
         val appContext = context.applicationContext
         QuranReaderState(
-            mainViewModel = mainViewModel,
+            session = session,
             viewModel = viewModel,
             ayahTranslationViewModel = ayahTranslationViewModel,
             downloadFileViewModel = downloadFileViewModel,
             pageImages = QuranPageImages(appContext, resolveQuranPageProfile(appContext)),
             mapper = QuranReaderMapper(context),
-            scope = scope
+            scope = scope,
+            isDeviceOffline = isDeviceOffline
         )
     }
 }

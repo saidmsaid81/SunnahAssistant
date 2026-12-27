@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.NextActionNavigation
@@ -40,6 +41,7 @@ private const val CHAPTER_COUNT = 133
 @Composable
 fun AdhkaarReaderRoute(
     mainViewModel: SunnahAssistantViewModel,
+    quranSession: QuranSession,
     viewModel: AdhkaarViewModel,
     nextActionViewModel: ResourcesNextActionViewModel,
     initialChapterId: Int,
@@ -70,7 +72,9 @@ fun AdhkaarReaderRoute(
             onNextActionClick = { nextActionViewModel.openForAdhkaarChapter(chapterId) }
         )
     }
-    ResourcesNextActionSheetHost(nextActionViewModel, mainViewModel, nextActionNavigation)
+    ResourcesNextActionSheetHost(
+        nextActionViewModel, mainViewModel, quranSession, nextActionNavigation
+    )
 }
 
 @Composable

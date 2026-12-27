@@ -16,6 +16,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.AyahTranslationViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranReaderViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.NextActionNavigation
@@ -26,6 +27,7 @@ import com.thesunnahrevival.sunnahassistant.views.utilities.CancelNotificationEf
 @Composable
 fun QuranReaderRoute(
     mainViewModel: SunnahAssistantViewModel,
+    session: QuranSession,
     viewModel: QuranReaderViewModel,
     ayahTranslationViewModel: AyahTranslationViewModel,
     downloadFileViewModel: DownloadFileViewModel,
@@ -38,7 +40,11 @@ fun QuranReaderRoute(
     nextActionNavigation: NextActionNavigation
 ) {
     val state = rememberQuranReaderState(
-        mainViewModel, viewModel, ayahTranslationViewModel, downloadFileViewModel
+        session = session,
+        viewModel = viewModel,
+        ayahTranslationViewModel = ayahTranslationViewModel,
+        downloadFileViewModel = downloadFileViewModel,
+        isDeviceOffline = { mainViewModel.isDeviceOffline }
     )
     val uiState = state.uiState
     val insets by rememberReaderInsets(mainViewModel, uiState.isImmersive)
@@ -70,6 +76,7 @@ fun QuranReaderRoute(
 
     AyahTranslationSheetHost(
         mainViewModel = mainViewModel,
+        session = session,
         viewModel = ayahTranslationViewModel,
         onFontSettingsClick = {
             state.closeAyahTranslation()
@@ -78,7 +85,7 @@ fun QuranReaderRoute(
         },
         onDismiss = state::closeAyahTranslation
     )
-    ResourcesNextActionSheetHost(nextActionViewModel, mainViewModel, nextActionNavigation)
+    ResourcesNextActionSheetHost(nextActionViewModel, mainViewModel, session, nextActionNavigation)
     DownloadFileSheetHost(downloadFileViewModel, onDismissOffline = onOpenResources)
 }
 

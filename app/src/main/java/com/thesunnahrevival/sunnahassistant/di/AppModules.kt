@@ -29,9 +29,12 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.AyahTranslationViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.BackupRestoreViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.BookmarksViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DailyHadithViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.DefaultQuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.LastReadPageSaver
 import com.thesunnahrevival.sunnahassistant.viewmodels.PageTranslationViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranReaderViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SurahListViewModel
@@ -39,12 +42,13 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
 import com.thesunnahrevival.sunnahassistant.workers.QuranDownloader
 import com.thesunnahrevival.sunnahassistant.workers.WorkManagerQuranDownloader
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.module
 
 fun appModules(applicationContext: Context) =
-    listOf(dataModule(applicationContext), viewModelModule)
+    listOf(dataModule(applicationContext), sessionModule, viewModelModule)
 
 /**
  * Receivers, workers and widgets call `getInstance` themselves, so Koin must hand out those same
@@ -78,6 +82,13 @@ private fun dataModule(applicationContext: Context) = module {
     single { SurahRepository.getInstance(applicationContext) }
     single { ToDoNudgeRepository.getInstance(applicationContext) }
     single { TrainingInfoRepository.getInstance(applicationContext) }
+}
+
+/** The caller keeps the session: it gives the scope that the session ends with, and saves the last read page. */
+private val sessionModule = module {
+    factory<QuranSession> { (scope: CoroutineScope, lastReadPageSaver: LastReadPageSaver) ->
+        DefaultQuranSession(get(), get(), scope, lastReadPageSaver)
+    }
 }
 
 /** Factories, because the screen's `ViewModelStore` keeps the ViewModel, not Koin. See [injectedViewModel]. */
