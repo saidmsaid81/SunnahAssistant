@@ -359,7 +359,6 @@ private fun ToDoDropdownRow(
     val extendedColors = MaterialTheme.extendedColors
     var expanded by remember { mutableStateOf(false) }
 
-
     Box(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier

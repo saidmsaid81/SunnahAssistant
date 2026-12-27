@@ -65,7 +65,6 @@ fun PrayerSetupRoute(
     LaunchedEffect(locationUpdate) {
         if (locationUpdate is LocationUpdate.Saved) stopEditingCity()
     }
-    BackHandler(enabled = isEditingCity, onBack = ::stopEditingCity)
 
     val alertSound = getPrayerToneLabel(settings)
     val uiState = remember(settings, locationUpdate, isEditingCity, alertSound, context) {
@@ -86,11 +85,13 @@ fun PrayerSetupRoute(
             alertSound = alertSound
         )
     }
+    BackHandler(enabled = isEditingCity && uiState.city != null, onBack = ::stopEditingCity)
     PrayerSetupScreen(
         uiState = uiState,
         onCityClick = { isEditingCity = true },
         onCityInputChange = {
-            if (locationUpdate is LocationUpdate.Failed) viewModel.resetLocationUpdate()
+            // Also stops a search for what was typed before.
+            if (locationUpdate !is LocationUpdate.Idle) viewModel.resetLocationUpdate()
         },
         onCitySearch = viewModel::updateLocation,
         onCalculationMethodSelected = { index ->

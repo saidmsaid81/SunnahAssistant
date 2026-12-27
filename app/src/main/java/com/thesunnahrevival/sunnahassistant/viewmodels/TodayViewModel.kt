@@ -64,8 +64,10 @@ class TodayViewModel(
 
     /** Also keeps a nudge from taking its place at once. */
     fun dismissResourcesTip() {
-        dismissNudgesForToday()
-        firstRunGuide.dismissResourcesTip()
+        viewModelScope.launch(ioDispatcher) {
+            toDoNudgeRepository.dismissNudgesForToday()
+            firstRunGuide.dismissResourcesTip()
+        }
     }
 
     fun dismissNudgesForToday() {

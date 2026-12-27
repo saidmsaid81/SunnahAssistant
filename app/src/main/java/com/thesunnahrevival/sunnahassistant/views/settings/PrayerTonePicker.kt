@@ -119,7 +119,7 @@ private fun PrayerNotificationToneDialog(
         contentColor = extendedColors.textPrimary,
         title = {
             Text(
-                text = stringResource(R.string.notification_tone),
+                text = stringResource(R.string.alert_sound),
                 color = extendedColors.textPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold
