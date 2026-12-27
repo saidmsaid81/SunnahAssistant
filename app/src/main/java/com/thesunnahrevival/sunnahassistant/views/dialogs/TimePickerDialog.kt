@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
-import java.time.LocalTime
+import kotlinx.datetime.LocalTime
 
 private val PORTRAIT_WIDTH = 288.dp
 private val LANDSCAPE_WIDTH = 440.dp
@@ -60,7 +60,7 @@ fun TimePickerDialog(
                             setIs24HourView(DateFormat.is24HourFormat(context))
                             showTime(selectedTime)
                             setOnTimeChangedListener { _, hour, minute ->
-                                selectedTime = LocalTime.of(hour, minute)
+                                selectedTime = LocalTime(hour, minute)
                             }
                             timePicker = this
                         }

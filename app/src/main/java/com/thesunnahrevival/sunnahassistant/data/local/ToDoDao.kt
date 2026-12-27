@@ -11,7 +11,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.dto.ToDoDate
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.utilities.PRAYER_TIMES_REMINDERS_ID
 import kotlinx.coroutines.flow.Flow
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import java.util.TreeSet
 
 // Prayers without a time all sort equal. Their ids are negative and end in the prayer's index, so
@@ -51,7 +51,7 @@ interface ToDoDao {
         day: Int,
         month: Int,
         year: Int,
-        date: String = LocalDate.of(year, month + 1, day).toString(),
+        date: String = LocalDate(year, month + 1, day).toString(),
     ): Boolean
 
     @Query("SELECT * FROM reminders_table WHERE id = :id")
@@ -120,7 +120,7 @@ interface ToDoDao {
         day: Int,
         month: Int,
         year: Int,
-        date: String = LocalDate.of(year, month + 1, day).toString()
+        date: String = LocalDate(year, month + 1, day).toString()
     ): List<ToDo>
 
     @Query(
@@ -138,7 +138,7 @@ interface ToDoDao {
         day: Int,
         month: Int,
         year: Int,
-        date: String = LocalDate.of(year, month + 1, day).toString()
+        date: String = LocalDate(year, month + 1, day).toString()
     ): Long?
 
 
@@ -158,7 +158,7 @@ interface ToDoDao {
         day: Int,
         month: Int,
         year: Int,
-        date: String = LocalDate.of(year, month + 1, day).toString()
+        date: String = LocalDate(year, month + 1, day).toString()
     ): List<ToDo>
 
     @Query(

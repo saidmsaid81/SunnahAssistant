@@ -14,11 +14,11 @@ import com.thesunnahrevival.sunnahassistant.utilities.READING_MORNING_ADHKAAR_ID
 import com.thesunnahrevival.sunnahassistant.utilities.READING_SLEEPING_ADHKAAR_ID
 import com.thesunnahrevival.sunnahassistant.utilities.TemplateToDos
 import com.thesunnahrevival.sunnahassistant.utilities.getPrayerTimes
+import com.thesunnahrevival.sunnahassistant.utilities.today
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import java.time.LocalDate
 
 interface AdhkaarResourcesNextActionRepository {
 
@@ -116,12 +116,7 @@ private class DefaultAdhkaarResourcesNextActionRepository(
     private suspend fun MutableList<NextAction>.populateMorningAdhkaarActions() {
         val prayerTimeCalculator = getPrayerTimesCalculator() ?: return
 
-        val now = LocalDate.now()
-        val sunrise = prayerTimeCalculator.getSunrise(
-            day = now.dayOfMonth,
-            month = now.month.ordinal, // Repo expects 0-indexed months
-            year = now.year
-        ) ?: return
+        val sunrise = prayerTimeCalculator.getSunrise(today()) ?: return
 
         val prayerTimes = getPrayerTimes(
             context = applicationContext,

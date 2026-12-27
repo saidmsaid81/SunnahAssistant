@@ -32,12 +32,12 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.LocationSearchResu
 import com.thesunnahrevival.sunnahassistant.utilities.SUPPORT_EMAIL
 import com.thesunnahrevival.sunnahassistant.utilities.areNotificationsAllowed
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
+import com.thesunnahrevival.sunnahassistant.utilities.timeNow
 import com.thesunnahrevival.sunnahassistant.utilities.updatePrayerNotificationChannel
 import com.thesunnahrevival.sunnahassistant.viewmodels.LocationUpdate
 import com.thesunnahrevival.sunnahassistant.viewmodels.PrayerTimeSettingsViewModel
 import com.thesunnahrevival.sunnahassistant.views.openLinkOutsideApp
 import com.thesunnahrevival.sunnahassistant.views.utilities.CUSTOM_OFFSET_OPTION
-import java.time.LocalTime
 
 private const val ADHAN_AUDIO_CREDIT_URL =
     "https://archive.org/details/azaan-of-world-mosques-english"
@@ -179,7 +179,7 @@ fun PrayerTimeSettingsRoute(
             isUpdatingLocation = locationUpdate is LocationUpdate.InProgress,
             locationError = (locationUpdate as? LocationUpdate.Failed)?.reason?.getMessage(context),
             customTime = remember(settings, dialogPrayerIndex) {
-                settings?.getPrayerCustomTime(dialogPrayerIndex) ?: LocalTime.now()
+                settings?.getPrayerCustomTime(dialogPrayerIndex) ?: timeNow()
             },
             offsetInMinutes = settings?.prayerTimeOffsetsInMinutes
                 ?.getOrNull(dialogPrayerIndex) ?: 0

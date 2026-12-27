@@ -2,7 +2,7 @@ package com.thesunnahrevival.sunnahassistant.data.repositories
 
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 interface PrayerTimesRepository {
 

@@ -13,6 +13,7 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.TRACK_READ_SURAH_P
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.utilities.NOTIFICATION_PERMISSION_REQUESTS_COUNT_KEY
 import com.thesunnahrevival.sunnahassistant.utilities.ReminderScheduler
+import com.thesunnahrevival.sunnahassistant.utilities.today
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -22,7 +23,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 /** Stored instead of the number of requests when the user does not want to be asked again. */
 private const val NEVER_ASK_AGAIN = -1L
@@ -64,7 +64,7 @@ class AppViewModel(
     init {
         viewModelScope.launch(ioDispatcher) {
             resourcesRepository.prepopulateResourcesData()
-            val todayDate = LocalDate.now().toString()
+            val todayDate = today().toString()
             flagRepository.clearFlagsMatching(Regex("$TRACK_READ_SURAH_PREFIX-(?!$todayDate).*"))
         }
     }

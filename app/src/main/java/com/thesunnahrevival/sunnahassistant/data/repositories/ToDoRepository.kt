@@ -8,17 +8,19 @@ import com.thesunnahrevival.sunnahassistant.data.local.SunnahAssistantDatabase
 import com.thesunnahrevival.sunnahassistant.data.local.ToDoDao
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
 import com.thesunnahrevival.sunnahassistant.data.model.dto.PrayerTimeCalculator
-import com.thesunnahrevival.sunnahassistant.data.model.dto.ToDoDate
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
+import com.thesunnahrevival.sunnahassistant.utilities.toDoDay
+import com.thesunnahrevival.sunnahassistant.utilities.toDoMonth
+import com.thesunnahrevival.sunnahassistant.utilities.today
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.util.Calendar
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import java.util.Date
-import java.util.GregorianCalendar
 import java.util.TreeSet
 
 /** Everything that reads or changes to-dos shares this one instance. */
@@ -51,23 +53,11 @@ interface ToDoRepository {
 
     fun getCompleteToDosOnDay(date: LocalDate, category: String): PagingSource<Int, ToDo>
 
-    fun getToDosOnDayValue(numberOfTheWeekDay: String, day: Int, month: Int, year: Int): List<ToDo>
+    fun getToDosOnDayValue(date: LocalDate): List<ToDo>
 
-    suspend fun getNextTimeForToDosForDay(
-        offsetFromMidnight: Long,
-        numberOfTheWeekDay: String,
-        day: Int,
-        month: Int,
-        year: Int
-    ): Long?
+    suspend fun getNextTimeForToDosForDay(offsetFromMidnight: Long, date: LocalDate): Long?
 
-    suspend fun getNextScheduledToDosForDay(
-        timeForToDos: Long,
-        numberOfTheWeekDay: String,
-        day: Int,
-        month: Int,
-        year: Int
-    ): List<ToDo>
+    suspend fun getNextScheduledToDosForDay(timeForToDos: Long, date: LocalDate): List<ToDo>
 
     suspend fun markAsComplete(id: Int)
 
@@ -77,7 +67,7 @@ interface ToDoRepository {
 
     suspend fun updatePrayerDetails(oldPrayerDetails: ToDo, newPrayerDetails: ToDo)
 
-    fun getPrayerTimesValue(day: Int, month: Int, year: Int, categoryName: String): List<ToDo>
+    fun getPrayerTimesValue(date: LocalDate, categoryName: String): List<ToDo>
 
     suspend fun updatePrayerNames(oldPrayerNames: Array<String>, newPrayerNames: Array<String>)
 
@@ -127,9 +117,10 @@ private class DefaultToDoRepository(
     override suspend fun deleteListOfToDos(toDos: List<ToDo>) = mToDoDao.deleteListOfToDos(toDos)
 
     override fun areThereToDosOnDay(date: LocalDate): Boolean {
-        val (day, month, year, dayOfWeek) = getToDoDate(date.toDate())
         val excludedCategory = applicationContext.getString(R.string.prayer)
-        return mToDoDao.thereToDosOnDay(excludedCategory, dayOfWeek.toString(), day, month, year)
+        return mToDoDao.thereToDosOnDay(
+            excludedCategory, date.weekDayNumber, date.day, date.toDoMonth, date.year
+        )
     }
 
     override fun getToDoFlow(id: Int) = mToDoDao.getToDoFlow(id)
@@ -144,64 +135,43 @@ private class DefaultToDoRepository(
 
     override fun getIncompleteToDosOnDay(date: LocalDate, category: String): PagingSource<Int, ToDo> {
         generatePrayerTimesInBackground(date)
-        val (day, month, year, dayOfWeek) = getToDoDate(date.toDate())
         return mToDoDao.getIncompleteToDosOnDay(
-            dayOfWeek.toString(), day, month, year, category, date.toString()
+            date.weekDayNumber, date.day, date.toDoMonth, date.year, category, date.toString()
         )
     }
 
     override fun getCompleteToDosOnDay(date: LocalDate, category: String): PagingSource<Int, ToDo> {
         generatePrayerTimesInBackground(date)
-        val (day, month, year, dayOfWeek) = getToDoDate(date.toDate())
         return mToDoDao.getCompleteToDosOnDay(
-            dayOfWeek.toString(), day, month, year, category, date.toString()
+            date.weekDayNumber, date.day, date.toDoMonth, date.year, category, date.toString()
         )
     }
 
-    override fun getToDosOnDayValue(
-        numberOfTheWeekDay: String,
-        day: Int,
-        month: Int,
-        year: Int
-    ): List<ToDo> {
-        generatePrayerTimes(GregorianCalendar(year, month, day).time)
-        return mToDoDao.getToDosOnDayValue(numberOfTheWeekDay, day, month, year)
+    override fun getToDosOnDayValue(date: LocalDate): List<ToDo> {
+        generatePrayerTimes(date)
+        return mToDoDao.getToDosOnDayValue(date.weekDayNumber, date.day, date.toDoMonth, date.year)
     }
 
     override suspend fun getNextTimeForToDosForDay(
         offsetFromMidnight: Long,
-        numberOfTheWeekDay: String,
-        day: Int,
-        month: Int,
-        year: Int
+        date: LocalDate
     ): Long? {
-        generatePrayerTimes(GregorianCalendar(year, month, day).time)
+        generatePrayerTimes(date)
         return mToDoDao.getNextTimeForToDoForDay(
-            offsetFromMidnight,
-            numberOfTheWeekDay,
-            day,
-            month,
-            year
+            offsetFromMidnight, date.weekDayNumber, date.day, date.toDoMonth, date.year
         )
     }
 
     override suspend fun getNextScheduledToDosForDay(
         timeForToDos: Long,
-        numberOfTheWeekDay: String,
-        day: Int,
-        month: Int,
-        year: Int
+        date: LocalDate
     ) = mToDoDao.getNextScheduledToDosForDay(
-        timeForToDos,
-        numberOfTheWeekDay,
-        day,
-        month,
-        year
+        timeForToDos, date.weekDayNumber, date.day, date.toDoMonth, date.year
     )
 
     override suspend fun markAsComplete(id: Int) {
         val toDo = mToDoDao.getToDoById(id) ?: return
-        val completedDates = TreeSet(toDo.completedDates).apply { add(LocalDate.now().toString()) }
+        val completedDates = TreeSet(toDo.completedDates).apply { add(today().toString()) }
         updateToDo(toDo.copy(completedDates = completedDates))
     }
 
@@ -219,37 +189,25 @@ private class DefaultToDoRepository(
         )
     }
 
-    override fun getPrayerTimesValue(day: Int, month: Int, year: Int, categoryName: String): List<ToDo> {
-        generatePrayerTimes(GregorianCalendar(year, month, day).time)
-        return mToDoDao.getPrayerTimesValue(day, month, year, categoryName)
+    override fun getPrayerTimesValue(date: LocalDate, categoryName: String): List<ToDo> {
+        generatePrayerTimes(date)
+        return mToDoDao.getPrayerTimesValue(date.day, date.toDoMonth, date.year, categoryName)
     }
 
     /** The list updates by itself once they are saved. */
     private fun generatePrayerTimesInBackground(date: LocalDate) {
-        CoroutineScope(Dispatchers.IO).launch { generatePrayerTimes(date.toDate()) }
+        CoroutineScope(Dispatchers.IO).launch { generatePrayerTimes(date) }
     }
 
-    private fun LocalDate.toDate(): Date = GregorianCalendar(year, month.ordinal, dayOfMonth).time
-
-    private fun generatePrayerTimes(date: Date) {
+    private fun generatePrayerTimes(date: LocalDate) {
         val settings = appSettingsDao.getSettingsValue()
         if (settings != null && settings.isAutomaticPrayerAlertsEnabled && settings.formattedAddress?.isNotBlank() == true) {
-            val (day, month, year) = getToDoDate(date)
             val therePrayerToDosOnDay =
-                mToDoDao.therePrayerToDosOnDay(prayerCategory, day, month, year)
-            if (!therePrayerToDosOnDay && date.after(settings.generatePrayerToDosAfter)) {
-                val prayerTimes =
-                    getPrayerRemindersList(
-                        day,
-                        month,
-                        year,
-                        settings,
-                        prayerNames,
-                        prayerCategory,
-                        settings.enablePrayerTimeAlertsFor,
-                        settings.prayerTimeOffsetsInMinutes
-                    )
-                mToDoDao.insertToDosList(prayerTimes)
+                mToDoDao.therePrayerToDosOnDay(
+                    prayerCategory, date.day, date.toDoMonth, date.year
+                )
+            if (!therePrayerToDosOnDay && isAfter(date, settings.generatePrayerToDosAfter)) {
+                mToDoDao.insertToDosList(getPrayerToDos(settings, date))
             }
         }
     }
@@ -260,23 +218,14 @@ private class DefaultToDoRepository(
             mToDoDao.deleteAllPrayerTimes()
             return
         }
-        val todayDate = LocalDate.now()
+        val todayDate = today()
         val upcomingPrayerDatesList = mToDoDao.getUpcomingPrayerDates(
-            todayDate.dayOfMonth, todayDate.month.ordinal, todayDate.year
+            todayDate.day, todayDate.toDoMonth, todayDate.year
         )
 
         for (upcomingPrayerDate in upcomingPrayerDatesList) {
-            val prayerRemindersList = getPrayerRemindersList(
-                day = upcomingPrayerDate.day,
-                month = upcomingPrayerDate.month,
-                year = upcomingPrayerDate.year,
-                settings = settings,
-                prayerNames = prayerNames,
-                prayerCategory = prayerCategory,
-                enablePrayerTimeAlertsFor = settings.enablePrayerTimeAlertsFor,
-                offsetInMinutesForPrayer = settings.prayerTimeOffsetsInMinutes
-            )
-            for (prayerReminder in prayerRemindersList) {
+            val date = with(upcomingPrayerDate) { LocalDate(year, month + 1, day) }
+            for (prayerReminder in getPrayerToDos(settings, date)) {
                 mToDoDao.updateGeneratedPrayerTime(
                     prayerReminder.id,
                     prayerReminder.timeInSeconds,
@@ -296,48 +245,24 @@ private class DefaultToDoRepository(
     }
 
     override fun getSunriseTime(settings: AppSettings, date: LocalDate): Long? =
-        createPrayerTimeCalculator(settings).getSunrise(date.dayOfMonth, date.month.ordinal, date.year)
+        createPrayerTimeCalculator(settings).getSunrise(date)
 
     override fun getAdhanTimes(settings: AppSettings, date: LocalDate): AdhanTimes? =
-        createPrayerTimeCalculator(settings).getAdhanTimes(date.dayOfMonth, date.month.ordinal, date.year)
+        createPrayerTimeCalculator(settings).getAdhanTimes(date)
 
     private fun createPrayerTimeCalculator(settings: AppSettings) =
         PrayerTimeCalculator(settings, prayerNames, prayerCategory)
 
-    private fun getPrayerRemindersList(
-        day: Int,
-        month: Int,
-        year: Int,
-        settings: AppSettings,
-        prayerNames: Array<String>,
-        prayerCategory: String,
-        enablePrayerTimeAlertsFor: BooleanArray,
-        offsetInMinutesForPrayer: IntArray
-    ): ArrayList<ToDo> {
-
-        val prayerTimeCalculator = PrayerTimeCalculator(
-            settings = settings,
-            prayerNames = prayerNames,
-            categoryName = prayerCategory
+    private fun getPrayerToDos(settings: AppSettings, date: LocalDate): List<ToDo> =
+        createPrayerTimeCalculator(settings).getPrayerTimeToDos(
+            date, settings.enablePrayerTimeAlertsFor, settings.prayerTimeOffsetsInMinutes
         )
-        return prayerTimeCalculator.getPrayerTimeToDos(
-            day,
-            month,
-            year,
-            enablePrayerTimeAlertsFor,
-            offsetInMinutesForPrayer
-        )
-    }
 
-    private fun getToDoDate(date: Date): ToDoDate {
-        val calendar = GregorianCalendar()
-        calendar.time = date
-        val day = calendar.get(Calendar.DAY_OF_MONTH)
-        val month = calendar.get(Calendar.MONTH)
-        val year = calendar.get(Calendar.YEAR)
-        val dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK).toString()
-        return ToDoDate(day, month, year, dayOfWeek)
-    }
+    private fun isAfter(date: LocalDate, instant: Date): Boolean =
+        date.atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds() > instant.time
+
+    private val LocalDate.weekDayNumber: String
+        get() = dayOfWeek.toDoDay.toString()
 
     override suspend fun updateCategory(oldCategory: String, newCategory: String) =
         mToDoDao.updateCategory(oldCategory, newCategory)

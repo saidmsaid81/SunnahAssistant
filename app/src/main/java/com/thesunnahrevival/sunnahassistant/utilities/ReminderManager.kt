@@ -22,7 +22,10 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.receivers.ToDoBroadcastReceiver
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import java.util.*
+import kotlin.time.Duration.Companion.days
 
 class ReminderManager private constructor() {
 
@@ -40,22 +43,16 @@ class ReminderManager private constructor() {
         val settings = SettingsRepository.getInstance(applicationContext).getSettings()
         val isForegroundEnabled = settings?.showNextToDoNotification ?: false
 
-        val timeInMilliseconds = System.currentTimeMillis()
+        val today = today()
+        val tomorrow = (currentInstant() + 1.days).toLocalDateTime(TimeZone.currentSystemDefault()).date
         var dayString = applicationContext.getString(R.string.at)
 
         val nextTimeForToDoToday = repository.getNextTimeForToDosForDay(
-            calculateOffsetFromMidnight(),
-            dayOfTheWeek.toString(),
-            getDayDate(timeInMilliseconds),
-            getMonthNumber(timeInMilliseconds), Integer.parseInt(getYear(timeInMilliseconds))
+            timeNow().toToDoSeconds(), today
         )
 
         val nextTimeForToDoTomorrow = repository.getNextTimeForToDosForDay(
-            -(86400 - calculateOffsetFromMidnight()),
-            tomorrowDayOfTheWeek.toString(),
-            getDayDate(timeInMilliseconds + 86400000),
-            getMonthNumber(timeInMilliseconds + 86400000),
-            Integer.parseInt(getYear(timeInMilliseconds + 86400000))
+            -(86400 - timeNow().toToDoSeconds()), tomorrow
         )
 
         val nextScheduledToDos = arrayListOf<ToDo>()
@@ -69,20 +66,14 @@ class ReminderManager private constructor() {
                 ?: (24 * 60 * 60)) -> {
                 isNextToDoTomorrow = true
                 nextScheduledToDos.addAll(
-                    getTomorrowsReminders(repository, nextTimeForToDoTomorrow, timeInMilliseconds)
+                    repository.getNextScheduledToDosForDay(nextTimeForToDoTomorrow, tomorrow)
                 )
             }
 
             nextTimeForToDoToday != null -> {
                 //Get Today Reminders
                 nextScheduledToDos.addAll(
-                    repository.getNextScheduledToDosForDay(
-                        nextTimeForToDoToday,
-                        dayOfTheWeek.toString(),
-                        getDayDate(timeInMilliseconds),
-                        getMonthNumber(timeInMilliseconds),
-                        Integer.parseInt(getYear(timeInMilliseconds))
-                    )
+                    repository.getNextScheduledToDosForDay(nextTimeForToDoToday, today)
                 )
 
                 //Check to see if tomorrows reminders trigger time is offset to same as today reminders
@@ -90,11 +81,7 @@ class ReminderManager private constructor() {
                     ((24 * 60 * 60) + nextTimeForToDoTomorrow) == nextTimeForToDoToday
                 ) {
                     nextScheduledToDos.addAll(
-                        getTomorrowsReminders(
-                            repository,
-                            nextTimeForToDoTomorrow,
-                            timeInMilliseconds
-                        )
+                        repository.getNextScheduledToDosForDay(nextTimeForToDoTomorrow, tomorrow)
                     )
                 }
             }
@@ -102,7 +89,7 @@ class ReminderManager private constructor() {
             nextTimeForToDoTomorrow != null -> {
                 isNextToDoTomorrow = true
                 nextScheduledToDos.addAll(
-                    getTomorrowsReminders(repository, nextTimeForToDoTomorrow, timeInMilliseconds)
+                    repository.getNextScheduledToDosForDay(nextTimeForToDoTomorrow, tomorrow)
                 )
             }
         }
@@ -123,18 +110,6 @@ class ReminderManager private constructor() {
             updateWidgets(applicationContext)
         }
     }
-
-    private suspend fun getTomorrowsReminders(
-        repository: ToDoRepository,
-        nextTimeForReminderTomorrow: Long,
-        timeInMilliseconds: Long
-    ) = repository.getNextScheduledToDosForDay(
-        nextTimeForReminderTomorrow,
-        tomorrowDayOfTheWeek.toString(),
-        getDayDate(timeInMilliseconds + 86400000),
-        getMonthNumber(timeInMilliseconds + 86400000),
-        Integer.parseInt(getYear(timeInMilliseconds + 86400000))
-    )
 
     private fun scheduleTheNextReminder(
         settings: AppSettings, nextScheduledToDos: List<ToDo>,
@@ -201,7 +176,7 @@ class ReminderManager private constructor() {
                     texts = mapOf(),
                     categories = mapOf(),
                     timeInMilliseconds =
-                    (-TimeZone.getDefault().rawOffset + 10).toLong() + (9 * 60 * 60 * 1000), //9AM local time
+                    (-java.util.TimeZone.getDefault().rawOffset + 10).toLong() + (9 * 60 * 60 * 1000), //9AM local time
                     notificationUri = it,
                     isVibrate = isVibrate,
                     doNotDisturbMinutes = settings.doNotDisturbMinutes,
@@ -332,7 +307,7 @@ class ReminderManager private constructor() {
         midnight[Calendar.MINUTE] = 0
         midnight[Calendar.SECOND] = 0
         midnight[Calendar.MILLISECOND] = 0
-        midnight.timeZone = TimeZone.getTimeZone("UTC")
+        midnight.timeZone = java.util.TimeZone.getTimeZone("UTC")
         return midnight.timeInMillis
     }
 

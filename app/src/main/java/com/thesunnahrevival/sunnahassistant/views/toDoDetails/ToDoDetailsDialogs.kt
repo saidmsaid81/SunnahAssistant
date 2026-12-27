@@ -12,8 +12,8 @@ import com.thesunnahrevival.sunnahassistant.views.dialogs.EnterOffsetDialog
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SelectDaysDialog
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantAlertDialog
 import com.thesunnahrevival.sunnahassistant.views.dialogs.TimePickerDialog
-import java.time.LocalDate
-import java.time.LocalTime
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 
 enum class ToDoDetailsDialog {
     ADD_CATEGORY, DATE, DAYS, TIME, CUSTOM_OFFSET, DELETE_ONE_TIME, DELETE_REPEATING

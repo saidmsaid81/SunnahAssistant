@@ -17,13 +17,13 @@ import com.thesunnahrevival.sunnahassistant.utilities.READING_SURATUL_MULK_ID
 import com.thesunnahrevival.sunnahassistant.utilities.TAHAJJUD_ID
 import com.thesunnahrevival.sunnahassistant.utilities.TemplateToDos
 import com.thesunnahrevival.sunnahassistant.utilities.getPrayerTimes
+import com.thesunnahrevival.sunnahassistant.utilities.today
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
-import java.time.DayOfWeek
+import kotlinx.datetime.DayOfWeek
 import java.time.Instant
-import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 const val NUDGE_DISMISSED_DATE_KEY = "nudge-dismissed-date"
@@ -61,7 +61,7 @@ class ToDoNudgeRepository private constructor(
         val dismissedDateFlow = flagRepository.getLongFlagFlow(NUDGE_DISMISSED_DATE_KEY)
 
         return combine(templateToDoIdsFlow, dismissedDateFlow) { existingTemplateIds, dismissedDate ->
-            val isDismissedToday = dismissedDate == LocalDate.now().toEpochDay()
+            val isDismissedToday = dismissedDate == today().toEpochDays()
             if (isDismissedToday) {
                 null
             } else {
@@ -166,7 +166,7 @@ class ToDoNudgeRepository private constructor(
     }
 
     private fun isThursdayNightToFridayMaghrib(): Boolean {
-        val now = LocalDate.now()
+        val now = today()
         val day = now.dayOfWeek
 
         if (day != DayOfWeek.THURSDAY && day != DayOfWeek.FRIDAY) {
@@ -186,7 +186,7 @@ class ToDoNudgeRepository private constructor(
     }
 
     private fun isSundayOrWednesday(): Boolean {
-        val day = LocalDate.now().dayOfWeek
+        val day = today().dayOfWeek
         return day == DayOfWeek.SUNDAY || day == DayOfWeek.WEDNESDAY
     }
 
@@ -207,16 +207,11 @@ class ToDoNudgeRepository private constructor(
     private suspend fun getSunrise(): Long? {
         val prayerTimeCalculator = getPrayerTimesCalculator() ?: return null
 
-        val now = LocalDate.now()
-        return prayerTimeCalculator.getSunrise(
-            day = now.dayOfMonth,
-            month = now.month.ordinal,
-            year = now.year
-        )
+        return prayerTimeCalculator.getSunrise(today())
     }
 
     suspend fun dismissNudgesForToday() {
-        flagRepository.setFlag(NUDGE_DISMISSED_DATE_KEY, LocalDate.now().toEpochDay())
+        flagRepository.setFlag(NUDGE_DISMISSED_DATE_KEY, today().toEpochDays())
     }
 
     data class Nudge(

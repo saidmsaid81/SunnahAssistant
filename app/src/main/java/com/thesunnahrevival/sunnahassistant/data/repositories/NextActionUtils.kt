@@ -7,8 +7,9 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActio
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.utilities.BEFORE_SLEEPING_ADHKAAR_CHAPTER_ID
 import com.thesunnahrevival.sunnahassistant.utilities.getPrayerTimes
+import com.thesunnahrevival.sunnahassistant.utilities.today
+import kotlinx.datetime.LocalDate
 import java.time.Instant
-import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 const val FAJR_INDEX = '0'
@@ -22,7 +23,7 @@ const val TRACK_READ_SURAH_PREFIX = "track-read-surah"
 internal const val SURATUL_MULK_FIRST_PAGE = 562
 internal const val SURATUL_SAJDAH_FIRST_PAGE = 415
 
-private fun getTrackReadSurahKey(date: LocalDate = LocalDate.now()): String =
+private fun getTrackReadSurahKey(date: LocalDate = today()): String =
     "$TRACK_READ_SURAH_PREFIX-$date"
 
 internal val TRACK_READ_SURAH_MULK_KEY: String
@@ -64,7 +65,7 @@ internal fun getSuratulSajdahNavigateAction(): NextAction = NextAction(
 )
 
 internal fun MutableList<NextAction>.addMarkAsCompleteIfEligible(toDo: ToDo?) {
-    if (toDo != null && !toDo.isAutomaticToDo && !toDo.isComplete(LocalDate.now())) {
+    if (toDo != null && !toDo.isAutomaticToDo && !toDo.isComplete(today())) {
         add(
             NextAction(
                 titleResId = R.string.mark_as_complete,

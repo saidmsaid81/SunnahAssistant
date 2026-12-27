@@ -82,21 +82,12 @@ internal suspend fun fetchDateFromDatabase(
         generateDateText(includeGregorianDate = false) else null
 
     val nextToDo = if (appSettings?.isShowNextToDoWidget == true) {
-        val timeInMilliseconds = System.currentTimeMillis()
-
+        val today = today()
         val nextTimeForToDoToday = repository.getNextTimeForToDosForDay(
-            calculateOffsetFromMidnight(),
-            dayOfTheWeek.toString(),
-            getDayDate(timeInMilliseconds),
-            getMonthNumber(timeInMilliseconds),
-            Integer.parseInt(getYear(timeInMilliseconds))
+            timeNow().toToDoSeconds(), today
         )
         repository.getNextScheduledToDosForDay(
-            nextTimeForToDoToday ?: -1,
-            dayOfTheWeek.toString(),
-            getDayDate(timeInMilliseconds),
-            getMonthNumber(timeInMilliseconds),
-            getYear(timeInMilliseconds).toInt()
+            nextTimeForToDoToday ?: -1, today
         ).firstOrNull()
     } else null
     val toDoName = nextToDo?.name

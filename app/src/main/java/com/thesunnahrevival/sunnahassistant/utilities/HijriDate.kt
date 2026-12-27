@@ -1,9 +1,8 @@
 package com.thesunnahrevival.sunnahassistant.utilities
 
 import com.github.msarhan.ummalqura.calendar.UmmalquraCalendar
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import java.util.Calendar
-import java.util.GregorianCalendar
 import java.util.Locale
 
 /** A date in the Umm al-Qura calendar. [month] is 1 for Muharram to 12 for Dhul-Hijjah. */
@@ -15,7 +14,7 @@ data class HijriDate(val year: Int, val month: Int, val day: Int, val monthName:
  */
 fun LocalDate.toHijriDate(locale: Locale = getLocale()): HijriDate {
     val calendar = UmmalquraCalendar()
-    calendar.time = GregorianCalendar(year, monthValue - 1, dayOfMonth).time
+    calendar.time = toJavaCalendar().time
     return HijriDate(
         year = calendar.get(Calendar.YEAR),
         month = calendar.get(Calendar.MONTH) + 1,

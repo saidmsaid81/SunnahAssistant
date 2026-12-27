@@ -32,9 +32,9 @@ import com.thesunnahrevival.sunnahassistant.utilities.isReminderDisabled
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.views.dialogs.DeleteToDoDialog
-import java.time.LocalDate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 
 /**
  * The to-dos of the selected day, with everything that can be done to them. Today and Calendar share
@@ -127,7 +127,7 @@ fun ToDoListHost(
         completeToDos = completeToDos,
         snackbarHostState = snackbarHostState,
         formatTime = { millis -> formatTimeInMilliseconds(context, millis) },
-        isReminderDisabled = { toDo -> isReminderDisabled(context, toDo) },
+        isReminderDisabled = ::isReminderDisabled,
         formatAdhanCountdown = { minutes ->
             resources.getString(R.string.adhan_in, formatDuration(resources, minutes))
         },

@@ -9,8 +9,8 @@ import com.thesunnahrevival.sunnahassistant.utilities.READING_SURATUL_KAHF_ID
 import com.thesunnahrevival.sunnahassistant.utilities.READING_SURATUL_MULK_ID
 import com.thesunnahrevival.sunnahassistant.utilities.TemplateToDos
 import com.thesunnahrevival.sunnahassistant.utilities.getPrayerTimes
-import java.time.DayOfWeek
-import java.time.LocalDate
+import com.thesunnahrevival.sunnahassistant.utilities.today
+import kotlinx.datetime.DayOfWeek
 
 private const val SURATUL_KAHF_LAST_PAGE = 304
 private const val SURATUL_MULK_LAST_PAGE = 564
@@ -100,7 +100,7 @@ private class DefaultResourcesNextActionRepository(
     }
 
     private suspend fun MutableList<NextAction>.populateSuratulKahfActions() {
-        val now = LocalDate.now()
+        val now = today()
         val day = now.dayOfWeek
 
         if (day != DayOfWeek.THURSDAY && day != DayOfWeek.FRIDAY) return

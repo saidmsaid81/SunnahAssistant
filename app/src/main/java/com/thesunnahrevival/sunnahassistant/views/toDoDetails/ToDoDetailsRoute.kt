@@ -27,6 +27,8 @@ import com.thesunnahrevival.sunnahassistant.utilities.SUPPORT_EMAIL
 import com.thesunnahrevival.sunnahassistant.utilities.areNotificationsAllowed
 import com.thesunnahrevival.sunnahassistant.utilities.cancelNotificationIfCompletedToday
 import com.thesunnahrevival.sunnahassistant.utilities.formatDate
+import com.thesunnahrevival.sunnahassistant.utilities.timeNow
+import com.thesunnahrevival.sunnahassistant.utilities.toDoMonth
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoDetailsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoForm
@@ -39,8 +41,9 @@ import com.thesunnahrevival.sunnahassistant.views.utilities.CUSTOM_OFFSET_OPTION
 import com.thesunnahrevival.sunnahassistant.views.utilities.NO_NOTIFICATION_OPTION
 import com.thesunnahrevival.sunnahassistant.views.utilities.offsetByNotifyOption
 import com.thesunnahrevival.sunnahassistant.views.utilities.rememberToDoLinkOpener
-import java.time.LocalDate
-import java.time.LocalTime
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 
 private const val LOG_TAG = "ToDoDetailsRoute"
 
@@ -177,7 +180,7 @@ fun ToDoDetailsRoute(
         },
         onDateSelected = { date ->
             openDialog = null
-            viewModel.updateForm { withDate(date.dayOfMonth, date.month.ordinal, date.year) }
+            viewModel.updateForm { withDate(date.day, date.toDoMonth, date.year) }
         },
         onDaysSelected = { days ->
             if (days.isEmpty()) {
@@ -277,7 +280,7 @@ private fun getDialogsUiState(
     date = remember(form) { form.pickerDate },
     isMonthly = form.frequency == Frequency.Monthly,
     showHijriDate = showHijriDate,
-    time = remember(form.time) { form.time ?: LocalTime.now() },
+    time = remember(form.time) { form.time ?: timeNow() },
     customScheduleDays = form.customScheduleDays,
     offsetInMinutes = form.offsetInMinutes,
     deletionDateLabel = remember(shownDate) { shownDate.formatDate() },
@@ -287,9 +290,9 @@ private fun getDialogsUiState(
 /** The monthly picker only shows days, in a month that has all 31 and starts on a Sunday. */
 private val ToDoForm.pickerDate: LocalDate
     get() = if (frequency == Frequency.Monthly) {
-        LocalDate.of(2017, 1, day.coerceIn(1, 31))
+        LocalDate(2017, 1, day.coerceIn(1, 31))
     } else {
-        clampCalendarDate(LocalDate.of(year, 1, 1).plusMonths(month.toLong()).plusDays(day - 1L))
+        clampCalendarDate(LocalDate(year, 1, 1).plus(month, DateTimeUnit.MONTH).plus(day - 1, DateTimeUnit.DAY))
     }
 
 private val ToDoFormError.message: Int

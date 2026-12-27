@@ -5,11 +5,13 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.repositories.StoredNamesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoTemplateRepository
+import com.thesunnahrevival.sunnahassistant.utilities.toDoMonth
+import com.thesunnahrevival.sunnahassistant.utilities.today
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 /** Which to-dos the lists show. An empty [category] stands for all of them. */
 data class ToDoListFilter(val date: LocalDate, val category: String)
@@ -24,11 +26,11 @@ class ToDoSession(
     private val templateRepository: ToDoTemplateRepository,
     private val storedNamesRepository: StoredNamesRepository
 ) {
-    private val _listFilter = MutableStateFlow(ToDoListFilter(date = LocalDate.now(), category = ""))
+    private val _listFilter = MutableStateFlow(ToDoListFilter(date = today(), category = ""))
     val listFilter: StateFlow<ToDoListFilter> = _listFilter.asStateFlow()
 
     /** What To-Do Details opens with. */
-    var selectedToDo: ToDo = createEmptyToDo(LocalDate.now(), storedNamesRepository.uncategorized)
+    var selectedToDo: ToDo = createEmptyToDo(today(), storedNamesRepository.uncategorized)
         private set
 
     /** True when [selectedToDo] is a suggestion or needs fixing, so that saving it always counts. */
@@ -74,8 +76,8 @@ class ToDoSession(
         name = "",
         frequency = Frequency.OneTime,
         category = category,
-        day = date.dayOfMonth,
-        month = date.month.ordinal,
+        day = date.day,
+        month = date.toDoMonth,
         year = date.year
     )
 }

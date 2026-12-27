@@ -4,7 +4,7 @@ import android.content.Context
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
-import java.util.Calendar
+import kotlinx.datetime.DayOfWeek
 import java.util.TreeSet
 
 
@@ -85,7 +85,7 @@ class TemplateToDos {
         )
 
         var listOfDays = TreeSet<Int>()
-        listOfDays.add(Calendar.FRIDAY)
+        listOfDays.add(DayOfWeek.FRIDAY.toDoDay)
         toDoMap[READING_SURATUL_KAHF_ID] = Pair(
             R.drawable.ic_quran,
             createReminder(
@@ -101,8 +101,8 @@ class TemplateToDos {
 
 
         listOfDays = TreeSet<Int>()
-        listOfDays.add(Calendar.SUNDAY)
-        listOfDays.add(Calendar.WEDNESDAY)
+        listOfDays.add(DayOfWeek.SUNDAY.toDoDay)
+        listOfDays.add(DayOfWeek.WEDNESDAY.toDoDay)
         toDoMap[FASTING_MONDAYS_THURSDAYS_ID] = Pair(
             R.drawable.ic_fasting,
             createReminder(

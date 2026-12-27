@@ -52,25 +52,26 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.utilities.toHijriDate
+import com.thesunnahrevival.sunnahassistant.utilities.today
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
+import kotlinx.datetime.yearMonth
 import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.Month
 import java.util.Locale
 
 const val MIN_CALENDAR_YEAR = 1970
 const val MAX_CALENDAR_YEAR = 2069
 
-private val MIN_CALENDAR_YEAR_MONTH = YearMonth(MIN_CALENDAR_YEAR, Month.JANUARY)
-private val MAX_CALENDAR_YEAR_MONTH = YearMonth(MAX_CALENDAR_YEAR, Month.DECEMBER)
-private val MIN_CALENDAR_DATE: LocalDate = LocalDate.of(MIN_CALENDAR_YEAR, 1, 1)
-private val MAX_CALENDAR_DATE: LocalDate = LocalDate.of(MAX_CALENDAR_YEAR, 12, 31)
-private val ONE_MONTH_YEAR_MONTH = YearMonth(2017, Month.JANUARY)
+private val MIN_CALENDAR_YEAR_MONTH = YearMonth(MIN_CALENDAR_YEAR, 1)
+private val MAX_CALENDAR_YEAR_MONTH = YearMonth(MAX_CALENDAR_YEAR, 12)
+private val MIN_CALENDAR_DATE: LocalDate = LocalDate(MIN_CALENDAR_YEAR, 1, 1)
+private val MAX_CALENDAR_DATE: LocalDate = LocalDate(MAX_CALENDAR_YEAR, 12, 31)
+private val ONE_MONTH_YEAR_MONTH = YearMonth(2017, 1)
 
-fun clampCalendarDate(date: LocalDate, fallback: LocalDate = LocalDate.now()): LocalDate {
-    return if (date.isBefore(MIN_CALENDAR_DATE) || date.isAfter(MAX_CALENDAR_DATE)) {
+fun clampCalendarDate(date: LocalDate, fallback: LocalDate = today()): LocalDate {
+    return if (date < MIN_CALENDAR_DATE || date > MAX_CALENDAR_DATE) {
         fallback
     } else {
         date
@@ -82,9 +83,9 @@ fun formatHijriMonthRange(
     monthNumber: Int,
     locale: Locale = getLocale()
 ): String {
-    val firstDay = LocalDate.of(year, monthNumber, 1)
+    val firstDay = LocalDate(year, monthNumber, 1)
     val start = firstDay.toHijriDate(locale)
-    val end = firstDay.withDayOfMonth(firstDay.lengthOfMonth()).toHijriDate(locale)
+    val end = firstDay.yearMonth.lastDay.toHijriDate(locale)
 
     val builder = StringBuilder(start.monthName)
     if (end.month != start.month) {
@@ -100,7 +101,7 @@ fun formatHijriMonthRange(
 }
 
 fun getHijriDayOfMonth(year: Int, monthNumber: Int, dayOfMonth: Int): Int =
-    LocalDate.of(year, monthNumber, dayOfMonth).toHijriDate().day
+    LocalDate(year, monthNumber, dayOfMonth).toHijriDate().day
 
 @Composable
 fun SunnahCalendar(
@@ -121,7 +122,7 @@ fun SunnahCalendar(
 ) {
     val clampedSelection = remember(selectedDate, today, isOneMonth) {
         if (isOneMonth) {
-            LocalDate.of(2017, 1, selectedDate.dayOfMonth.coerceIn(1, 31))
+            LocalDate(2017, 1, selectedDate.day.coerceIn(1, 31))
         } else {
             clampCalendarDate(selectedDate, today)
         }
@@ -133,10 +134,10 @@ fun SunnahCalendar(
         if (isOneMonth) {
             ONE_MONTH_YEAR_MONTH
         } else {
-            YearMonth(clampedSelection.year, clampedSelection.monthValue)
+            YearMonth(clampedSelection.year, clampedSelection.month.number)
         }
     }
-    val todayYearMonth = remember(today) { YearMonth(today.year, today.monthValue) }
+    val todayYearMonth = remember(today) { YearMonth(today.year, today.month.number) }
 
     val calendarState = rememberCalendarState(
         startMonth = startMonth,
@@ -411,12 +412,9 @@ private fun CalendarDayCell(
         return
     }
 
-    val javaDate = remember(day.date) {
-        LocalDate.of(day.date.year, day.date.month.number, day.date.day)
-    }
-    val isSelected = javaDate == selectedDate
-    val isToday = !isOneMonth && javaDate == today
-    val hasEvent = !isOneMonth && javaDate in eventDates
+    val isSelected = day.date == selectedDate
+    val isToday = !isOneMonth && day.date == today
+    val hasEvent = !isOneMonth && day.date in eventDates
 
     val cellBackground = if (isSelected) extendedColors.brand else extendedColors.calendarDayBackground
     val textColor = if (isSelected) MaterialTheme.colors.onPrimary else extendedColors.textPrimary
@@ -447,7 +445,7 @@ private fun CalendarDayCell(
             .padding(start = 1.dp, end = 1.dp, top = 1.dp)
             .background(cellBackground)
             .then(borderModifier)
-            .clickable(role = Role.Button) { onDateSelected(javaDate) },
+            .clickable(role = Role.Button) { onDateSelected(day.date) },
         contentAlignment = Alignment.Center
     ) {
         Column(

@@ -6,17 +6,15 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.utilities.daySuffixes
+import com.thesunnahrevival.sunnahassistant.utilities.format
 import com.thesunnahrevival.sunnahassistant.utilities.formatTime
 import com.thesunnahrevival.sunnahassistant.utilities.getFormattedOffset
-import com.thesunnahrevival.sunnahassistant.utilities.getLocale
+import com.thesunnahrevival.sunnahassistant.utilities.getShortWeekdayNames
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoForm
 import com.thesunnahrevival.sunnahassistant.views.utilities.CUSTOM_OFFSET_OPTION
 import com.thesunnahrevival.sunnahassistant.views.utilities.getNotifyOption
-import java.text.DateFormatSymbols
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.GregorianCalendar
+import kotlinx.datetime.LocalDate
 
 /** The options of "Mark as Complete" are No and Yes. */
 const val COMPLETE_OPTION = 1
@@ -94,8 +92,7 @@ class ToDoDetailsMapper(private val context: Context) {
         val day = daySuffixes[form.day.coerceIn(0, daySuffixes.lastIndex)]
         return when (form.frequency) {
             Frequency.OneTime -> {
-                val date = GregorianCalendar(form.year, form.month, form.day).time
-                val monthAndYear = SimpleDateFormat("MMM, yyyy", getLocale()).format(date)
+                val monthAndYear = LocalDate(form.year, form.month + 1, 1).format("MMM, yyyy")
                 resources.getString(R.string.one_time_frequency_display, "$day $monthAndYear")
             }
             Frequency.Monthly -> resources.getString(R.string.monthly_frequency_display, day)
@@ -105,7 +102,7 @@ class ToDoDetailsMapper(private val context: Context) {
 
     private fun getSelectedDaysLabel(form: ToDoForm): String {
         if (form.frequency != Frequency.Weekly) return ""
-        val shortWeekdays = DateFormatSymbols.getInstance(getLocale()).shortWeekdays
+        val shortWeekdays = getShortWeekdayNames()
         return form.customScheduleDays.sorted()
             .mapNotNull { day -> shortWeekdays.getOrNull(day)?.takeIf { it.isNotBlank() } }
             .joinToString(", ")
@@ -114,10 +111,7 @@ class ToDoDetailsMapper(private val context: Context) {
 
     private fun getTipText(toDo: ToDo): String {
         if (!toDo.isAutomaticPrayerTime()) return toDo.predefinedToDoInfo
-        val time = GregorianCalendar.getInstance()
-            .apply { set(toDo.year, toDo.month, toDo.day) }
-            .timeInMillis
-        val date = SimpleDateFormat("EEEE d MMMM, yyyy", getLocale()).format(Date(time))
+        val date = LocalDate(toDo.year, toDo.month + 1, toDo.day).format("EEEE d MMMM, yyyy")
         return resources.getString(R.string.automatic_prayer_time_info, toDo.name.orEmpty(), date)
     }
 }

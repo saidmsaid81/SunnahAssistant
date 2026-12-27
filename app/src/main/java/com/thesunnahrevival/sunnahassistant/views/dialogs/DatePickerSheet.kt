@@ -24,8 +24,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.utilities.today
 import com.thesunnahrevival.sunnahassistant.views.customviews.SunnahCalendar
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 /** With [showAllMonths] false, only the day of the picked date has a meaning. */
 @Composable
@@ -37,7 +38,7 @@ fun DatePickerSheet(
     onDismiss: () -> Unit
 ) {
     var selectedDate by rememberSaveable { mutableStateOf(initialDate) }
-    val today = remember { LocalDate.now() }
+    val today = remember { today() }
 
     SunnahAssistantBottomSheet(
         onDismissRequest = onDismiss,

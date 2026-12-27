@@ -6,7 +6,10 @@ import com.thesunnahrevival.sunnahassistant.data.model.dto.PrayerTimeCalculator
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.plus
 import java.util.TreeSet
 
 private const val MINUTE_IN_SECONDS = 60L
@@ -17,7 +20,7 @@ private const val OCCURRENCES = 3
  * Empty when one of those prayers has no time today.
  */
 fun getAutomaticSunnahToDos(context: Context, settings: AppSettings): List<ToDo> {
-    val today = LocalDate.now()
+    val today = today()
     val prayerTimes = getPrayerTimesInSeconds(context, settings, today) ?: return emptyList()
     val templateToDos = TemplateToDos().getTemplateToDos(context)
     val (fajr, dhuhr, asr, maghrib, isha) = prayerTimes
@@ -29,7 +32,7 @@ fun getAutomaticSunnahToDos(context: Context, settings: AppSettings): List<ToDo>
         put(READING_EVENING_ADHKAAR_ID, asr + 25 * MINUTE_IN_SECONDS)
         put(READING_SURATUL_KAHF_ID, fajr + 45 * MINUTE_IN_SECONDS)
         put(READING_SURATUL_MULK_ID, isha + 30 * MINUTE_IN_SECONDS)
-        val dhuha = getTimestampInSeconds("08:00")
+        val dhuha = LocalTime(8, 0).toToDoSeconds()
         if (dhuha in fajr..dhuhr) put(PRAYING_DHUHA_ID, dhuha)
     }
 
@@ -57,9 +60,7 @@ private fun getPrayerTimesInSeconds(
     val categoryName = context.resources.getStringArray(R.array.categories)[2]
     return PrayerTimeCalculator(settings, prayerNames, categoryName)
         .getPrayerTimeToDos(
-            date.dayOfMonth,
-            date.month.ordinal,
-            date.year,
+            date,
             BooleanArray(5) { true },
             IntArray(5)
         )
@@ -70,8 +71,8 @@ private fun getPrayerTimesInSeconds(
 /** The day of the third repetition, so that a suggestion the user ignores goes away. */
 private fun getEndDate(startDate: LocalDate, toDo: ToDo): LocalDate {
     val days = toDo.customScheduleDays
-    if (toDo.frequency != Frequency.Weekly || days.isNullOrEmpty()) return startDate.plusDays(2)
-    return generateSequence(startDate) { it.plusDays(1) }
-        .filter { (it.dayOfWeek.value % 7) + 1 in days }
+    if (toDo.frequency != Frequency.Weekly || days.isNullOrEmpty()) return startDate.plus(2, DateTimeUnit.DAY)
+    return generateSequence(startDate) { it.plus(1, DateTimeUnit.DAY) }
+        .filter { it.dayOfWeek.toDoDay in days }
         .elementAt(OCCURRENCES - 1)
 }
