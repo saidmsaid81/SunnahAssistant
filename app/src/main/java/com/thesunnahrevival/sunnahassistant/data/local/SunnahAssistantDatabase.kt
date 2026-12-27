@@ -717,7 +717,7 @@ abstract class SunnahAssistantDatabase : RoomDatabase() {
 
                                 val categories = TreeSet<String>()
                                 categories.addAll(context.resources.getStringArray(R.array.categories))
-                                INSTANCE?.toDoDao()?.insertSettings(initialSettings(categories))
+                                INSTANCE?.appSettingsDao()?.insertSettings(initialSettings(categories))
                             }
                         }
                     }

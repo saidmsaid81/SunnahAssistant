@@ -21,7 +21,7 @@ internal fun NavGraphBuilder.settingsScreens(app: AppState) {
     screen(app, Screen.HIJRI_DATE_SETTINGS) {
         Frame {
             HijriDateSettingsRoute(
-                mainViewModel = app.mainViewModel,
+                settingsViewModel = injectedViewModel(),
                 onOpenWebView = { link -> navigator.openWebView(link) }
             )
         }
@@ -30,21 +30,22 @@ internal fun NavGraphBuilder.settingsScreens(app: AppState) {
         Frame {
             PrayerTimeSettingsRoute(
                 mainViewModel = app.mainViewModel,
+                viewModel = injectedViewModel(),
                 onNotificationsAllowed = app.actions::showAlarmPermissionDialogIfNeeded
             )
         }
     }
     screen(app, Screen.CATEGORIES) {
-        Frame { CustomizeCategoriesRoute(app.mainViewModel) }
+        Frame { CustomizeCategoriesRoute(app.mainViewModel, injectedViewModel()) }
     }
     screen(app, Screen.NOTIFICATION_SETTINGS) {
-        Frame { NotificationSettingsRoute(app.mainViewModel) }
+        Frame { NotificationSettingsRoute(injectedViewModel()) }
     }
     screen(app, Screen.LAYOUT_SETTINGS) {
-        Frame { LayoutSettingsRoute(app.mainViewModel) }
+        Frame { LayoutSettingsRoute(injectedViewModel()) }
     }
     screen(app, Screen.FONT_SETTINGS) {
-        Frame { FontSettingsRoute(app.mainViewModel) }
+        Frame { FontSettingsRoute(injectedViewModel()) }
     }
     screen(app, Screen.BACKUP_RESTORE) {
         Frame { BackupRestoreRoute(injectedViewModel()) }
@@ -52,7 +53,7 @@ internal fun NavGraphBuilder.settingsScreens(app: AppState) {
     screen(app, Screen.PRIVACY_SETTINGS) {
         Frame {
             PrivacySettingsRoute(
-                mainViewModel = app.mainViewModel,
+                settingsViewModel = injectedViewModel(),
                 onOpenPrivacyPolicy = { navigator.open(Screen.PRIVACY_POLICY) }
             )
         }

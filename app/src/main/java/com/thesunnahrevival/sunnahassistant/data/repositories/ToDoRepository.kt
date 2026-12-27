@@ -3,94 +3,38 @@ package com.thesunnahrevival.sunnahassistant.data.repositories
 import android.content.Context
 import androidx.paging.PagingSource
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.local.AppSettingsDao
 import com.thesunnahrevival.sunnahassistant.data.local.SunnahAssistantDatabase
 import com.thesunnahrevival.sunnahassistant.data.local.ToDoDao
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
-import com.thesunnahrevival.sunnahassistant.data.model.dto.GeocodingData
 import com.thesunnahrevival.sunnahassistant.data.model.dto.PrayerTimeCalculator
 import com.thesunnahrevival.sunnahassistant.data.model.dto.ToDoDate
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
-import com.thesunnahrevival.sunnahassistant.data.remote.GeocodingInterface
 import com.thesunnahrevival.sunnahassistant.utilities.generateLocalDatefromDate
-import com.thesunnahrevival.sunnahassistant.utilities.retrofit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import retrofit2.Response
 import java.time.LocalDate
 import java.util.Calendar
 import java.util.Date
 import java.util.GregorianCalendar
 
 
-class SunnahAssistantRepository private constructor(private val applicationContext: Context) {
+class SunnahAssistantRepository private constructor(
+    private val applicationContext: Context
+) : PrayerTimesRepository {
     private val mToDoDao: ToDoDao
         get() = SunnahAssistantDatabase.getInstance(applicationContext).toDoDao()
 
-    private val mGeocodingRestApi: GeocodingInterface =
-        retrofit.create(GeocodingInterface::class.java)
+    private val appSettingsDao: AppSettingsDao
+        get() = SunnahAssistantDatabase.getInstance(applicationContext).appSettingsDao()
 
     // Read every time, because the app's language can change while it runs.
     private val prayerNames: Array<String>
         get() = applicationContext.resources.getStringArray(R.array.prayer_names)
     private val prayerCategory: String
         get() = applicationContext.resources.getStringArray(R.array.categories)[2]
-
-    /** Held while a backup replaces the database. */
-    val restoreLock = Mutex()
-
-    private val _isDataRestored = MutableStateFlow(false)
-
-    /** True until the app has restarted. Kept here because the user can leave during a restore. */
-    val isDataRestored: StateFlow<Boolean> = _isDataRestored.asStateFlow()
-
-    fun setDataRestored(isRestored: Boolean) {
-        _isDataRestored.value = isRestored
-    }
-
-    private val settingsSaveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val settingsSaveLock = Mutex()
-
-    @Volatile
-    private var lastSettingsSave: Job? = null
-
-    val isSavingSettings: Boolean
-        get() = lastSettingsSave?.isActive == true
-
-    /**
-     * Saves one at a time, so that the last change is also the one that stays. After a restore,
-     * screens that are still open must not put the old settings back.
-     */
-    @Synchronized
-    fun saveSettings(settings: AppSettings): Job {
-        val previousSave = lastSettingsSave
-        val save = settingsSaveScope.launch {
-            previousSave?.join()
-            settingsSaveLock.withLock {
-                if (!isDataRestored.value) updateAppSettings(settings)
-            }
-        }
-        lastSettingsSave = save
-        return save
-    }
-
-    /** Also waits for the ones that are added in the meantime. */
-    suspend fun awaitSettingsSaves() {
-        while (isSavingSettings) lastSettingsSave?.join()
-    }
-
-    /** Waits for a save that is running. The next ones wait until [action] is done. */
-    suspend fun <T> withSettingsSavesPaused(action: suspend () -> T): T =
-        settingsSaveLock.withLock { action() }
 
     suspend fun insertToDo(toDo: ToDo) = mToDoDao.insertToDo(toDo)
 
@@ -217,16 +161,13 @@ class SunnahAssistantRepository private constructor(private val applicationConte
         )
     }
 
-    suspend fun deletePrayerTimesData() =
-        mToDoDao.deleteAllPrayerTimes()
-
     fun getPrayerTimesValue(day: Int, month: Int, year: Int, categoryName: String): List<ToDo> {
         generatePrayerTimes(GregorianCalendar(year, month, day).time)
         return mToDoDao.getPrayerTimesValue(day, month, year, categoryName)
     }
 
     private fun generatePrayerTimes(date: Date) {
-        val settings = mToDoDao.getAppSettingsValue()
+        val settings = appSettingsDao.getSettingsValue()
         if (settings != null && settings.isAutomaticPrayerAlertsEnabled && settings.formattedAddress?.isNotBlank() == true) {
             val (day, month, year) = getToDoDate(date)
             val therePrayerToDosOnDay =
@@ -248,33 +189,35 @@ class SunnahAssistantRepository private constructor(private val applicationConte
         }
     }
 
-    suspend fun updatePrayerReminders(prayerNames: Array<String>, prayerCategory: String) {
-        val settings = mToDoDao.getAppSettingsValue()
-        if (settings != null && settings.isAutomaticPrayerAlertsEnabled) {
-            val todayDate = LocalDate.now()
-            val upcomingPrayerDatesList = mToDoDao.getUpcomingPrayerDates(
-                todayDate.dayOfMonth, todayDate.month.ordinal, todayDate.year
-            )
+    override suspend fun updatePrayerTimes(settings: AppSettings) {
+        if (settings.formattedAddress.isNullOrBlank()) return
+        if (!settings.isAutomaticPrayerAlertsEnabled) {
+            mToDoDao.deleteAllPrayerTimes()
+            return
+        }
+        val todayDate = LocalDate.now()
+        val upcomingPrayerDatesList = mToDoDao.getUpcomingPrayerDates(
+            todayDate.dayOfMonth, todayDate.month.ordinal, todayDate.year
+        )
 
-            for (upcomingPrayerDate in upcomingPrayerDatesList) {
-                val prayerRemindersList = getPrayerRemindersList(
-                    day = upcomingPrayerDate.day,
-                    month = upcomingPrayerDate.month,
-                    year = upcomingPrayerDate.year,
-                    settings = settings,
-                    prayerNames = prayerNames,
-                    prayerCategory = prayerCategory,
-                    enablePrayerTimeAlertsFor = settings.enablePrayerTimeAlertsFor,
-                    offsetInMinutesForPrayer = settings.prayerTimeOffsetsInMinutes
+        for (upcomingPrayerDate in upcomingPrayerDatesList) {
+            val prayerRemindersList = getPrayerRemindersList(
+                day = upcomingPrayerDate.day,
+                month = upcomingPrayerDate.month,
+                year = upcomingPrayerDate.year,
+                settings = settings,
+                prayerNames = prayerNames,
+                prayerCategory = prayerCategory,
+                enablePrayerTimeAlertsFor = settings.enablePrayerTimeAlertsFor,
+                offsetInMinutesForPrayer = settings.prayerTimeOffsetsInMinutes
+            )
+            for (prayerReminder in prayerRemindersList) {
+                mToDoDao.updateGeneratedPrayerTime(
+                    prayerReminder.id,
+                    prayerReminder.timeInSeconds,
+                    prayerReminder.isReminderEnabled,
+                    prayerReminder.offsetInMinutes
                 )
-                for (prayerReminder in prayerRemindersList) {
-                    mToDoDao.updateGeneratedPrayerTime(
-                        prayerReminder.id,
-                        prayerReminder.timeInSeconds,
-                        prayerReminder.isReminderEnabled,
-                        prayerReminder.offsetInMinutes
-                    )
-                }
             }
         }
     }
@@ -287,33 +230,14 @@ class SunnahAssistantRepository private constructor(private val applicationConte
         }
     }
 
-    fun getSunriseTime(
-        settings: AppSettings,
-        day: Int,
-        month: Int,
-        year: Int
-    ): Long {
-        val prayerTimeCalculator = PrayerTimeCalculator(
-            settings = settings,
-            prayerNames = prayerNames,
-            categoryName = prayerCategory
-        )
-        return prayerTimeCalculator.getSunrise(day, month, year)
-    }
+    override fun getSunriseTime(settings: AppSettings, date: LocalDate): Long =
+        createPrayerTimeCalculator(settings).getSunrise(date.dayOfMonth, date.month.ordinal, date.year)
 
-    fun getAdhanTimes(
-        settings: AppSettings,
-        day: Int,
-        month: Int,
-        year: Int
-    ): AdhanTimes {
-        val prayerTimeCalculator = PrayerTimeCalculator(
-            settings = settings,
-            prayerNames = prayerNames,
-            categoryName = prayerCategory
-        )
-        return prayerTimeCalculator.getAdhanTimes(day, month, year)
-    }
+    override fun getAdhanTimes(settings: AppSettings, date: LocalDate): AdhanTimes =
+        createPrayerTimeCalculator(settings).getAdhanTimes(date.dayOfMonth, date.month.ordinal, date.year)
+
+    private fun createPrayerTimeCalculator(settings: AppSettings) =
+        PrayerTimeCalculator(settings, prayerNames, prayerCategory)
 
     private fun getPrayerRemindersList(
         day: Int,
@@ -364,26 +288,6 @@ class SunnahAssistantRepository private constructor(private val applicationConte
                 uncategorized
             )
         }
-    }
-
-
-    /** Writes right away. Screens use [saveSettings], which keeps the order and respects a restore. */
-    suspend fun updateAppSettings(settings: AppSettings) = mToDoDao.updateAppSettings(settings)
-
-    fun getAppSettings() = mToDoDao.getAppSettings()
-
-    suspend fun getAppSettingsValue(): AppSettings? = withContext(Dispatchers.IO) {
-        mToDoDao.getAppSettingsValue()
-    }
-
-    suspend fun updateWidgetSettings(
-        isShowHijriDateWidget: Boolean,
-        isDisplayNextToDo: Boolean
-    ) =
-        mToDoDao.updateWidgetSettings(isShowHijriDateWidget, isDisplayNextToDo)
-
-    suspend fun getGeocodingData(address: String, locale: String): Response<GeocodingData?> {
-        return mGeocodingRestApi.getGeocodingData(address, locale)
     }
 
     companion object {

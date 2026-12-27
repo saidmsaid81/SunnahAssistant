@@ -5,8 +5,6 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.res.Configuration
 import android.media.RingtoneManager
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.Build
 import android.widget.Toast
 import androidx.annotation.ArrayRes
@@ -19,30 +17,27 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
-import com.thesunnahrevival.sunnahassistant.data.model.dto.GeocodingData
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.repositories.BackupRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository.Companion.getInstance
 import com.thesunnahrevival.sunnahassistant.data.repositories.TRACK_READ_SURAH_PREFIX
 import com.thesunnahrevival.sunnahassistant.utilities.NOTIFICATION_PERMISSION_REQUESTS_COUNT_KEY
-import com.thesunnahrevival.sunnahassistant.utilities.RETRY_AFTER_KEY
+import com.thesunnahrevival.sunnahassistant.utilities.NetworkManager
 import com.thesunnahrevival.sunnahassistant.utilities.ReminderManager
 import com.thesunnahrevival.sunnahassistant.utilities.SUPPORTED_LOCALES
-import com.thesunnahrevival.sunnahassistant.utilities.SUPPORT_EMAIL
 import com.thesunnahrevival.sunnahassistant.utilities.TemplateToDos
-import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.generateLocalDatefromDate
 import com.thesunnahrevival.sunnahassistant.utilities.getAutomaticSunnahToDos
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import java.util.TreeSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,14 +45,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.koin.core.parameter.parametersOf
 import org.koin.mp.KoinPlatform
 import java.time.LocalDate
 import java.util.Date
 import java.util.Locale
-import kotlin.math.roundToLong
 
 
 class SunnahAssistantViewModel(application: Application) : AndroidViewModel(application) {
@@ -65,6 +58,8 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     private val flagRepository: FlagRepository = FlagRepository.getInstance(application)
     private val backupRepository: BackupRepository = BackupRepository.getInstance(application)
 
+    private val settingsRepository: SettingsRepository = SettingsRepository.getInstance(application)
+    private val networkManager: NetworkManager = KoinPlatform.getKoin().get()
     private val resourcesRepository: ResourcesRepository = ResourcesRepository.getInstance(application)
 
     /** What To-Do Details opens with. */
@@ -82,14 +77,6 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     var isToDoTemplate = false
         private set
 
-    var settingsValue: AppSettings? = null
-    private val _locationUpdate = MutableStateFlow<LocationUpdate>(LocationUpdate.Idle)
-    val locationUpdate: StateFlow<LocationUpdate> = _locationUpdate.asStateFlow()
-    private var locationUpdateJob: Job? = null
-    var isPrayerSettingsUpdated = false
-
-    val isSavingSettings: Boolean
-        get() = mRepository.isSavingSettings
     private val _reminderParametersFlow =
         MutableStateFlow(Pair(System.currentTimeMillis(), ""))
     val reminderParametersFlow: StateFlow<Pair<Long, String>> =
@@ -115,7 +102,7 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
 
     /** Here so that it lasts as long as this ViewModel, for all the screens of the activity. */
     val quranSession: QuranSession = KoinPlatform.getKoin().get {
-        parametersOf(viewModelScope, LastReadPageSaver(::saveLastReadPage))
+        parametersOf(viewModelScope)
     }
 
     init {
@@ -207,13 +194,6 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         }
     }
 
-    fun addCategory(name: String) {
-        val settings = settingsValue ?: return
-        val updated = settings.copy(categories = TreeSet(settings.categories ?: emptySet()).apply { add(name) })
-        settingsValue = updated
-        updateSettings(updated)
-    }
-
     fun deleteListOfToDos(toDos: List<ToDo>) {
         viewModelScope.launch(Dispatchers.IO) {
             mRepository.deleteListOfToDos(toDos)
@@ -268,56 +248,17 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         }
         .cachedIn(viewModelScope)
 
-    fun getSunriseTime(
-        settings: AppSettings? = settingsValue,
-        date: LocalDate = selectedToDoDate
-    ): Long? {
-        if (settings != null) {
-            return mRepository.getSunriseTime(
-                settings = settings,
-                date.dayOfMonth,
-                date.month.ordinal,
-                date.year
-            )
-        }
-        return null
-    }
+    fun getSunriseTime(settings: AppSettings, date: LocalDate): Long =
+        mRepository.getSunriseTime(settings, date)
 
-    fun getAdhanTimes(
-        settings: AppSettings? = settingsValue,
-        date: LocalDate = selectedToDoDate
-    ): AdhanTimes? {
-        if (settings == null || !settings.isAutomaticPrayerAlertsEnabled) return null
-        return mRepository.getAdhanTimes(
-            settings = settings,
-            date.dayOfMonth,
-            date.month.ordinal,
-            date.year
-        )
-    }
+    fun getAdhanTimes(settings: AppSettings, date: LocalDate): AdhanTimes =
+        mRepository.getAdhanTimes(settings, date)
 
     fun updatePrayerTimeDetails(oldPrayerDetails: ToDo, newPrayerDetails: ToDo) {
         viewModelScope.launch(Dispatchers.IO) {
             mRepository.updatePrayerDetails(oldPrayerDetails, newPrayerDetails)
             withContext(Dispatchers.Main) {
                 refreshScheduledReminders()
-            }
-        }
-    }
-
-    fun updatePrayerTimesData() {
-        viewModelScope.launch(Dispatchers.IO) {
-            // The prayer times are calculated from the saved settings.
-            mRepository.awaitSettingsSaves()
-            val settings = getAppSettingsValue()
-            if (settings?.formattedAddress?.isNotBlank() == true) {
-                if (settings.isAutomaticPrayerAlertsEnabled) {
-                    mRepository.updatePrayerReminders(
-                        getContext().resources.getStringArray(R.array.prayer_names),
-                        getContext().resources.getStringArray(R.array.categories)[2]
-                    )
-                } else
-                    mRepository.deletePrayerTimesData()
             }
         }
     }
@@ -329,111 +270,6 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
                     deletedCategories,
                     getContext().resources.getStringArray(R.array.categories)[0]
                 )
-            }
-        }
-    }
-
-    fun observeSettings(): Flow<AppSettings?> = mRepository.getAppSettings()
-
-    suspend fun getAppSettingsValue(): AppSettings? {
-        return mRepository.getAppSettingsValue()
-    }
-
-    fun updateSettings(settings: AppSettings) {
-        mRepository.saveSettings(settings)
-    }
-
-    /** Forgets the last result, and stops the update if it is still running. */
-    fun resetLocationUpdate() {
-        locationUpdateJob?.cancel()
-        _locationUpdate.value = LocationUpdate.Idle
-    }
-
-    fun updateLocation(address: String) {
-        if (address.isBlank()) {
-            _locationUpdate.value =
-                LocationUpdate.Failed(getContext().getString(R.string.location_cannot_be_empty))
-            return
-        }
-        if (isDeviceOffline) {
-            _locationUpdate.value =
-                LocationUpdate.Failed(getContext().getString(R.string.error_updating_location))
-            return
-        }
-        val unavailableLocationString =
-            getContext().getString(R.string.unavailable_location)
-        val serverError: String =
-            getContext().getString(R.string.server_error_occured)
-        val noNetworkString =
-            getContext().getString(R.string.error_updating_location)
-        val tooManyRequestString = getContext().getString(R.string.too_many_requests)
-        val anErrorOccurred = getContext().getString(R.string.an_error_occurred, SUPPORT_EMAIL)
-        val pleaseUpdateApp = getContext().getString(R.string.update_app)
-
-        locationUpdateJob?.cancel()
-        _locationUpdate.value = LocationUpdate.InProgress
-        locationUpdateJob = viewModelScope.launch(Dispatchers.IO) {
-            var isSaved = false
-            var message = ""
-            val clientRetryFromTimeMilliseconds = flagRepository.getLongFlag(RETRY_AFTER_KEY) ?: 0
-
-            if (System.currentTimeMillis() < clientRetryFromTimeMilliseconds) {
-                message = String.format(
-                    tooManyRequestString,
-                    formatTimeInMilliseconds(getContext(), clientRetryFromTimeMilliseconds),
-                    SUPPORT_EMAIL
-                )
-            } else {
-                val response =
-                    mRepository.getGeocodingData(address, settingsValue?.language ?: "en")
-                val data = response.body()
-
-                when {
-                    listOf(401, 404, 500).contains(response.code()) -> message = anErrorOccurred
-                    response.code() == 429 -> {
-                        //Too many requests. At the time of writing only 15 requests were allowed per hour.
-                        // Check the backend code here https://github.com/saidmsaid81/Sunnah-Assistant-Backend
-                        val oneHourInMilliseconds = (60 * 60 * 1000).toLong()
-                        var clientRetryFromTimeMilliseconds =
-                            System.currentTimeMillis() + oneHourInMilliseconds
-                        response.headers().get("Retry-After")?.let {
-                            val retryAfterMilliSecondsHeader =
-                                (it.toFloatOrNull()?.times(1000))?.roundToLong()
-                                    ?: oneHourInMilliseconds
-                            clientRetryFromTimeMilliseconds =
-                                System.currentTimeMillis() + retryAfterMilliSecondsHeader
-
-                            flagRepository.setFlag(RETRY_AFTER_KEY, clientRetryFromTimeMilliseconds)
-                        }
-                        message = String.format(
-                            tooManyRequestString,
-                            formatTimeInMilliseconds(getContext(), clientRetryFromTimeMilliseconds),
-                            SUPPORT_EMAIL
-                        )
-                    }
-
-                    response.code() == 426 -> message = pleaseUpdateApp
-                    data != null && data.results.isNotEmpty() -> {
-                        updateLocationDetails(data)
-                        isSaved = true
-                    }
-                    data != null -> {
-                        message = if (data.status == "ZERO_RESULTS") {
-                            unavailableLocationString
-                        } else {
-                            serverError
-                        }
-                    }
-
-                    else -> {
-                        message = noNetworkString
-                    }
-                }
-            }
-
-            withContext(Dispatchers.Main) {
-                _locationUpdate.value =
-                    if (isSaved) LocationUpdate.Saved else LocationUpdate.Failed(message)
             }
         }
     }
@@ -478,9 +314,7 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     fun snoozeNotification(id: Int, timeInMinutes: Int) {
         viewModelScope.launch(Dispatchers.IO) {
             val toDo = getToDoById(id) ?: return@launch
-            if (settingsValue == null)
-                settingsValue = getAppSettingsValue()
-            val settings = settingsValue ?: return@launch
+            val settings = settingsRepository.getSettings() ?: return@launch
 
             val notificationManager =
                 getContext().getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -530,19 +364,6 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
         }
     }
 
-    private suspend fun updateLocationDetails(data: GeocodingData) {
-        val tempSettings = settingsValue ?: return
-        val result = data.results[0]
-        val updatedSettings = tempSettings.copy(
-            formattedAddress = result.formattedAddress,
-            latitude = result.geometry.location.lat,
-            longitude = result.geometry.location.lng
-        )
-        settingsValue = updatedSettings
-        mRepository.saveSettings(updatedSettings).join()
-        isPrayerSettingsUpdated = true
-    }
-
     fun refreshScheduledReminders() {
         viewModelScope.launch(Dispatchers.IO) {
             ReminderManager.getInstance().refreshScheduledReminders(getContext())
@@ -552,42 +373,26 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     private fun getContext() = getApplication<Application>().applicationContext
 
     val isDeviceOffline: Boolean
-        get() {
-            val connectivityManager = getContext()
-                .getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                val activeNetwork = connectivityManager.activeNetwork
-                val networkCapabilities = connectivityManager.getNetworkCapabilities(activeNetwork)
-                activeNetwork == null || networkCapabilities == null ||
-                        !networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            } else {
-                connectivityManager.activeNetworkInfo == null ||
-                        !connectivityManager.activeNetworkInfo!!.isConnected
-            }
-        }
+        get() = networkManager.isOffline
 
     /** Brings what is stored in line with the app's language, and counts the launch if it is one. */
-    suspend fun onAppOpened(isNewLaunch: Boolean): AppSettings? = mRepository.restoreLock.withLock {
-        mRepository.awaitSettingsSaves()
-        val initialValue = settingsValue
-        val savedSettings = getAppSettingsValue() ?: return@withLock null
+    suspend fun onAppOpened(isNewLaunch: Boolean): AppSettings? = backupRepository.withRestoresPaused {
+        val savedSettings = settingsRepository.getSettings() ?: return@withRestoresPaused null
         val language = getLocale().language
         val isLanguageChanged = isStoredInOtherLanguage(savedSettings, language)
         if (isLanguageChanged) translateStoredNames(language)
 
-        // A screen can have changed a setting in the meantime. Nothing below may suspend.
-        val latestSettings = settingsValue?.takeIf { it !== initialValue } ?: savedSettings
-        val settings = latestSettings.copy(
-            numberOfLaunches = savedSettings.numberOfLaunches + if (isNewLaunch) 1 else 0,
-            language = language,
-            categories = if (isLanguageChanged) {
-                translateCategories(latestSettings.categories.orEmpty(), language)
-            } else {
-                latestSettings.categories
-            }
-        )
-        settingsValue = settings
-        updateSettings(settings)
+        val settings = settingsRepository.update {
+            it.copy(
+                numberOfLaunches = it.numberOfLaunches + if (isNewLaunch) 1 else 0,
+                language = language,
+                categories = if (isLanguageChanged) {
+                    translateCategories(it.categories.orEmpty(), language)
+                } else {
+                    it.categories
+                }
+            )
+        }
         if (isLanguageChanged) refreshScheduledReminders()
         settings
     }
@@ -642,19 +447,6 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     fun getTemplateToDos() = TemplateToDos().getTemplateToDos(getContext())
 
     suspend fun onRestartedAfterRestore() = backupRepository.onAppRestarted()
-
-    private fun saveLastReadPage(page: Int) {
-        val settings = settingsValue?.copy(lastReadPage = page) ?: return
-        settingsValue = settings
-        updateSettings(settings)
-    }
-}
-
-sealed interface LocationUpdate {
-    data object Idle : LocationUpdate
-    data object InProgress : LocationUpdate
-    data object Saved : LocationUpdate
-    data class Failed(val message: String) : LocationUpdate
 }
 
 enum class RepeatingToDoDeletion { ONLY_THIS_DATE, FUTURE_REPETITIONS, ALL }

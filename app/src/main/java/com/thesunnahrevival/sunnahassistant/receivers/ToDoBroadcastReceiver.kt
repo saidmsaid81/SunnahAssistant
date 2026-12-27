@@ -13,13 +13,13 @@ import androidx.core.os.bundleOf
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository
 import com.thesunnahrevival.sunnahassistant.utilities.*
 import com.thesunnahrevival.sunnahassistant.views.MainActivity
 import com.thesunnahrevival.sunnahassistant.workers.ReminderSchedulerWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
@@ -192,7 +192,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
                     isAutomaticToDo -> getNudgeNotificationChannel(context)
                     isPrayerNotification -> {
                         val settings = runBlocking(Dispatchers.IO) {
-                            SunnahAssistantRepository.getInstance(context).getAppSettingsValue()
+                            SettingsRepository.getInstance(context).getSettings()
                         }
                         getPrayerNotificationChannel(context, settings)
                     }
@@ -352,7 +352,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
             READING_SURATUL_KAHF_ID -> 293
             READING_SURATUL_MULK_ID -> 562
             READING_QURAN_ID -> runBlocking {
-                SunnahAssistantRepository.getInstance(context).getAppSettings().first()?.lastReadPage
+                SettingsRepository.getInstance(context).getSettings()?.lastReadPage
             }
             else -> return null
         } ?: return null

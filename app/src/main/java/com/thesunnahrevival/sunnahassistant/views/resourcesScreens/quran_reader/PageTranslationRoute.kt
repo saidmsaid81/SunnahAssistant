@@ -14,12 +14,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.viewmodels.PageTranslationViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
-import com.thesunnahrevival.sunnahassistant.views.utilities.rememberSettingsState
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -28,13 +28,13 @@ import kotlinx.coroutines.withContext
 /** Opens on the page that the reader is on, and takes the reader along when the page changes. */
 @Composable
 fun PageTranslationRoute(
-    mainViewModel: SunnahAssistantViewModel,
+    settingsViewModel: SettingsViewModel,
     session: QuranSession,
     viewModel: PageTranslationViewModel,
     onTitleChange: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    val settings = rememberSettingsState(mainViewModel)
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val translationUiState by viewModel.translationUiState.collectAsState()
     val pagerState = rememberPagerState(
         initialPage = TOTAL_QURAN_PAGES - session.currentPage
@@ -53,7 +53,7 @@ fun PageTranslationRoute(
         pagerState = pagerState,
         translationUiState = translationUiState,
         visibleFootnotes = viewModel.visibleFootnotes,
-        settings = settings.value,
+        settings = settings,
         bookmarksRevision = bookmarksRevision,
         loadAyahs = { pageNumber ->
             withContext(Dispatchers.IO) { viewModel.getFullAyahDetailsByPageNumber(pageNumber) }

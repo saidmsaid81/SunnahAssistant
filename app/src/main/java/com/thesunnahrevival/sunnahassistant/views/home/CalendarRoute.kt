@@ -7,14 +7,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
 import com.thesunnahrevival.sunnahassistant.utilities.generateDateText
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.customviews.MAX_CALENDAR_YEAR
 import com.thesunnahrevival.sunnahassistant.views.customviews.MIN_CALENDAR_YEAR
 import com.thesunnahrevival.sunnahassistant.views.customviews.clampCalendarDate
-import com.thesunnahrevival.sunnahassistant.views.utilities.rememberSettingsState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -26,10 +27,11 @@ import java.util.GregorianCalendar
 @Composable
 fun CalendarRoute(
     mainViewModel: SunnahAssistantViewModel,
+    settingsViewModel: SettingsViewModel,
     onNavigate: (AppDestination) -> Unit,
     onOpenWebView: (link: String) -> Unit
 ) {
-    val settings = rememberSettingsState(mainViewModel)
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val selectedDate by rememberSelectedDate(mainViewModel)
     val currentTimeMillis = rememberCurrentTimeMillis()
     val today = remember(currentTimeMillis) { LocalDate.now() }
@@ -39,10 +41,10 @@ fun CalendarRoute(
         value = getDatesWithToDos(mainViewModel, visibleMonth)
     }
 
-    val includeHijriDate = settings.value?.isDisplayHijriDate ?: true
+    val includeHijriDate = settings?.isDisplayHijriDate ?: true
     ToDoListHost(
         mainViewModel = mainViewModel,
-        settings = settings.value,
+        settings = settings,
         selectedDate = selectedDate,
         baseUiState = TodayUiState(
             showCalendar = true,
@@ -56,7 +58,7 @@ fun CalendarRoute(
             currentTimeMillis = currentTimeMillis,
             calendarSelectedDate = clampCalendarDate(selectedDate, today),
             calendarToday = today,
-            includeHijriDateInCalendar = settings.value?.includeHijriDateInCalendar ?: true,
+            includeHijriDateInCalendar = settings?.includeHijriDateInCalendar ?: true,
             calendarEventDates = eventDates
         ),
         onNavigate = onNavigate,

@@ -14,7 +14,6 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantAlertDialog
-import com.thesunnahrevival.sunnahassistant.views.utilities.rememberSettingsState
 
 /** [onShowSnackbar] must outlive this screen: deleting the last to-do closes it, and Undo must stay. */
 @Composable
@@ -25,8 +24,6 @@ fun ResolveMalformedToDosRoute(
     onFinished: () -> Unit
 ) {
     val context = LocalContext.current
-    // To-Do Details reads the settings that this keeps up to date.
-    rememberSettingsState(mainViewModel)
     val malformedToDos by produceState<List<ToDo>?>(initialValue = null, mainViewModel) {
         mainViewModel.getMalformedToDos().collect { value = it }
     }

@@ -185,3 +185,9 @@ data class AppSettings(
         const val PRAYER_TONE_MADINAH_SHORT = "adhan_madinah_short"
     }
 }
+
+fun AppSettings.withCategory(name: String): AppSettings =
+    copy(categories = TreeSet(categories.orEmpty()).apply { add(name) })
+
+fun AppSettings.withoutCategory(name: String): AppSettings =
+    copy(categories = TreeSet(categories.orEmpty()).apply { remove(name) })

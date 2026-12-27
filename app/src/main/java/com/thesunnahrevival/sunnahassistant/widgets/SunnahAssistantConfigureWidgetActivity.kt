@@ -8,7 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.lifecycleScope
-import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.views.applyThemeMode
 import kotlinx.coroutines.launch
@@ -33,7 +33,7 @@ abstract class SunnahAssistantConfigureWidgetActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             // The app may not have been opened yet, and then nothing has applied its theme.
-            SunnahAssistantRepository.getInstance(applicationContext).getAppSettingsValue()
+            SettingsRepository.getInstance(applicationContext).getSettings()
                 ?.let { applyThemeMode(it.themeMode) }
             setContent { SunnahAssistantTheme { Content() } }
         }

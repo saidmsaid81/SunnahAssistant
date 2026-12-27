@@ -17,6 +17,7 @@ import androidx.core.net.toUri
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
+import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository
 import com.thesunnahrevival.sunnahassistant.receivers.ToDoBroadcastReceiver
 import java.util.*
@@ -25,7 +26,7 @@ class ReminderManager private constructor() {
 
     suspend fun refreshScheduledReminders(applicationContext: Context) {
         val repository = SunnahAssistantRepository.getInstance(applicationContext)
-        val settings = repository.getAppSettingsValue()
+        val settings = SettingsRepository.getInstance(applicationContext).getSettings()
         val isForegroundEnabled = settings?.showNextToDoNotification ?: false
 
         val timeInMilliseconds = System.currentTimeMillis()

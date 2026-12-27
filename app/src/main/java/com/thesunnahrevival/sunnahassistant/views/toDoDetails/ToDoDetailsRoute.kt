@@ -18,14 +18,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.asFlow
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
+import com.thesunnahrevival.sunnahassistant.data.model.entity.withCategory
 import com.thesunnahrevival.sunnahassistant.utilities.SUPPORT_EMAIL
 import com.thesunnahrevival.sunnahassistant.utilities.areNotificationsAllowed
 import com.thesunnahrevival.sunnahassistant.utilities.cancelNotificationIfCompletedToday
 import com.thesunnahrevival.sunnahassistant.utilities.formatDate
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoDetailsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoForm
@@ -36,7 +39,6 @@ import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
 import com.thesunnahrevival.sunnahassistant.views.utilities.CUSTOM_OFFSET_OPTION
 import com.thesunnahrevival.sunnahassistant.views.utilities.NO_NOTIFICATION_OPTION
 import com.thesunnahrevival.sunnahassistant.views.utilities.offsetByNotifyOption
-import com.thesunnahrevival.sunnahassistant.views.utilities.rememberSettingsState
 import com.thesunnahrevival.sunnahassistant.views.utilities.rememberToDoLinkOpener
 import java.time.LocalDate
 import java.time.LocalTime
@@ -45,6 +47,7 @@ import java.time.LocalTime
 @Composable
 fun ToDoDetailsRoute(
     mainViewModel: SunnahAssistantViewModel,
+    settingsViewModel: SettingsViewModel,
     viewModel: ToDoDetailsViewModel,
     onTopBarChange: (title: String, actions: List<TopBarAction>, overflowItems: List<OverflowItem>) -> Unit,
     onOpenPrayerTimeSettings: () -> Unit,
@@ -54,7 +57,7 @@ fun ToDoDetailsRoute(
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
-    val settings = rememberSettingsState(mainViewModel)
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val openLink = rememberToDoLinkOpener(onOpenWebView)
     val mapper = remember(context) { ToDoDetailsMapper(context) }
     var openDialog by rememberSaveable {
@@ -100,8 +103,8 @@ fun ToDoDetailsRoute(
     }
 
     val createNewCategoryLabel = stringResource(R.string.create_new_categories)
-    val categoryOptions = remember(settings.value?.categories, createNewCategoryLabel) {
-        settings.value?.categories.orEmpty().toList() + createNewCategoryLabel
+    val categoryOptions = remember(settings?.categories, createNewCategoryLabel) {
+        settings?.categories.orEmpty().toList() + createNewCategoryLabel
     }
     ToDoDetailsScreen(
         uiState = remember(mapper, viewModel.toDo, viewModel.form, categoryOptions, snackbarMessage) {
@@ -157,11 +160,11 @@ fun ToDoDetailsRoute(
             toDo = viewModel.toDo,
             form = viewModel.form,
             shownDate = viewModel.date,
-            showHijriDate = settings.value?.includeHijriDateInCalendar ?: true
+            showHijriDate = settings?.includeHijriDateInCalendar ?: true
         ),
         onCategoryAdded = { name ->
             openDialog = null
-            mainViewModel.addCategory(name)
+            settingsViewModel.update { it.withCategory(name) }
             viewModel.updateForm { copy(category = name) }
         },
         onDateSelected = { date ->

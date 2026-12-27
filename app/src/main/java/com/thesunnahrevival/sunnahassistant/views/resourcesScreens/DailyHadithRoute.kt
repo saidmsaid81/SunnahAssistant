@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.getSystemService
 import androidx.core.text.HtmlCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.thesunnahrevival.sunnahassistant.R
@@ -28,23 +29,24 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.DailyHadithReposit
 import com.thesunnahrevival.sunnahassistant.utilities.READING_DAILY_HADITH_ID
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.viewmodels.DailyHadithViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
 import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
 import com.thesunnahrevival.sunnahassistant.views.utilities.CancelNotificationEffect
-import com.thesunnahrevival.sunnahassistant.views.utilities.rememberSettingsState
 import kotlinx.coroutines.launch
 
 /** [notificationId] is the notification that opened the screen, if any. */
 @Composable
 fun DailyHadithRoute(
     mainViewModel: SunnahAssistantViewModel,
+    settingsViewModel: SettingsViewModel,
     viewModel: DailyHadithViewModel,
     notificationId: Int?,
     onTopBarChange: (actions: List<TopBarAction>, overflowItems: List<OverflowItem>) -> Unit,
     onOpenToDoDetails: () -> Unit
 ) {
-    val settings = rememberSettingsState(mainViewModel)
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val isFetching by viewModel.isFetching.collectAsState()
     val hadithItems = viewModel.dailyHadithFlow.collectAsLazyPagingItems()
     val pagerState = rememberPagerState(pageCount = { hadithItems.itemCount })
@@ -79,7 +81,7 @@ fun DailyHadithRoute(
     DailyHadithScreen(
         hadithItems = hadithItems,
         pagerState = pagerState,
-        showHijriDate = settings.value?.isDisplayHijriDate ?: true,
+        showHijriDate = settings?.isDisplayHijriDate ?: true,
         isLoading = isFetching,
         notice = notice,
         onNoticeAction = { shownNotice ->

@@ -6,6 +6,7 @@ import android.content.Context
 import android.view.View
 import android.widget.RemoteViews
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository
 import com.thesunnahrevival.sunnahassistant.utilities.*
 import kotlinx.coroutines.CoroutineScope
@@ -69,22 +70,13 @@ internal fun updateAppWidget(
     appWidgetManager.updateAppWidget(appWidgetId, views)
 }
 
-internal suspend fun updateWidgetSettings(
-    context: Context,
-    isDisplayHijriDate: Boolean,
-    isDisplayNextToDo: Boolean
-) {
-    val repository = SunnahAssistantRepository.getInstance(context.applicationContext)
-    repository.updateWidgetSettings(isDisplayHijriDate, isDisplayNextToDo)
-}
-
 internal suspend fun fetchDateFromDatabase(
     context: Context,
     appWidgetManager: AppWidgetManager,
     appWidgetIds: Array<Int>
 ) {
     val repository = SunnahAssistantRepository.getInstance(context.applicationContext)
-    val appSettings = repository.getAppSettingsValue()
+    val appSettings = SettingsRepository.getInstance(context).getSettings()
 
     val hijriText = if (appSettings?.isShowHijriDateWidget == true)
         generateDateText(includeGregorianDate = false) else null

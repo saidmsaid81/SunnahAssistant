@@ -22,17 +22,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.batoulapps.adhan.CalculationMethod
 import com.batoulapps.adhan.Madhab
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
+import com.thesunnahrevival.sunnahassistant.data.repositories.LocationSearchResult
+import com.thesunnahrevival.sunnahassistant.data.repositories.LocationSearchResult.Failure
+import com.thesunnahrevival.sunnahassistant.utilities.SUPPORT_EMAIL
+import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.updatePrayerNotificationChannel
 import com.thesunnahrevival.sunnahassistant.utilities.areNotificationsAllowed
 import com.thesunnahrevival.sunnahassistant.viewmodels.LocationUpdate
+import com.thesunnahrevival.sunnahassistant.viewmodels.PrayerTimeSettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.openLinkOutsideApp
 import com.thesunnahrevival.sunnahassistant.views.utilities.CUSTOM_OFFSET_OPTION
-import com.thesunnahrevival.sunnahassistant.views.utilities.rememberSettingsState
 import java.time.LocalTime
 import java.util.Date
 
@@ -43,11 +48,12 @@ private const val ADHAN_AUDIO_CREDIT_URL =
 @Composable
 fun PrayerTimeSettingsRoute(
     mainViewModel: SunnahAssistantViewModel,
+    viewModel: PrayerTimeSettingsViewModel,
     onNotificationsAllowed: () -> Unit
 ) {
     val context = LocalContext.current
-    val settings = rememberSettingsState(mainViewModel)
-    val locationUpdate by mainViewModel.locationUpdate.collectAsState()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val locationUpdate by viewModel.locationUpdate.collectAsState()
     val adhanPreview = rememberAdhanPreviewPlayer()
     val isDndPolicyGranted = rememberIsDndPolicyGranted()
     var openDialog by rememberSaveable { mutableStateOf<PrayerTimeSettingsDialog?>(null) }
@@ -61,13 +67,8 @@ fun PrayerTimeSettingsRoute(
         if (isGranted) onNotificationsAllowed()
     }
 
-    fun updatePrayerSettings(change: (AppSettings) -> AppSettings): AppSettings? {
-        mainViewModel.isPrayerSettingsUpdated = true
-        return settings.update(change)
-    }
-
     fun setPrayerTone(tone: String) {
-        updatePrayerSettings { it.copy(prayerNotificationTone = tone) }
+        viewModel.updateSettings { it.copy(prayerNotificationTone = tone) }
             ?.let { updatePrayerNotificationChannel(context, it) }
     }
 
@@ -77,11 +78,9 @@ fun PrayerTimeSettingsRoute(
     }
 
     fun activatePrayerAlerts() {
-        val updated = updatePrayerSettings {
-            it.copy(
-                isAutomaticPrayerAlertsEnabled = true,
-                generatePrayerToDosAfter = Date(System.currentTimeMillis() - ONE_DAY_MILLIS)
-            )
+        val yesterday = Date(System.currentTimeMillis() - ONE_DAY_MILLIS)
+        val updated = viewModel.updateSettings {
+            it.copy(isAutomaticPrayerAlertsEnabled = true, generatePrayerToDosAfter = yesterday)
         } ?: return
         mainViewModel.createAutomaticSunnahToDos(updated)
         if (!areNotificationsAllowed(context) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -95,16 +94,13 @@ fun PrayerTimeSettingsRoute(
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
-        if (mainViewModel.isPrayerSettingsUpdated) {
-            mainViewModel.isPrayerSettingsUpdated = false
-            mainViewModel.updatePrayerTimesData()
-        }
+        viewModel.updatePrayerTimes()
     }
 
     LaunchedEffect(locationUpdate) {
         if (locationUpdate !is LocationUpdate.Saved) return@LaunchedEffect
         openDialog = null
-        mainViewModel.resetLocationUpdate()
+        viewModel.resetLocationUpdate()
         Toast.makeText(context, R.string.location_updated_successfully, Toast.LENGTH_LONG).show()
         if (isActivationPending) {
             isActivationPending = false
@@ -113,17 +109,17 @@ fun PrayerTimeSettingsRoute(
     }
 
     val mapper = remember(context) { PrayerTimeSettingsMapper(context.resources) }
-    val toneLabel = getPrayerToneLabel(settings.value)
+    val toneLabel = getPrayerToneLabel(settings)
     val showToneDialog = openDialog == PrayerTimeSettingsDialog.NOTIFICATION_TONE
-    val uiState = remember(mapper, settings.value, toneLabel, isDndPolicyGranted, showToneDialog) {
-        mapper.toUiState(settings.value, toneLabel, isDndPolicyGranted, showToneDialog)
+    val uiState = remember(mapper, settings, toneLabel, isDndPolicyGranted, showToneDialog) {
+        mapper.toUiState(settings, toneLabel, isDndPolicyGranted, showToneDialog)
     }
 
     PrayerTimeSettingsScreen(
         uiState = uiState,
         onAutomaticPrayerAlertsToggle = { isChecked ->
             when {
-                !isChecked -> updatePrayerSettings { it.copy(isAutomaticPrayerAlertsEnabled = false) }
+                !isChecked -> viewModel.updateSettings { it.copy(isAutomaticPrayerAlertsEnabled = false) }
                 uiState.hasValidLocation -> activatePrayerAlerts()
                 else -> {
                     isActivationPending = true
@@ -133,13 +129,13 @@ fun PrayerTimeSettingsRoute(
         },
         onLocationClick = { openDialog = PrayerTimeSettingsDialog.LOCATION },
         onCalculationMethodSelected = { index ->
-            updatePrayerSettings { it.copy(calculationMethod = CalculationMethod.values()[index]) }
+            viewModel.updateSettings { it.copy(calculationMethod = CalculationMethod.values()[index]) }
         },
         onAsrMethodSelected = { index ->
-            updatePrayerSettings { it.copy(asrCalculationMethod = Madhab.values()[index]) }
+            viewModel.updateSettings { it.copy(asrCalculationMethod = Madhab.values()[index]) }
         },
         onHighLatitudeMethodSelected = { index ->
-            updatePrayerSettings { it.copy(latitudeAdjustmentMethod = index) }
+            viewModel.updateSettings { it.copy(latitudeAdjustmentMethod = index) }
         },
         onNotificationToneClick = { openDialog = PrayerTimeSettingsDialog.NOTIFICATION_TONE },
         onPreviewBuiltInTone = { index -> adhanPreview.play(AdhanTone.entries[index].rawRes) },
@@ -151,7 +147,7 @@ fun PrayerTimeSettingsRoute(
         onPickPhoneRingtone = {
             adhanPreview.stop()
             openDialog = null
-            ringtonePicker.launch(settings.value?.prayerRingtoneUri)
+            ringtonePicker.launch(settings?.prayerRingtoneUri)
         },
         onOpenAdhanAudioCredit = {
             adhanPreview.stop()
@@ -163,7 +159,7 @@ fun PrayerTimeSettingsRoute(
         },
         onPrayerTimeModeSelected = { prayerIndex, optionIndex ->
             if (optionIndex == AUTOMATIC_TIME_OPTION) {
-                updatePrayerSettings { it.withPrayerCustomTime(prayerIndex, null) }
+                viewModel.updateSettings { it.withPrayerCustomTime(prayerIndex, null) }
             } else {
                 openPrayerDialog(PrayerTimeSettingsDialog.CUSTOM_TIME, prayerIndex)
             }
@@ -175,36 +171,39 @@ fun PrayerTimeSettingsRoute(
             if (optionIndex == CUSTOM_OFFSET_OPTION) {
                 openPrayerDialog(PrayerTimeSettingsDialog.CUSTOM_OFFSET, prayerIndex)
             } else {
-                updatePrayerSettings { it.withPrayerNotifyOption(prayerIndex, optionIndex) }
+                viewModel.updateSettings { it.withPrayerNotifyOption(prayerIndex, optionIndex) }
             }
         },
         onDoNotDisturbSelected = { index ->
-            updatePrayerSettings { it.copy(doNotDisturbMinutes = mapper.getDoNotDisturbMinutes(index)) }
+            viewModel.updateSettings { it.copy(doNotDisturbMinutes = mapper.getDoNotDisturbMinutes(index)) }
         },
         onRequestDndPermission = { openDialog = PrayerTimeSettingsDialog.DND_PERMISSION }
     )
     PrayerTimeSettingsDialogs(
         uiState = PrayerTimeSettingsDialogsUiState(
             openDialog = openDialog,
-            savedLocation = settings.value?.formattedAddress.orEmpty(),
-            locationUpdate = locationUpdate,
-            customTime = remember(settings.value, dialogPrayerIndex) {
-                settings.value?.getPrayerCustomTime(dialogPrayerIndex) ?: LocalTime.now()
+            savedLocation = settings?.formattedAddress.orEmpty(),
+            isUpdatingLocation = locationUpdate is LocationUpdate.InProgress,
+            locationError = (locationUpdate as? LocationUpdate.Failed)?.reason?.getMessage(context),
+            customTime = remember(settings, dialogPrayerIndex) {
+                settings?.getPrayerCustomTime(dialogPrayerIndex) ?: LocalTime.now()
             },
-            offsetInMinutes = settings.value?.prayerTimeOffsetsInMinutes
+            offsetInMinutes = settings?.prayerTimeOffsetsInMinutes
                 ?.getOrNull(dialogPrayerIndex) ?: 0
         ),
         onLocationInputChange = {
-            if (locationUpdate is LocationUpdate.Failed) mainViewModel.resetLocationUpdate()
+            if (locationUpdate is LocationUpdate.Failed) viewModel.resetLocationUpdate()
         },
-        onSaveLocation = mainViewModel::updateLocation,
+        onSaveLocation = viewModel::updateLocation,
         onCustomTimeSelected = { time ->
             openDialog = null
-            updatePrayerSettings { it.withPrayerCustomTime(dialogPrayerIndex, time) }
+            val prayerIndex = dialogPrayerIndex
+            viewModel.updateSettings { it.withPrayerCustomTime(prayerIndex, time) }
         },
         onOffsetSelected = { offsetInMinutes ->
             openDialog = null
-            updatePrayerSettings { it.withPrayerOffset(dialogPrayerIndex, offsetInMinutes) }
+            val prayerIndex = dialogPrayerIndex
+            viewModel.updateSettings { it.withPrayerOffset(prayerIndex, offsetInMinutes) }
         },
         onOpenDndSettings = {
             openDialog = null
@@ -213,8 +212,22 @@ fun PrayerTimeSettingsRoute(
         onDismiss = {
             openDialog = null
             isActivationPending = false
-            mainViewModel.resetLocationUpdate()
+            viewModel.resetLocationUpdate()
         }
+    )
+}
+
+private fun LocationSearchResult.Failure.getMessage(context: Context): String = when (this) {
+    Failure.EmptyAddress -> context.getString(R.string.location_cannot_be_empty)
+    Failure.NoConnection -> context.getString(R.string.error_updating_location)
+    Failure.NotFound -> context.getString(R.string.unavailable_location)
+    Failure.SearchFailed -> context.getString(R.string.server_error_occured)
+    Failure.RequestRefused -> context.getString(R.string.an_error_occurred, SUPPORT_EMAIL)
+    Failure.AppOutdated -> context.getString(R.string.update_app)
+    is Failure.TooManyRequests -> context.getString(
+        R.string.too_many_requests,
+        formatTimeInMilliseconds(context, retryTimeMillis),
+        SUPPORT_EMAIL
     )
 }
 

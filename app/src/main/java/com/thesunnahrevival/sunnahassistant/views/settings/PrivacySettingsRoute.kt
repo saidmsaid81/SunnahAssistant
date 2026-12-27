@@ -1,32 +1,33 @@
 package com.thesunnahrevival.sunnahassistant.views.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.thesunnahrevival.sunnahassistant.R
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
-import com.thesunnahrevival.sunnahassistant.views.utilities.rememberSettingsState
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 
 @Composable
 fun PrivacySettingsRoute(
-    mainViewModel: SunnahAssistantViewModel,
+    settingsViewModel: SettingsViewModel,
     onOpenPrivacyPolicy: () -> Unit
 ) {
     val context = LocalContext.current
-    val settings = rememberSettingsState(mainViewModel)
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val toggleHtml = stringResource(R.string.share_anonymous_usage_data)
     val (toggleTitle, toggleSubtitle) = remember(toggleHtml) { parseUsageDataToggleText(toggleHtml) }
 
     PrivacySettingsScreen(
         uiState = PrivacySettingsUiState(
-            shareAnonymousUsageData = settings.value?.shareAnonymousUsageData ?: true,
+            shareAnonymousUsageData = settings?.shareAnonymousUsageData ?: true,
             toggleTitle = toggleTitle,
             toggleSubtitle = toggleSubtitle
         ),
         onShareUsageDataChange = { isChecked ->
-            if (settings.update { it.copy(shareAnonymousUsageData = isChecked) } != null) {
+            if (settingsViewModel.update { it.copy(shareAnonymousUsageData = isChecked) } != null) {
                 FirebaseAnalytics.getInstance(context).setAnalyticsCollectionEnabled(isChecked)
             }
         },

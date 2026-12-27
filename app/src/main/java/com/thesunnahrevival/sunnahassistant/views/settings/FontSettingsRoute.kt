@@ -1,29 +1,30 @@
 package com.thesunnahrevival.sunnahassistant.views.settings
 
 import androidx.compose.runtime.Composable
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
-import com.thesunnahrevival.sunnahassistant.views.utilities.rememberSettingsState
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 
 @Composable
-fun FontSettingsRoute(mainViewModel: SunnahAssistantViewModel) {
-    val settings = rememberSettingsState(mainViewModel)
+fun FontSettingsRoute(settingsViewModel: SettingsViewModel) {
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
 
     FontSettingsScreen(
         uiState = FontSettingsUiState(
-            arabicTextFontSize = settings.value?.arabicTextFontSize ?: ARABIC_FONT_SIZE_DEFAULT,
-            translationTextFontSize = settings.value?.translationTextFontSize
+            arabicTextFontSize = settings?.arabicTextFontSize ?: ARABIC_FONT_SIZE_DEFAULT,
+            translationTextFontSize = settings?.translationTextFontSize
                 ?: TRANSLATION_FONT_SIZE_DEFAULT,
-            footnoteTextFontSize = settings.value?.footnoteTextFontSize ?: FOOTNOTE_FONT_SIZE_DEFAULT
+            footnoteTextFontSize = settings?.footnoteTextFontSize ?: FOOTNOTE_FONT_SIZE_DEFAULT
         ),
-        onArabicFontSizeChange = { size -> settings.update { it.copy(arabicTextFontSize = size) } },
+        onArabicFontSizeChange = { size -> settingsViewModel.update { it.copy(arabicTextFontSize = size) } },
         onTranslationFontSizeChange = { size ->
-            settings.update { it.copy(translationTextFontSize = size) }
+            settingsViewModel.update { it.copy(translationTextFontSize = size) }
         },
         onFootnoteFontSizeChange = { size ->
-            settings.update { it.copy(footnoteTextFontSize = size) }
+            settingsViewModel.update { it.copy(footnoteTextFontSize = size) }
         },
         onResetToDefaults = {
-            settings.update {
+            settingsViewModel.update {
                 it.copy(
                     arabicTextFontSize = ARABIC_FONT_SIZE_DEFAULT,
                     translationTextFontSize = TRANSLATION_FONT_SIZE_DEFAULT,

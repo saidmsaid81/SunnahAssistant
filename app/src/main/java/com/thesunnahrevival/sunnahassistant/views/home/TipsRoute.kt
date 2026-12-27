@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
 import com.thesunnahrevival.sunnahassistant.data.model.dto.Tip
@@ -19,10 +20,10 @@ import com.thesunnahrevival.sunnahassistant.utilities.TIP_ISLAMIC_RELIEF_GAZA_AP
 import com.thesunnahrevival.sunnahassistant.utilities.TIP_PRAYER_TIME_ALERTS_ID
 import com.thesunnahrevival.sunnahassistant.utilities.TIP_PRCS_PALESTINE_APPEAL_ID
 import com.thesunnahrevival.sunnahassistant.utilities.TIP_UNRWA_GAZA_APPEAL_ID
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantAlertDialog
 import com.thesunnahrevival.sunnahassistant.views.utilities.rememberLinkOpener
-import com.thesunnahrevival.sunnahassistant.views.utilities.rememberSettingsState
 import com.thesunnahrevival.sunnahassistant.views.utilities.rememberToDoLinkOpener
 import kotlin.random.Random
 
@@ -50,11 +51,12 @@ private val donationAppeals = listOf(
 @Composable
 fun TipsRoute(
     mainViewModel: SunnahAssistantViewModel,
+    settingsViewModel: SettingsViewModel,
     onNavigate: (AppDestination) -> Unit,
     onOpenWebView: (link: String, predefinedToDoId: Int?) -> Unit
 ) {
     val context = LocalContext.current
-    val settings = rememberSettingsState(mainViewModel)
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val openTipLink = rememberToDoLinkOpener(onOpenWebView)
     val openDonationLink = rememberLinkOpener { link -> onOpenWebView(link, null) }
     // The order is random on every visit, but must not change while the user is looking at it.
@@ -66,7 +68,7 @@ fun TipsRoute(
     }
     val savedTemplateIds by remember(mainViewModel) { mainViewModel.getTemplateToDoIds() }
         .observeAsState()
-    val needsPrayerAlertsTip = settings.value?.needsPrayerAlertsTip == true
+    val needsPrayerAlertsTip = settings?.needsPrayerAlertsTip == true
     val prayerAlertsTip = Tip(
         TIP_PRAYER_TIME_ALERTS_ID,
         stringResource(R.string.prayer_time_alerts),

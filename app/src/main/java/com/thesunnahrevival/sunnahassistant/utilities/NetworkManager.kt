@@ -15,14 +15,23 @@ interface NetworkManager {
 
     /** Null while there is no connection. */
     val networkCapabilitiesFlow: Flow<NetworkCapabilities?>
+
+    val isOffline: Boolean
 }
 
-class DefaultNetworkManager(private val applicationContext: Context) : NetworkManager {
+class DefaultNetworkManager(applicationContext: Context) : NetworkManager {
+
+    private val connectivityManager =
+        applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+
+    override val isOffline: Boolean
+        get() {
+            val networkCapabilities =
+                connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)
+            return networkCapabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) != true
+        }
 
     override val networkCapabilitiesFlow: Flow<NetworkCapabilities?> = callbackFlow {
-        val connectivityManager =
-            applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-
         val networkCallback: ConnectivityManager.NetworkCallback
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {

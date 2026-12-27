@@ -129,7 +129,8 @@ fun ToDoListHost(
                 sunriseTime?.let { formatTimeInMilliseconds(context, it) }
             },
             adhanTimes = remember(settings, selectedDate) {
-                mainViewModel.getAdhanTimes(settings, selectedDate)
+                settings?.takeIf { it.isAutomaticPrayerAlertsEnabled }
+                    ?.let { mainViewModel.getAdhanTimes(it, selectedDate) }
             }
         ),
         incompleteToDos = incompleteToDos,

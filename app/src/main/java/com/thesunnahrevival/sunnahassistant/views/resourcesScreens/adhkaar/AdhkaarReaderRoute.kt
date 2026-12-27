@@ -18,18 +18,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.NextActionNavigation
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionSheetHost
 import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
 import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
 import com.thesunnahrevival.sunnahassistant.views.utilities.CancelNotificationEffect
-import com.thesunnahrevival.sunnahassistant.views.utilities.rememberSettingsState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -41,6 +42,7 @@ private const val CHAPTER_COUNT = 133
 @Composable
 fun AdhkaarReaderRoute(
     mainViewModel: SunnahAssistantViewModel,
+    settingsViewModel: SettingsViewModel,
     quranSession: QuranSession,
     viewModel: AdhkaarViewModel,
     nextActionViewModel: ResourcesNextActionViewModel,
@@ -51,7 +53,7 @@ fun AdhkaarReaderRoute(
     onOpenFontSettings: () -> Unit,
     nextActionNavigation: NextActionNavigation
 ) {
-    val settings = rememberSettingsState(mainViewModel)
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = initialChapterId - 1) { CHAPTER_COUNT }
 
     CancelNotificationEffect(notificationId)
@@ -68,7 +70,7 @@ fun AdhkaarReaderRoute(
             viewModel = viewModel,
             chapterId = chapterId,
             scrollToItemId = scrollToItemId.takeIf { chapterId == initialChapterId },
-            settings = settings.value,
+            settings = settings,
             onNextActionClick = { nextActionViewModel.openForAdhkaarChapter(chapterId) }
         )
     }

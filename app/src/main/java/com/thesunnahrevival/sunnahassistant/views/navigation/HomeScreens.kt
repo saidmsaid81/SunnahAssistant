@@ -13,7 +13,7 @@ import com.thesunnahrevival.sunnahassistant.di.injectedViewModel
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.utilities.openDeveloperPage
 import com.thesunnahrevival.sunnahassistant.utilities.openPlayStore
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.views.home.CalendarRoute
 import com.thesunnahrevival.sunnahassistant.views.home.TipsRoute
 import com.thesunnahrevival.sunnahassistant.views.home.TodayRoute
@@ -29,9 +29,11 @@ import com.thesunnahrevival.sunnahassistant.views.translateLink
 /** The four tabs. */
 internal fun NavGraphBuilder.homeScreens(app: AppState) {
     screen(app, Screen.TODAY) {
-        Frame(tabBars(AppTab.TODAY, app.mainViewModel)) {
+        val settingsViewModel = injectedViewModel<SettingsViewModel>()
+        Frame(tabBars(AppTab.TODAY, settingsViewModel)) {
             TodayRoute(
                 mainViewModel = app.mainViewModel,
+                settingsViewModel = settingsViewModel,
                 viewModel = injectedViewModel(),
                 onNavigate = navigator::open,
                 onOpenWebView = { link -> navigator.openWebView(link) }
@@ -39,27 +41,32 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
         }
     }
     screen(app, Screen.CALENDAR) {
-        Frame(tabBars(AppTab.CALENDAR, app.mainViewModel)) {
+        val settingsViewModel = injectedViewModel<SettingsViewModel>()
+        Frame(tabBars(AppTab.CALENDAR, settingsViewModel)) {
             CalendarRoute(
                 mainViewModel = app.mainViewModel,
+                settingsViewModel = settingsViewModel,
                 onNavigate = navigator::open,
                 onOpenWebView = { link -> navigator.openWebView(link) }
             )
         }
     }
     screen(app, Screen.TIPS) {
-        Frame(tabBars(AppTab.TIPS, app.mainViewModel)) {
+        val settingsViewModel = injectedViewModel<SettingsViewModel>()
+        Frame(tabBars(AppTab.TIPS, settingsViewModel)) {
             TipsRoute(
                 mainViewModel = app.mainViewModel,
+                settingsViewModel = settingsViewModel,
                 onNavigate = navigator::open,
                 onOpenWebView = navigator::openWebView
             )
         }
     }
     screen(app, Screen.RESOURCES) {
-        Frame(tabBars(AppTab.RESOURCES, app.mainViewModel)) {
+        val settingsViewModel = injectedViewModel<SettingsViewModel>()
+        Frame(tabBars(AppTab.RESOURCES, settingsViewModel)) {
             ResourcesRoute(
-                mainViewModel = app.mainViewModel,
+                settingsViewModel = settingsViewModel,
                 quranSession = app.quranSession,
                 viewModel = injectedViewModel(),
                 downloadFileViewModel = injectedViewModel(),
@@ -72,7 +79,7 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
 
 /** A tab has the app's main menu in the top bar. */
 @Composable
-private fun ScreenScope.tabBars(tab: AppTab, mainViewModel: SunnahAssistantViewModel): ScreenBars {
+private fun ScreenScope.tabBars(tab: AppTab, settingsViewModel: SettingsViewModel): ScreenBars {
     val context = LocalContext.current
     return defaultBars().copy(
         showUpArrow = false,
@@ -81,18 +88,18 @@ private fun ScreenScope.tabBars(tab: AppTab, mainViewModel: SunnahAssistantViewM
         actions = listOf(
             TopBarAction(R.string.settings, R.drawable.ic_settings) { navigator.open(Screen.SETTINGS) }
         ),
-        overflowItems = getMainMenu(context, navigator, mainViewModel)
+        overflowItems = getMainMenu(context, navigator, settingsViewModel)
     )
 }
 
 private fun getMainMenu(
     context: Context,
     navigator: ScreenNavigator,
-    mainViewModel: SunnahAssistantViewModel
+    settingsViewModel: SettingsViewModel
 ) = buildList {
     // Newer versions have a system-wide setting for this.
     if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
-        add(OverflowItem(R.string.switch_to_dark_mode) { toggleDarkMode(mainViewModel) })
+        add(OverflowItem(R.string.switch_to_dark_mode) { toggleDarkMode(settingsViewModel) })
     }
     add(OverflowItem(R.string.backup_restore_data_menu) { navigator.open(Screen.BACKUP_RESTORE) })
     add(OverflowItem(R.string.share_app) { shareApp(context) })
@@ -108,7 +115,7 @@ private fun getMainMenu(
     })
 }
 
-private fun toggleDarkMode(mainViewModel: SunnahAssistantViewModel) {
+private fun toggleDarkMode(settingsViewModel: SettingsViewModel) {
     val switchToDark =
         AppCompatDelegate.getDefaultNightMode() == AppCompatDelegate.MODE_NIGHT_NO
     val (nightMode, themeMode) = if (switchToDark) {
@@ -117,9 +124,5 @@ private fun toggleDarkMode(mainViewModel: SunnahAssistantViewModel) {
         AppCompatDelegate.MODE_NIGHT_NO to AppSettings.THEME_MODE_LIGHT
     }
     AppCompatDelegate.setDefaultNightMode(nightMode)
-    mainViewModel.settingsValue?.let { settings ->
-        val updated = settings.copy(themeMode = themeMode)
-        mainViewModel.settingsValue = updated
-        mainViewModel.updateSettings(updated)
-    }
+    settingsViewModel.update { it.copy(themeMode = themeMode) }
 }

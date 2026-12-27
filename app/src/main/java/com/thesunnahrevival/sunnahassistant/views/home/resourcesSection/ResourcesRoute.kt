@@ -2,12 +2,11 @@ package com.thesunnahrevival.sunnahassistant.views.home.resourcesSection
 
 import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
 import com.thesunnahrevival.sunnahassistant.data.model.dto.TrainingSection
@@ -17,13 +16,12 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesViewModel
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.DownloadFileSheetHost
-import kotlinx.coroutines.launch
 
 @Composable
 fun ResourcesRoute(
-    mainViewModel: SunnahAssistantViewModel,
+    settingsViewModel: SettingsViewModel,
     quranSession: QuranSession,
     viewModel: ResourcesViewModel,
     downloadFileViewModel: DownloadFileViewModel,
@@ -31,13 +29,12 @@ fun ResourcesRoute(
     onOpenAdhkaarChapter: (chapterId: Int) -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsState()
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+    val lastReadPage = settings?.lastReadPage
 
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        scope.launch {
-            mainViewModel.getAppSettingsValue()?.lastReadPage?.let(viewModel::setLastReadPage)
-        }
+    LaunchedEffect(viewModel, lastReadPage) {
+        lastReadPage?.let(viewModel::setLastReadPage)
     }
 
     ResourcesScreen(

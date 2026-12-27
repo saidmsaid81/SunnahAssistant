@@ -48,6 +48,7 @@ internal fun NavGraphBuilder.adhkaarScreens(app: AppState) {
         Frame(bars) {
             AdhkaarReaderRoute(
                 mainViewModel = app.mainViewModel,
+                settingsViewModel = injectedViewModel(),
                 quranSession = app.quranSession,
                 viewModel = injectedViewModel(),
                 nextActionViewModel = injectedViewModel(),
@@ -70,6 +71,7 @@ internal fun NavGraphBuilder.dailyHadithScreen(app: AppState) = screen(app, Scre
     Frame(bars) {
         DailyHadithRoute(
             mainViewModel = app.mainViewModel,
+            settingsViewModel = injectedViewModel(),
             viewModel = injectedViewModel(),
             notificationId = getNumber(NOTIFICATION_ID),
             onTopBarChange = { actions, overflowItems ->
