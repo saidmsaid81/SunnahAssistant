@@ -1,6 +1,7 @@
 package com.thesunnahrevival.sunnahassistant.views
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.AlarmManager
 import android.content.Intent
 import android.net.Uri
@@ -11,7 +12,6 @@ import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.material.SnackbarDuration
 import androidx.compose.material.SnackbarHostState
 import androidx.compose.material.SnackbarResult
@@ -96,6 +96,10 @@ class MainActivity : AppCompatActivity(), AppActions {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && isSecondCopy()) {
+            finish()
+            return
+        }
         mViewModel = ViewModelProvider(this)[SunnahAssistantViewModel::class.java]
         firebaseAnalytics = Firebase.analytics
         restoreState(savedInstanceState)
@@ -104,6 +108,18 @@ class MainActivity : AppCompatActivity(), AppActions {
         getSettings(isNewLaunch = savedInstanceState == null)
         mViewModel.refreshScheduledReminders()
         restartOnceDataIsRestored()
+    }
+
+    /**
+     * The icon, a widget or a reminder opened the app while a browser tab was above it. Android can
+     * then put a new copy on top; closing it shows what was open.
+     */
+    private fun isSecondCopy(): Boolean {
+        if (isTaskRoot || !intent.hasCategory(Intent.CATEGORY_LAUNCHER)) return false
+        val activityManager = getSystemService(ACTIVITY_SERVICE) as ActivityManager
+        // The browser tab can also be all that is left of the task.
+        return activityManager.appTasks.map { it.taskInfo }
+            .any { it.id == taskId && it.baseActivity == componentName }
     }
 
     /** Opening the app from the recent apps list repeats its intent, which must not count again. */
@@ -266,27 +282,7 @@ class MainActivity : AppCompatActivity(), AppActions {
             firebaseAnalytics.setAnalyticsCollectionEnabled(settings.shareAnonymousUsageData)
         }
 
-        when (settings.themeMode) {
-            AppSettings.THEME_MODE_LIGHT -> {
-                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
-            }
-
-            AppSettings.THEME_MODE_DARK -> {
-                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
-            }
-
-            AppSettings.THEME_MODE_FOLLOW_SYSTEM -> {
-                if (Build.VERSION.SDK_INT > Build.VERSION_CODES.P) {
-                    AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
-                } else {
-                    AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
-                }
-            }
-
-            else -> {
-                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
-            }
-        }
+        applyThemeMode(settings.themeMode)
     }
 
     /** Offers an app update or asks for support, on some launches. */

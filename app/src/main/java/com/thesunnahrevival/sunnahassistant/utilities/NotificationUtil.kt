@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -70,10 +71,15 @@ fun cancelNotificationIfCompletedToday(context: Context, toDo: ToDo) {
     }
 }
 
-fun getMainActivityPendingIntent(context: Context): PendingIntent? {
-    val intent = Intent(context, MainActivity::class.java)
-    val flag = PendingIntent.FLAG_IMMUTABLE
-    return PendingIntent.getActivity(context, 0, intent, flag)
+/**
+ * Opens the app like its icon does: on the screen that was open, or on Today. A widget and a
+ * reminder can share it, because the icon's action keeps it apart from the intents with extras.
+ */
+fun getMainActivityPendingIntent(context: Context): PendingIntent {
+    val intent = Intent.makeMainActivity(ComponentName(context, MainActivity::class.java))
+        // Reuses the open app; MainActivity closes itself if Android still adds a second one.
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
 }
 
 fun getPrayerNotificationChannel(

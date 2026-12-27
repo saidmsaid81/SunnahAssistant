@@ -5,7 +5,6 @@
     <color name="fabColor">#EC685B</color>
     <color name="nextReminderCardColor">#EC685B</color>
     <color name="bottomSheetColor">#FFFFFF</color>
-    <color name="separatorColor">#000000</color>
     <color name="calendar_day_selected_text">#FFFFFF</color>
     <color name="calendar_day_unselected_text">#000000</color>
     <color name="calendar_bg_color">#FFFFFF</color>

@@ -3,10 +3,24 @@ package com.thesunnahrevival.sunnahassistant.views
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatDelegate
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.utilities.generateEmailIntent
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
+
+/** Android 9 and older have no dark theme to follow. */
+fun applyThemeMode(themeMode: Int) = AppCompatDelegate.setDefaultNightMode(
+    when {
+        themeMode == AppSettings.THEME_MODE_DARK -> AppCompatDelegate.MODE_NIGHT_YES
+        themeMode == AppSettings.THEME_MODE_FOLLOW_SYSTEM &&
+            Build.VERSION.SDK_INT > Build.VERSION_CODES.P ->
+            AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        else -> AppCompatDelegate.MODE_NIGHT_NO
+    }
+)
 
 fun translateLink(context: Context) {
     val browserIntent = Intent(

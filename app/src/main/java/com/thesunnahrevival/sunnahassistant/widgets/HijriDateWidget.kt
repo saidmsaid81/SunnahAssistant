@@ -1,17 +1,13 @@
 package com.thesunnahrevival.sunnahassistant.widgets
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
-import android.content.Intent
-import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository
 import com.thesunnahrevival.sunnahassistant.utilities.*
-import com.thesunnahrevival.sunnahassistant.views.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -67,16 +63,7 @@ internal fun updateAppWidget(
     } else
         views.setViewVisibility(R.id.next_to_do_text, View.GONE)
 
-    val widgetIntent = Intent(context, MainActivity::class.java)
-
-    val flag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-        PendingIntent.FLAG_IMMUTABLE
-    } else {
-        0
-    }
-
-    val widgetPendingIntent = PendingIntent.getActivity(context, 0, widgetIntent, flag)
-    views.setOnClickPendingIntent(R.id.widget, widgetPendingIntent)
+    views.setOnClickPendingIntent(R.id.widget, getMainActivityPendingIntent(context))
 
     // Instruct the widget manager to update the widget
     appWidgetManager.updateAppWidget(appWidgetId, views)
