@@ -31,6 +31,9 @@ interface QuranSession {
 
     val selectedBookmarksTab: StateFlow<Int>
 
+    /** The offer comes once, not on every visit to the reader. A page that does not load has its own button. */
+    var hasOfferedDownload: Boolean
+
     var hasShownTallUpgradePrompt: Boolean
 
     /** Also saves [page] as the last read one, unless [updateLastReadPage] is false. */
@@ -78,6 +81,8 @@ class DefaultQuranSession(
 
     private val _selectedBookmarksTab = MutableStateFlow(0)
     override val selectedBookmarksTab: StateFlow<Int> = _selectedBookmarksTab.asStateFlow()
+
+    override var hasOfferedDownload = false
 
     override var hasShownTallUpgradePrompt = false
 

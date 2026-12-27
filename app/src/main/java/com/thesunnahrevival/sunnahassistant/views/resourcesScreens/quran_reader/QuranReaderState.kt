@@ -72,7 +72,6 @@ class QuranReaderState(
         private set
 
     private val pagesBeingDownloaded = mutableSetOf<Int>()
-    private var hasOfferedDownload = false
     private var lastJumpRequestId = 0L
 
     suspend fun observeQuranData() = coroutineScope {
@@ -196,12 +195,14 @@ class QuranReaderState(
     }
 
     private suspend fun offerDownload() {
-        if (hasOfferedDownload) return
-        hasOfferedDownload = true
+        if (session.hasOfferedDownload) return
         val shouldOffer = withContext(Dispatchers.IO) {
             !viewModel.isHideDownloadFilePrompt() && !viewModel.isTallUpgradeAvailable()
         }
-        if (shouldOffer) downloadFileViewModel.openSheet(DownloadSheet.OFFER)
+        // Several pages can be missing at once, and the sheet may have been closed in the meantime.
+        if (shouldOffer && !session.hasOfferedDownload && downloadFileViewModel.openSheet(DownloadSheet.OFFER)) {
+            session.hasOfferedDownload = true
+        }
     }
 
     private suspend fun downloadPage(pageNumber: Int): QuranPageProfile? = try {
