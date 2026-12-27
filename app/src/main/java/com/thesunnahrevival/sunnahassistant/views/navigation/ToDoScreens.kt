@@ -38,7 +38,7 @@ internal fun NavGraphBuilder.toDoScreens(app: AppState) {
             PrayerSetupRoute(
                 viewModel = injectedViewModel(),
                 onRequestNotificationPermission = app.actions::requestNotificationPermission,
-                onPrayerAlertsTurnedOn = navigator::replacePrayerSetupWithHabits,
+                onOpenHabits = navigator::replacePrayerSetupWithHabits,
                 onClose = navigator::close
             )
         }

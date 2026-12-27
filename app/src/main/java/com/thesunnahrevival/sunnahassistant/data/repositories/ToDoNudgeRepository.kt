@@ -79,7 +79,7 @@ class ToDoNudgeRepository private constructor(
         if (!isPrayerAlertsEnabled || !hasLocation) {
             return Nudge(
                 textResId = R.string.nudge_enable_prayer_alerts,
-                actionType = NudgeActionType.NavigateToPrayerSettings
+                actionType = NudgeActionType.NavigateToPrayerSetup
             )
         }
 
@@ -162,7 +162,7 @@ class ToDoNudgeRepository private constructor(
     )
 
     sealed class NudgeActionType {
-        data object NavigateToPrayerSettings : NudgeActionType()
+        data object NavigateToPrayerSetup : NudgeActionType()
         data object NavigateToToDoDetails : NudgeActionType()
     }
 }

@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <!-- A minaret beside a hall with a dome and an open door -->
+  <path
+      android:fillColor="@android:color/white"
+      android:pathData="M4.5,2L6.5,6V8H6V21H3V8H2.5V6L4.5,2zM14.5,4C15.5,6.8 20,8 20,12H21.5V21H17V17.5C17,16 16,14.9 14.5,14C13,14.9 12,16 12,17.5V21H7.5V12H9C9,8 13.5,6.8 14.5,4z" />
+</vector>

@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,6 +75,11 @@ import com.thesunnahrevival.sunnahassistant.views.customviews.SunnahCalendar
 import com.thesunnahrevival.sunnahassistant.views.utilities.SunnahAssistantSnackbar
 import kotlinx.datetime.LocalDate
 import kotlin.math.abs
+
+private val LIST_SPACING = 10.dp
+
+/** Room for the button that floats above the list. */
+private val LIST_BOTTOM_PADDING = 88.dp
 
 @Immutable
 data class CategoryChipItem(
@@ -143,7 +149,11 @@ fun TodayScreen(
     val areTipsAllowed = hasToDos && uiState.firstRunGuide.practiceStep == null
     val showPrayerCard =
         areTipsAllowed && uiState.firstRunGuide.isPrayerCardDue && uiState.canSetPrayerAlerts
-    val showResourcesTip = areTipsAllowed && uiState.firstRunGuide.isResourcesTipDue
+    // One thing at a time, and nothing that the buttons of an empty Today already offer.
+    val showResourcesTip = areTipsAllowed && uiState.firstRunGuide.isResourcesTipDue &&
+        !uiState.firstRunGuide.isPrayerCardDue
+    val showNudge = !isInitialLoading && !uiState.showCalendar && !showResourcesTip &&
+        !(showStartOptions && uiState.canSetPrayerAlerts)
 
     var snackbarHeightPx by remember { mutableIntStateOf(0) }
     val isSnackbarVisible = snackbarHostState.currentSnackbarData != null
@@ -169,8 +179,14 @@ fun TodayScreen(
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = if (showResourcesTip) 180.dp else 88.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    contentPadding = PaddingValues(
+                        bottom = if (showResourcesTip) 180.dp else LIST_BOTTOM_PADDING
+                    ),
+                    verticalArrangement = if (showStartOptions) {
+                        CenteredLastItem
+                    } else {
+                        Arrangement.spacedBy(LIST_SPACING)
+                    }
                 ) {
                     if (uiState.showCalendar) {
                         item(key = "calendar_card") {
@@ -231,7 +247,7 @@ fun TodayScreen(
                         }
                     }
 
-                    if (!uiState.showCalendar && uiState.nudgeText != null) {
+                    if (showNudge && uiState.nudgeText != null) {
                         item(key = "nudge_bar") {
                             NudgeBanner(
                                 text = uiState.nudgeText,
@@ -358,6 +374,24 @@ fun TodayScreen(
                 }
             )
         }
+    }
+}
+
+/** Puts the last item halfway between the others and the bottom of the list, padding included. */
+private object CenteredLastItem : Arrangement.Vertical {
+    override val spacing = LIST_SPACING
+
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+        var top = 0
+        sizes.forEachIndexed { index, size ->
+            outPositions[index] = top
+            top += size + spacing.roundToPx()
+        }
+        val lastIndex = sizes.lastIndex
+        if (lastIndex < 0) return
+        val freeSpace = totalSize - outPositions[lastIndex] - sizes[lastIndex]
+        val centered = (freeSpace + LIST_BOTTOM_PADDING.roundToPx()) / 2
+        outPositions[lastIndex] += centered.coerceIn(0, freeSpace.coerceAtLeast(0))
     }
 }
 

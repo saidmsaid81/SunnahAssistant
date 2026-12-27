@@ -144,7 +144,6 @@ internal val AppDestination.screen: Screen
         AppDestination.PRAYER_SETUP -> Screen.PRAYER_SETUP
         AppDestination.HABITS -> Screen.HABITS
         AppDestination.RESOURCES -> Screen.RESOURCES
-        AppDestination.PRAYER_TIME_SETTINGS -> Screen.PRAYER_TIME_SETTINGS
         AppDestination.SURAH_LIST -> Screen.SURAH_LIST
         AppDestination.QURAN_READER -> Screen.QURAN_READER
         AppDestination.QURAN_BOOKMARKS -> Screen.QURAN_BOOKMARKS

@@ -425,6 +425,11 @@ class MainActivity : AppCompatActivity(), AppActions {
         appViewModel.refreshReminders()
     }
 
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) appViewModel.onAppLeft()
+    }
+
     override fun showSnackbar(message: String, actionLabel: String, onAction: () -> Unit) {
         lifecycleScope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()

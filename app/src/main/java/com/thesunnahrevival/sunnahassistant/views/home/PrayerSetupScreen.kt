@@ -1,5 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.views.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,7 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -33,11 +34,15 @@ import com.thesunnahrevival.sunnahassistant.views.customviews.ScreenHeading
 import com.thesunnahrevival.sunnahassistant.views.settings.SettingsClickableRow
 import com.thesunnahrevival.sunnahassistant.views.settings.SettingsDropdownRow
 
-/** [prayerTimes] start with Fajr, and are empty while they are not known. */
+/** [calculatedTime] is null on a day when it cannot be calculated. */
+@Immutable
+data class PrayerSetupTime(val calculatedTime: String?, val fixedTime: String?)
+
+/** [prayers] start with Fajr, and are empty while there is no city. */
 @Immutable
 data class PrayerSetupUiState(
     val city: String? = null,
-    val prayerTimes: List<String> = emptyList(),
+    val prayers: List<PrayerSetupTime> = emptyList(),
     val calculationMethodIndex: Int = 0,
     val asrMethodIndex: Int = 0
 )
@@ -48,6 +53,7 @@ fun PrayerSetupScreen(
     onCityClick: () -> Unit,
     onCalculationMethodSelected: (Int) -> Unit,
     onAsrMethodSelected: (Int) -> Unit,
+    onPrayerClick: (Int) -> Unit,
     onTurnOnClick: () -> Unit,
     onNotNowClick: () -> Unit
 ) {
@@ -70,7 +76,7 @@ fun PrayerSetupScreen(
                 PrayerOptions(
                     uiState, onCityClick, onCalculationMethodSelected, onAsrMethodSelected
                 )
-                TodaysPrayerTimes(uiState)
+                TodaysPrayerTimes(uiState, onPrayerClick)
             }
             Column(
                 modifier = Modifier
@@ -130,49 +136,79 @@ private fun PrayerOptions(
 }
 
 @Composable
-private fun TodaysPrayerTimes(uiState: PrayerSetupUiState) {
-    val extendedColors = MaterialTheme.extendedColors
+private fun TodaysPrayerTimes(uiState: PrayerSetupUiState, onPrayerClick: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Card(
             shape = RoundedCornerShape(12.dp),
-            backgroundColor = extendedColors.cardBackground,
+            backgroundColor = MaterialTheme.extendedColors.cardBackground,
             elevation = 4.dp
         ) {
-            Row(modifier = Modifier.padding(horizontal = 4.dp, vertical = 14.dp)) {
+            Row(modifier = Modifier.padding(horizontal = 4.dp)) {
                 stringArrayResource(R.array.prayer_short_names).forEachIndexed { index, name ->
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .semantics(mergeDescendants = true) {},
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = name,
-                            style = MaterialTheme.typography.caption,
-                            color = extendedColors.textSecondary,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = uiState.prayerTimes.getOrElse(index) { "–" },
-                            style = MaterialTheme.typography.caption,
-                            fontWeight = FontWeight.Bold,
-                            color = extendedColors.textPrimary,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                    PrayerTimeColumn(
+                        name = name,
+                        prayer = uiState.prayers.getOrNull(index),
+                        onClick = { onPrayerClick(index) },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }
-        Text(
-            text = stringResource(
+        Note(
+            stringResource(
                 when {
                     uiState.city == null -> R.string.prayer_times_need_city
-                    uiState.prayerTimes.isEmpty() -> R.string.no_prayer_times_today
-                    else -> R.string.compare_with_your_mosque
+                    uiState.prayers.any { it.calculatedTime == null } -> R.string.no_prayer_times_today
+                    else -> R.string.tap_a_time_to_change_it
                 }
-            ),
-            style = MaterialTheme.typography.body2,
-            color = extendedColors.textSecondary
+            )
         )
+        if (uiState.city != null) Note(stringResource(R.string.more_in_prayer_time_settings))
     }
 }
+
+/** [prayer] is null while there is no city, and then it cannot be changed. */
+@Composable
+private fun PrayerTimeColumn(
+    name: String,
+    prayer: PrayerSetupTime?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val extendedColors = MaterialTheme.extendedColors
+    Column(
+        modifier = modifier
+            .clickable(enabled = prayer != null, role = Role.Button, onClick = onClick)
+            .padding(vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = name,
+            style = MaterialTheme.typography.caption,
+            color = extendedColors.textSecondary,
+            maxLines = 1
+        )
+        Text(
+            text = prayer?.fixedTime ?: prayer?.calculatedTime ?: "–",
+            style = MaterialTheme.typography.caption,
+            fontWeight = FontWeight.Bold,
+            color = if (prayer == null) extendedColors.textPrimary else extendedColors.brand,
+            textAlign = TextAlign.Center
+        )
+        if (prayer?.fixedTime != null) {
+            Text(
+                text = stringResource(R.string.fixed),
+                style = MaterialTheme.typography.overline,
+                color = extendedColors.textSecondary,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun Note(text: String) = Text(
+    text = text,
+    style = MaterialTheme.typography.body2,
+    color = MaterialTheme.extendedColors.textSecondary
+)

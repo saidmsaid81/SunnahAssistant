@@ -2,22 +2,27 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
+import com.thesunnahrevival.sunnahassistant.data.model.dto.HABIT_TEMPLATE_IDS
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.repositories.LocationRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.LocationSearchResult
 import com.thesunnahrevival.sunnahassistant.data.repositories.PrayerTimesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.utilities.ReminderScheduler
 import com.thesunnahrevival.sunnahassistant.utilities.startOfDay
 import com.thesunnahrevival.sunnahassistant.utilities.today
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.LocalTime
 import kotlinx.datetime.minus
 
 /** [applicationScope] is for the work that starts when the user leaves the screen. */
@@ -25,6 +30,7 @@ class PrayerTimeSettingsViewModel(
     private val settingsRepository: SettingsRepository,
     private val locationRepository: LocationRepository,
     private val prayerTimesRepository: PrayerTimesRepository,
+    toDoRepository: ToDoRepository,
     private val reminderScheduler: ReminderScheduler,
     private val applicationScope: CoroutineScope
 ) : ViewModel() {
@@ -44,9 +50,14 @@ class PrayerTimeSettingsViewModel(
         return settingsRepository.update(change)
     }
 
-    /** Starts with Fajr. Null when they cannot be calculated, as happens in the far north. */
-    fun getTodaysPrayerTimes(settings: AppSettings): List<LocalTime>? =
-        prayerTimesRepository.getAdhanTimes(settings, today())?.getPrayerTimes()
+    /** Whether there are Sunnah habits that are not a to-do yet. */
+    val hasHabitsToAdd: StateFlow<Boolean> = toDoRepository.getAddedTemplateIds()
+        .map { addedIds -> !addedIds.containsAll(HABIT_TEMPLATE_IDS) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    /** Null when they cannot be calculated, as happens in the far north. */
+    fun getTodaysAdhanTimes(settings: AppSettings): AdhanTimes? =
+        prayerTimesRepository.getAdhanTimes(settings, today())
 
     /** Returns false if the settings have not been read yet. */
     fun turnOnPrayerAlerts(): Boolean {
