@@ -90,28 +90,26 @@ internal fun getSuratulSajdahNavigateAction(): NextAction = NextAction(
     surahPageNumber = SURATUL_SAJDAH_FIRST_PAGE
 )
 
-/** [date] is the day that the to-do would be completed for. */
-internal fun MutableList<NextAction>.addMarkAsCompleteIfEligible(toDo: ToDo?, date: LocalDate = today()) {
-    if (toDo != null && !toDo.isAutomaticToDo && !toDo.isComplete(date)) {
-        add(
-            NextAction(
-                titleResId = R.string.mark_as_complete,
-                subtitleResId = getMarkAsCompleteSubtitle(date),
-                actionResId = R.string.mark_as_complete,
-                actionType = ActionType.MarkAsComplete(date),
-                toDoId = toDo.id
-            )
-        )
-    }
+/** Null unless [toDo] is on the user's list and not completed yet for [date]. */
+internal fun getMarkAsCompleteAction(toDo: ToDo?, date: LocalDate = today()): NextAction? {
+    if (toDo == null || toDo.isAutomaticToDo || toDo.isComplete(date)) return null
+    return NextAction(
+        titleResId = R.string.mark_as_complete,
+        subtitleResId = if (date < today()) {
+            R.string.mark_as_complete_last_night_subtitle
+        } else {
+            R.string.mark_as_complete_subtitle
+        },
+        actionResId = R.string.mark_as_complete,
+        actionType = ActionType.MarkAsComplete(date),
+        toDoId = toDo.id
+    )
 }
-
-private fun getMarkAsCompleteSubtitle(date: LocalDate): Int =
-    if (date < today()) R.string.mark_as_complete_last_night_subtitle else R.string.mark_as_complete_subtitle
 
 internal fun getSleepingAdhkaarNavigateAction(): NextAction = NextAction(
     titleResId = R.string.read_adhkaar_before_sleeping,
     subtitleResId = R.string.recommended_every_night,
-    actionResId = R.string.read_adhkaar_before_sleeping,
+    actionResId = R.string.sleeping_adhkaar,
     actionType = ActionType.NavigateToAdhkaar,
     adhkaarChapterNumber = BEFORE_SLEEPING_ADHKAAR_CHAPTER_ID
 )

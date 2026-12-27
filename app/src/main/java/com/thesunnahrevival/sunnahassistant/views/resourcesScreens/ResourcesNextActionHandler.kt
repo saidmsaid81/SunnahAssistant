@@ -8,8 +8,8 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActio
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
-import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
+import kotlinx.datetime.LocalDate
 
 /** The screens that a [ResourcesNextActionSheet] leads to. */
 @Immutable
@@ -20,34 +20,35 @@ class NextActionNavigation(
     val onOpenWebView: (link: String, predefinedToDoId: Int?) -> Unit
 )
 
-/** Does what is tapped in a [ResourcesNextActionSheet], for the two readers that show one. */
+/** Does what is tapped in the suggested actions of the two readers. */
 class ResourcesNextActionHandler(
     private val context: Context,
-    private val viewModel: ResourcesNextActionViewModel,
     private val toDoSession: ToDoSession,
     private val quranSession: QuranSession,
-    private val navigation: NextActionNavigation
+    private val navigation: NextActionNavigation,
+    private val onMarkAsComplete: (toDoId: Int, date: LocalDate) -> Unit,
+    private val onLeave: () -> Unit = {}
 ) {
     fun onActionClick(action: NextAction) {
         when (val actionType = action.actionType) {
             ActionType.NavigateToTodo -> openToDoTemplate(action.toDoId)
             ActionType.ShareText -> action.shareTextResId?.let { shareText(it, action.titleResId) }
             ActionType.NavigateToSurah -> {
-                viewModel.closeSheet()
+                onLeave()
                 action.surahPageNumber?.let(::openQuranPage)
             }
             ActionType.NavigateToAdhkaar -> {
-                viewModel.closeSheet()
+                onLeave()
                 action.adhkaarChapterNumber?.let(navigation.onOpenAdhkaarChapter)
             }
             is ActionType.MarkAsComplete ->
-                action.toDoId?.let { viewModel.markToDoAsComplete(it, actionType.date) }
+                action.toDoId?.let { onMarkAsComplete(it, actionType.date) }
         }
     }
 
     private fun openToDoTemplate(toDoId: Int?) {
         if (!toDoSession.selectTemplate(toDoId)) return
-        viewModel.closeSheet()
+        onLeave()
         navigation.onOpenToDoDetails()
     }
 

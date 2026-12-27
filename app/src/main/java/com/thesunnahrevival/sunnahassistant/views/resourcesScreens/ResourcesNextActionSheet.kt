@@ -35,26 +35,19 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.today
-import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
-import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantBottomSheet
-import com.thesunnahrevival.sunnahassistant.views.home.resourcesSection.ResourceCard
 import com.thesunnahrevival.sunnahassistant.views.home.resourcesSection.ResourceTitle
 import com.thesunnahrevival.sunnahassistant.views.home.resourcesSection.ShimmerResourceCard
 import com.thesunnahrevival.sunnahassistant.views.utilities.GrayLine
 import com.thesunnahrevival.sunnahassistant.views.utilities.rememberToDoLinkOpener
 
-/**
- * Shows the sheet that [viewModel] has open, if any. Runs the action at once, without waiting for a
- * tap, when there is only one.
- */
+/** Shows the sheet that [viewModel] has open, if any, and a message for what is marked as complete. */
 @Composable
 fun ResourcesNextActionSheetHost(
     viewModel: ResourcesNextActionViewModel,
-    toDoSession: ToDoSession,
-    quranSession: QuranSession,
-    navigation: NextActionNavigation
+    onActionClick: (ResourcesNextActionRepository.NextAction) -> Unit,
+    onOpenWebView: (link: String, predefinedToDoId: Int?) -> Unit
 ) {
     val context = LocalContext.current
     // Before the return, because the sheet can be closed by then.
@@ -67,27 +60,13 @@ fun ResourcesNextActionSheetHost(
     }
 
     if (!viewModel.isSheetOpen) return
-    val openLink = rememberToDoLinkOpener(navigation.onOpenWebView)
-    val handler =
-        ResourcesNextActionHandler(context, viewModel, toDoSession, quranSession, navigation)
+    val openLink = rememberToDoLinkOpener(onOpenWebView)
     val nextActionsData by viewModel.nextActionsData.collectAsState()
-
-    LaunchedEffect(nextActionsData) {
-        val singleAction = nextActionsData?.nextActions?.singleOrNull()
-        if (singleAction != null && !viewModel.hasUsedAction) {
-            viewModel.onActionUsed()
-            handler.onActionClick(singleAction)
-            viewModel.closeSheet()
-        }
-    }
 
     ResourcesNextActionSheet(
         nextActionsData = nextActionsData,
         onInfoClick = openLink,
-        onActionClick = { action ->
-            viewModel.onActionUsed()
-            handler.onActionClick(action)
-        },
+        onActionClick = onActionClick,
         onDismiss = viewModel::closeSheet
     )
 }
@@ -130,14 +109,11 @@ private fun NextActionContent(
                 ShimmerResourceCard()
             }
         } else {
-            for (action in nextActionsData.nextActions) {
-                ResourceCard(
-                    title = stringResource(action.titleResId),
-                    subtitle = stringResource(action.subtitleResId)
-                ) {
-                    onClick(action)
-                }
-            }
+            NextActionsCard(
+                actions = nextActionsData.nextActions,
+                onActionClick = onClick,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
 
             if (nextActionsData.predefinedReminderInfo.isNotBlank()) {
                 Row(

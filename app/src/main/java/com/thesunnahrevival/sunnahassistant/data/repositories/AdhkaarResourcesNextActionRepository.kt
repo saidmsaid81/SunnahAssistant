@@ -3,29 +3,48 @@ package com.thesunnahrevival.sunnahassistant.data.repositories
 import android.content.Context
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.PrayerTimeCalculator
+import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
+import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNextActionRepository.AdhkaarNextActions
+import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNextActionRepository.CompletedHabit
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.ActionType
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
-import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextActionsData
 import com.thesunnahrevival.sunnahassistant.utilities.BEFORE_SLEEPING_ADHKAAR_CHAPTER_ID
 import com.thesunnahrevival.sunnahassistant.utilities.EVENING_ADHKAAR_CHAPTER_ID
 import com.thesunnahrevival.sunnahassistant.utilities.MORNING_ADHKAAR_CHAPTER_ID
 import com.thesunnahrevival.sunnahassistant.utilities.READING_EVENING_ADHKAAR_ID
 import com.thesunnahrevival.sunnahassistant.utilities.READING_MORNING_ADHKAAR_ID
 import com.thesunnahrevival.sunnahassistant.utilities.READING_SLEEPING_ADHKAAR_ID
-import com.thesunnahrevival.sunnahassistant.utilities.TemplateToDos
 import com.thesunnahrevival.sunnahassistant.utilities.today
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.datetime.LocalDate
 
 interface AdhkaarResourcesNextActionRepository {
 
     /** What to suggest after reading the chapter. */
-    fun getAdhkaarNextActions(chapterId: Int): Flow<NextActionsData>
+    fun getAdhkaarNextActions(chapterId: Int): Flow<AdhkaarNextActions>
 
     /** Remembers that the chapter has been read. Not for a chapter that is only loaded in advance. */
     suspend fun onChapterRead(chapterId: Int)
+
+    /** [date] is the day that it is completed for. */
+    suspend fun setToDoComplete(toDoId: Int, date: LocalDate, isComplete: Boolean)
+
+    /** [completedHabit] is the habit of the chapter, if it is already done. */
+    data class AdhkaarNextActions(
+        val actions: List<NextAction> = emptyList(),
+        val completedHabit: CompletedHabit? = null
+    )
+
+    /** [date] is the day that it was completed for. */
+    data class CompletedHabit(
+        val toDoId: Int,
+        val nameResId: Int,
+        val statusResId: Int,
+        val date: LocalDate
+    )
 
     companion object {
         @Volatile
@@ -38,105 +57,100 @@ interface AdhkaarResourcesNextActionRepository {
     }
 }
 
+/** The to-do for reading a chapter. */
+private enum class ChapterHabit(val toDoId: Int, val nameResId: Int, val reminderResId: Int) {
+    MORNING(
+        READING_MORNING_ADHKAAR_ID, R.string.morning_adhkar, R.string.morning_adhkaar_daily_reminder
+    ),
+    EVENING(
+        READING_EVENING_ADHKAAR_ID, R.string.evening_adhkar, R.string.evening_adhkaar_daily_reminder
+    ),
+    SLEEPING(
+        READING_SLEEPING_ADHKAAR_ID, R.string.sleeping_adhkaar, R.string.sleeping_adhkaar_daily_reminder
+    )
+}
+
 private class DefaultAdhkaarResourcesNextActionRepository(
     private val applicationContext: Context
 ) : AdhkaarResourcesNextActionRepository {
 
     private val toDoRepository = ToDoRepository.getInstance(applicationContext)
     private val settingsRepository = SettingsRepository.getInstance(applicationContext)
-
     private val nightReadings =
         NightReadingTracker(applicationContext, toDoRepository, FlagRepository.getInstance(applicationContext))
 
-    override fun getAdhkaarNextActions(chapterId: Int): Flow<NextActionsData> = flow {
-        val nextActions = buildList {
-            when (chapterId) {
-                MORNING_ADHKAAR_CHAPTER_ID -> populateMorningAdhkaarActions()
-                EVENING_ADHKAAR_CHAPTER_ID -> populateEveningAdhkaarActions()
-                BEFORE_SLEEPING_ADHKAAR_CHAPTER_ID -> populateBeforeSleepingAdhkaarActions()
+    override fun getAdhkaarNextActions(chapterId: Int): Flow<AdhkaarNextActions> = flow {
+        val nextActions = when (chapterId) {
+            MORNING_ADHKAAR_CHAPTER_ID -> getNextActions(ChapterHabit.MORNING, isMorning(), today()) {
+                listOf(getRemindOthersAction(ChapterHabit.MORNING, R.string.remind_others_to_read_morning_adhkaar))
             }
+            EVENING_ADHKAAR_CHAPTER_ID -> getNextActions(ChapterHabit.EVENING, isEvening(), today()) {
+                listOf(getRemindOthersAction(ChapterHabit.EVENING, R.string.remind_others_to_read_evening_adhkaar))
+            }
+            BEFORE_SLEEPING_ADHKAAR_CHAPTER_ID -> getNextActions(
+                habit = ChapterHabit.SLEEPING,
+                isItsTime = isNightTime(applicationContext, toDoRepository),
+                date = getNightDate(applicationContext, toDoRepository),
+                getOtherActions = ::getUnreadSurahActions
+            )
+            else -> AdhkaarNextActions()
         }
-
-        // Read every time, because the app's language can change while it runs.
-        val templateToDos = TemplateToDos().getTemplateToDos(applicationContext)
-        val firstActionWithToDoId = nextActions.find { it.toDoId != null && templateToDos.containsKey(it.toDoId) }
-        val templateToDoId = firstActionWithToDoId?.toDoId
-        val templateToDo = templateToDoId?.let { templateToDos[it]?.second }
-
-        emit(NextActionsData(
-            predefinedReminderInfo = templateToDo?.predefinedToDoInfo ?: "",
-            predefinedReminderLink = templateToDo?.predefinedToDoLink ?: "",
-            predefinedReminderToDoId = templateToDoId,
-            nextActions = nextActions
-        ))
+        emit(nextActions)
     }.flowOn(Dispatchers.IO)
 
-    private suspend fun MutableList<NextAction>.populateEveningAdhkaarActions() {
-        if (!isEveningAdhkaarTime(applicationContext, toDoRepository)) return
-
-        val readingEveningAdhkaarId = READING_EVENING_ADHKAAR_ID
-        val eveningAdhkaarReminder = toDoRepository.getToDoById(readingEveningAdhkaarId)
-
-        if (eveningAdhkaarReminder == null || eveningAdhkaarReminder.isAutomaticToDo) {
-            add(
-                NextAction(
-                    titleResId = R.string.evening_adhkaar_daily_reminder,
-                    subtitleResId = R.string.set_daily_reminder,
-                    actionResId = R.string.set_daily_reminder,
-                    actionType = ActionType.NavigateToTodo,
-                    toDoId = readingEveningAdhkaarId
-                )
-            )
+    /** Outside its time, a habit can only be added to the user's list. */
+    private suspend fun getNextActions(
+        habit: ChapterHabit,
+        isItsTime: Boolean,
+        date: LocalDate,
+        getOtherActions: suspend () -> List<NextAction>
+    ): AdhkaarNextActions {
+        val toDo = toDoRepository.getToDoById(habit.toDoId)?.takeUnless { it.isAutomaticToDo }
+        val habitAction = if (toDo == null) {
+            getReminderAction(habit)
+        } else {
+            getMarkAsCompleteAction(toDo, date)?.copy(titleResId = habit.nameResId)?.takeIf { isItsTime }
         }
-
-        add(
-            NextAction(
-                toDoId = readingEveningAdhkaarId,
-                titleResId = R.string.remind_others,
-                subtitleResId = R.string.remind_others_to_read_evening_adhkaar,
-                actionResId = R.string.remind_others,
-                actionType = ActionType.ShareText,
-                shareTextResId = R.string.morning_evening_adhkaar_reminder_message
-            )
+        return AdhkaarNextActions(
+            actions = listOfNotNull(habitAction) + if (isItsTime) getOtherActions() else emptyList(),
+            completedHabit = if (isItsTime) getCompletedHabit(habit, toDo, date) else null
         )
-
-        addMarkAsCompleteIfEligible(eveningAdhkaarReminder)
     }
 
-    private suspend fun MutableList<NextAction>.populateMorningAdhkaarActions() {
-        val prayerTimeCalculator = getPrayerTimesCalculator() ?: return
+    private fun getReminderAction(habit: ChapterHabit) = NextAction(
+        titleResId = habit.reminderResId,
+        subtitleResId = R.string.set_daily_reminder,
+        actionResId = R.string.set_daily_reminder,
+        actionType = ActionType.NavigateToTodo,
+        toDoId = habit.toDoId
+    )
 
-        val sunrise = prayerTimeCalculator.getSunrise(today()) ?: return
+    private fun getRemindOthersAction(habit: ChapterHabit, subtitleResId: Int) = NextAction(
+        titleResId = R.string.remind_others,
+        subtitleResId = subtitleResId,
+        actionResId = R.string.remind_others,
+        actionType = ActionType.ShareText,
+        toDoId = habit.toDoId,
+        shareTextResId = R.string.morning_evening_adhkaar_reminder_message
+    )
 
-        if (!isMorningAdhkaarTime(applicationContext, toDoRepository, sunrise)) return
+    private suspend fun getUnreadSurahActions(): List<NextAction> = buildList {
+        if (!nightReadings.isRead(NightReading.SURATUL_MULK)) add(getSuratulMulkNavigateAction())
+        if (!nightReadings.isRead(NightReading.SURATUL_SAJDAH)) add(getSuratulSajdahNavigateAction())
+    }
 
-        val readingMorningAdhkaarId = READING_MORNING_ADHKAAR_ID
-        val isMorningAdhkaar = toDoRepository.getToDoById(readingMorningAdhkaarId)
-
-        if (isMorningAdhkaar == null || isMorningAdhkaar.isAutomaticToDo) {
-            add(
-                NextAction(
-                    titleResId = R.string.morning_adhkaar_daily_reminder,
-                    subtitleResId = R.string.set_daily_reminder,
-                    actionResId = R.string.set_daily_reminder,
-                    actionType = ActionType.NavigateToTodo,
-                    toDoId = readingMorningAdhkaarId
-                )
-            )
-        }
-
-        add(
-            NextAction(
-                titleResId = R.string.remind_others,
-                subtitleResId = R.string.remind_others_to_read_morning_adhkaar,
-                actionResId = R.string.remind_others,
-                actionType = ActionType.ShareText,
-                toDoId = readingMorningAdhkaarId,
-                shareTextResId = R.string.morning_evening_adhkaar_reminder_message
-            )
+    private fun getCompletedHabit(
+        habit: ChapterHabit,
+        toDo: ToDo?,
+        date: LocalDate
+    ): CompletedHabit? {
+        if (toDo?.isComplete(date) != true) return null
+        return CompletedHabit(
+            toDoId = habit.toDoId,
+            nameResId = habit.nameResId,
+            statusResId = if (date < today()) R.string.done_for_last_night else R.string.done_for_today,
+            date = date
         )
-
-        addMarkAsCompleteIfEligible(isMorningAdhkaar)
     }
 
     override suspend fun onChapterRead(chapterId: Int) {
@@ -145,37 +159,15 @@ private class DefaultAdhkaarResourcesNextActionRepository(
         }
     }
 
-    private suspend fun MutableList<NextAction>.populateBeforeSleepingAdhkaarActions() {
-        if (!isNightTime(applicationContext, toDoRepository)) return
+    override suspend fun setToDoComplete(toDoId: Int, date: LocalDate, isComplete: Boolean) =
+        toDoRepository.setComplete(toDoId, date, isComplete)
 
-        if (!nightReadings.isRead(NightReading.SURATUL_MULK)) {
-            add(getSuratulMulkNavigateAction())
-        }
-
-        if (!nightReadings.isRead(NightReading.SURATUL_SAJDAH)) {
-            add(getSuratulSajdahNavigateAction())
-        }
-
-        val sleepingAdhkaarToDoId = READING_SLEEPING_ADHKAAR_ID
-        val sleepingAdhkaarReminder = toDoRepository.getToDoById(sleepingAdhkaarToDoId)
-
-        if (sleepingAdhkaarReminder == null || sleepingAdhkaarReminder.isAutomaticToDo) {
-            add(
-                NextAction(
-                    titleResId = R.string.sleeping_adhkaar_daily_reminder,
-                    subtitleResId = R.string.set_daily_reminder,
-                    actionResId = R.string.set_daily_reminder,
-                    actionType = ActionType.NavigateToTodo,
-                    toDoId = sleepingAdhkaarToDoId
-                )
-            )
-        }
-
-        addMarkAsCompleteIfEligible(
-            sleepingAdhkaarReminder,
-            date = getNightDate(applicationContext, toDoRepository)
-        )
+    private suspend fun isMorning(): Boolean {
+        val sunrise = getPrayerTimesCalculator()?.getSunrise(today()) ?: return false
+        return isMorningAdhkaarTime(applicationContext, toDoRepository, sunrise)
     }
+
+    private fun isEvening(): Boolean = isEveningAdhkaarTime(applicationContext, toDoRepository)
 
     private suspend fun getPrayerTimesCalculator(): PrayerTimeCalculator? {
         val settings = settingsRepository.getSettings() ?: return null

@@ -120,6 +120,8 @@ private class DefaultResourcesNextActionRepository(
             )
         }
 
+        getMarkAsCompleteAction(readingSuratulKahfReminder)?.let(::add)
+
         add(
             NextAction(
                 toDoId = readingSuratulKahfToDoId,
@@ -130,8 +132,6 @@ private class DefaultResourcesNextActionRepository(
                 shareTextResId = R.string.suratul_kahf_reminder_message
             )
         )
-
-        addMarkAsCompleteIfEligible(readingSuratulKahfReminder)
     }
 
     private suspend fun MutableList<NextAction>.populateSuratulMulkActions() {
@@ -155,12 +155,15 @@ private class DefaultResourcesNextActionRepository(
             add(firstAction())
         }
 
+        val readingSuratulMulkReminder = toDoRepository.getToDoById(READING_SURATUL_MULK_ID)
+        if (companionSurahRead) {
+            val nightDate = getNightDate(applicationContext, toDoRepository)
+            getMarkAsCompleteAction(readingSuratulMulkReminder, nightDate)?.let(::add)
+        }
+
         if (!nightReadings.isRead(NightReading.SLEEPING_ADHKAAR)) {
             add(getSleepingAdhkaarNavigateAction())
         }
-
-        val suratulMulkToDoId = READING_SURATUL_MULK_ID
-        val readingSuratulMulkReminder = toDoRepository.getToDoById(suratulMulkToDoId)
 
         if (readingSuratulMulkReminder == null || readingSuratulMulkReminder.isAutomaticToDo) {
             add(secondAction())
@@ -168,7 +171,7 @@ private class DefaultResourcesNextActionRepository(
 
         add(
             NextAction(
-                toDoId = suratulMulkToDoId,
+                toDoId = READING_SURATUL_MULK_ID,
                 titleResId = R.string.remind_others,
                 subtitleResId = R.string.remind_others_to_read_suratul_mulk,
                 actionResId = R.string.remind_others,
@@ -176,13 +179,6 @@ private class DefaultResourcesNextActionRepository(
                 shareTextResId = R.string.suratul_mulk_and_sajdah_reminder_message
             )
         )
-
-        if (companionSurahRead) {
-            addMarkAsCompleteIfEligible(
-                readingSuratulMulkReminder,
-                date = getNightDate(applicationContext, toDoRepository)
-            )
-        }
     }
 
     private fun getDailySuraReadingAction(titleResId: Int): NextAction = NextAction(

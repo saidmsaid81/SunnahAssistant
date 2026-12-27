@@ -149,10 +149,8 @@ class QuranReaderViewModel(
 
     suspend fun onPageRead(page: Int) = resourcesNextActionRepository.onPageRead(page)
 
-    suspend fun getNextAction(page: Int): NextAction? {
-        val nextActions = resourcesNextActionRepository.getNextActions(page)
-        return nextActions.nextActions.firstOrNull()
-    }
+    suspend fun getNextActions(page: Int): List<NextAction> =
+        resourcesNextActionRepository.getNextActions(page).nextActions
 
     fun isQuranDataPrepopulatedFlow() = resourcesRepository.isQuranDataPrepopulatedFlow()
 

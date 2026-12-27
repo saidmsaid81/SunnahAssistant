@@ -22,6 +22,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SystemBarHeights
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.NextActionNavigation
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionHandler
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionSheetHost
 import com.thesunnahrevival.sunnahassistant.views.utilities.CancelNotificationEffect
 import kotlinx.coroutines.flow.StateFlow
@@ -55,6 +56,15 @@ fun QuranReaderRoute(
     val insets by rememberReaderInsets(systemBarHeights, uiState.isImmersive)
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
+    val nextActionHandler = ResourcesNextActionHandler(
+        context = LocalContext.current,
+        toDoSession = toDoSession,
+        quranSession = session,
+        navigation = nextActionNavigation,
+        onMarkAsComplete = nextActionViewModel::markToDoAsComplete,
+        onLeave = nextActionViewModel::closeSheet
+    )
+
     CancelNotificationEffect(notificationId)
     ReaderWindowEffect(uiState.isImmersive, state.immersiveRequests)
     ReaderStateEffects(state, nextActionViewModel.markedAsCompleteCount)
@@ -76,7 +86,8 @@ fun QuranReaderRoute(
         onTranslationsClick = { if (uiState.isQuranDataReady) onOpenPageTranslation() },
         onBookmarkClick = { if (uiState.isQuranDataReady) state.togglePageBookmark() },
         onSurahsClick = onOpenSurahList,
-        onNextActionClick = { nextActionViewModel.openForQuranPage(uiState.currentPage) }
+        onNextActionClick = nextActionHandler::onActionClick,
+        onAllActionsClick = { nextActionViewModel.openForQuranPage(uiState.currentPage) }
     )
 
     AyahTranslationSheetHost(
@@ -90,7 +101,11 @@ fun QuranReaderRoute(
         },
         onDismiss = state::closeAyahTranslation
     )
-    ResourcesNextActionSheetHost(nextActionViewModel, toDoSession, session, nextActionNavigation)
+    ResourcesNextActionSheetHost(
+        viewModel = nextActionViewModel,
+        onActionClick = nextActionHandler::onActionClick,
+        onOpenWebView = nextActionNavigation.onOpenWebView
+    )
     DownloadFileSheetHost(downloadFileViewModel, onDismissOffline = onOpenResources)
 }
 

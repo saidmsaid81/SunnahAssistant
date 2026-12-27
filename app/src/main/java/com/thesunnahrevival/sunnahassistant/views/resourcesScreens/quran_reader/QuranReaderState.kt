@@ -114,7 +114,7 @@ class QuranReaderState(
     suspend fun loadPageMeta(pageNumber: Int): QuranPageMeta = withContext(Dispatchers.IO) {
         mapper.getPageMeta(
             surah = viewModel.getSurahByPage(pageNumber),
-            nextAction = viewModel.getNextAction(pageNumber)
+            nextActions = viewModel.getNextActions(pageNumber)
         )
     }
 
@@ -308,14 +308,12 @@ class QuranReaderState(
         val pageNumber = readerState.currentPage
         scope.launch { updateBookmark(pageNumber) }
         scope.launch {
-            val nextAction = withContext(Dispatchers.IO) {
+            val nextActions = withContext(Dispatchers.IO) {
                 viewModel.onPageRead(pageNumber)
-                viewModel.getNextAction(pageNumber)
+                viewModel.getNextActions(pageNumber)
             }
             if (readerState.currentPage != pageNumber) return@launch
-            readerState = readerState.copy(
-                currentPageNextActionLabel = nextAction?.let(mapper::getNextActionLabel)
-            )
+            readerState = readerState.copy(currentPageNextAction = mapper.getNextAction(nextActions))
         }
     }
 

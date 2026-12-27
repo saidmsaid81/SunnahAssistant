@@ -40,6 +40,8 @@ import androidx.compose.material.IconButton
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +72,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import kotlin.math.roundToInt
 
@@ -85,6 +88,7 @@ private const val COACH_STROKE_ALPHA_MIN = 80f / 255f
 private const val COACH_STROKE_ALPHA_MAX = 135f / 255f
 
 internal val QuranDockHeight = 44.dp
+private val NextActionPillHeight = 34.dp
 
 internal fun computeCoachHighlightRects(
     coachHighlights: List<HighlightBox>,
@@ -587,29 +591,62 @@ private fun CoachCaret(
     )
 }
 
+/** Does what it says when tapped. The arrow shows all the actions, if there are others. */
 @Composable
 internal fun QuranNextActionPill(
-    label: String,
-    onClick: () -> Unit,
-    elevationDp: Float = 0f,
-    modifier: Modifier = Modifier
+    nextAction: QuranNextAction,
+    onClick: (NextAction) -> Unit,
+    onAllActionsClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    elevationDp: Float = 0f
 ) {
-    val extendedColors = MaterialTheme.extendedColors
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = extendedColors.brand,
+        color = MaterialTheme.extendedColors.brand,
+        contentColor = Color.White,
         elevation = elevationDp.dp,
-        modifier = modifier
-            .clip(RoundedCornerShape(24.dp))
+        modifier = modifier.height(NextActionPillHeight)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .fillMaxHeight()
+                    .clickable(role = Role.Button) { onClick(nextAction.action) }
+                    .padding(start = 12.dp, end = if (nextAction.hasMoreActions) 6.dp else 12.dp)
+            ) {
+                Text(
+                    text = nextAction.label,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (nextAction.hasMoreActions) AllActionsArrow(onAllActionsClick)
+        }
+    }
+}
+
+@Composable
+private fun AllActionsArrow(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .fillMaxHeight()
+            .background(Color.White.copy(alpha = 0.45f))
+    )
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .width(28.dp)
+            .fillMaxHeight()
             .clickable(role = Role.Button, onClick = onClick)
     ) {
-        Text(
-            text = label,
-            color = Color.White,
-            fontSize = 12.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+        Icon(
+            imageVector = Icons.Filled.KeyboardArrowUp,
+            contentDescription = stringResource(R.string.suggested_actions),
+            modifier = Modifier.size(20.dp)
         )
     }
 }
@@ -619,12 +656,13 @@ internal fun QuranReaderDock(
     visible: Boolean,
     currentPage: Int,
     isBookmarked: Boolean,
-    nextActionLabel: String?,
+    nextAction: QuranNextAction?,
     onBackClick: () -> Unit,
     onTranslationsClick: () -> Unit,
     onBookmarkClick: () -> Unit,
     onSurahsClick: () -> Unit,
-    onNextActionClick: () -> Unit,
+    onNextActionClick: (NextAction) -> Unit,
+    onAllActionsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val extendedColors = MaterialTheme.extendedColors
@@ -678,10 +716,11 @@ internal fun QuranReaderDock(
                         .weight(1f)
                         .fillMaxHeight()
                 ) {
-                    if (nextActionLabel != null) {
+                    if (nextAction != null) {
                         QuranNextActionPill(
-                            label = nextActionLabel,
-                            onClick = onNextActionClick
+                            nextAction = nextAction,
+                            onClick = onNextActionClick,
+                            onAllActionsClick = onAllActionsClick
                         )
                     } else {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {

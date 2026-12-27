@@ -5,9 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AdhkaarItem
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarItemRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNextActionRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNextActionRepository.AdhkaarNextActions
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
-import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
-import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextActionsData
 import com.thesunnahrevival.sunnahassistant.utilities.AdhkaarLanguageProvider
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -19,7 +18,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 
 private const val HAS_SEEN_SWIPE_ADHKAAR_TUTORIAL = "has_seen_swipe_adhkaar_tutorial"
 
@@ -30,7 +31,8 @@ class AdhkaarViewModel(
     private val adhkaarLanguage: AdhkaarLanguageProvider,
     private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
-    private val _nextActionsRevision = MutableStateFlow(0)
+    /** The next actions are read again when this changes. */
+    private val nextActionsRevision = MutableStateFlow(0)
 
     init {
         viewModelScope.launch(ioDispatcher) { adhkaarItemRepository.loadAdhkaarItems() }
@@ -40,24 +42,27 @@ class AdhkaarViewModel(
         viewModelScope.launch(ioDispatcher) { adhkaarResourcesNextActionRepository.onChapterRead(chapterId) }
     }
 
-    /** Reads the next actions again when [revision] is a new one. */
-    fun refreshNextActions(revision: Int) {
-        _nextActionsRevision.value = revision
+    /** [date] is the day that it is completed for. */
+    fun setToDoComplete(toDoId: Int, date: LocalDate, isComplete: Boolean) {
+        viewModelScope.launch(ioDispatcher) {
+            adhkaarResourcesNextActionRepository.setToDoComplete(toDoId, date, isComplete)
+            nextActionsRevision.update { it + 1 }
+        }
     }
 
     fun getAdhkaarItemsByChapterId(chapterId: Int): StateFlow<AdhkaarUiState> {
         return combine(
             adhkaarItemRepository.getAdhkaarItemsByChapterId(chapterId).onStart { emit(listOf()) },
-            _nextActionsRevision.flatMapLatest {
-                adhkaarResourcesNextActionRepository.getAdhkaarNextActions(chapterId).onStart { emit(NextActionsData()) }
-            }
+            nextActionsRevision
+                .flatMapLatest { adhkaarResourcesNextActionRepository.getAdhkaarNextActions(chapterId) }
+                .onStart { emit(AdhkaarNextActions()) }
         ) { adhkaarItems, nextActions ->
             val processedAdhkaarItems = processAdhkaarItems(items = adhkaarItems)
             AdhkaarUiState(
                 adhkaarItems = processedAdhkaarItems,
                 adhkaarGroups = groupAdhkaarItemsByReference(processedAdhkaarItems),
                 isLoading = adhkaarItems.isEmpty(),
-                nextAction = nextActions.nextActions.firstOrNull()
+                nextActions = nextActions
             )
         }.stateIn(
             scope = viewModelScope,
@@ -151,7 +156,7 @@ class AdhkaarViewModel(
         val adhkaarItems: List<AdhkaarDisplayItem> = emptyList(),
         val adhkaarGroups: List<AdhkaarDisplayGroup> = emptyList(),
         val isLoading: Boolean = false,
-        val nextAction: NextAction? = null
+        val nextActions: AdhkaarNextActions = AdhkaarNextActions()
     )
     
     data class AdhkaarDisplayItem(

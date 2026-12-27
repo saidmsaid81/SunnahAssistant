@@ -1,16 +1,13 @@
 package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.adhkaar
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.material.Button
-import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Scaffold
 import androidx.compose.material.Snackbar
@@ -19,20 +16,22 @@ import androidx.compose.material.SnackbarHostState
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
+import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNextActionRepository.AdhkaarNextActions
+import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNextActionRepository.CompletedHabit
+import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.utilities.toAnnotatedString
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarViewModel.AdhkaarDisplayGroup
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarViewModel.AdhkaarDisplayItem
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarViewModel.AdhkaarUiState
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.NextActionsCard
 import com.thesunnahrevival.sunnahassistant.views.utilities.ArabicTextWithTranslation
 import com.thesunnahrevival.sunnahassistant.views.utilities.ArabicTextWithTranslationShimmer
 import com.thesunnahrevival.sunnahassistant.views.utilities.TranslationText
@@ -77,7 +76,8 @@ fun AdhkaarReaderPage(
     settings: AppSettings?,
     listState: LazyListState,
     onBookmarkClick: (AdhkaarDisplayGroup) -> Unit,
-    onNextActionClick: () -> Unit
+    onNextActionClick: (NextAction) -> Unit,
+    onUndoClick: (CompletedHabit) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.padding(16.dp),
@@ -105,31 +105,33 @@ fun AdhkaarReaderPage(
                 settings = settings,
                 onBookmarkClick = { onBookmarkClick(group) }
             )
+        }
 
-            if (index == uiState.adhkaarGroups.lastIndex) {
-                uiState.nextAction?.let { nextAction ->
-                    NextActionButton(stringResource(nextAction.actionResId), onNextActionClick)
-                }
-            }
+        val nextActions = uiState.nextActions
+        if (nextActions.actions.isNotEmpty() || nextActions.completedHabit != null) {
+            item { WhatsNext(nextActions, onNextActionClick, onUndoClick) }
         }
     }
 }
 
 @Composable
-private fun NextActionButton(actionLabel: String, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .wrapContentWidth(align = Alignment.End)
-            .padding(top = 16.dp),
-        elevation = ButtonDefaults.elevation(defaultElevation = 4.dp),
-        shape = MaterialTheme.shapes.medium.copy(all = CornerSize(24.dp))
-    ) {
+private fun WhatsNext(
+    nextActions: AdhkaarNextActions,
+    onActionClick: (NextAction) -> Unit,
+    onUndoClick: (CompletedHabit) -> Unit
+) {
+    // The list cuts off what is outside it, so the shadow of the card needs room.
+    Column(modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp)) {
         Text(
-            text = "${stringResource(R.string.next)}: $actionLabel",
-            modifier = Modifier.padding(vertical = 4.dp),
-            fontSize = 12.sp
+            text = stringResource(R.string.whats_next),
+            style = MaterialTheme.typography.h6,
+            modifier = Modifier.padding(top = 24.dp, bottom = 8.dp)
+        )
+        NextActionsCard(
+            actions = nextActions.actions,
+            onActionClick = onActionClick,
+            completedHabit = nextActions.completedHabit,
+            onUndoClick = onUndoClick
         )
     }
 }

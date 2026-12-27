@@ -21,13 +21,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
+import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
-import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.NextActionNavigation
-import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionSheetHost
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionHandler
 import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
 import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
 import com.thesunnahrevival.sunnahassistant.views.utilities.CancelNotificationEffect
@@ -45,7 +45,6 @@ fun AdhkaarReaderRoute(
     settingsViewModel: SettingsViewModel,
     quranSession: QuranSession,
     viewModel: AdhkaarViewModel,
-    nextActionViewModel: ResourcesNextActionViewModel,
     initialChapterId: Int,
     scrollToItemId: Int?,
     notificationId: Int?,
@@ -62,10 +61,14 @@ fun AdhkaarReaderRoute(
         // The pages beside this one are only loaded in advance.
         snapshotFlow { pagerState.settledPage }.collect { viewModel.onChapterOpened(it + 1) }
     }
-    LaunchedEffect(nextActionViewModel.markedAsCompleteCount) {
-        viewModel.refreshNextActions(nextActionViewModel.markedAsCompleteCount)
-    }
 
+    val nextActionHandler = ResourcesNextActionHandler(
+        context = LocalContext.current,
+        toDoSession = toDoSession,
+        quranSession = quranSession,
+        navigation = nextActionNavigation,
+        onMarkAsComplete = { toDoId, date -> viewModel.setToDoComplete(toDoId, date, isComplete = true) }
+    )
     AdhkaarReaderScreen(
         pagerState = pagerState,
         snackbarHostState = rememberSwipeTutorial(viewModel, pagerState, initialChapterId)
@@ -75,12 +78,9 @@ fun AdhkaarReaderRoute(
             chapterId = chapterId,
             scrollToItemId = scrollToItemId.takeIf { chapterId == initialChapterId },
             settings = settings,
-            onNextActionClick = { nextActionViewModel.openForAdhkaarChapter(chapterId) }
+            onNextActionClick = nextActionHandler::onActionClick
         )
     }
-    ResourcesNextActionSheetHost(
-        nextActionViewModel, toDoSession, quranSession, nextActionNavigation
-    )
 }
 
 @Composable
@@ -89,7 +89,7 @@ private fun AdhkaarChapterPage(
     chapterId: Int,
     scrollToItemId: Int?,
     settings: AppSettings?,
-    onNextActionClick: () -> Unit
+    onNextActionClick: (NextAction) -> Unit
 ) {
     val uiState by remember(viewModel, chapterId) { viewModel.getAdhkaarItemsByChapterId(chapterId) }
         .collectAsState()
@@ -107,7 +107,8 @@ private fun AdhkaarChapterPage(
         onBookmarkClick = { group ->
             viewModel.setBookmarks(items = group.items, shouldBookmark = !group.bookmarked)
         },
-        onNextActionClick = onNextActionClick
+        onNextActionClick = onNextActionClick,
+        onUndoClick = { viewModel.setToDoComplete(it.toDoId, it.date, isComplete = false) }
     )
 }
 
