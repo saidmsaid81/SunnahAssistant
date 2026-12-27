@@ -22,20 +22,35 @@ private const val ADHKAAR_VERSION_FLAG = "adhkaar_version"
 private const val ADHKAAR_SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000L
 private const val ADHKAAR_META_FILE_NAME = "adhkaar_meta.json"
 
-class AdhkaarItemRepository private constructor(
-    private val applicationContext: Context
-) {
+interface AdhkaarItemRepository {
+
+    /** Downloads the adhkaar when there are none yet or when there is a newer version. */
+    suspend fun loadAdhkaarItems()
+
+    fun getAdhkaarItemsByChapterId(chapterId: Int): Flow<List<AdhkaarItem>>
+
+    suspend fun getChapterNameByChapterId(id: Int, language: String): String?
+
+    suspend fun toggleBookmark(itemId: Int)
+
+    fun getBookmarkedAdhkaarData(language: String): Flow<List<BookmarkedAdhkaarDataEmbedded>>
+
+    fun searchBookmarkedAdhkaarData(language: String, query: String): Flow<List<BookmarkedAdhkaarDataEmbedded>>
 
     companion object {
         @Volatile
         private var instance: AdhkaarItemRepository? = null
 
-        fun getInstance(context: Context): AdhkaarItemRepository {
-            return instance ?: synchronized(this) {
-                instance ?: AdhkaarItemRepository(context.applicationContext).also { instance = it }
+        fun getInstance(context: Context): AdhkaarItemRepository =
+            instance ?: synchronized(this) {
+                instance ?: DefaultAdhkaarItemRepository(context.applicationContext).also { instance = it }
             }
-        }
     }
+}
+
+private class DefaultAdhkaarItemRepository(
+    private val applicationContext: Context
+) : AdhkaarItemRepository {
 
     private val adhkaarItemDao: AdhkaarItemDao
         get() = SunnahAssistantDatabase.getInstance(applicationContext).adhkaarItemDao()
@@ -51,7 +66,7 @@ class AdhkaarItemRepository private constructor(
 
     private var resourcesLink: String? = null
 
-    suspend fun loadAdhkaarItems() {
+    override suspend fun loadAdhkaarItems() {
         try {
             val adhkaarExists = adhkaarItemDao.doesAdhkaarItemsExist()
             if (!adhkaarExists) {
@@ -80,7 +95,7 @@ class AdhkaarItemRepository private constructor(
         }
     }
 
-    fun getAdhkaarItemsByChapterId(chapterId: Int): Flow<List<AdhkaarItem>> {
+    override fun getAdhkaarItemsByChapterId(chapterId: Int): Flow<List<AdhkaarItem>> {
         return adhkaarItemDao.getAdhkaarItemsByChapterId(chapterId).map { itemsWithBookmark ->
             itemsWithBookmark.map { itemWithBookmark ->
                 AdhkaarItem(
@@ -97,9 +112,9 @@ class AdhkaarItemRepository private constructor(
         }
     }
 
-    suspend fun getChapterNameByChapterId(id: Int, language: String) = adhkaarChapterDao.getChapterNameByChapterId(id, language)
+    override suspend fun getChapterNameByChapterId(id: Int, language: String) = adhkaarChapterDao.getChapterNameByChapterId(id, language)
 
-    suspend fun toggleBookmark(itemId: Int) {
+    override suspend fun toggleBookmark(itemId: Int) {
         val adhkaarItemBookmark = adhkaarItemBookmarkDao.getAdhkaarItemBookmark(itemId)
         if (adhkaarItemBookmark != null) {
             adhkaarItemBookmarkDao.delete(adhkaarItemBookmark)
@@ -108,11 +123,11 @@ class AdhkaarItemRepository private constructor(
         }
     }
 
-    fun getBookmarkedAdhkaarData(language: String): Flow<List<BookmarkedAdhkaarDataEmbedded>> {
+    override fun getBookmarkedAdhkaarData(language: String): Flow<List<BookmarkedAdhkaarDataEmbedded>> {
         return adhkaarItemBookmarkDao.getBookmarkedAdhkaarData(language)
     }
 
-    fun searchBookmarkedAdhkaarData(language: String, query: String): Flow<List<BookmarkedAdhkaarDataEmbedded>> {
+    override fun searchBookmarkedAdhkaarData(language: String, query: String): Flow<List<BookmarkedAdhkaarDataEmbedded>> {
         return adhkaarItemBookmarkDao.searchBookmarkedAdhkaarData(language, query)
     }
 

@@ -81,9 +81,22 @@ abstract class SunnahAssistantDatabase : RoomDatabase() {
     abstract fun pinnedAdhkaarChapterDao(): PinnedAdhkaarChapterDao
 
     fun closeDB() {
-        INSTANCE?.close()
-        INSTANCE = null
+        val database = INSTANCE
+        INSTANCE = null // First, so that nobody is given a database that is closing.
+        database?.close()
     }
+
+    /** Closes the database for [changeFile]. Whoever needs it meanwhile waits in [getInstance]. */
+    fun runWhileClosed(changeFile: () -> Unit) = synchronized(Companion) {
+        closeDB()
+        changeFile()
+    }
+
+    /** Moves changes still in the write-ahead log to the database file. Returns whether all were. */
+    fun flushToFile(): Boolean =
+        openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { cursor ->
+            cursor.moveToFirst() && cursor.getInt(0) == 0
+        }
 
     companion object {
         @Volatile
@@ -704,7 +717,7 @@ abstract class SunnahAssistantDatabase : RoomDatabase() {
 
                                 val categories = TreeSet<String>()
                                 categories.addAll(context.resources.getStringArray(R.array.categories))
-                                INSTANCE?.toDoDao()?.insertSettings(initialSettings(categories))
+                                INSTANCE?.appSettingsDao()?.insertSettings(initialSettings(categories))
                             }
                         }
                     }

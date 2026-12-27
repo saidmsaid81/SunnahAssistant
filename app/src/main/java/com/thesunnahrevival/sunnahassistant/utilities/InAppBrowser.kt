@@ -7,13 +7,11 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.LifecycleCoroutineScope
-import androidx.navigation.NavController
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.receivers.InAppBrowserBroadcastReceiver
 import com.thesunnahrevival.sunnahassistant.services.InAppBrowserConnection
@@ -46,22 +44,17 @@ class InAppBrowser(private val context: Context, lifecycleScope: LifecycleCorout
         }
     }
 
+    /** [onOpenWebView] is called instead when no browser on the device can show pages in the app. */
     fun launchInAppBrowser(
         link: String,
-        findNavController: NavController,
+        onOpenWebView: (link: String, predefinedToDoId: Int?) -> Unit,
         showShareIcon: Boolean = true,
         predefinedToDoId: Int? = null
     ) {
         if (!isValidUrl(link))
             throw MalformedURLException("$link is an invalid url")
         if (browserPackageName == null) {//No supported browser
-            val bundle = Bundle().apply {
-                putString("link", link)
-                if (predefinedToDoId != null) {
-                    putInt(PREDEFINED_TO_DO_ID, predefinedToDoId)
-                }
-            }
-            findNavController.navigate(R.id.webviewFragment, bundle)
+            onOpenWebView(link, predefinedToDoId)
             return
         }
 

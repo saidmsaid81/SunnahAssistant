@@ -1,17 +1,14 @@
 package com.thesunnahrevival.sunnahassistant.widgets
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
-import android.content.Intent
-import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 import com.thesunnahrevival.sunnahassistant.R
-import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.utilities.*
-import com.thesunnahrevival.sunnahassistant.views.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -67,28 +64,10 @@ internal fun updateAppWidget(
     } else
         views.setViewVisibility(R.id.next_to_do_text, View.GONE)
 
-    val widgetIntent = Intent(context, MainActivity::class.java)
-
-    val flag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-        PendingIntent.FLAG_IMMUTABLE
-    } else {
-        0
-    }
-
-    val widgetPendingIntent = PendingIntent.getActivity(context, 0, widgetIntent, flag)
-    views.setOnClickPendingIntent(R.id.widget, widgetPendingIntent)
+    views.setOnClickPendingIntent(R.id.widget, getMainActivityPendingIntent(context))
 
     // Instruct the widget manager to update the widget
     appWidgetManager.updateAppWidget(appWidgetId, views)
-}
-
-internal suspend fun updateWidgetSettings(
-    context: Context,
-    isDisplayHijriDate: Boolean,
-    isDisplayNextToDo: Boolean
-) {
-    val repository = SunnahAssistantRepository.getInstance(context.applicationContext)
-    repository.updateWidgetSettings(isDisplayHijriDate, isDisplayNextToDo)
 }
 
 internal suspend fun fetchDateFromDatabase(
@@ -96,28 +75,19 @@ internal suspend fun fetchDateFromDatabase(
     appWidgetManager: AppWidgetManager,
     appWidgetIds: Array<Int>
 ) {
-    val repository = SunnahAssistantRepository.getInstance(context.applicationContext)
-    val appSettings = repository.getAppSettingsValue()
+    val repository = ToDoRepository.getInstance(context.applicationContext)
+    val appSettings = SettingsRepository.getInstance(context).getSettings()
 
     val hijriText = if (appSettings?.isShowHijriDateWidget == true)
         generateDateText(includeGregorianDate = false) else null
 
     val nextToDo = if (appSettings?.isShowNextToDoWidget == true) {
-        val timeInMilliseconds = System.currentTimeMillis()
-
+        val today = today()
         val nextTimeForToDoToday = repository.getNextTimeForToDosForDay(
-            calculateOffsetFromMidnight(),
-            dayOfTheWeek.toString(),
-            getDayDate(timeInMilliseconds),
-            getMonthNumber(timeInMilliseconds),
-            Integer.parseInt(getYear(timeInMilliseconds))
+            timeNow().toToDoSeconds(), today
         )
         repository.getNextScheduledToDosForDay(
-            nextTimeForToDoToday ?: -1,
-            dayOfTheWeek.toString(),
-            getDayDate(timeInMilliseconds),
-            getMonthNumber(timeInMilliseconds),
-            getYear(timeInMilliseconds).toInt()
+            nextTimeForToDoToday ?: -1, today
         ).firstOrNull()
     } else null
     val toDoName = nextToDo?.name

@@ -1,185 +1,189 @@
 package com.thesunnahrevival.sunnahassistant.data.model.dto
 
-import com.batoulapps.adhan.Coordinates
-import com.batoulapps.adhan.HighLatitudeRule
-import com.batoulapps.adhan.PrayerTimes
-import com.batoulapps.adhan.data.DateComponents
+import com.batoulapps.adhan2.CalculationParameters
+import com.batoulapps.adhan2.Coordinates
+import com.batoulapps.adhan2.HighLatitudeRule
+import com.batoulapps.adhan2.PrayerTimes
+import com.batoulapps.adhan2.data.DateComponents
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
+import com.thesunnahrevival.sunnahassistant.data.model.entity.CalculationMethod
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
+import com.thesunnahrevival.sunnahassistant.data.model.entity.Madhab
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
-import com.thesunnahrevival.sunnahassistant.utilities.TIME_NOT_SET_SECONDS
-import com.thesunnahrevival.sunnahassistant.utilities.getTimestampInSeconds
-import java.lang.Integer.parseInt
-import java.text.SimpleDateFormat
-import java.time.LocalDate
-import java.util.GregorianCalendar
-import java.util.Locale
+import com.thesunnahrevival.sunnahassistant.utilities.parseSavedTime
+import com.thesunnahrevival.sunnahassistant.utilities.toDoMonth
+import com.thesunnahrevival.sunnahassistant.utilities.toToDoSeconds
+import com.thesunnahrevival.sunnahassistant.utilities.withoutSeconds
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.minus
+import kotlinx.datetime.number
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
+import com.batoulapps.adhan2.CalculationMethod as AdhanCalculationMethod
+import com.batoulapps.adhan2.Madhab as AdhanMadhab
 
-
+/**
+ * The only place that knows the prayer times library.
+ *
+ * In the far north and south the sun does not rise or set on some days, and then nothing can be
+ * calculated: only prayers with a custom time have a time on such a day.
+ */
 class PrayerTimeCalculator(
     private val settings: AppSettings,
     private val prayerNames: Array<String>,
-    private val categoryName: String
+    private val categoryName: String,
+    private val timeZone: TimeZone = TimeZone.currentSystemDefault()
 ) {
+    private val customTimes = listOf(
+        settings.fajrCustomTime, settings.dhuhrCustomTime, settings.asrCustomTime,
+        settings.maghribCustomTime, settings.ishaCustomTime
+    )
 
     /**
-     * @return [ArrayList] of prayer time [ToDo] for the given date based on [day], [month] and [year]
-     * @param day is the day of the month
-     * @param month should be 0 based. That is January is 0 and December is 11
-     * @param year should be between 1970 and 2069
-     * @param enablePrayerTimeAlertsFor [BooleanArray] of size 5 with index 0 being Fajr Prayer and ndex 4 being isha prayer
-     * @param offsetInMinutes [IntArray] of size 5 with index 0 being Fajr Prayer and ndex 4 being isha prayer
-     * @throws IllegalArgumentException
+     * The five prayers of [date], which should be from 1970 to 2069. One that has no time that day is
+     * included, without a time and with its reminder off. In both arrays, Fajr is the first.
      */
     fun getPrayerTimeToDos(
-        day: Int,
-        month: Int,
-        year: Int,
+        date: LocalDate,
         enablePrayerTimeAlertsFor: BooleanArray,
         offsetInMinutes: IntArray
-    ): ArrayList<ToDo> {
-        when {
-            year !in 1970..2069 ->
-                throw IllegalArgumentException("Year should be between 1970 and 2069")
-            month !in 0..11 ->
-                throw IllegalArgumentException(
-                    "Month should be from 0 to 11. 0 being January and 11 being December "
-                )
-            else -> {
-                val lengthOfMonth = LocalDate.of(year, month + 1, 1).lengthOfMonth()
-                if (day !in 1..lengthOfMonth) {
-                    throw IllegalArgumentException(
-                        "Invalid day. Day of Month for Month $month cannot be $day. " +
-                                "Valid days are from 1 to $lengthOfMonth "
-                    )
-                }
-            }
+    ): List<ToDo> {
+        require(date.year in 1970..2069) { "Year should be between 1970 and 2069" }
+
+        return getPrayerTimesOfDay(date).mapIndexed { index, prayerTime ->
+            val isEnabled =
+                prayerTime != null && enablePrayerTimeAlertsFor.getOrElse(index) { true }
+            val offset = if (prayerTime != null) offsetInMinutes.getOrElse(index) { 0 } else 0
+            createToDo(index, date, prayerTime, isEnabled, offset)
         }
-
-        val toDos = arrayListOf<ToDo>()
-        val prayerTimesStrings = prayerTimeStrings(day, month, year)
-
-        for ((index, prayerTimeString) in prayerTimesStrings.withIndex()) {
-            val isEnabled = enablePrayerTimeAlertsFor.getOrElse(index) { true }
-            val offset = offsetInMinutes.getOrElse(index) { 0 }
-            val toDo =
-                createToDo(index, day, month, year, prayerTimeString, isEnabled, offset)
-            toDos.add(toDo)
-
-        }
-
-        return toDos
     }
 
-    fun getSunrise(day: Int, month: Int, year: Int): Long {
-        val prayerTimes = getPrayerTimes(year, month, day)
-        return prayerTimes.sunrise.time
-    }
+    /** Null when it cannot be calculated for that day. */
+    fun getSunrise(date: LocalDate): Instant? = calculate(date)?.sunrise
 
-    fun getAdhanTimes(day: Int, month: Int, year: Int): AdhanTimes {
-        val prayerTimes = getPrayerTimes(year, month, day)
-        val previousDay = LocalDate.of(year, month + 1, day).minusDays(1)
-        val previousDayIsha = getPrayerTimes(
-            previousDay.year, previousDay.month.ordinal, previousDay.dayOfMonth
-        ).isha
-        val calculated = listOf(
-            prayerTimes.fajr, prayerTimes.dhuhr, prayerTimes.asr,
-            prayerTimes.maghrib, prayerTimes.isha
-        )
-        val customTimes = listOf(
-            settings.fajrCustomTime, settings.dhuhrCustomTime, settings.asrCustomTime,
-            settings.maghribCustomTime, settings.ishaCustomTime
-        )
-        val formatter = SimpleDateFormat("HH:mm", Locale.ENGLISH)
+    /** Null when they cannot be calculated for that day. */
+    fun getAdhanTimes(date: LocalDate): AdhanTimes? {
+        val calculated = calculate(date)?.toList() ?: return null
+        val previousDayIsha = calculate(date.minus(1, DateTimeUnit.DAY))?.isha
         val differences = calculated.mapIndexed { index, adhan ->
             customMinusAdhanMinutes(
-                customTimes[index], formatter.format(adhan), wrapsMidnight = index == ISHA_INDEX
+                customTimes[index], adhan.toTimeOfDay(), wrapsMidnight = index == ISHA_INDEX
             )
         }
-        // Drop the seconds so the countdown agrees with the HH:mm shown on the row
-        val adhanAtMinute = calculated.map { truncateToMinute(it.time) }
         return AdhanTimes(
-            adhanAtMillis = adhanAtMinute,
-            previousDayIshaMillis = truncateToMinute(previousDayIsha.time),
+            // Drop the seconds so the countdown agrees with the HH:mm shown on the row
+            adhanAtMillis = calculated.map(::truncateToMinute),
+            previousDayIshaMillis = truncateToMinute(
+                // Without a calculated Isha, this day's Fajr is next from midnight on
+                previousDayIsha ?: date.atStartOfDayIn(timeZone)
+            ),
             customMinusAdhanMinutes = differences
         )
     }
 
-    private fun prayerTimeStrings(day: Int, month: Int, year: Int): Array<String> {
-        val prayerTimes = getPrayerTimes(year, month, day)
-
-        val formatter = SimpleDateFormat("HH:mm", Locale.ENGLISH)
-        return arrayOf(
-            settings.fajrCustomTime ?: formatter.format(prayerTimes.fajr),
-            settings.dhuhrCustomTime ?: formatter.format(prayerTimes.dhuhr),
-            settings.asrCustomTime ?: formatter.format(prayerTimes.asr),
-            settings.maghribCustomTime ?: formatter.format(prayerTimes.maghrib),
-            settings.ishaCustomTime ?: formatter.format(prayerTimes.isha)
-        )
+    /** A custom time goes before the calculated one. */
+    private fun getPrayerTimesOfDay(date: LocalDate): List<LocalTime?> {
+        val calculated = calculate(date)?.toList()
+        return customTimes.mapIndexed { index, customTime ->
+            if (customTime != null) parseSavedTime(customTime) else calculated?.get(index)?.toTimeOfDay()
+        }
     }
 
-    private fun getPrayerTimes(
-        year: Int,
-        month: Int,
-        day: Int
-    ): PrayerTimes {
-        val dateObject = GregorianCalendar(year, month, day).time
+    private fun Instant.toTimeOfDay(): LocalTime = toLocalDateTime(timeZone).time.withoutSeconds()
+
+    private fun calculate(date: LocalDate): PrayerTimes? {
         val coordinates = Coordinates(settings.latitude.toDouble(), settings.longitude.toDouble())
-        val date = DateComponents.from(dateObject)
-
-        val params = settings.calculationMethod.parameters
-        params.madhab = settings.asrCalculationMethod
-        params.highLatitudeRule = HighLatitudeRule.entries.toTypedArray()[settings.latitudeAdjustmentMethod]
-
-        return PrayerTimes(coordinates, date, params)
+        val dateComponents = DateComponents(date.year, date.month.number, date.day)
+        return try {
+            PrayerTimes(coordinates, dateComponents, settings.toCalculationParameters())
+        } catch (_: IllegalStateException) {
+            null // How the library says that there are no times on this day
+        }
     }
 
     private fun createToDo(
         index: Int,
-        day: Int,
-        month: Int,
-        year: Int,
-        prayerTimeString: String,
+        date: LocalDate,
+        prayerTime: LocalTime?,
         isEnabled: Boolean,
         offsetInMinutes: Int
     ): ToDo {
-
+        val day = date.day
+        val month = date.toDoMonth
+        val year = date.year
         val prefixForAvoidingIdCollisions = if (day < 10) "4" else ""
 
         return ToDo(
             prayerNames[index],
             "",
-            getTimestampInSeconds(prayerTimeString),
+            prayerTime.toToDoSeconds(timeZone),
             categoryName,
             Frequency.Daily,
             isEnabled,
             day,
             month,
             year,
-            id = parseInt("-$prefixForAvoidingIdCollisions$day$month$year$index"),
+            id = "-$prefixForAvoidingIdCollisions$day$month$year$index".toInt(),
             offsetInMinutes = offsetInMinutes
         )
     }
 }
 
 private const val ISHA_INDEX = 4
+private const val SECONDS_IN_MINUTE = 60
 private const val MINUTES_IN_DAY = 24 * 60
 private const val MINUTES_IN_HALF_DAY = 12 * 60
 private const val MINUTE_MILLIS = 60_000L
 
-private fun truncateToMinute(timeMillis: Long) = timeMillis - timeMillis % MINUTE_MILLIS
+/** In the order of the prayers, so without the sunrise. */
+private fun PrayerTimes.toList(): List<Instant> = listOf(fajr, dhuhr, asr, maghrib, isha)
+
+private fun AppSettings.toCalculationParameters(): CalculationParameters =
+    calculationMethod.toAdhanMethod().parameters.copy(
+        madhab = asrCalculationMethod.toAdhanMadhab(),
+        highLatitudeRule = toAdhanHighLatitudeRule(latitudeAdjustmentMethod)
+    )
+
+private fun CalculationMethod.toAdhanMethod(): AdhanCalculationMethod = when (this) {
+    CalculationMethod.MUSLIM_WORLD_LEAGUE -> AdhanCalculationMethod.MUSLIM_WORLD_LEAGUE
+    CalculationMethod.EGYPTIAN -> AdhanCalculationMethod.EGYPTIAN
+    CalculationMethod.KARACHI -> AdhanCalculationMethod.KARACHI
+    CalculationMethod.UMM_AL_QURA -> AdhanCalculationMethod.UMM_AL_QURA
+    CalculationMethod.DUBAI -> AdhanCalculationMethod.DUBAI
+    CalculationMethod.MOON_SIGHTING_COMMITTEE -> AdhanCalculationMethod.MOON_SIGHTING_COMMITTEE
+    CalculationMethod.NORTH_AMERICA -> AdhanCalculationMethod.NORTH_AMERICA
+    CalculationMethod.KUWAIT -> AdhanCalculationMethod.KUWAIT
+    CalculationMethod.QATAR -> AdhanCalculationMethod.QATAR
+    CalculationMethod.SINGAPORE -> AdhanCalculationMethod.SINGAPORE
+}
+
+private fun Madhab.toAdhanMadhab(): AdhanMadhab = when (this) {
+    Madhab.SHAFI -> AdhanMadhab.SHAFI
+    Madhab.HANAFI -> AdhanMadhab.HANAFI
+}
+
+/** [savedNumber] is the position in the `latitude_options` list. The last one is the default. */
+private fun toAdhanHighLatitudeRule(savedNumber: Int): HighLatitudeRule = when (savedNumber) {
+    0 -> HighLatitudeRule.MIDDLE_OF_THE_NIGHT
+    1 -> HighLatitudeRule.SEVENTH_OF_THE_NIGHT
+    else -> HighLatitudeRule.TWILIGHT_ANGLE
+}
+
+private fun truncateToMinute(instant: Instant): Long =
+    instant.toEpochMilliseconds().let { it - it % MINUTE_MILLIS }
 
 private fun customMinusAdhanMinutes(
     customTime: String?,
-    adhanTime: String,
+    adhanTime: LocalTime,
     wrapsMidnight: Boolean
 ): Int? {
-    if (customTime.isNullOrBlank()) return null
-    val custom = getTimestampInSeconds(customTime)
-    val adhan = getTimestampInSeconds(adhanTime)
-    if (custom == TIME_NOT_SET_SECONDS || adhan == TIME_NOT_SET_SECONDS) return null
+    val custom = customTime?.let(::parseSavedTime) ?: return null
 
-    var minutes = ((custom - adhan) / 60).toInt()
+    var minutes = (custom.toSecondOfDay() - adhanTime.toSecondOfDay()) / SECONDS_IN_MINUTE
     // Only Isha wraps midnight (e.g. 23:50 adhan, 00:15 custom); AM/PM slips on other prayers stay negative
     if (wrapsMidnight) {
         if (minutes < -MINUTES_IN_HALF_DAY) minutes += MINUTES_IN_DAY

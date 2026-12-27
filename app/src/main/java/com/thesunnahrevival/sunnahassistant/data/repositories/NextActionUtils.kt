@@ -6,10 +6,13 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.ActionType
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.utilities.BEFORE_SLEEPING_ADHKAAR_CHAPTER_ID
+import com.thesunnahrevival.sunnahassistant.utilities.getDueTime
 import com.thesunnahrevival.sunnahassistant.utilities.getPrayerTimes
-import java.time.Instant
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
+import com.thesunnahrevival.sunnahassistant.utilities.today
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 const val FAJR_INDEX = '0'
 const val DHUHR_INDEX = '1'
@@ -22,7 +25,7 @@ const val TRACK_READ_SURAH_PREFIX = "track-read-surah"
 internal const val SURATUL_MULK_FIRST_PAGE = 562
 internal const val SURATUL_SAJDAH_FIRST_PAGE = 415
 
-private fun getTrackReadSurahKey(date: LocalDate = LocalDate.now()): String =
+private fun getTrackReadSurahKey(date: LocalDate = today()): String =
     "$TRACK_READ_SURAH_PREFIX-$date"
 
 internal val TRACK_READ_SURAH_MULK_KEY: String
@@ -34,17 +37,46 @@ internal val TRACK_READ_SURAH_SAJDAH_KEY: String
 internal val TRACK_READ_SLEEPING_ADHKAAR_KEY: String
     get() = "${getTrackReadSurahKey()}-sleeping-adhkaar"
 
-internal fun getMidnightTime(): Long =
-    Instant.now().truncatedTo(ChronoUnit.DAYS).toEpochMilli()
+/** When the prayer with [index] is today. Null if it has no time. */
+internal fun List<ToDo>.getPrayerTime(index: Char): Instant? =
+    find { it.id.toString().endsWith(index) }?.let { getDueTime(today(), it.timeInSeconds) }
 
-internal fun isNightTime(context: Context, toDoRepository: SunnahAssistantRepository): Boolean {
-    val prayerTimes = getPrayerTimes(context = context, toDoRepository = toDoRepository)
-    val ishaOffset = prayerTimes.find { it.id.toString().endsWith(ISHA_INDEX) }?.timeInMilliseconds
-    val ishaTime = ishaOffset?.let { getMidnightTime() + it } ?: return false
-    val fajrOffset = prayerTimes.find { it.id.toString().endsWith(FAJR_INDEX) }?.timeInMilliseconds
-    val fajrTime = fajrOffset?.let { getMidnightTime() + it } ?: return false
-    val currentTime = System.currentTimeMillis()
-    return currentTime !in (fajrTime + 1)..<ishaTime
+/** From Isha to Fajr. */
+internal fun isNightTime(context: Context, toDoRepository: ToDoRepository): Boolean {
+    val prayerTimes = getPrayerTimes(context, toDoRepository)
+    val ishaTime = prayerTimes.getPrayerTime(ISHA_INDEX) ?: return false
+    val fajrTime = prayerTimes.getPrayerTime(FAJR_INDEX) ?: return false
+    val now = Clock.System.now()
+    return now <= fajrTime || now >= ishaTime
+}
+
+/** From Asr to Isha. */
+internal fun isEveningAdhkaarTime(context: Context, toDoRepository: ToDoRepository): Boolean {
+    val prayerTimes = getPrayerTimes(context, toDoRepository)
+    val asrTime = prayerTimes.getPrayerTime(ASR_INDEX) ?: return false
+    val ishaTime = prayerTimes.getPrayerTime(ISHA_INDEX) ?: return false
+    return Clock.System.now() in asrTime..ishaTime
+}
+
+/** From Fajr to [sunrise]. */
+internal fun isMorningAdhkaarTime(
+    context: Context,
+    toDoRepository: ToDoRepository,
+    sunrise: Instant
+): Boolean {
+    val fajrTime = getPrayerTimes(context, toDoRepository).getPrayerTime(FAJR_INDEX) ?: return false
+    return Clock.System.now() in fajrTime..sunrise
+}
+
+/** From Maghrib on Thursday to Maghrib on Friday. */
+internal fun isSuratulKahfTime(context: Context, toDoRepository: ToDoRepository): Boolean {
+    val day = today().dayOfWeek
+    if (day != DayOfWeek.THURSDAY && day != DayOfWeek.FRIDAY) return false
+
+    val maghribTime =
+        getPrayerTimes(context, toDoRepository).getPrayerTime(MAGHRIB_INDEX) ?: return false
+    val now = Clock.System.now()
+    return if (day == DayOfWeek.THURSDAY) now >= maghribTime else now <= maghribTime
 }
 
 internal fun getSuratulMulkNavigateAction(): NextAction = NextAction(
@@ -64,7 +96,7 @@ internal fun getSuratulSajdahNavigateAction(): NextAction = NextAction(
 )
 
 internal fun MutableList<NextAction>.addMarkAsCompleteIfEligible(toDo: ToDo?) {
-    if (toDo != null && !toDo.isAutomaticToDo && !toDo.isComplete(LocalDate.now())) {
+    if (toDo != null && !toDo.isAutomaticToDo && !toDo.isComplete(today())) {
         add(
             NextAction(
                 titleResId = R.string.mark_as_complete,

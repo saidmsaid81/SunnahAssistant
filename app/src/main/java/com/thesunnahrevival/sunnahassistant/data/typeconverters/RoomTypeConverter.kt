@@ -2,10 +2,11 @@ package com.thesunnahrevival.sunnahassistant.data.typeconverters
 
 import android.net.Uri
 import androidx.room.TypeConverter
-import com.batoulapps.adhan.CalculationMethod
-import com.batoulapps.adhan.Madhab
+import com.thesunnahrevival.sunnahassistant.data.model.entity.CalculationMethod
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
-import java.util.*
+import com.thesunnahrevival.sunnahassistant.data.model.entity.Madhab
+import java.util.TreeSet
+import kotlin.time.Instant
 
 class RoomTypeConverter {
     @TypeConverter
@@ -60,7 +61,7 @@ class RoomTypeConverter {
 
     @TypeConverter
     fun toCalculationMethod(number: Int): CalculationMethod {
-        return CalculationMethod.values()
+        return CalculationMethod.entries
             .getOrElse(number) { CalculationMethod.MUSLIM_WORLD_LEAGUE }
     }
 
@@ -71,11 +72,7 @@ class RoomTypeConverter {
 
     @TypeConverter
     fun toMadhab(number: Int): Madhab {
-        return try {
-            Madhab.values()[number]
-        } catch (exception: ArrayIndexOutOfBoundsException) {
-            return Madhab.SHAFI
-        }
+        return Madhab.entries.getOrElse(number) { Madhab.SHAFI }
     }
 
     @TypeConverter
@@ -84,10 +81,10 @@ class RoomTypeConverter {
     }
 
     @TypeConverter
-    fun fromDate(date: Date) = date.time
+    fun fromInstant(instant: Instant): Long = instant.toEpochMilliseconds()
 
     @TypeConverter
-    fun toDate(dateInMilliseconds: Long) = Date(dateInMilliseconds)
+    fun toInstant(timeInMilliseconds: Long): Instant = Instant.fromEpochMilliseconds(timeInMilliseconds)
 
     @TypeConverter
     fun fromBooleanArray(array: BooleanArray): String {

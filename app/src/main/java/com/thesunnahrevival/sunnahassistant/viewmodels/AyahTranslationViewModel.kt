@@ -1,21 +1,22 @@
 package com.thesunnahrevival.sunnahassistant.viewmodels
 
-import android.app.Application
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.lifecycle.viewModelScope
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FullAyahDetails
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Footnote
 import com.thesunnahrevival.sunnahassistant.data.repositories.QuranTranslationRepository
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-open class AyahTranslationViewModel(application: Application) : TranslationViewModel(application) {
-
-    private val quranTranslationRepository = QuranTranslationRepository.getInstance(getApplication())
+open class AyahTranslationViewModel(
+    quranTranslationRepository: QuranTranslationRepository,
+    ioDispatcher: CoroutineDispatcher
+) : TranslationViewModel(quranTranslationRepository, ioDispatcher) {
 
     private val _selectedAyah = MutableStateFlow<FullAyahDetails?>(null)
     val selectedAyah = _selectedAyah.asStateFlow()
@@ -23,22 +24,46 @@ open class AyahTranslationViewModel(application: Application) : TranslationViewM
     private val _visibleFootnotes = mutableStateMapOf<String, Footnote>()
     val visibleFootnotes: SnapshotStateMap<String, Footnote> = _visibleFootnotes
 
-    fun setSelectedAyah(ayah: FullAyahDetails) {
-        _selectedAyah.update { ayah }
+    private var loadAyahJob: Job? = null
+    private var requestedAyahId: Int? = null
+
+    fun loadAyah(ayahId: Int) {
+        requestedAyahId = ayahId
+        loadAyahJob?.cancel()
+        loadAyahJob = viewModelScope.launch {
+            val ayah = withContext(ioDispatcher) {
+                quranTranslationRepository.getFullAyahDetailsById(ayahId)
+            } ?: return@launch
+            if (_selectedAyah.value == null) refreshInstalledTranslationUpdates()
+            _selectedAyah.value = ayah
+        }
     }
 
-    suspend fun getAyahById(ayahId: Int) = quranTranslationRepository.getFullAyahDetailsById(ayahId)
+    /** Reads the shown ayah again, after a change to its bookmark or translations. */
+    fun reloadAyah() {
+        requestedAyahId?.let(::loadAyah)
+    }
+
+    suspend fun toggleAyahBookmark(ayahId: Int) = withContext(ioDispatcher) {
+        quranTranslationRepository.toggleAyahBookmarkStatus(ayahId)
+    }
+
+    fun clearSelectedAyah() {
+        requestedAyahId = null
+        loadAyahJob?.cancel()
+        _selectedAyah.value = null
+        _visibleFootnotes.clear()
+    }
 
     fun toggleFootnote(ayahTranslationId: Int, footnoteNumber: Int) {
         val footnoteKey = "$ayahTranslationId-$footnoteNumber"
 
         if (_visibleFootnotes.remove(footnoteKey) == null) {
-            viewModelScope.launch(Dispatchers.IO) {
+            viewModelScope.launch(ioDispatcher) {
                 quranTranslationRepository.getFootnote(ayahTranslationId, footnoteNumber)?.let { footnote ->
                     _visibleFootnotes[footnoteKey] = footnote
                 }
             }
         }
     }
-
 }

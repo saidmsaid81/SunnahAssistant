@@ -5,16 +5,19 @@ import androidx.room.Entity
 import androidx.room.Ignore
 import androidx.room.PrimaryKey
 import com.thesunnahrevival.sunnahassistant.utilities.PRAYER_TIMES_REMINDERS_ID
+import com.thesunnahrevival.sunnahassistant.utilities.TIME_NOT_SET_SECONDS
+import com.thesunnahrevival.sunnahassistant.utilities.getLengthOfMonth
+import com.thesunnahrevival.sunnahassistant.utilities.today
+import kotlinx.datetime.LocalDate
 import java.io.Serializable
-import java.time.LocalDate
-import java.util.*
+import java.util.TreeSet
 
 
 @Entity(tableName = "reminders_table")
 data class ToDo(
     @ColumnInfo(name = "reminderName") var name: String?,
     @ColumnInfo(name = "reminderInfo") var additionalInfo: String? = "",
-    var timeInSeconds: Long = 172800,
+    var timeInSeconds: Long = TIME_NOT_SET_SECONDS,
     var category: String?,
     var frequency: Frequency?,
     @ColumnInfo(name = "isEnabled") var isReminderEnabled: Boolean = false,
@@ -61,8 +64,7 @@ data class ToDo(
                 if (year < 1)
                     throw IllegalArgumentException("Year should not be less than 1.")
 
-                val lengthOfMonth =
-                    LocalDate.of(year, month + 1, 1).lengthOfMonth()
+                val lengthOfMonth = getLengthOfMonth(year, month)
 
                 if (day !in 1..lengthOfMonth)
                     throw IllegalArgumentException(
@@ -90,7 +92,7 @@ data class ToDo(
             month = 12
             year = 0
             if (id == 0 || repeatsFromDate.isBlank())
-                repeatsFromDate = LocalDate.now().toString()
+                repeatsFromDate = today().toString()
         }
 
         if (frequency != Frequency.Weekly)

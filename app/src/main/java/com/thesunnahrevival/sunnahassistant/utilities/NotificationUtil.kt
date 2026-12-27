@@ -1,21 +1,24 @@
 package com.thesunnahrevival.sunnahassistant.utilities
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.views.MainActivity
-import java.time.LocalDate
 
 fun createNotification(
     context: Context,
@@ -54,18 +57,28 @@ fun createNotification(
     return builder.build()
 }
 
+fun areNotificationsAllowed(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
+
 fun cancelNotificationIfCompletedToday(context: Context, toDo: ToDo) {
-    if (toDo.isComplete(LocalDate.now())) {
+    if (toDo.isComplete(today())) {
         val notificationManager =
             context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.cancel(toDo.id)
     }
 }
 
-fun getMainActivityPendingIntent(context: Context): PendingIntent? {
-    val intent = Intent(context, MainActivity::class.java)
-    val flag = PendingIntent.FLAG_IMMUTABLE
-    return PendingIntent.getActivity(context, 0, intent, flag)
+/**
+ * Opens the app like its icon does: on the screen that was open, or on Today. A widget and a
+ * reminder can share it, because the icon's action keeps it apart from the intents with extras.
+ */
+fun getMainActivityPendingIntent(context: Context): PendingIntent {
+    val intent = Intent.makeMainActivity(ComponentName(context, MainActivity::class.java))
+        // Reuses the open app; MainActivity closes itself if Android still adds a second one.
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
 }
 
 fun getPrayerNotificationChannel(
@@ -266,6 +279,14 @@ fun updateToDoNotificationChannel(
         notificationManager.createNotificationChannel(notificationChannel)
     }
 }
+
+fun updatePrayerNotificationChannel(context: Context, settings: AppSettings) =
+    updatePrayerNotificationChannel(
+        context,
+        resolvePrayerNotificationToneUri(context, settings),
+        settings.isVibrate,
+        settings.priority
+    )
 
 fun updatePrayerNotificationChannel(
     context: Context,

@@ -33,9 +33,10 @@
     <string name="prayer_offset_minute">دقيقة(/دقائق)</string>
     <string name="value">القيمة</string>
     <string name="add_prayer_time">تفعيل التنبيهات الزمنية الخاصة بصلاة تلقائية</string>
-    <string name="welcome">مرحبا بكم في مساعد السنة:</string>
+    <string name="welcome">مرحبا بكم في مساعد السنة</string>
     <string name="tagline">رفيقك اليومي لحياة إسلامية أكثر إنتاجية — مهامك، مواقيت الصلاة، السنن اليومية، القرآن والأذكار في مكان واحد.</string>
     <string name="quick_setup">ابدأ الاستخدام</string>
+    <string name="restore_from_a_backup">الاستعادة من نسخة احتياطية</string>
     <string name="delete_to_do">تم حذف المهام</string>
     <string name="undo_delete">التراجع</string>
     <string name="cannot_delete_prayer_time">يمكن حذف تنبيهات الصلاة التلقائية من الإعدادات فقط</string>
@@ -410,6 +411,10 @@
     <string name="page_number">صفحة %1$d</string>
     <string name="quran_page">صفحة القرآن</string>
     <string name="search">بحث</string>
+    <string name="navigate_up">التنقل لأعلى</string>
+    <string name="more_options">خيارات أخرى</string>
+    <string name="close_search">إغلاق البحث</string>
+    <string name="clear_search">محو البحث</string>
     <string name="search_chapter_or_category">ابحث حسب اسم الفصل أو الفئة</string>
 
     <string-array name="categories">
@@ -451,6 +456,7 @@
         <item>إعدادات الخصوصية</item>
         <item>إتصل بنا</item>
         <item>@string/about_app</item>
+        <item>@string/what_s_new</item>
     </string-array>
     <string-array name="backup_restore_options">
         <item>النسخ الاحتياطي لبيانات التطبيق إلى التخزين الداخلي</item>

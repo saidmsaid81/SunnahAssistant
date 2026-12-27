@@ -7,21 +7,19 @@ import android.content.Context
 import android.content.Intent
 import android.content.Intent.ACTION_BOOT_COMPLETED
 import android.net.Uri
-import android.os.Bundle
 import android.text.TextUtils
 import androidx.core.app.NotificationCompat
 import androidx.core.os.bundleOf
-import androidx.navigation.NavDeepLinkBuilder
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.thesunnahrevival.sunnahassistant.R
-import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.utilities.*
 import com.thesunnahrevival.sunnahassistant.views.MainActivity
 import com.thesunnahrevival.sunnahassistant.workers.ReminderSchedulerWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
@@ -60,7 +58,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
         notificationManager.cancel(id)
 
         CoroutineScope(Dispatchers.IO).launch {
-            val repository = SunnahAssistantRepository.getInstance(context)
+            val repository = ToDoRepository.getInstance(context)
             repository.markAsComplete(id)
         }
     }
@@ -71,7 +69,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
         notificationManager.cancel(id)
 
         CoroutineScope(Dispatchers.IO).launch {
-            val repository = SunnahAssistantRepository.getInstance(context)
+            val repository = ToDoRepository.getInstance(context)
             repository.disableReminder(id)
         }
     }
@@ -84,7 +82,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
         }
 
         CoroutineScope(Dispatchers.IO).launch {
-            val repository = SunnahAssistantRepository.getInstance(context)
+            val repository = ToDoRepository.getInstance(context)
             repository.disableAllAutomaticToDos()
         }
     }
@@ -111,7 +109,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
         if (!TextUtils.isEmpty(notificationTitle)) {
             notificationText?.forEach { (id, text) ->
                 val toDo = runBlocking {
-                    SunnahAssistantRepository.getInstance(context).getToDoById(id)
+                    ToDoRepository.getInstance(context).getToDoById(id)
                 }
                 val isAutomaticToDo = toDo?.isAutomaticToDo == true
                 val markAsCompleteAction = NotificationCompat.Action(
@@ -145,7 +143,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
                 )
 
                 val quranReaderIntent = getQuranReaderIntent(context, id)
-                val openQuranReaderFragmentAction = if (quranReaderIntent != null) {
+                val openQuranReaderAction = if (quranReaderIntent != null) {
                     NotificationCompat.Action(
                         R.drawable.ic_read,
                         context.getString(R.string.read_quran),
@@ -164,7 +162,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
                 }
 
                 val adhkaarReaderIntent = getAdhkaarReaderIntent(context, id)
-                val openAdhkaarReaderFragmentAction = if (adhkaarReaderIntent != null) {
+                val openAdhkaarReaderAction = if (adhkaarReaderIntent != null) {
                     NotificationCompat.Action(
                         R.drawable.ic_dua,
                         context.getString(R.string.read_adhkaar),
@@ -175,7 +173,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
                 }
 
                 val dailyHadithIntent = getDailyHadithIntent(context, id)
-                val openDailyHadithFragmentAction = if (dailyHadithIntent != null) {
+                val openDailyHadithAction = if (dailyHadithIntent != null) {
                     NotificationCompat.Action(
                         R.drawable.ic_read,
                         context.getString(R.string.read_daily_hadith),
@@ -194,7 +192,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
                     isAutomaticToDo -> getNudgeNotificationChannel(context)
                     isPrayerNotification -> {
                         val settings = runBlocking(Dispatchers.IO) {
-                            SunnahAssistantRepository.getInstance(context).getAppSettingsValue()
+                            SettingsRepository.getInstance(context).getSettings()
                         }
                         getPrayerNotificationChannel(context, settings)
                     }
@@ -219,18 +217,18 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
                                 snoozeNotificationAction,
                                 disableAllNudgesAction
                             )
-                            openQuranReaderFragmentAction != null -> listOf(
-                                openQuranReaderFragmentAction,
+                            openQuranReaderAction != null -> listOf(
+                                openQuranReaderAction,
                                 snoozeNotificationAction,
                                 shareNotificationAction
                             )
-                            openAdhkaarReaderFragmentAction != null -> listOf(
-                                openAdhkaarReaderFragmentAction,
+                            openAdhkaarReaderAction != null -> listOf(
+                                openAdhkaarReaderAction,
                                 snoozeNotificationAction,
                                 shareNotificationAction
                             )
-                            openDailyHadithFragmentAction != null -> listOf(
-                                openDailyHadithFragmentAction,
+                            openDailyHadithAction != null -> listOf(
+                                openDailyHadithAction,
                                 snoozeNotificationAction,
                                 shareNotificationAction
                             )
@@ -284,7 +282,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
                         context, "", text, categories,
                         (System.currentTimeMillis() + (doNotDisturbMinutes * 60 * 1000)),
                         notificationToneUri, isVibrate, doNotDisturbMinutes,
-                        calculateDelayFromMidnight = false, isOneShot = true
+                        isOneShot = true
                     )
                 }
             }
@@ -320,13 +318,10 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
         return PendingIntent.getBroadcast(context, id, disableAllIntent, flag)
     }
 
-    private fun snoozeNotificationAction(context: Context, id: Int): PendingIntent {
-        return NavDeepLinkBuilder(context)
-            .setGraph(R.navigation.navigation)
-            .setArguments(Bundle().apply { putInt(TO_DO_ID, id) })
-            .setDestination(R.id.snooze_options)
-            .createPendingIntent()
-    }
+    private fun snoozeNotificationAction(context: Context, id: Int): PendingIntent =
+        createNotificationPendingIntent(
+            context, NotificationTarget.SNOOZE_OPTIONS, id, bundleOf(TO_DO_ID to id)
+        )
 
     private fun shareToDoNotificationAction(context: Context, id: Int): PendingIntent? {
         val shareToDoIntent = Intent(context, MainActivity::class.java).apply {
@@ -357,16 +352,17 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
             READING_SURATUL_KAHF_ID -> 293
             READING_SURATUL_MULK_ID -> 562
             READING_QURAN_ID -> runBlocking {
-                SunnahAssistantRepository.getInstance(context).getAppSettings().first()?.lastReadPage
+                SettingsRepository.getInstance(context).getSettings()?.lastReadPage
             }
             else -> return null
         } ?: return null
 
-        return NavDeepLinkBuilder(context)
-            .setGraph(R.navigation.navigation)
-            .setDestination(R.id.quranReaderFragment)
-            .setArguments(args = bundleOf(QURAN_PAGE_FROM_NOTIFICATION to page, NOTIFICATION_ID to notificationId))
-            .createPendingIntent()
+        return createNotificationPendingIntent(
+            context,
+            NotificationTarget.QURAN_READER,
+            notificationId,
+            bundleOf(QURAN_PAGE_FROM_NOTIFICATION to page, NOTIFICATION_ID to notificationId)
+        )
     }
 
     private fun getAdhkaarReaderIntent(context: Context, notificationId: Int): PendingIntent? {
@@ -377,11 +373,15 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
             else -> return null
         }
 
-        return NavDeepLinkBuilder(context)
-            .setGraph(R.navigation.navigation)
-            .setDestination(R.id.adhkaarReaderFragment)
-            .setArguments(args = bundleOf(ADHKAAR_CHAPTER_FROM_NOTIFICATION to chapterId, NOTIFICATION_ID to notificationId))
-            .createPendingIntent()
+        return createNotificationPendingIntent(
+            context,
+            NotificationTarget.ADHKAAR_READER,
+            notificationId,
+            bundleOf(
+                ADHKAAR_CHAPTER_FROM_NOTIFICATION to chapterId,
+                NOTIFICATION_ID to notificationId
+            )
+        )
     }
 
     private fun getDailyHadithIntent(context: Context, notificationId: Int): PendingIntent? {
@@ -389,10 +389,11 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
             return null
         }
 
-        return NavDeepLinkBuilder(context)
-            .setGraph(R.navigation.navigation)
-            .setDestination(R.id.dailyHadithFragment)
-            .setArguments(args = bundleOf(NOTIFICATION_ID to notificationId))
-            .createPendingIntent()
+        return createNotificationPendingIntent(
+            context,
+            NotificationTarget.DAILY_HADITH,
+            notificationId,
+            bundleOf(NOTIFICATION_ID to notificationId)
+        )
     }
 }

@@ -13,36 +13,40 @@ import com.thesunnahrevival.sunnahassistant.utilities.READING_EVENING_ADHKAAR_ID
 import com.thesunnahrevival.sunnahassistant.utilities.READING_MORNING_ADHKAAR_ID
 import com.thesunnahrevival.sunnahassistant.utilities.READING_SLEEPING_ADHKAAR_ID
 import com.thesunnahrevival.sunnahassistant.utilities.TemplateToDos
-import com.thesunnahrevival.sunnahassistant.utilities.getPrayerTimes
+import com.thesunnahrevival.sunnahassistant.utilities.today
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import java.time.LocalDate
 
-class AdhkaarResourcesNextActionRepository private constructor(
-    private val applicationContext: Context
-) {
+interface AdhkaarResourcesNextActionRepository {
+
+    /** What to suggest after reading the chapter. Also remembers that it has been read. */
+    fun getAdhkaarNextActions(chapterId: Int): Flow<NextActionsData>
+
     companion object {
         @Volatile
         private var instance: AdhkaarResourcesNextActionRepository? = null
 
-        fun getInstance(context: Context): AdhkaarResourcesNextActionRepository {
-            return instance ?: synchronized(this) {
-                instance ?: AdhkaarResourcesNextActionRepository(context.applicationContext).also {
-                    instance = it
-                }
+        fun getInstance(context: Context): AdhkaarResourcesNextActionRepository =
+            instance ?: synchronized(this) {
+                instance ?: DefaultAdhkaarResourcesNextActionRepository(context.applicationContext).also { instance = it }
             }
-        }
     }
+}
 
-    private val toDoRepository = SunnahAssistantRepository.getInstance(applicationContext)
+private class DefaultAdhkaarResourcesNextActionRepository(
+    private val applicationContext: Context
+) : AdhkaarResourcesNextActionRepository {
+
+    private val toDoRepository = ToDoRepository.getInstance(applicationContext)
+    private val settingsRepository = SettingsRepository.getInstance(applicationContext)
 
     private val flagRepository = FlagRepository.getInstance(applicationContext)
 
     private val templateToDos = TemplateToDos().getTemplateToDos(applicationContext)
 
-    fun getAdhkaarNextActions(chapterId: Int): Flow<NextActionsData> = flow {
+    override fun getAdhkaarNextActions(chapterId: Int): Flow<NextActionsData> = flow {
         trackReadAdhkaar(chapterId)
         val nextActions = buildList {
             when (chapterId) {
@@ -65,20 +69,7 @@ class AdhkaarResourcesNextActionRepository private constructor(
     }.flowOn(Dispatchers.IO)
 
     private suspend fun MutableList<NextAction>.populateEveningAdhkaarActions() {
-        val prayerTimes = getPrayerTimes(
-            context = applicationContext,
-            toDoRepository = toDoRepository
-        )
-
-        val asrOffset = prayerTimes.find { it.id.toString().endsWith(ASR_INDEX) }?.timeInMilliseconds
-        val asrTime = asrOffset?.let { getMidnightTime() + it } ?: return
-
-        val ishaOffset = prayerTimes.find { it.id.toString().endsWith(ISHA_INDEX) }?.timeInMilliseconds
-        val ishaTime = ishaOffset?.let { getMidnightTime() + it } ?: return
-
-        val currentTime = System.currentTimeMillis()
-
-        if (currentTime !in asrTime..ishaTime) return
+        if (!isEveningAdhkaarTime(applicationContext, toDoRepository)) return
 
         val readingEveningAdhkaarId = READING_EVENING_ADHKAAR_ID
         val eveningAdhkaarReminder = toDoRepository.getToDoById(readingEveningAdhkaarId)
@@ -111,23 +102,9 @@ class AdhkaarResourcesNextActionRepository private constructor(
     private suspend fun MutableList<NextAction>.populateMorningAdhkaarActions() {
         val prayerTimeCalculator = getPrayerTimesCalculator() ?: return
 
-        val now = LocalDate.now()
-        val sunrise = prayerTimeCalculator.getSunrise(
-            day = now.dayOfMonth,
-            month = now.month.ordinal, // Repo expects 0-indexed months
-            year = now.year
-        )
+        val sunrise = prayerTimeCalculator.getSunrise(today()) ?: return
 
-        val prayerTimes = getPrayerTimes(
-            context = applicationContext,
-            toDoRepository = toDoRepository
-        )
-        val fajrOffset = prayerTimes.find { it.id.toString().endsWith(FAJR_INDEX) }?.timeInMilliseconds
-        val fajrTime = fajrOffset?.let { getMidnightTime() + it } ?: return
-
-        val currentTime = System.currentTimeMillis()
-
-        if (currentTime !in fajrTime..sunrise) return
+        if (!isMorningAdhkaarTime(applicationContext, toDoRepository, sunrise)) return
 
         val readingMorningAdhkaarId = READING_MORNING_ADHKAAR_ID
         val isMorningAdhkaar = toDoRepository.getToDoById(readingMorningAdhkaarId)
@@ -194,7 +171,7 @@ class AdhkaarResourcesNextActionRepository private constructor(
     }
 
     private suspend fun getPrayerTimesCalculator(): PrayerTimeCalculator? {
-        val settings = toDoRepository.getAppSettingsValue() ?: return null
+        val settings = settingsRepository.getSettings() ?: return null
         return PrayerTimeCalculator(
             settings = settings,
             prayerNames = applicationContext.resources.getStringArray(R.array.categories),

@@ -50,7 +50,7 @@ Development happens on the `develop` branch, while `master` reflects the stable 
 ### Libraries
 
 - **Offline Hijri Date:** [ummalqura-calendar](https://github.com/msarhan/ummalqura-calendar)
-- **Offline Prayer Times:** [adhan-java](https://github.com/batoulapps/adhan-java)
+- **Offline Prayer Times:** [adhan-kotlin](https://github.com/batoulapps/adhan-kotlin)
 
 ### Icons & Artwork
 

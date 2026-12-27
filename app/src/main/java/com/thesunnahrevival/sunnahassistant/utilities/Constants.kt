@@ -13,6 +13,7 @@ const val DB_NAME_TEMP = "SunnahAssistant_temp.db"
 const val SHARE = "SHARE"
 const val LINK = "link"
 const val PREDEFINED_TO_DO_ID = "com.thesunnahrevival.sunnahassistant.utilities.predefinedToDoId"
+const val EXTRA_IS_DATA_RESTORED = "com.thesunnahrevival.sunnahassistant.utilities.isDataRestored"
 const val MARK_AS_COMPLETE = "com.thesunnahrevival.sunnahassitant.MARK_AS_COMPLETE"
 const val DISABLE_NUDGE = "com.thesunnahrevival.sunnahassitant.DISABLE_NUDGE"
 const val DISABLE_ALL_NUDGES = "com.thesunnahrevival.sunnahassitant.DISABLE_ALL_NUDGES"
@@ -85,7 +86,6 @@ const val QURAN_PAGE_FROM_NOTIFICATION = "quran_page_from_notification"
 const val ADHKAAR_CHAPTER_FROM_NOTIFICATION = "chapterId"
 const val NOTIFICATION_ID = "notificationId"
 
-const val REQUEST_NOTIFICATION_PERMISSION_CODE = 100
 const val REQUESTCODEFORUPDATE: Int = 1
 
 const val FIREBASE_NOTIFICATION_ID = -2

@@ -1,7 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.viewmodels
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -9,27 +8,27 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.thesunnahrevival.sunnahassistant.data.model.embedded.AdhkaarChapterWithPinEmbedded
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarChapterRepository
-import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
-import com.thesunnahrevival.sunnahassistant.utilities.getLocale
-import kotlinx.coroutines.FlowPreview
+import com.thesunnahrevival.sunnahassistant.utilities.AdhkaarLanguageProvider
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.*
 
-class AdhkaarChapterListViewModel(application: Application) : AndroidViewModel(application), AdhkaarChapterPinnable {
-    private val repository = ResourcesRepository.getInstance(application)
-    private val adhkaarChapterRepository = AdhkaarChapterRepository.getInstance(application)
-    private val pinHelper = PinHelper(this, adhkaarChapterRepository)
+class AdhkaarChapterListViewModel(
+    private val adhkaarChapterRepository: AdhkaarChapterRepository,
+    adhkaarLanguage: AdhkaarLanguageProvider,
+    ioDispatcher: CoroutineDispatcher
+) : ViewModel(), AdhkaarChapterPinnable {
+    private val pinHelper = PinHelper(this, ioDispatcher, adhkaarChapterRepository)
 
     var firstVisiblePosition = 0
 
     private val searchQuery = MutableStateFlow<String?>(null)
 
-    @OptIn(FlowPreview::class)
-    val chaptersFlow: Flow<PagingData<AdhkaarChapterWithPinEmbedded>> = searchQuery
-        .map { it?.trim().orEmpty() }
-        .distinctUntilChanged()
-        .flatMapLatest { query ->
-            val locale = getApplication<Application>().getLocale()
-            val language = if (locale.language.startsWith("ar")) "ar" else "en"
+    val chaptersFlow: Flow<PagingData<AdhkaarChapterWithPinEmbedded>> = combine(
+        searchQuery.map { it?.trim().orEmpty() }.distinctUntilChanged(),
+        adhkaarLanguage.changes,
+        ::Pair
+    )
+        .flatMapLatest { (query, language) ->
             Pager(
                 PagingConfig(
                     pageSize = 20,

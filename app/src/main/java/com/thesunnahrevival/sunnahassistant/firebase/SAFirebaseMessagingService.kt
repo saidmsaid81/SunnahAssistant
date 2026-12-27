@@ -9,6 +9,7 @@ import androidx.core.app.NotificationCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.thesunnahrevival.sunnahassistant.utilities.FIREBASE_NOTIFICATION_ID
+import com.thesunnahrevival.sunnahassistant.utilities.LINK
 import com.thesunnahrevival.sunnahassistant.utilities.createNotification
 import com.thesunnahrevival.sunnahassistant.utilities.getDeveloperMessagesNotificationChannel
 import com.thesunnahrevival.sunnahassistant.utilities.getMainActivityPendingIntent
@@ -28,10 +29,12 @@ class SAFirebaseMessagingService : FirebaseMessagingService() {
             // Check if message contains a data payload.
             if (remoteMessage.data.isNotEmpty() && remoteMessage.data["link"] != null) {
                 val intent = Intent(applicationContext, MainActivity::class.java)
-                intent.putExtra("link", remoteMessage.data["link"])
-                val flag = PendingIntent.FLAG_IMMUTABLE
-                val activity =
-                    PendingIntent.getActivity(applicationContext, 0, intent, flag)
+                intent.putExtra(LINK, remoteMessage.data["link"])
+                // Its own request code and extras, or a reminder's intent without a link is reused.
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                val activity = PendingIntent.getActivity(
+                    applicationContext, FIREBASE_NOTIFICATION_ID, intent, flags
+                )
                 notification.contentIntent = activity
             }
             val notificationManager =

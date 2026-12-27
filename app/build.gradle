@@ -4,7 +4,6 @@ apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 apply plugin: 'com.google.android.gms.oss-licenses-plugin'
 apply plugin: 'com.google.gms.google-services'
 apply plugin: 'com.google.devtools.ksp'
-apply plugin: 'androidx.navigation.safeargs.kotlin'
 apply plugin: 'kotlin-parcelize'
 
 
@@ -33,11 +32,6 @@ android {
 
     buildFeatures {
         buildConfig = true
-        dataBinding = true
-
-        //for view binding:
-        viewBinding = true
-
         compose true
     }
 
@@ -105,13 +99,14 @@ dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
 
     implementation "androidx.appcompat:appcompat:$appcompat_version"
-    implementation "androidx.constraintlayout:constraintlayout:$constraintlayout_version"
     implementation "com.google.android.material:material:$material_version"
-    implementation "com.getkeepsafe.taptargetview:taptargetview:$taptargetview_version"
 
     //Adhan and Hijri Calendar
     implementation group: 'com.github.msarhan', name: 'ummalqura-calendar', version: '1.1.9'
-    implementation 'com.batoulapps.adhan:adhan:1.2.1'
+    implementation 'com.batoulapps.adhan:adhan2:0.0.7'
+    // adhan2 needs kotlinx-datetime 0.8.0, where Clock and Instant are gone. The calendar library
+    // 2.6.2 still refers to Clock, so use the variant that keeps them until that one is updated.
+    implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.8.0-0.6.x-compat'
 
     //Coroutines
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:$coroutines_version"
@@ -120,6 +115,9 @@ dependencies {
     //Lifecycle
     implementation "androidx.lifecycle:lifecycle-extensions:$lifecycle_version"
     implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:$lifecycle_version"
+
+    //Dependency injection
+    implementation "io.insert-koin:koin-core:$koin_version"
 
     //Paging
     implementation "androidx.paging:paging-runtime:$paging_version"
@@ -136,16 +134,12 @@ dependencies {
     implementation 'com.squareup.okhttp3:okhttp:4.11.0'
 
 
-    //Navigation Components
-    implementation "androidx.navigation:navigation-fragment-ktx:$nav_version"
-    implementation "androidx.navigation:navigation-ui-ktx:$nav_version"
+    //Navigation
+    implementation "androidx.navigation:navigation-compose:$nav_version"
 
-    //Material Banner
-    implementation 'com.github.saidmsaid81:MaterialBanner:2.0.1'
-
-    //CalendarView
+    //Calendar
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.3'
-    implementation 'com.github.kizitonwose:CalendarView:1.0.4'
+    implementation 'com.kizitonwose.calendar:compose-multiplatform:2.6.2'
 
     //In-app browser
     implementation "androidx.browser:browser:1.5.0"
@@ -174,6 +168,7 @@ dependencies {
     implementation "com.valentinilk.shimmer:compose-shimmer:1.3.0"
 
     implementation("androidx.activity:activity-ktx:$activity_version")
+    implementation("androidx.activity:activity-compose:$activity_version")
 
     // Compose
     implementation(platform('androidx.compose:compose-bom:2024.12.01'))
@@ -182,7 +177,6 @@ dependencies {
     implementation "androidx.compose.foundation:foundation"
     implementation "androidx.compose.foundation:foundation-layout"
     implementation "androidx.compose.material:material"
-    implementation "androidx.compose.runtime:runtime-livedata"
     implementation "androidx.compose.ui:ui-tooling"
     implementation "androidx.compose.material:material-icons-extended"
     implementation "androidx.paging:paging-compose:$paging_version"

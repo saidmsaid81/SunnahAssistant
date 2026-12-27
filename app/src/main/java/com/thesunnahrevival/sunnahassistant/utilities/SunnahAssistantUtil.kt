@@ -17,7 +17,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Translation
 import com.thesunnahrevival.sunnahassistant.data.remote.UserAgentInterceptor
-import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.widgets.HijriDateWidget
 import com.thesunnahrevival.sunnahassistant.widgets.PrayerTimesWidget
 import com.thesunnahrevival.sunnahassistant.widgets.TodayToDosWidget
@@ -25,7 +25,6 @@ import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.net.URL
-import java.time.LocalDate
 import java.util.*
 import kotlin.math.pow
 import kotlin.math.round
@@ -97,13 +96,13 @@ fun openDeveloperPage(context: Context) {
 }
 
 fun demoToDo(name: String, category: String): ToDo {
-    val now = LocalDate.now()
+    val now = today()
     return ToDo(
         name = name,
         frequency = Frequency.OneTime,
         category = category,
-        day = now.dayOfMonth,
-        month = now.month.ordinal,
+        day = now.day,
+        month = now.toDoMonth,
         year = now.year,
         id = 1
     )
@@ -267,14 +266,12 @@ val retrofit: Retrofit = Retrofit.Builder()
     .client(okHttpClient)
     .build()
 
-fun getPrayerTimes(context: Context, toDoRepository: SunnahAssistantRepository): List<ToDo> {
-    val now = LocalDate.now()
+/** Today's prayers that have a time. */
+fun getPrayerTimes(context: Context, toDoRepository: ToDoRepository): List<ToDo> {
     val categories = context.resources.getStringArray(R.array.categories)
     val prayerTimes = toDoRepository.getPrayerTimesValue(
-        day = now.dayOfMonth,
-        month = now.month.ordinal, // Repo expects 0-indexed months
-        year = now.year,
+        date = today(),
         categoryName = categories.getOrNull(2).orEmpty()
     )
-    return prayerTimes
+    return prayerTimes.filter { it.timeInSeconds != TIME_NOT_SET_SECONDS }
 }

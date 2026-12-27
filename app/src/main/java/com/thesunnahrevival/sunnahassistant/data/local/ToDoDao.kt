@@ -1,6 +1,5 @@
 package com.thesunnahrevival.sunnahassistant.data.local
 
-import androidx.lifecycle.LiveData
 import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Delete
@@ -9,12 +8,15 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.thesunnahrevival.sunnahassistant.data.model.dto.ToDoDate
-import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.utilities.PRAYER_TIMES_REMINDERS_ID
 import kotlinx.coroutines.flow.Flow
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import java.util.TreeSet
+
+// Prayers without a time all sort equal. Their ids are negative and end in the prayer's index, so
+// compare the day (id / 10) first and then the index. Other to-dos keep the order of their ids.
+private const val LIST_ORDER = "timeInSeconds, id / 10, ABS(id)"
 
 @Dao
 interface ToDoDao {
@@ -49,11 +51,11 @@ interface ToDoDao {
         day: Int,
         month: Int,
         year: Int,
-        date: String = LocalDate.of(year, month + 1, day).toString(),
+        date: String = LocalDate(year, month + 1, day).toString(),
     ): Boolean
 
     @Query("SELECT * FROM reminders_table WHERE id = :id")
-    fun getToDo(id: Int): LiveData<ToDo?>
+    fun getToDoFlow(id: Int): Flow<ToDo?>
 
     @Query("SELECT * FROM reminders_table WHERE id = :id")
     suspend fun getToDoById(id: Int): ToDo?
@@ -62,7 +64,7 @@ interface ToDoDao {
     fun getMalformedToDos(): Flow<List<ToDo>>
 
     @Query("SELECT id FROM reminders_table WHERE id <= -1000 AND id >= -1999 AND isAutomaticToDo = 0")
-    fun getTemplateToDoIds(): LiveData<List<Int>>
+    fun getAddedTemplateIds(): Flow<List<Int>>
 
     @Query("SELECT id FROM reminders_table WHERE id <= -1000 AND id >= -1999")
     fun getTemplateToDoIdsFlow(): Flow<List<Int>>
@@ -74,7 +76,7 @@ interface ToDoDao {
                 " (day == 0 AND repeatsFromDate <= :localDate AND (endsOnDate == '' OR endsOnDate >= :localDate) AND deletedDates NOT LIKE '%' || :localDate || '%' ) OR " +
                 " (customScheduleDays LIKE '%' || :numberOfTheWeekDay || '%' AND repeatsFromDate <= :localDate AND (endsOnDate == '' OR endsOnDate >= :localDate) AND deletedDates NOT LIKE '%' || :localDate || '%' )" +
                 ") " +
-                " AND isAutomaticToDo == 0 AND (category LIKE '%' || :category || '%') AND (completedDates NOT LIKE '%' || :localDate || '%') ORDER BY timeInSeconds"
+                " AND isAutomaticToDo == 0 AND (category LIKE '%' || :category || '%') AND (completedDates NOT LIKE '%' || :localDate || '%') ORDER BY $LIST_ORDER"
     )
     fun getIncompleteToDosOnDay(
         numberOfTheWeekDay: String,
@@ -93,7 +95,7 @@ interface ToDoDao {
                 " (customScheduleDays LIKE '%' || :numberOfTheWeekDay || '%' AND repeatsFromDate <= :localDate AND (endsOnDate == '' OR endsOnDate >= :localDate) AND deletedDates NOT LIKE '%' || :localDate || '%' )" +
                 ") " +
                 " AND isAutomaticToDo == 0 AND (category LIKE '%' || :category || '%') " +
-                " AND (completedDates LIKE '%' || :localDate || '%') ORDER BY timeInSeconds"
+                " AND (completedDates LIKE '%' || :localDate || '%') ORDER BY $LIST_ORDER"
     )
     fun getCompleteToDosOnDay(
         numberOfTheWeekDay: String,
@@ -111,14 +113,14 @@ interface ToDoDao {
                 " (day == 0 AND repeatsFromDate <= :date AND (endsOnDate == '' OR endsOnDate >= :date) AND deletedDates NOT LIKE '%' || :date || '%' ) OR " +
                 " (customScheduleDays LIKE '%' || :numberOfTheWeekDay || '%' AND repeatsFromDate <= :date AND (endsOnDate == '' OR endsOnDate >= :date) AND deletedDates NOT LIKE '%' || :date || '%' )" +
                 ") " +
-                " ORDER BY timeInSeconds"
+                " ORDER BY $LIST_ORDER"
     )
     fun getToDosOnDayValue(
         numberOfTheWeekDay: String,
         day: Int,
         month: Int,
         year: Int,
-        date: String = LocalDate.of(year, month + 1, day).toString()
+        date: String = LocalDate(year, month + 1, day).toString()
     ): List<ToDo>
 
     @Query(
@@ -136,7 +138,7 @@ interface ToDoDao {
         day: Int,
         month: Int,
         year: Int,
-        date: String = LocalDate.of(year, month + 1, day).toString()
+        date: String = LocalDate(year, month + 1, day).toString()
     ): Long?
 
 
@@ -156,7 +158,7 @@ interface ToDoDao {
         day: Int,
         month: Int,
         year: Int,
-        date: String = LocalDate.of(year, month + 1, day).toString()
+        date: String = LocalDate(year, month + 1, day).toString()
     ): List<ToDo>
 
     @Query(
@@ -172,7 +174,7 @@ interface ToDoDao {
         prayerTimesId: Int = PRAYER_TIMES_REMINDERS_ID
     ): Boolean
 
-    @Query("SELECT * FROM reminders_table WHERE (category ==:categoryName AND (day == :day AND month == :month AND year =:year)) ORDER BY timeInSeconds")
+    @Query("SELECT * FROM reminders_table WHERE (category ==:categoryName AND (day == :day AND month == :month AND year =:year)) ORDER BY $LIST_ORDER")
     fun getPrayerTimesValue(day: Int, month: Int, year: Int, categoryName: String): List<ToDo>
 
     @Query(
@@ -225,19 +227,4 @@ interface ToDoDao {
 
     @Query("UPDATE reminders_table SET isEnabled = 0 WHERE isAutomaticToDo == 1")
     suspend fun disableAllAutomaticToDos()
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertSettings(settings: AppSettings)
-
-    @Query("SELECT * FROM app_settings WHERE id = 1")
-    fun getAppSettings(): Flow<AppSettings?>
-
-    @Query("SELECT * FROM app_settings WHERE id = 1")
-    fun getAppSettingsValue(): AppSettings?
-
-    @Update
-    suspend fun updateAppSettings(appSettings: AppSettings)
-
-    @Query("UPDATE app_settings SET isShowHijriDateWidget =:isShowHijriDateWidget, isShowNextReminderWidget =:isDisplayNextToDo WHERE id = 1")
-    suspend fun updateWidgetSettings(isShowHijriDateWidget: Boolean, isDisplayNextToDo: Boolean)
 }

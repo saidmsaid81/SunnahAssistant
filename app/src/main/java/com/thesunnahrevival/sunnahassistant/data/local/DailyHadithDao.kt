@@ -17,6 +17,6 @@ interface DailyHadithDao {
     )
     fun getDailyHadithList(): PagingSource<Int, DailyHadith>
 
-    @Query("SELECT EXISTS (SELECT id FROM daily_hadith WHERE pubDateMilliseconds = :todaysDateId )")
-    suspend fun isTodaysHadithLoaded(todaysDateId : Long): Boolean
+    @Query("SELECT EXISTS (SELECT id FROM daily_hadith WHERE id = :todaysDateId)")
+    suspend fun isTodaysHadithLoaded(todaysDateId: Long): Boolean
 }

@@ -9,10 +9,8 @@ import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
-import com.thesunnahrevival.sunnahassistant.data.repositories.SunnahAssistantRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.utilities.*
-import java.lang.Integer.parseInt
-import java.time.LocalDate
 
 
 class TodaysToDosRemoteViewsFactory(
@@ -35,14 +33,9 @@ class TodaysToDosRemoteViewsFactory(
     }
 
     override fun onDataSetChanged() {
-        val repository = SunnahAssistantRepository.getInstance(context.applicationContext)
+        val repository = ToDoRepository.getInstance(context.applicationContext)
 
-        mTodayToDos = repository.getToDosOnDayValue(
-            dayOfTheWeek.toString(),
-            getDayDate(System.currentTimeMillis()),
-            getMonthNumber(System.currentTimeMillis()),
-            parseInt(getYear(System.currentTimeMillis()))
-        ).sortedBy { it.isComplete(LocalDate.now()) }
+        mTodayToDos = repository.getToDosOnDayValue(today()).sortedBy { it.isComplete(today()) }
 
     }
 
@@ -73,7 +66,7 @@ class TodaysToDosRemoteViewsFactory(
                 R.id.to_do_name,
                 intent?.getIntExtra(TEXT_COLOR, Color.BLACK) ?: Color.BLACK
             )
-            if (mTodayToDos[position].isComplete(LocalDate.now()))
+            if (mTodayToDos[position].isComplete(today()))
                 remoteViews.setInt(
                     R.id.to_do_name, "setPaintFlags",
                     Paint.STRIKE_THRU_TEXT_FLAG or Paint.ANTI_ALIAS_FLAG

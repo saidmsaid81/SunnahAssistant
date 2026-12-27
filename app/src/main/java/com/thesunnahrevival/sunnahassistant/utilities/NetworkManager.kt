@@ -11,23 +11,27 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-class NetworkManager private constructor(private val applicationContext: Context) {
+interface NetworkManager {
 
-    companion object {
-        @Volatile
-        private var instance: NetworkManager? = null
+    /** Null while there is no connection. */
+    val networkCapabilitiesFlow: Flow<NetworkCapabilities?>
 
-        fun getInstance(context: Context): NetworkManager {
-            return instance ?: synchronized(this) {
-                instance ?: NetworkManager(context.applicationContext).also { instance = it }
-            }
+    val isOffline: Boolean
+}
+
+class DefaultNetworkManager(applicationContext: Context) : NetworkManager {
+
+    private val connectivityManager =
+        applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+
+    override val isOffline: Boolean
+        get() {
+            val networkCapabilities =
+                connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)
+            return networkCapabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) != true
         }
-    }
 
-    val networkCapabilitiesFlow: Flow<NetworkCapabilities?> = callbackFlow {
-        val connectivityManager =
-            applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-
+    override val networkCapabilitiesFlow: Flow<NetworkCapabilities?> = callbackFlow {
         val networkCallback: ConnectivityManager.NetworkCallback
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -62,5 +66,4 @@ class NetworkManager private constructor(private val applicationContext: Context
             connectivityManager.unregisterNetworkCallback(networkCallback)
         }
     }.distinctUntilChanged()
-
 }

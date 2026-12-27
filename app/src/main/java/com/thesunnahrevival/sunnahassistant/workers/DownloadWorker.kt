@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.app.NotificationCompat
-import androidx.navigation.NavDeepLinkBuilder
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkManager
@@ -32,8 +31,10 @@ import com.thesunnahrevival.sunnahassistant.utilities.DownloadManager.Error
 import com.thesunnahrevival.sunnahassistant.utilities.DownloadManager.Extracting
 import com.thesunnahrevival.sunnahassistant.utilities.DownloadManager.NetworkError
 import com.thesunnahrevival.sunnahassistant.utilities.DownloadManager.Preparing
+import com.thesunnahrevival.sunnahassistant.utilities.NotificationTarget
 import com.thesunnahrevival.sunnahassistant.utilities.QuranPageProfile
 import com.thesunnahrevival.sunnahassistant.utilities.SUPPORT_EMAIL
+import com.thesunnahrevival.sunnahassistant.utilities.createNotificationPendingIntent
 import com.thesunnahrevival.sunnahassistant.utilities.getQuranPagesDir
 import com.thesunnahrevival.sunnahassistant.utilities.resolveQuranPageProfile
 import com.thesunnahrevival.sunnahassistant.utilities.roundTo
@@ -341,10 +342,9 @@ class DownloadWorker(context: Context, parameters: WorkerParameters) :
             content = applicationContext.getString(R.string.tap_to_read_quran),
             channelId = DOWNLOAD_COMPLETE_NOTIFICATION_CHANNEL_ID,
             smallIconRes = R.drawable.ic_alarm,
-            pendingIntent = NavDeepLinkBuilder(applicationContext)
-                .setGraph(R.navigation.navigation)
-                .setDestination(R.id.surahList)
-                .createPendingIntent()
+            pendingIntent = createNotificationPendingIntent(
+                applicationContext, NotificationTarget.SURAH_LIST, DOWNLOAD_COMPLETE_NOTIFICATION_ID
+            )
         )
 
         val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -375,10 +375,9 @@ class DownloadWorker(context: Context, parameters: WorkerParameters) :
                 applicationContext.getString(R.string.network_error),
             channelId = DOWNLOAD_COMPLETE_NOTIFICATION_CHANNEL_ID,
             smallIconRes = R.drawable.ic_alarm,
-            pendingIntent = NavDeepLinkBuilder(applicationContext)
-                .setGraph(R.navigation.navigation)
-                .setDestination(R.id.resourcesFragment)
-                .createPendingIntent(),
+            pendingIntent = createNotificationPendingIntent(
+                applicationContext, NotificationTarget.RESOURCES, DOWNLOAD_COMPLETE_NOTIFICATION_ID
+            ),
             actions = listOf(retryAction)
         )
 
@@ -519,6 +518,7 @@ class DownloadWorker(context: Context, parameters: WorkerParameters) :
                 .setTicker(applicationContext.getString(R.string.app_name))
                 .setSmallIcon(smallIconRes)
                 .setContentIntent(pendingIntent)
+                .setAutoCancel(true)
 
         if (notificationProgress != null) {
             notification.setProgress(

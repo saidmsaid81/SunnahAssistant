@@ -1,20 +1,31 @@
-@file:JvmName("TimeDateUtil")
-
+/** Dates and times without anything of Java or Android. Text that depends on the language is in `DateTimeText.kt`. */
 package com.thesunnahrevival.sunnahassistant.utilities
 
-import android.content.Context
-import android.text.format.DateFormat
-import android.util.Log
-import com.github.msarhan.ummalqura.calendar.UmmalquraCalendar
-import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
-import java.text.ParseException
-import java.text.SimpleDateFormat
-import java.time.LocalDate
-import java.util.*
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.atDate
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.offsetAt
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.todayIn
+import kotlin.time.Clock
+import kotlin.time.Instant
 
-val dayOfTheWeek: Int
-    get() = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
+/** [ToDo.timeInSeconds] when no time is set. */
+const val TIME_NOT_SET_SECONDS = 172800L
+
+private const val DAYS_IN_WEEK = 7
+private const val NOON_HOUR = 12
+private val SAVED_TIME_DATE = LocalDate(1970, 1, 1)
 
 val daySuffixes = arrayOf(
     "0th", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th",
@@ -23,140 +34,100 @@ val daySuffixes = arrayOf(
     "30th", "31st"
 )
 
-val tomorrowDayOfTheWeek: Int
-    get() = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }.get(Calendar.DAY_OF_WEEK)
+fun today(
+    clock: Clock = Clock.System,
+    timeZone: TimeZone = TimeZone.currentSystemDefault()
+): LocalDate = clock.todayIn(timeZone)
 
-fun getDayDate(timeInMilliseconds: Long): Int {
-    return SimpleDateFormat("dd", Locale.ENGLISH).format(timeInMilliseconds).toInt()
+/** Without the seconds, like every time that the user can pick. */
+fun timeNow(
+    clock: Clock = Clock.System,
+    timeZone: TimeZone = TimeZone.currentSystemDefault()
+): LocalTime = clock.now().toLocalDateTime(timeZone).time.withoutSeconds()
+
+/** Now, as exact as the database can save it. */
+fun currentInstant(clock: Clock = Clock.System): Instant =
+    Instant.fromEpochMilliseconds(clock.now().toEpochMilliseconds())
+
+fun LocalDate.startOfDay(timeZone: TimeZone = TimeZone.currentSystemDefault()): Instant =
+    atStartOfDayIn(timeZone)
+
+/** As in [ToDo.customScheduleDays]: 1 for Sunday to 7 for Saturday. */
+val DayOfWeek.toDoDay: Int
+    get() = isoDayNumber % DAYS_IN_WEEK + 1
+
+/** As in [ToDo.month]: 0 for January to 11 for December. */
+val LocalDate.toDoMonth: Int
+    get() = month.ordinal
+
+/** [toDoMonth] counts from 0, like [ToDo.month]. */
+fun getLengthOfMonth(year: Int, toDoMonth: Int): Int = YearMonth(year, toDoMonth + 1).numberOfDays
+
+/** Reads [ToDo.timeInSeconds], which is a time on 1 January 1970. Null when no time is set. */
+fun toLocalTime(
+    timeInSeconds: Long,
+    timeZone: TimeZone = TimeZone.currentSystemDefault()
+): LocalTime? {
+    if (timeInSeconds == TIME_NOT_SET_SECONDS) return null
+    return Instant.fromEpochSeconds(timeInSeconds).toLocalDateTime(timeZone).time.withoutSeconds()
 }
 
-fun getMonthNumber(timeInMilliseconds: Long): Int {
-    return SimpleDateFormat("MM", Locale.ENGLISH).format(timeInMilliseconds).toInt() - 1
+fun LocalTime?.toToDoSeconds(timeZone: TimeZone = TimeZone.currentSystemDefault()): Long {
+    if (this == null) return TIME_NOT_SET_SECONDS
+    return LocalDateTime(SAVED_TIME_DATE, this).toInstant(timeZone).epochSeconds
 }
 
-// Sentinel for unset time and parse failures
-const val TIME_NOT_SET_SECONDS = 172800L
+/**
+ * When a time saved as [ToDo.timeInSeconds], with or without the offset of its reminder, is due on
+ * [date]. The phone can have another offset from UTC than on 1 January 1970, so this goes by what
+ * the clock shows.
+ */
+fun getDueTime(
+    date: LocalDate,
+    timeInSeconds: Long,
+    timeZone: TimeZone = TimeZone.currentSystemDefault()
+): Instant = getDueDateTime(date, timeInSeconds, timeZone).toInstant(timeZone)
 
-fun getYear(timeInMilliseconds: Long): String {
-    return SimpleDateFormat("yyyy", Locale.ENGLISH).format(timeInMilliseconds)
-}
-
-fun formatTimeInMilliseconds(context: Context?, timeInMilliseconds: Long): String {
-    if (timeInMilliseconds != TIME_NOT_SET_SECONDS * 1000) {
-        val sdf = if (DateFormat.is24HourFormat(context))
-            SimpleDateFormat("HH:mm", getLocale())
-        else
-            SimpleDateFormat("hh:mm a", getLocale())
-        return sdf.format(timeInMilliseconds)
-    }
-    return context?.getString(R.string.time_not_set) ?: "Time Not Set"
-}
-
-fun isReminderDisabled(context: Context?, toDo: ToDo?): Boolean {
-    return if (toDo != null) {
-        val timeInMilliseconds = formatTimeInMilliseconds(context, toDo.timeInMilliseconds)
-        return if (timeInMilliseconds == context?.getString(R.string.time_not_set)) false
-        else !toDo.isReminderEnabled
-    } else
-        true
-}
-
-fun calculateOffsetFromMidnight(): Long {
-    val simpleDateFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
-    return try {
-        (simpleDateFormat.parse(simpleDateFormat.format(Date()))?.time ?: 0) / 1000
-    } catch (e: ParseException) {
-        0
-    }
-}
-
-fun getTimestampInSeconds(context: Context, timeString: String?): Long {
-    val format = if (DateFormat.is24HourFormat(context))
-        SimpleDateFormat("HH:mm", getLocale())
-    else
-        SimpleDateFormat("hh:mm a", getLocale())
-    return try {
-        val date = format.parse(timeString ?: "")
-        (date?.time ?: 0) / 1000
-    } catch (e: ParseException) {
-        Log.v("ParseException", e.message.toString())
-        TIME_NOT_SET_SECONDS
-    }
-}
-
-fun getTimestampInSeconds(timeString: String?): Long {
-    val format =
-        if (timeString?.contains("am".toRegex()) == false && !timeString.contains("pm".toRegex()))
-            SimpleDateFormat("HH:mm", Locale.ENGLISH)
-        else
-            SimpleDateFormat("hh:mm a", Locale.ENGLISH)
-    return try {
-        val date = format.parse(timeString ?: "null")
-        (date?.time ?: 0) / 1000
-    } catch (e: ParseException) {
-        Log.v("ParseException", e.message ?: "error")
-        TIME_NOT_SET_SECONDS
-    }
-}
-
-fun generateDateText(
-    gregorianCalendar: GregorianCalendar = GregorianCalendar(),
-    includeHijriDate: Boolean = true,
-    includeGregorianDate: Boolean = true
-): String {
-    val stringBuilder = StringBuilder()
-    val simpleDateFormat = SimpleDateFormat("EEEE", getLocale())
-    stringBuilder.append("${simpleDateFormat.format(gregorianCalendar.time)} ")
-
-    if (includeGregorianDate) {
-        simpleDateFormat.applyPattern("d MMMM, yyyy")
-        stringBuilder.append(simpleDateFormat.format(gregorianCalendar.time))
-    }
-
-    if (includeGregorianDate && includeHijriDate)
-        stringBuilder.append(" / ")
-
-    if (includeHijriDate) {
-        val ummalquraCalendar = UmmalquraCalendar()
-        ummalquraCalendar.time = gregorianCalendar.time
-        simpleDateFormat.calendar = ummalquraCalendar
-        simpleDateFormat.applyPattern("d")
-
-        val hijriDay = simpleDateFormat.format(ummalquraCalendar.time)
-        val month = ummalquraCalendar.getHijriMonthName()
-        val year = simpleDateFormat.apply {
-            applyPattern("yyyy")
-        }.format(ummalquraCalendar.time)
-
-        stringBuilder.append("$hijriDay $month, $year AH")
-
-    }
-
-    return stringBuilder.toString()
-}
-
-fun UmmalquraCalendar.getHijriMonthName(): String {
-    val hijriMonthName = this.getDisplayName(Calendar.MONTH, Calendar.LONG, getLocale()) ?: ""
-    if (getLocale().language.contains("en")) {
-        if (hijriMonthName.contains("Thul-Qi'dah")) {
-            return "Dhul-Qa'dah"
-        } else if (hijriMonthName.contains("Thul-Hijjah")) {
-            return "Dhul-Hijjah"
+/** Like [getDueTime], but on the first day from [date] on which it is after [now]. */
+fun getNextDueTime(
+    date: LocalDate,
+    timeInSeconds: Long,
+    now: Instant = Clock.System.now(),
+    timeZone: TimeZone = TimeZone.currentSystemDefault()
+): Instant =
+    generateSequence(date) { it.plus(1, DateTimeUnit.DAY) }
+        .flatMap {
+            val dueDateTime = getDueDateTime(it, timeInSeconds, timeZone)
+            // When the clock goes back it shows an hour twice, and this can be the second time.
+            sequenceOf(dueDateTime.toInstant(timeZone), dueDateTime.toInstant(timeZone.offsetAt(now)))
         }
-    }
-    return hijriMonthName
+        .first { it > now }
+
+private fun getDueDateTime(date: LocalDate, timeInSeconds: Long, timeZone: TimeZone): LocalDateTime {
+    val savedTime = Instant.fromEpochSeconds(timeInSeconds).toLocalDateTime(timeZone)
+    // Not 0 for a reminder on the day before or after, or a time saved in another time zone.
+    val daysFromDate = savedTime.date.toEpochDays()
+    return savedTime.time.atDate(date.plus(daysFromDate, DateTimeUnit.DAY))
 }
 
-fun generateLocalDatefromDate(date: Date): LocalDate {
-    val gregorianCalendar = GregorianCalendar().apply {
-        time = date
+/**
+ * Reads a saved prayer time such as 05:30. Older versions of the app also saved Arabic digits, and
+ * text after the minutes, which only has a meaning if it is am or pm. Null if it is not a time.
+ */
+fun parseSavedTime(text: String): LocalTime? {
+    val hourText = text.substringBefore(':', missingDelimiterValue = "").trim()
+    val minuteText = text.substringAfter(':').takeWhile(Char::isDigit)
+    val hour = hourText.toIntOrNull() ?: return null
+    val minute = minuteText.toIntOrNull() ?: return null
+    val hourOfDay = when {
+        "pm" in text -> hour % NOON_HOUR + NOON_HOUR
+        "am" in text -> hour % NOON_HOUR
+        else -> hour
     }
-    val day = gregorianCalendar.get(Calendar.DAY_OF_MONTH)
-    val month = gregorianCalendar.get(Calendar.MONTH) + 1
-    val year = gregorianCalendar.get(Calendar.YEAR)
-
-    return LocalDate.of(year, month, day)
+    return if (hourOfDay in 0..23 && minute in 0..59) LocalTime(hourOfDay, minute) else null
 }
+
+fun LocalTime.withoutSeconds(): LocalTime = LocalTime(hour, minute)
 
 fun getFormattedOffset(
     offsetInMinutes: Int,
@@ -191,13 +162,3 @@ fun getFormattedOffset(
     offsetString.append(offsetKeyword)
     return offsetString.toString()
 }
-
-fun LocalDate.formatDate(): String {
-    val simpleDateFormat = SimpleDateFormat("yyyy-MM-dd", getLocale())
-    val date = simpleDateFormat.parse(this.toString()) ?: Date()
-    simpleDateFormat.applyPattern("dd MMM yyyy")
-    return simpleDateFormat.format(date)
-}
-
-
-

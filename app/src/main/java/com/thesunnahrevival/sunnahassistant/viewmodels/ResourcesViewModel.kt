@@ -1,7 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.viewmodels
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thesunnahrevival.sunnahassistant.data.model.dto.TrainingSection
 import com.thesunnahrevival.sunnahassistant.data.model.dto.TrainingStep
@@ -12,29 +11,25 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarChapterRepo
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.TrainingInfoRepository
-import com.thesunnahrevival.sunnahassistant.utilities.getLocale
-import kotlinx.coroutines.Dispatchers
+import com.thesunnahrevival.sunnahassistant.utilities.AdhkaarLanguageProvider
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 
-class ResourcesViewModel(application: Application) : AndroidViewModel(application), AdhkaarChapterPinnable,
-    SurahPinnable {
-    private val repository: ResourcesRepository =
-        ResourcesRepository.getInstance(application)
+class ResourcesViewModel(
+    private val repository: ResourcesRepository,
+    private val surahRepository: SurahRepository,
+    private val adhkaarChapterRepository: AdhkaarChapterRepository,
+    private val trainingInfoRepository: TrainingInfoRepository,
+    private val adhkaarLanguage: AdhkaarLanguageProvider,
+    private val ioDispatcher: CoroutineDispatcher
+) : ViewModel(), AdhkaarChapterPinnable, SurahPinnable {
 
-    private val surahRepository: SurahRepository =
-        SurahRepository.getInstance(application)
-
-    private val adhkaarChapterRepository: AdhkaarChapterRepository =
-        AdhkaarChapterRepository.getInstance(application)
-
-    private val trainingInfoRepository: TrainingInfoRepository =
-        TrainingInfoRepository.getInstance(application)
-
-    private val pinHelper = PinHelper(this, adhkaarChapterRepository, surahRepository)
+    private val pinHelper = PinHelper(this, ioDispatcher, adhkaarChapterRepository, surahRepository)
 
     private val _uiState = MutableStateFlow(ResourcesUIState())
     val uiState: StateFlow<ResourcesUIState> = _uiState.asStateFlow()
@@ -42,20 +37,16 @@ class ResourcesViewModel(application: Application) : AndroidViewModel(applicatio
     private val _lastReadSurah = MutableStateFlow<Surah?>(null)
 
     init {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             try {
                 _uiState.value = _uiState.value.copy(isLoading = true)
                 
                 repository.prepopulateResourcesData()
 
-                val locale = getApplication<Application>().getLocale()
-                val language = if (locale.language.startsWith("ar")) "ar" else "en"
-
-                
                 combine(
                     surahRepository.getFirst3Surahs(),
                     _lastReadSurah,
-                    adhkaarChapterRepository.getFirstThreeChapters(language),
+                    adhkaarLanguage.changes.flatMapLatest(adhkaarChapterRepository::getFirstThreeChapters),
                     repository.isTallUpgradeAvailableFlow()
                 ) { surahs, lastReadSurah, adhkaarChapters, showTallQuranUpgradeCard ->
                     ResourcesUIState(
@@ -81,7 +72,7 @@ class ResourcesViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun setLastReadPage(page: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             try {
                 val surah = surahRepository.getSurahByPage(page)
                 surah?.let {
@@ -103,7 +94,7 @@ class ResourcesViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private fun loadTrainingSteps() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             val nextQuranStep = trainingInfoRepository.getNextTrainingStep(TrainingSection.QURAN_RESOURCE_SECTION)
             val nextAdhkaarStep = trainingInfoRepository.getNextTrainingStep(TrainingSection.ADHKAAR_RESOURCE_SECTION)
 
@@ -115,7 +106,7 @@ class ResourcesViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun onTrainingActionCompleted(section: TrainingSection) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             trainingInfoRepository.completeCurrentTrainingStep(section)
             loadTrainingSteps()
         }

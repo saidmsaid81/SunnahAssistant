@@ -49,8 +49,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavController
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AdhkaarChapter
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ResourceItem
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Surah
@@ -66,12 +66,14 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun ResourcesScreen(
-    findNavController: NavController? = null,
     resourcesUIState: ResourcesUIState,
     surahItemOnClick: (surah: Surah) -> Unit = {},
     onSurahPin: ((Int) -> Unit)? = null,
+    onAllSurahsClick: () -> Unit = {},
     onQuranBookmarksClick: () -> Unit = {},
+    onResourceClick: (ResourceItem) -> Unit = {},
     onAdhkaarBookmarksClick: () -> Unit = {},
+    onAllAdhkaarChaptersClick: () -> Unit = {},
     adhkaarChapterOnClick: (adhkaarChapter: AdhkaarChapter) -> Unit = {},
     onAdhkaarChapterPin: ((Int) -> Unit)? = null,
     onTallQuranUpgradeClick: () -> Unit = {}
@@ -146,7 +148,7 @@ fun ResourcesScreen(
                                     subtitle = stringResource(R.string.tap_to_view_all_surahs),
                                     resourceNumber = ""
                                 ) {
-                                    findNavController?.navigate(R.id.surahList)
+                                    onAllSurahsClick()
                                 }
                             }
                         }
@@ -165,7 +167,7 @@ fun ResourcesScreen(
                     Column {
                         resourceItemList.forEach { item ->
                             ResourceCard(title = stringResource(item.titleResourceKey), subtitle = stringResource(item.descriptionResourceKey)) {
-                                findNavController?.navigate(item.destination)
+                                onResourceClick(item)
                             }
                         }
                     }
@@ -214,7 +216,7 @@ fun ResourcesScreen(
                                     subtitle = stringResource(R.string.tap_to_view_all_adhkaar_chapters),
                                     resourceNumber = ""
                                 ) {
-                                    findNavController?.navigate(R.id.adhkaarChaptersList)
+                                    onAllAdhkaarChaptersClick()
                                 }
                             }
                         }
@@ -530,7 +532,7 @@ private fun ResourcesScreenPreview(chapters: List<AdhkaarChapter>) {
                         id = 1,
                         titleResourceKey = R.string.daily_hadith,
                         descriptionResourceKey = R.string.from_the_sunnah_revival_blog,
-                        destination = R.id.dailyHadithFragment
+                        destination = AppDestination.DAILY_HADITH
                     )
                 ),
                 adhkaarChapters = chapters,
@@ -589,7 +591,7 @@ fun ResourcesScreenLoadingPreview() {
                         id = 1,
                         titleResourceKey = R.string.daily_hadith,
                         descriptionResourceKey = R.string.from_the_sunnah_revival_blog,
-                        destination = R.id.dailyHadithFragment
+                        destination = AppDestination.DAILY_HADITH
                     )
                 ),
                 adhkaarChapters = emptyList(),
