@@ -113,6 +113,9 @@ dependencies {
     implementation "androidx.lifecycle:lifecycle-extensions:$lifecycle_version"
     implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:$lifecycle_version"
 
+    //Dependency injection
+    implementation "io.insert-koin:koin-core:$koin_version"
+
     //Paging
     implementation "androidx.paging:paging-runtime:$paging_version"
 

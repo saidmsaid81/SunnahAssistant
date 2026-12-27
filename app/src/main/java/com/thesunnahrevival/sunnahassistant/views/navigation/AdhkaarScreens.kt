@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.di.injectedViewModel
 import com.thesunnahrevival.sunnahassistant.utilities.NOTIFICATION_ID
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarBookmarksViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarChapterListViewModel
@@ -19,7 +20,7 @@ import com.thesunnahrevival.sunnahassistant.views.shell.TopBarSearch
 
 internal fun NavGraphBuilder.adhkaarScreens(app: AppState) {
     screen(app, Screen.ADHKAAR_CHAPTERS) {
-        val viewModel = viewModel<AdhkaarChapterListViewModel>()
+        val viewModel = injectedViewModel<AdhkaarChapterListViewModel>()
         val bars = defaultBars().copy(
             actions = listOf(
                 TopBarAction(R.string.bookmarks, R.drawable.ic_bookmark) {
@@ -36,7 +37,7 @@ internal fun NavGraphBuilder.adhkaarScreens(app: AppState) {
         }
     }
     screen(app, Screen.ADHKAAR_BOOKMARKS) {
-        val viewModel = viewModel<AdhkaarBookmarksViewModel>()
+        val viewModel = injectedViewModel<AdhkaarBookmarksViewModel>()
         val search = TopBarSearch(R.string.search_adhkaar_bookmarks, viewModel::setSearchQuery)
         Frame(defaultBars().copy(search = search)) {
             AdhkaarBookmarksRoute(viewModel = viewModel, onOpenItem = navigator::openAdhkaarReader)
@@ -69,7 +70,7 @@ internal fun NavGraphBuilder.dailyHadithScreen(app: AppState) = screen(app, Scre
     Frame(bars) {
         DailyHadithRoute(
             mainViewModel = app.mainViewModel,
-            viewModel = viewModel(),
+            viewModel = injectedViewModel(),
             notificationId = getNumber(NOTIFICATION_ID),
             onTopBarChange = { actions, overflowItems ->
                 bars = bars.copy(actions = actions, overflowItems = overflowItems)
