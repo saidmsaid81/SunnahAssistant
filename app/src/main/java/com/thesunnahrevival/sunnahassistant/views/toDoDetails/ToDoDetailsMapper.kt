@@ -42,7 +42,8 @@ class ToDoDetailsMapper(private val context: Context) {
         categoryOptions = categoryOptions,
         dateLabel = getDateLabel(form),
         selectedDaysLabel = getSelectedDaysLabel(form),
-        timeLabel = formatTime(context, form.time),
+        timeLabel = form.time?.let { formatTime(context, it) }
+            ?: resources.getString(R.string.set_time),
         isTimeSet = form.time != null,
         notifyLabel = getNotifyLabel(form),
         notifyOptions = notifyOptions,

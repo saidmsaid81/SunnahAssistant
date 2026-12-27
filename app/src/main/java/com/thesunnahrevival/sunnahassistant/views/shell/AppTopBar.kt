@@ -124,19 +124,22 @@ private fun BarIcon(
 
 @Composable
 private fun ActionButton(action: TopBarAction) {
-    val color = MaterialTheme.extendedColors.textPrimary
+    val colors = MaterialTheme.extendedColors
     val label = stringResource(action.label)
     if (action.icon != null) {
         IconButton(onClick = action.onClick) {
             Icon(
                 painter = painterResource(action.icon),
                 contentDescription = label,
-                tint = color
+                tint = colors.textPrimary
             )
         }
     } else {
         TextButton(onClick = action.onClick) {
-            Text(text = label.uppercase(), color = color)
+            Text(
+                text = label.uppercase(),
+                color = if (action.isReady) colors.brand else colors.textTertiary
+            )
         }
     }
 }

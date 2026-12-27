@@ -489,7 +489,6 @@
     <string name="sleeping_adhkaar_daily_reminder">Before Sleeping Adhkaar Daily Reminder</string>
     <string name="read_more_on_suratul_mulk">Tap here to read more on the importance of reading Suratul Mulk and Al Sajdah every night</string>
     <string name="prayer_time_mode">Time Mode</string>
-    <string name="custom_time">Custom Time</string>
     <string name="prayer_time_changes_disclaimer">Changes here will apply to upcoming (future) prayer times only, not past ones.</string>
     <string name="nudge_enable_prayer_alerts">Tap here to enable prayer time alerts</string>
     <string name="nudge_add_template_todo">Tap here to add "%1$s" to your to-do list</string>
@@ -638,8 +637,8 @@
         <item>After</item>
     </string-array>
     <string-array name="prayer_time_mode_options">
-        <item>Automatic</item>
-        <item>Custom</item>
+        <item>@string/calculated_time</item>
+        <item>@string/fixed</item>
     </string-array>
 
     <!-- Adhan column on prayer rows with a custom time -->
@@ -733,7 +732,6 @@
     <string name="where_do_you_pray">Where do you pray?</string>
     <string name="where_do_you_pray_description">We use your city to work out prayer times and to suggest times for your Sunnah habits.</string>
     <string name="city">City</string>
-    <string name="tap_to_enter_your_city">Tap to enter your city</string>
     <string name="calculation_method">Calculation method</string>
     <string name="asr_method">Asr method</string>
     <string name="prayer_times_need_city">Your prayer times for today will show here.</string>
@@ -744,7 +742,7 @@
     <string name="habits_choose_times">Choose a time for each one.</string>
     <string name="habits_all_added">You already have all of these habits.</string>
     <string name="add_to_my_list">Add to my list</string>
-    <string name="set_time">Set time</string>
+    <string name="set_time">Set Time</string>
     <string name="time_for_habit">Time for %1$s: %2$s</string>
     <string name="every_day">Every day</string>
     <string name="every_day_after_fajr">Every day, after Fajr</string>
@@ -760,8 +758,8 @@
         <item>Maghrib</item>
         <item>Isha</item>
     </string-array>
-    <string name="tap_a_time_to_change_it">Different at your mosque? Tap a time to change it.</string>
-    <string name="more_in_prayer_time_settings">Adhan sound, reminders before prayer and more are in Settings &gt; Prayer Time Settings.</string>
+    <string name="tap_a_time_to_change_it">Tap a time to change it.</string>
+    <string name="more_in_prayer_time_settings">Reminders before prayer and more are in Settings &gt; Prayer Time Settings.</string>
     <string name="fixed">Fixed</string>
     <string name="calculated_time">Calculated</string>
     <string name="calculated_time_description">Changes with the sun through the year</string>
@@ -770,4 +768,7 @@
     <string name="time_option_with_time">%1$s (%2$s)</string>
     <string name="fixed_maghrib_warning">Sunset changes through the year, so check a fixed time often.</string>
     <string name="no_prayer_times_today">Prayer times cannot be calculated for this place today. Tap a time to set it yourself.</string>
+    <string name="set_a_time_to_get_a_reminder">Set a time to get a reminder</string>
+    <string name="alert_sound">Alert sound</string>
+    <string name="do_these_match_your_mosque">Do these match your mosque?</string>
 </resources>

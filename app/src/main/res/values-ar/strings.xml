@@ -550,7 +550,6 @@
     <string name="arabic_text_font_size">حجم خط النص العربي</string>
     <string name="content">المحتوى</string>
     <string name="content_credits">صفحات القرآن المدنية: &lt;a href=https://github.com/quran/quran.com-images&gt;quran.com-images&lt;/a&gt;&lt;br&gt;ترجمات القرآن: &lt;a href=https://quranenc.com&gt;Quranenc.com&lt;/a&gt;&lt;br&gt;الأذكار (حصن المسلم): &lt;a href=https://github.com/my-prayers/muslim-data-android&gt;muslim-data-android&lt;/a&gt;</string>
-    <string name="custom_time">وقت مخصص</string>
     <string name="donate">تبرع</string>
     <string name="donation_disclosure_title">تبرع عبر جهة خارجية</string>
     <string name="donation_disclosure_message">ستغادر تطبيق مساعد السنة وسيتم فتح موقع جهة خيرية. تتم معالجة التبرعات بواسطة الجهة الخارجية على موقعها، وليس من خلال هذا التطبيق.</string>
@@ -728,7 +727,6 @@
     <string name="where_do_you_pray">أين تصلي؟</string>
     <string name="where_do_you_pray_description">نستخدم مدينتك لحساب مواقيت الصلاة واقتراح أوقات للسنن اليومية.</string>
     <string name="city">المدينة</string>
-    <string name="tap_to_enter_your_city">اضغط لإدخال مدينتك</string>
     <string name="calculation_method">طريقة الحساب</string>
     <string name="asr_method">طريقة حساب العصر</string>
     <string name="prayer_times_need_city">ستظهر هنا مواقيت الصلاة لهذا اليوم.</string>
@@ -755,8 +753,8 @@
         <item>المغرب</item>
         <item>العشاء</item>
     </string-array>
-    <string name="tap_a_time_to_change_it">هل يختلف الوقت في مسجدك؟ اضغط على الوقت لتغييره.</string>
-    <string name="more_in_prayer_time_settings">صوت الأذان والتذكير قبل الصلاة والمزيد في الإعدادات &gt; إعدادات وقت الصلاة.</string>
+    <string name="tap_a_time_to_change_it">اضغط على الوقت لتغييره.</string>
+    <string name="more_in_prayer_time_settings">التذكير قبل الصلاة والمزيد في الإعدادات &gt; إعدادات وقت الصلاة.</string>
     <string name="fixed">ثابت</string>
     <string name="calculated_time">محسوب</string>
     <string name="calculated_time_description">يتغيّر مع الشمس على مدار السنة</string>
@@ -765,4 +763,7 @@
     <string name="time_option_with_time">%1$s (%2$s)</string>
     <string name="fixed_maghrib_warning">يتغيّر وقت الغروب على مدار السنة، فراجع الوقت الثابت باستمرار.</string>
     <string name="no_prayer_times_today">لا يمكن حساب مواقيت الصلاة لهذا المكان اليوم. اضغط على الوقت لتحديده بنفسك.</string>
+    <string name="set_a_time_to_get_a_reminder">حدّد وقتًا ليصلك تذكير</string>
+    <string name="alert_sound">صوت التنبيه</string>
+    <string name="do_these_match_your_mosque">هل تطابق هذه الأوقات مسجدك؟</string>
 </resources>

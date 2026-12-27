@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -190,10 +191,16 @@ fun ToDoDetailsScreen(
             ToDoDropdownRow(
                 iconRes = R.drawable.ic_notifications_on,
                 label = stringResource(R.string.notify),
-                value = uiState.notifyLabel,
+                value = if (uiState.isTimeSet) {
+                    uiState.notifyLabel
+                } else {
+                    stringResource(R.string.set_a_time_to_get_a_reminder)
+                },
                 options = uiState.notifyOptions,
                 selectedIndex = uiState.selectedNotifyOptionIndex,
-                enabled = uiState.isTimeSet,
+                isLocked = !uiState.isTimeSet,
+                onLockedClick = onTimeClick,
+                lockedValueColor = extendedColors.textSecondary,
                 onOptionSelected = onNotifyOptionSelected
             )
 
@@ -344,25 +351,20 @@ private fun ToDoDropdownRow(
     value: String,
     options: List<String>,
     selectedIndex: Int,
-    enabled: Boolean = true,
     isLocked: Boolean = false,
     onLockedClick: (() -> Unit)? = null,
+    lockedValueColor: Color = MaterialTheme.extendedColors.textTertiary,
     onOptionSelected: (Int) -> Unit
 ) {
     val extendedColors = MaterialTheme.extendedColors
     var expanded by remember { mutableStateOf(false) }
 
-    val labelColor = if (enabled) extendedColors.textPrimary else extendedColors.textTertiary
-    val valueColor = when {
-        !enabled || isLocked -> extendedColors.textTertiary
-        else -> extendedColors.textPrimary
-    }
 
     Box(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(enabled = enabled) {
+                .clickable {
                     if (isLocked) {
                         onLockedClick?.invoke()
                     } else if (options.isNotEmpty()) {
@@ -372,10 +374,7 @@ private fun ToDoDropdownRow(
                 .padding(vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ToDoRowIcon(
-                iconRes = iconRes,
-                dimmed = !enabled
-            )
+            ToDoRowIcon(iconRes = iconRes)
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -383,13 +382,13 @@ private fun ToDoDropdownRow(
             ) {
                 Text(
                     text = label,
-                    color = labelColor,
+                    color = extendedColors.textPrimary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = value,
-                    color = valueColor,
+                    color = if (isLocked) lockedValueColor else extendedColors.textPrimary,
                     fontSize = 14.sp
                 )
             }
@@ -468,20 +467,11 @@ private fun ToDoTipRow(
 }
 
 @Composable
-private fun ToDoRowIcon(
-    @DrawableRes iconRes: Int,
-    dimmed: Boolean = false
-) {
-    val extendedColors = MaterialTheme.extendedColors
-    val tint = if (dimmed) {
-        extendedColors.textTertiary.copy(alpha = 0.7f)
-    } else {
-        extendedColors.infoIcon
-    }
+private fun ToDoRowIcon(@DrawableRes iconRes: Int) {
     Icon(
         painter = painterResource(id = iconRes),
         contentDescription = null,
-        tint = tint,
+        tint = MaterialTheme.extendedColors.infoIcon,
         modifier = Modifier
             .padding(horizontal = 16.dp)
             .size(24.dp)

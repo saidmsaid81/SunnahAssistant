@@ -1,34 +1,36 @@
 package com.thesunnahrevival.sunnahassistant.views.home
 
 import android.content.Context
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.thesunnahrevival.sunnahassistant.R
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.CalculationMethod
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Madhab
+import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.utilities.formatTime
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.timeNow
 import com.thesunnahrevival.sunnahassistant.viewmodels.LocationUpdate
 import com.thesunnahrevival.sunnahassistant.viewmodels.PrayerTimeSettingsViewModel
-import com.thesunnahrevival.sunnahassistant.views.dialogs.EnterLocationDialog
 import com.thesunnahrevival.sunnahassistant.views.dialogs.TimePickerDialog
 import com.thesunnahrevival.sunnahassistant.views.settings.getMessage
-import com.thesunnahrevival.sunnahassistant.views.settings.PRAYER_COUNT
 import com.thesunnahrevival.sunnahassistant.views.settings.getPrayerCustomTime
+import com.thesunnahrevival.sunnahassistant.views.settings.getPrayerToneLabel
+import com.thesunnahrevival.sunnahassistant.views.settings.PRAYER_COUNT
+import com.thesunnahrevival.sunnahassistant.views.settings.PrayerTonePicker
 import com.thesunnahrevival.sunnahassistant.views.settings.withPrayerCustomTime
 import kotlinx.datetime.LocalTime
 
@@ -49,43 +51,55 @@ fun PrayerSetupRoute(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val locationUpdate by viewModel.locationUpdate.collectAsState()
     val hasHabitsToAdd by viewModel.hasHabitsToAdd.collectAsStateWithLifecycle()
-    var isCityDialogOpen by rememberSaveable { mutableStateOf(false) }
+    var isEditingCity by rememberSaveable { mutableStateOf(false) }
+    var isSoundPickerOpen by rememberSaveable { mutableStateOf(false) }
     var editedPrayerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
 
-    fun closeCityDialog() {
-        isCityDialogOpen = false
+    fun stopEditingCity() {
+        isEditingCity = false
         viewModel.resetLocationUpdate()
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { viewModel.updatePrayerTimes() }
 
     LaunchedEffect(locationUpdate) {
-        if (locationUpdate is LocationUpdate.Saved) closeCityDialog()
+        if (locationUpdate is LocationUpdate.Saved) stopEditingCity()
     }
+    BackHandler(enabled = isEditingCity, onBack = ::stopEditingCity)
 
-    val uiState = remember(settings, context) {
+    val alertSound = getPrayerToneLabel(settings)
+    val uiState = remember(settings, locationUpdate, isEditingCity, alertSound, context) {
         val savedSettings = settings ?: return@remember PrayerSetupUiState()
         val city = savedSettings.formattedAddress?.takeIf { it.isNotBlank() }
         PrayerSetupUiState(
             city = city,
+            isCityFieldShown = city == null || isEditingCity,
+            isSearchingCity = locationUpdate is LocationUpdate.InProgress,
+            cityError = (locationUpdate as? LocationUpdate.Failed)?.reason?.getMessage(context),
             prayers = if (city == null) {
                 emptyList()
             } else {
                 getPrayers(context, savedSettings, viewModel.getTodaysAdhanTimes(savedSettings))
             },
             calculationMethodIndex = savedSettings.calculationMethod.ordinal,
-            asrMethodIndex = savedSettings.asrCalculationMethod.ordinal
+            asrMethodIndex = savedSettings.asrCalculationMethod.ordinal,
+            alertSound = alertSound
         )
     }
     PrayerSetupScreen(
         uiState = uiState,
-        onCityClick = { isCityDialogOpen = true },
+        onCityClick = { isEditingCity = true },
+        onCityInputChange = {
+            if (locationUpdate is LocationUpdate.Failed) viewModel.resetLocationUpdate()
+        },
+        onCitySearch = viewModel::updateLocation,
         onCalculationMethodSelected = { index ->
             viewModel.updateSettings { it.copy(calculationMethod = CalculationMethod.entries[index]) }
         },
         onAsrMethodSelected = { index ->
             viewModel.updateSettings { it.copy(asrCalculationMethod = Madhab.entries[index]) }
         },
+        onAlertSoundClick = { isSoundPickerOpen = true },
         onPrayerClick = { index -> editedPrayerIndex = index },
         onTurnOnClick = {
             if (viewModel.turnOnPrayerAlerts()) {
@@ -95,18 +109,11 @@ fun PrayerSetupRoute(
         },
         onNotNowClick = onClose
     )
-    if (isCityDialogOpen) {
-        EnterLocationDialog(
-            initialLocation = settings?.formattedAddress.orEmpty(),
-            isUpdating = locationUpdate is LocationUpdate.InProgress,
-            errorMessage = (locationUpdate as? LocationUpdate.Failed)?.reason?.getMessage(context),
-            onLocationInputChange = {
-                if (locationUpdate is LocationUpdate.Failed) viewModel.resetLocationUpdate()
-            },
-            onSave = viewModel::updateLocation,
-            onDismiss = ::closeCityDialog
-        )
-    }
+    PrayerTonePicker(
+        isOpen = isSoundPickerOpen,
+        viewModel = viewModel,
+        onClose = { isSoundPickerOpen = false }
+    )
     val index = editedPrayerIndex
     val editedPrayer = index?.let(uiState.prayers::getOrNull)
     if (editedPrayer != null) {

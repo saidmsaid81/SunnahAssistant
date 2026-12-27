@@ -1,46 +1,39 @@
 package com.thesunnahrevival.sunnahassistant.views.settings
 
-import android.Manifest
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.Manifest
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.thesunnahrevival.sunnahassistant.R
-import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
 import com.thesunnahrevival.sunnahassistant.data.model.entity.CalculationMethod
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Madhab
 import com.thesunnahrevival.sunnahassistant.data.repositories.LocationSearchResult
 import com.thesunnahrevival.sunnahassistant.data.repositories.LocationSearchResult.Failure
-import com.thesunnahrevival.sunnahassistant.utilities.SUPPORT_EMAIL
+import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.utilities.areNotificationsAllowed
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
+import com.thesunnahrevival.sunnahassistant.utilities.SUPPORT_EMAIL
 import com.thesunnahrevival.sunnahassistant.utilities.timeNow
-import com.thesunnahrevival.sunnahassistant.utilities.updatePrayerNotificationChannel
 import com.thesunnahrevival.sunnahassistant.viewmodels.LocationUpdate
 import com.thesunnahrevival.sunnahassistant.viewmodels.PrayerTimeSettingsViewModel
-import com.thesunnahrevival.sunnahassistant.views.openLinkOutsideApp
 import com.thesunnahrevival.sunnahassistant.views.utilities.CUSTOM_OFFSET_OPTION
-
-private const val ADHAN_AUDIO_CREDIT_URL =
-    "https://archive.org/details/azaan-of-world-mosques-english"
 
 @Composable
 fun PrayerTimeSettingsRoute(
@@ -51,7 +44,6 @@ fun PrayerTimeSettingsRoute(
     val context = LocalContext.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val locationUpdate by viewModel.locationUpdate.collectAsState()
-    val adhanPreview = rememberAdhanPreviewPlayer()
     val isDndPolicyGranted = rememberIsDndPolicyGranted()
     var openDialog by rememberSaveable { mutableStateOf<PrayerTimeSettingsDialog?>(null) }
     var dialogPrayerIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -62,11 +54,6 @@ fun PrayerTimeSettingsRoute(
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) onNotificationsAllowed()
-    }
-
-    fun setPrayerTone(tone: String) {
-        viewModel.updateSettings { it.copy(prayerNotificationTone = tone) }
-            ?.let { updatePrayerNotificationChannel(context, it) }
     }
 
     fun openPrayerDialog(dialog: PrayerTimeSettingsDialog, prayerIndex: Int) {
@@ -80,10 +67,6 @@ fun PrayerTimeSettingsRoute(
             onNotificationPermissionRequested()
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-    }
-
-    val ringtonePicker = rememberLauncherForActivityResult(PickRingtone()) { picked ->
-        if (picked != null) setPrayerTone(picked.uri?.toString().orEmpty())
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
@@ -103,9 +86,8 @@ fun PrayerTimeSettingsRoute(
 
     val mapper = remember(context) { PrayerTimeSettingsMapper(context.resources) }
     val toneLabel = getPrayerToneLabel(settings)
-    val showToneDialog = openDialog == PrayerTimeSettingsDialog.NOTIFICATION_TONE
-    val uiState = remember(mapper, settings, toneLabel, isDndPolicyGranted, showToneDialog) {
-        mapper.toUiState(settings, toneLabel, isDndPolicyGranted, showToneDialog)
+    val uiState = remember(mapper, settings, toneLabel, isDndPolicyGranted) {
+        mapper.toUiState(settings, toneLabel, isDndPolicyGranted)
     }
 
     PrayerTimeSettingsScreen(
@@ -131,25 +113,6 @@ fun PrayerTimeSettingsRoute(
             viewModel.updateSettings { it.copy(latitudeAdjustmentMethod = index) }
         },
         onNotificationToneClick = { openDialog = PrayerTimeSettingsDialog.NOTIFICATION_TONE },
-        onPreviewBuiltInTone = { index -> adhanPreview.play(AdhanTone.entries[index].rawRes) },
-        onConfirmBuiltInTone = { index ->
-            adhanPreview.stop()
-            openDialog = null
-            setPrayerTone(AdhanTone.entries[index].key)
-        },
-        onPickPhoneRingtone = {
-            adhanPreview.stop()
-            openDialog = null
-            ringtonePicker.launch(settings?.prayerRingtoneUri)
-        },
-        onOpenAdhanAudioCredit = {
-            adhanPreview.stop()
-            runCatching { openLinkOutsideApp(context, ADHAN_AUDIO_CREDIT_URL) }
-        },
-        onDismissToneDialog = {
-            adhanPreview.stop()
-            openDialog = null
-        },
         onPrayerTimeModeSelected = { prayerIndex, optionIndex ->
             if (optionIndex == AUTOMATIC_TIME_OPTION) {
                 viewModel.updateSettings { it.withPrayerCustomTime(prayerIndex, null) }
@@ -171,6 +134,11 @@ fun PrayerTimeSettingsRoute(
             viewModel.updateSettings { it.copy(doNotDisturbMinutes = mapper.getDoNotDisturbMinutes(index)) }
         },
         onRequestDndPermission = { openDialog = PrayerTimeSettingsDialog.DND_PERMISSION }
+    )
+    PrayerTonePicker(
+        isOpen = openDialog == PrayerTimeSettingsDialog.NOTIFICATION_TONE,
+        viewModel = viewModel,
+        onClose = { openDialog = null }
     )
     PrayerTimeSettingsDialogs(
         uiState = PrayerTimeSettingsDialogsUiState(
@@ -222,17 +190,6 @@ internal fun LocationSearchResult.Failure.getMessage(context: Context): String =
         formatTimeInMilliseconds(context, retryTimeMillis),
         SUPPORT_EMAIL
     )
-}
-
-@Composable
-private fun getPrayerToneLabel(settings: AppSettings?): String {
-    val adhanTone = settings?.adhanTone
-    return when {
-        settings == null -> ""
-        adhanTone != null -> stringResource(adhanTone.label)
-        settings.prayerNotificationTone == "" -> stringResource(R.string.silent)
-        else -> rememberRingtoneTitle(settings.prayerRingtoneUri)
-    }
 }
 
 /** Checked again on every return to the app, because it is allowed in the phone's settings. */

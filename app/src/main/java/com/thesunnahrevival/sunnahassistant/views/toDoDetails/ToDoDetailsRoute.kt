@@ -91,6 +91,7 @@ fun ToDoDetailsRoute(
 
     ToDoDetailsTopBar(
         isNew = viewModel.isNew,
+        hasName = viewModel.form.name.isNotBlank(),
         canBeDeleted = viewModel.canBeDeleted,
         onTopBarChange = onTopBarChange,
         onSave = { if (save()) onClose() },
@@ -216,6 +217,7 @@ fun ToDoDetailsRoute(
 @Composable
 private fun ToDoDetailsTopBar(
     isNew: Boolean,
+    hasName: Boolean,
     canBeDeleted: Boolean,
     onTopBarChange: (title: String, actions: List<TopBarAction>, overflowItems: List<OverflowItem>) -> Unit,
     onSave: () -> Unit,
@@ -230,10 +232,10 @@ private fun ToDoDetailsTopBar(
     val currentOnSaveAndShare by rememberUpdatedState(onSaveAndShare)
     val currentOnCancel by rememberUpdatedState(onCancel)
 
-    LaunchedEffect(title, canBeDeleted) {
+    LaunchedEffect(title, hasName, canBeDeleted) {
         currentOnTopBarChange(
             title,
-            listOf(TopBarAction(R.string.save) { currentOnSave() }),
+            listOf(TopBarAction(R.string.save, isReady = hasName) { currentOnSave() }),
             listOf(
                 if (canBeDeleted) {
                     OverflowItem(R.string.delete) { currentOnDelete() }

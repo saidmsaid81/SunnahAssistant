@@ -21,11 +21,15 @@ data class ScreenBars(
     val backExitsApp: Boolean = false
 )
 
-/** An action that is always visible in the top bar, as an icon or, without one, as text. */
+/**
+ * An action that is always visible in the top bar, as an icon or, without one, as text.
+ * Text is muted while it is not [isReady], but can still be pressed to find out why.
+ */
 @Immutable
 data class TopBarAction(
     @StringRes val label: Int,
     @DrawableRes val icon: Int? = null,
+    val isReady: Boolean = true,
     val onClick: () -> Unit
 )
 

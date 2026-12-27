@@ -188,7 +188,7 @@ private fun AdhkaarReaderTopBar(
         currentOnTopBarChange(
             chapterName ?: context.getString(R.string.adhkaar),
             listOf(
-                TopBarAction(R.string.share_all, R.drawable.ic_share, ::shareAll),
+                TopBarAction(R.string.share_all, R.drawable.ic_share, onClick = ::shareAll),
                 TopBarAction(R.string.font_settings, R.drawable.ic_settings) {
                     currentOnOpenFontSettings()
                 }

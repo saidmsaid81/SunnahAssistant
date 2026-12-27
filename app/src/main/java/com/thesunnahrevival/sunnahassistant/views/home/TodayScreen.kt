@@ -127,6 +127,7 @@ fun TodayScreen(
     onSetPrayerAlertsClick: () -> Unit,
     onBrowseHabitsClick: () -> Unit,
     onOpenResources: () -> Unit,
+    onResourcesTipDismiss: () -> Unit,
     onPracticeStepDone: (PracticeStep) -> Unit,
     onPrayerCardDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -357,7 +358,11 @@ fun TodayScreen(
                         .padding(16.dp)
                 )
                 if (showResourcesTip && !isSnackbarVisible) {
-                    ResourcesTip(onOpenResources, modifier = Modifier.padding(horizontal = 8.dp))
+                    ResourcesTip(
+                        onClick = onOpenResources,
+                        onDismiss = onResourcesTipDismiss,
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    )
                 }
             }
 
