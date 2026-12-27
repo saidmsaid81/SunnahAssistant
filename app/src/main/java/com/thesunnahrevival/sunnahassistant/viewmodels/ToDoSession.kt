@@ -35,6 +35,10 @@ class ToDoSession(
     var selectedToDo: ToDo = createEmptyToDo(today(), storedNamesRepository.uncategorized)
         private set
 
+    /** The day for which [selectedToDo] can be completed or deleted. */
+    var selectedDate: LocalDate = listFilter.value.date
+        private set
+
     /** True when [selectedToDo] is a suggestion or needs fixing, so that saving it always counts. */
     var isTemplate = false
         private set
@@ -47,8 +51,13 @@ class ToDoSession(
     fun translateCategory(language: String) =
         showCategory(storedNamesRepository.translateCategory(listFilter.value.category, language))
 
-    fun selectToDo(toDo: ToDo, isTemplate: Boolean = false) {
+    fun selectToDo(
+        toDo: ToDo,
+        isTemplate: Boolean = false,
+        date: LocalDate = listFilter.value.date
+    ) {
         selectedToDo = toDo
+        selectedDate = date
         this.isTemplate = isTemplate
     }
 
@@ -80,10 +89,10 @@ class ToDoSession(
         val date = reminder.date ?: return false
         val existingToDo = toDoRepository.getOneTimeToDoFlow(reminder.title, date).first()
         if (existingToDo != null) {
-            selectToDo(existingToDo)
+            selectToDo(existingToDo, date = date)
         } else {
             val toDo = createEmptyToDo(date, storedNamesRepository.uncategorized)
-            selectToDo(toDo.copy(name = reminder.title), isTemplate = true)
+            selectToDo(toDo.copy(name = reminder.title), isTemplate = true, date = date)
         }
         return true
     }
