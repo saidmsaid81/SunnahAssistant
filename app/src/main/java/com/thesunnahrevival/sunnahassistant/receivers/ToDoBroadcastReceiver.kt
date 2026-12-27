@@ -13,6 +13,7 @@ import androidx.core.os.bundleOf
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.HabitReading
 import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.utilities.*
@@ -348,13 +349,12 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
     }
 
     private fun getQuranReaderIntent(context: Context, notificationId: Int): PendingIntent? {
-        val page = when (notificationId) {
-            READING_SURATUL_KAHF_ID -> 293
-            READING_SURATUL_MULK_ID -> 562
-            READING_QURAN_ID -> runBlocking {
+        val page = when (val reading = HabitReading.of(notificationId)) {
+            is HabitReading.QuranPage -> reading.page
+            HabitReading.LastReadQuranPage -> runBlocking {
                 SettingsRepository.getInstance(context).getSettings()?.lastReadPage
             }
-            else -> return null
+            else -> null
         } ?: return null
 
         return createNotificationPendingIntent(
@@ -366,26 +366,21 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
     }
 
     private fun getAdhkaarReaderIntent(context: Context, notificationId: Int): PendingIntent? {
-        val chapterId = when (notificationId) {
-            READING_MORNING_ADHKAAR_ID -> 27
-            READING_EVENING_ADHKAAR_ID -> 28
-            READING_SLEEPING_ADHKAAR_ID -> 29
-            else -> return null
-        }
+        val reading = HabitReading.of(notificationId) as? HabitReading.AdhkaarChapter ?: return null
 
         return createNotificationPendingIntent(
             context,
             NotificationTarget.ADHKAAR_READER,
             notificationId,
             bundleOf(
-                ADHKAAR_CHAPTER_FROM_NOTIFICATION to chapterId,
+                ADHKAAR_CHAPTER_FROM_NOTIFICATION to reading.chapterId,
                 NOTIFICATION_ID to notificationId
             )
         )
     }
 
     private fun getDailyHadithIntent(context: Context, notificationId: Int): PendingIntent? {
-        if (notificationId != READING_DAILY_HADITH_ID) {
+        if (HabitReading.of(notificationId) != HabitReading.DailyHadith) {
             return null
         }
 

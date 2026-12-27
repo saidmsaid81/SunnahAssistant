@@ -68,6 +68,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
+import com.thesunnahrevival.sunnahassistant.data.model.dto.HabitReading
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.utilities.today
@@ -116,6 +117,7 @@ fun TodayScreen(
     onToDoToggleComplete: (ToDo, Boolean) -> Unit,
     onToDoSwipeComplete: (ToDo) -> Unit,
     onToDoSwipeDelete: (ToDo) -> Unit,
+    onToDoReadClick: (ToDo) -> Unit,
     onAddToDoClick: () -> Unit,
     onOnboardingFinish: () -> Unit,
     modifier: Modifier = Modifier,
@@ -301,6 +303,7 @@ fun TodayScreen(
                                 onToggleComplete = { checked -> onToDoToggleComplete(toDo, checked) },
                                 onSwipeComplete = { onToDoSwipeComplete(toDo) },
                                 onSwipeDelete = { onToDoSwipeDelete(toDo) },
+                                onReadClick = { onToDoReadClick(toDo) },
                                 modifier = boundsModifier
                             )
                         }
@@ -324,7 +327,8 @@ fun TodayScreen(
                                 onClick = { onToDoClick(toDo) },
                                 onToggleComplete = { checked -> onToDoToggleComplete(toDo, checked) },
                                 onSwipeComplete = { onToDoSwipeComplete(toDo) },
-                                onSwipeDelete = { onToDoSwipeDelete(toDo) }
+                                onSwipeDelete = { onToDoSwipeDelete(toDo) },
+                                onReadClick = { onToDoReadClick(toDo) }
                             )
                         }
                     }
@@ -398,7 +402,8 @@ private fun buildToDoCardModel(
         hasAdditionalInfo = !toDo.additionalInfo.isNullOrEmpty(),
         isRepeating = (toDo.frequency?.ordinal ?: 0) > 0,
         sunriseTimeText = if (isFajr) sunriseTimeText else null,
-        adhanColumn = adhanColumnModel
+        adhanColumn = adhanColumnModel,
+        isReadable = HabitReading.of(toDo.id) != null
     )
 }
 

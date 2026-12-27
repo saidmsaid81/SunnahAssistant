@@ -5,6 +5,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
+import com.thesunnahrevival.sunnahassistant.data.model.dto.HabitReading
 import com.thesunnahrevival.sunnahassistant.utilities.NOTIFICATION_ID
 import com.thesunnahrevival.sunnahassistant.utilities.NotificationTarget
 import com.thesunnahrevival.sunnahassistant.utilities.QURAN_PAGE_FROM_NOTIFICATION
@@ -56,6 +57,14 @@ internal class ScreenNavigator(
         navigate(
             Screen.ADHKAAR_READER.route(ARG_CHAPTER_ID to chapterId, ARG_SCROLL_TO_ITEM_ID to itemId)
         )
+    }
+
+    /** The Quran opens at its first page if there is no [lastReadPage] yet. */
+    fun openReading(reading: HabitReading, lastReadPage: Int?) = when (reading) {
+        is HabitReading.QuranPage -> replaceQuranReader(reading.page)
+        HabitReading.LastReadQuranPage -> replaceQuranReader(lastReadPage ?: 1)
+        is HabitReading.AdhkaarChapter -> openAdhkaarReader(reading.chapterId)
+        HabitReading.DailyHadith -> open(Screen.DAILY_HADITH)
     }
 
     fun returnToToday() = ifShown { popBackStack(Screen.TODAY.pattern, inclusive = false) }

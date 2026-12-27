@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,6 +34,7 @@ import androidx.compose.material.CheckboxDefaults
 import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
+import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +48,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,7 +80,8 @@ data class ToDoCardUiModel(
     val hasAdditionalInfo: Boolean,
     val isRepeating: Boolean,
     val sunriseTimeText: String?,
-    val adhanColumn: AdhanColumnUiModel?
+    val adhanColumn: AdhanColumnUiModel?,
+    val isReadable: Boolean
 )
 
 private enum class SwipeAnchor {
@@ -93,6 +98,7 @@ fun ToDoSwipeCard(
     onToggleComplete: (Boolean) -> Unit,
     onSwipeComplete: () -> Unit,
     onSwipeDelete: () -> Unit,
+    onReadClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val currentOnSwipeComplete by rememberUpdatedState(onSwipeComplete)
@@ -180,6 +186,7 @@ fun ToDoSwipeCard(
             item = item,
             onClick = onClick,
             onToggleComplete = onToggleComplete,
+            onReadClick = onReadClick,
             modifier = Modifier
                 .offset { IntOffset(x = currentOffset.roundToInt(), y = 0) }
                 .anchoredDraggable(
@@ -195,6 +202,7 @@ fun ToDoCard(
     item: ToDoCardUiModel,
     onClick: () -> Unit,
     onToggleComplete: (Boolean) -> Unit,
+    onReadClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val extendedColors = MaterialTheme.extendedColors
@@ -231,7 +239,7 @@ fun ToDoCard(
                     .padding(
                         top = 14.dp,
                         bottom = 14.dp,
-                        end = if (item.adhanColumn == null) 16.dp else 8.dp
+                        end = if (item.adhanColumn == null && !item.isReadable) 16.dp else 8.dp
                     )
             ) {
                 Text(
@@ -316,6 +324,8 @@ fun ToDoCard(
                 }
             }
 
+            if (item.isReadable) ReadButton(item.title, onReadClick)
+
             item.adhanColumn?.let { adhan ->
                 Row(
                     modifier = Modifier
@@ -359,6 +369,25 @@ fun ToDoCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ReadButton(toDoTitle: String, onClick: () -> Unit) {
+    val description = stringResource(R.string.read_to_do, toDoTitle)
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier
+            .padding(end = 8.dp)
+            .heightIn(min = 48.dp)
+            .semantics { contentDescription = description }
+    ) {
+        Text(
+            text = stringResource(R.string.read),
+            color = MaterialTheme.extendedColors.brand,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
     }
 }
 

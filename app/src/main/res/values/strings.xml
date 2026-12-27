@@ -461,6 +461,8 @@
     <string name="search_surah">Search surah</string>
     <string name="search_bookmarks">Search bookmarks</string>
     <string name="search_adhkaar_bookmarks">Search adhkaar bookmarks</string>
+    <string name="read">Read</string>
+    <string name="read_to_do">Read: %1$s</string>
     <string name="read_quran">Read Quran</string>
     <string name="read_adhkaar">Read Adhkaar</string>
     <string name="reading_daily_hadith">Read Daily Hadith</string>

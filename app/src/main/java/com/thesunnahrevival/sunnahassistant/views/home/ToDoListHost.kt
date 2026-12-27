@@ -22,6 +22,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
+import com.thesunnahrevival.sunnahassistant.data.model.dto.HabitReading
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
@@ -47,6 +48,7 @@ fun ToDoListHost(
     settings: AppSettings?,
     baseUiState: TodayUiState,
     onNavigate: (AppDestination) -> Unit,
+    onRead: (HabitReading) -> Unit,
     onNudgeClick: () -> Unit = {},
     onNudgeDismiss: () -> Unit = {},
     onOnboardingFinish: () -> Unit = {},
@@ -135,6 +137,7 @@ fun ToDoListHost(
         onToDoToggleComplete = ::setComplete,
         onToDoSwipeComplete = { toDo -> setComplete(toDo, !toDo.isComplete(selectedDate)) },
         onToDoSwipeDelete = ::delete,
+        onToDoReadClick = { toDo -> HabitReading.of(toDo.id)?.let(onRead) },
         onAddToDoClick = {
             toDoSession.selectNewToDo(settings?.categories)
             onNavigate(AppDestination.TO_DO_DETAILS)

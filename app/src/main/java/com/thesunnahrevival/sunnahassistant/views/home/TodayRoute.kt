@@ -18,6 +18,7 @@ import androidx.lifecycle.withResumed
 import com.thesunnahrevival.sunnahassistant.BuildConfig
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
+import com.thesunnahrevival.sunnahassistant.data.model.dto.HabitReading
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository.Nudge
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository.NudgeActionType
@@ -38,6 +39,7 @@ fun TodayRoute(
     settingsViewModel: SettingsViewModel,
     viewModel: TodayViewModel,
     onNavigate: (AppDestination) -> Unit,
+    onRead: (HabitReading) -> Unit,
     onOpenWebView: (link: String) -> Unit
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
@@ -87,6 +89,7 @@ fun TodayRoute(
             showOnboardingCoach = showOnboardingCoach
         ),
         onNavigate = onNavigate,
+        onRead = onRead,
         onNudgeClick = {
             when (nudge?.actionType) {
                 NudgeActionType.NavigateToPrayerSettings ->
