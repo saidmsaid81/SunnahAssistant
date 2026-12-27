@@ -23,8 +23,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.DayOfWeek
-import java.time.Instant
-import java.time.temporal.ChronoUnit
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 const val NUDGE_DISMISSED_DATE_KEY = "nudge-dismissed-date"
 
@@ -107,9 +108,10 @@ class ToDoNudgeRepository private constructor(
         return when (templateId) {
             PRAYING_DHUHA_ID -> isDhuhaTime()
             READING_MORNING_ADHKAAR_ID -> isFajrToSunrise()
-            READING_EVENING_ADHKAAR_ID -> isAsrToIsha()
-            TAHAJJUD_ID, READING_SURATUL_MULK_ID, READING_SLEEPING_ADHKAAR_ID -> isIshaToFajr()
-            READING_SURATUL_KAHF_ID -> isThursdayNightToFridayMaghrib()
+            READING_EVENING_ADHKAAR_ID -> isEveningAdhkaarTime(applicationContext, toDoRepository)
+            TAHAJJUD_ID, READING_SURATUL_MULK_ID, READING_SLEEPING_ADHKAAR_ID ->
+                isNightTime(applicationContext, toDoRepository)
+            READING_SURATUL_KAHF_ID -> isSuratulKahfTime(applicationContext, toDoRepository)
             FASTING_MONDAYS_THURSDAYS_ID -> isSundayOrWednesday()
             READING_QURAN_ID, READING_DAILY_HADITH_ID, READING_ID, EXERCISE_ID -> true
             else -> false
@@ -118,71 +120,14 @@ class ToDoNudgeRepository private constructor(
 
     private suspend fun isDhuhaTime(): Boolean {
         val sunrise = getSunrise() ?: return false
-
-        val prayerTimes = getPrayerTimes(applicationContext, toDoRepository)
-        val dhuhrOffset = prayerTimes.find { it.id.toString().endsWith(DHUHR_INDEX) }?.timeInMilliseconds
-        val dhuhrTime = dhuhrOffset?.let { getMidnightTime() + it } ?: return false
-
-        val currentTime = System.currentTimeMillis()
-        val twentyMinutes = (20 * 60 * 1000)
-        return currentTime in (sunrise + twentyMinutes)..(dhuhrTime - twentyMinutes)
+        val dhuhrTime = getPrayerTimes(applicationContext, toDoRepository)
+            .getPrayerTime(DHUHR_INDEX) ?: return false
+        return Clock.System.now() in (sunrise + 20.minutes)..(dhuhrTime - 20.minutes)
     }
 
     private suspend fun isFajrToSunrise(): Boolean {
         val sunrise = getSunrise() ?: return false
-
-        val prayerTimes = getPrayerTimes(applicationContext, toDoRepository)
-        val fajrOffset = prayerTimes.find { it.id.toString().endsWith(FAJR_INDEX) }?.timeInMilliseconds
-        val fajrTime = fajrOffset?.let { getMidnightTime() + it } ?: return false
-
-        val currentTime = System.currentTimeMillis()
-        return currentTime in fajrTime..sunrise
-    }
-
-    private fun isAsrToIsha(): Boolean {
-        val prayerTimes = getPrayerTimes(applicationContext, toDoRepository)
-
-        val asrOffset = prayerTimes.find { it.id.toString().endsWith(ASR_INDEX) }?.timeInMilliseconds
-        val asrTime = asrOffset?.let { getMidnightTime() + it } ?: return false
-
-        val ishaOffset = prayerTimes.find { it.id.toString().endsWith(ISHA_INDEX) }?.timeInMilliseconds
-        val ishaTime = ishaOffset?.let { getMidnightTime() + it } ?: return false
-
-        val currentTime = System.currentTimeMillis()
-        return currentTime in asrTime..ishaTime
-    }
-
-    private fun isIshaToFajr(): Boolean {
-        val prayerTimes = getPrayerTimes(applicationContext, toDoRepository)
-
-        val ishaOffset = prayerTimes.find { it.id.toString().endsWith(ISHA_INDEX) }?.timeInMilliseconds
-        val ishaTime = ishaOffset?.let { getMidnightTime() + it } ?: return false
-
-        val fajrOffset = prayerTimes.find { it.id.toString().endsWith(FAJR_INDEX) }?.timeInMilliseconds
-        val fajrTime = fajrOffset?.let { getMidnightTime() + it } ?: return false
-
-        val currentTime = System.currentTimeMillis()
-        return currentTime !in (fajrTime + 1)..<ishaTime
-    }
-
-    private fun isThursdayNightToFridayMaghrib(): Boolean {
-        val now = today()
-        val day = now.dayOfWeek
-
-        if (day != DayOfWeek.THURSDAY && day != DayOfWeek.FRIDAY) {
-            return false
-        }
-
-        val prayerTimes = getPrayerTimes(applicationContext, toDoRepository)
-        val maghribOffset = prayerTimes.find { it.id.toString().endsWith(MAGHRIB_INDEX) }?.timeInMilliseconds
-        val maghribTime = maghribOffset?.let { getMidnightTime() + it } ?: return false
-
-        val currentTime = System.currentTimeMillis()
-        return when (day) {
-            DayOfWeek.THURSDAY -> currentTime >= maghribTime
-            DayOfWeek.FRIDAY -> currentTime <= maghribTime
-            else -> false
-        }
+        return isMorningAdhkaarTime(applicationContext, toDoRepository, sunrise)
     }
 
     private fun isSundayOrWednesday(): Boolean {
@@ -199,15 +144,10 @@ class ToDoNudgeRepository private constructor(
         )
     }
 
-    private fun getMidnightTime(): Long =
-        Instant.now()
-            .truncatedTo(ChronoUnit.DAYS)
-            .toEpochMilli()
-
-    private suspend fun getSunrise(): Long? {
+    private suspend fun getSunrise(): Instant? {
         val prayerTimeCalculator = getPrayerTimesCalculator() ?: return null
 
-        return prayerTimeCalculator.getSunrise(today())
+        return prayerTimeCalculator.getSunrise(today())?.let(Instant::fromEpochMilliseconds)
     }
 
     suspend fun dismissNudgesForToday() {
