@@ -7,8 +7,12 @@ import com.thesunnahrevival.sunnahassistant.data.local.DailyHadithDao
 import com.thesunnahrevival.sunnahassistant.data.local.SunnahAssistantDatabase
 import com.thesunnahrevival.sunnahassistant.data.model.entity.DailyHadith
 import com.thesunnahrevival.sunnahassistant.utilities.THE_SUNNAH_REVIVAL_RSS_FEED
-import java.text.SimpleDateFormat
-import java.util.*
+import com.thesunnahrevival.sunnahassistant.utilities.today
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.format.DateTimeComponents
+import kotlinx.datetime.number
+import kotlinx.datetime.toLocalDateTime
 
 class DailyHadithRepository private constructor(private val applicationContext: Context) {
 
@@ -21,21 +25,19 @@ class DailyHadithRepository private constructor(private val applicationContext: 
 
     suspend fun fetchDailyHadith(): DailyHadithFetchingStatus {
         try {
-            val idDateFormat = SimpleDateFormat("yyyyMMdd")
-
-            if (!mDailyHadithDao.isTodaysHadithLoaded(idDateFormat.format(Date()).toLong())) {
+            if (!mDailyHadithDao.isTodaysHadithLoaded(today().toHadithId())) {
                 val rssParser = RssParser()
                 val items =
                     rssParser.getRssChannel(THE_SUNNAH_REVIVAL_RSS_FEED).items
-                val simpleDateFormat = SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss Z")
                 val dailyHadithList =
                     items.filter { it.title != null && it.content != null && it.pubDate != null }
                         .map {
-                            val publishDate = simpleDateFormat.parse(it.pubDate!!) ?: Date()
+                            val publishDate = DateTimeComponents.Formats.RFC_1123.parse(it.pubDate!!)
+                                .toInstantUsingOffset()
                             DailyHadith(
-                                id = idDateFormat.format(publishDate).toLong(),
+                                id = publishDate.toLocalDateTime(TimeZone.currentSystemDefault()).date.toHadithId(),
                                 title = it.title!!,
-                                pubDateMilliseconds = publishDate.time,
+                                pubDateMilliseconds = publishDate.toEpochMilliseconds(),
                                 content = it.content!!
                             )
                         }
@@ -48,6 +50,9 @@ class DailyHadithRepository private constructor(private val applicationContext: 
             return DailyHadithFetchingStatus.FAILED
         }
     }
+
+    /** 20261227 for 27 December 2026. */
+    private fun LocalDate.toHadithId(): Long = year * 10_000L + month.number * 100 + day
 
     companion object {
         @Volatile
