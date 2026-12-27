@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
 import com.thesunnahrevival.sunnahassistant.data.model.dto.HABIT_TEMPLATE_IDS
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
+import com.thesunnahrevival.sunnahassistant.data.repositories.FirstRunGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.LocationRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.LocationSearchResult
 import com.thesunnahrevival.sunnahassistant.data.repositories.PrayerTimesRepository
@@ -31,6 +32,7 @@ class PrayerTimeSettingsViewModel(
     private val locationRepository: LocationRepository,
     private val prayerTimesRepository: PrayerTimesRepository,
     toDoRepository: ToDoRepository,
+    private val firstRunGuide: FirstRunGuide,
     private val reminderScheduler: ReminderScheduler,
     private val applicationScope: CoroutineScope
 ) : ViewModel() {
@@ -62,9 +64,11 @@ class PrayerTimeSettingsViewModel(
     /** Returns false if the settings have not been read yet. */
     fun turnOnPrayerAlerts(): Boolean {
         val startOfYesterday = today().minus(1, DateTimeUnit.DAY).startOfDay()
-        return updateSettings {
+        updateSettings {
             it.copy(isAutomaticPrayerAlertsEnabled = true, generatePrayerToDosAfter = startOfYesterday)
-        } != null
+        } ?: return false
+        firstRunGuide.dismissPrayerCard()
+        return true
     }
 
     /** Brings the saved prayer times and their reminders in line with the settings, if those were changed here. */

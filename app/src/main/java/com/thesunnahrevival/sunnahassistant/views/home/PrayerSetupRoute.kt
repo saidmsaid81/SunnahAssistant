@@ -27,12 +27,12 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.PrayerTimeSettingsViewMod
 import com.thesunnahrevival.sunnahassistant.views.dialogs.EnterLocationDialog
 import com.thesunnahrevival.sunnahassistant.views.dialogs.TimePickerDialog
 import com.thesunnahrevival.sunnahassistant.views.settings.getMessage
+import com.thesunnahrevival.sunnahassistant.views.settings.PRAYER_COUNT
 import com.thesunnahrevival.sunnahassistant.views.settings.getPrayerCustomTime
 import com.thesunnahrevival.sunnahassistant.views.settings.withPrayerCustomTime
 import kotlinx.datetime.LocalTime
 
-private const val PRAYER_COUNT = 5
-private const val MAGHRIB_INDEX = 3
+private const val MAGHRIB_POSITION = 3
 
 /**
  * The short way to turn on prayer alerts. Prayer Time Settings has the other options.
@@ -146,7 +146,7 @@ private fun PrayerTimeDialogs(
         PrayerTimeDialog(
             prayerName = stringArrayResource(R.array.prayer_short_names)[prayerIndex],
             prayer = prayer,
-            showSunsetWarning = prayerIndex == MAGHRIB_INDEX,
+            showSunsetWarning = prayerIndex == MAGHRIB_POSITION,
             onCalculatedClick = { onTimeSelected(null) },
             onFixedClick = { isPickingTime = true },
             onDismiss = onDismiss

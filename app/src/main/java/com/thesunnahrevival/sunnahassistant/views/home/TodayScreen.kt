@@ -152,8 +152,9 @@ fun TodayScreen(
     // One thing at a time, and nothing that the buttons of an empty Today already offer.
     val showResourcesTip = areTipsAllowed && uiState.firstRunGuide.isResourcesTipDue &&
         !uiState.firstRunGuide.isPrayerCardDue
-    val showNudge = !isInitialLoading && !uiState.showCalendar && !showResourcesTip &&
-        !(showStartOptions && uiState.canSetPrayerAlerts)
+    val mayShowPrayerButton =
+        !hasToDos && uiState.selectedCategory.isEmpty() && uiState.canSetPrayerAlerts
+    val showNudge = !uiState.showCalendar && !showResourcesTip && !mayShowPrayerButton
 
     var snackbarHeightPx by remember { mutableIntStateOf(0) }
     val isSnackbarVisible = snackbarHostState.currentSnackbarData != null
