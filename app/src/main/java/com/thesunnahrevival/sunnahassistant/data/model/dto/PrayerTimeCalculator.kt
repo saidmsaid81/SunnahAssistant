@@ -63,8 +63,7 @@ class PrayerTimeCalculator(
     }
 
     /** Null when it cannot be calculated for that day. */
-    fun getSunrise(date: LocalDate): Long? =
-        calculate(date)?.sunrise?.toEpochMilliseconds()
+    fun getSunrise(date: LocalDate): Instant? = calculate(date)?.sunrise
 
     /** Null when they cannot be calculated for that day. */
     fun getAdhanTimes(date: LocalDate): AdhanTimes? {

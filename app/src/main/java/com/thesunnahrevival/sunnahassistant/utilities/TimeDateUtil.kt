@@ -12,6 +12,7 @@ import kotlinx.datetime.YearMonth
 import kotlinx.datetime.atDate
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.offsetAt
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -48,8 +49,8 @@ fun timeNow(
 fun currentInstant(clock: Clock = Clock.System): Instant =
     Instant.fromEpochMilliseconds(clock.now().toEpochMilliseconds())
 
-val LocalDate.startOfDay: Instant
-    get() = atStartOfDayIn(TimeZone.currentSystemDefault())
+fun LocalDate.startOfDay(timeZone: TimeZone = TimeZone.currentSystemDefault()): Instant =
+    atStartOfDayIn(timeZone)
 
 /** As in [ToDo.customScheduleDays]: 1 for Sunday to 7 for Saturday. */
 val DayOfWeek.toDoDay: Int
@@ -85,11 +86,28 @@ fun getDueTime(
     date: LocalDate,
     timeInSeconds: Long,
     timeZone: TimeZone = TimeZone.currentSystemDefault()
-): Instant {
+): Instant = getDueDateTime(date, timeInSeconds, timeZone).toInstant(timeZone)
+
+/** Like [getDueTime], but on the first day from [date] on which it is after [now]. */
+fun getNextDueTime(
+    date: LocalDate,
+    timeInSeconds: Long,
+    now: Instant = Clock.System.now(),
+    timeZone: TimeZone = TimeZone.currentSystemDefault()
+): Instant =
+    generateSequence(date) { it.plus(1, DateTimeUnit.DAY) }
+        .flatMap {
+            val dueDateTime = getDueDateTime(it, timeInSeconds, timeZone)
+            // When the clock goes back it shows an hour twice, and this can be the second time.
+            sequenceOf(dueDateTime.toInstant(timeZone), dueDateTime.toInstant(timeZone.offsetAt(now)))
+        }
+        .first { it > now }
+
+private fun getDueDateTime(date: LocalDate, timeInSeconds: Long, timeZone: TimeZone): LocalDateTime {
     val savedTime = Instant.fromEpochSeconds(timeInSeconds).toLocalDateTime(timeZone)
     // Not 0 for a reminder on the day before or after, or a time saved in another time zone.
     val daysFromDate = savedTime.date.toEpochDays()
-    return savedTime.time.atDate(date.plus(daysFromDate, DateTimeUnit.DAY)).toInstant(timeZone)
+    return savedTime.time.atDate(date.plus(daysFromDate, DateTimeUnit.DAY))
 }
 
 /**

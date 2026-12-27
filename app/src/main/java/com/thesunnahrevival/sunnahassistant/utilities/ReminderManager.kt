@@ -26,7 +26,6 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
-import kotlin.time.Clock
 
 /** When the next day is looked at if there is nothing to remind of. */
 private val NEXT_DAY_CHECK_TIME = LocalTime(9, 0)
@@ -154,7 +153,7 @@ class ReminderManager private constructor() {
                     title = context.getString(R.string.reminder),
                     texts = names,
                     categories = categories,
-                    timeInMilliseconds = getAlarmTime(date, reminderTimeInSeconds),
+                    timeInMilliseconds = getNextDueTime(date, reminderTimeInSeconds).toEpochMilliseconds(),
                     notificationUri = it,
                     isVibrate = isVibrate,
                     doNotDisturbMinutes = settings.doNotDisturbMinutes,
@@ -172,7 +171,8 @@ class ReminderManager private constructor() {
                     title = "",
                     texts = mapOf(),
                     categories = mapOf(),
-                    timeInMilliseconds = getAlarmTime(date, NEXT_DAY_CHECK_TIME.toToDoSeconds()),
+                    timeInMilliseconds = getNextDueTime(date, NEXT_DAY_CHECK_TIME.toToDoSeconds())
+                        .toEpochMilliseconds(),
                     notificationUri = it,
                     isVibrate = isVibrate,
                     doNotDisturbMinutes = settings.doNotDisturbMinutes,
@@ -287,13 +287,6 @@ class ReminderManager private constructor() {
                 )
             }
         }
-    }
-
-    /** On the day after [date] if that time has already passed. */
-    private fun getAlarmTime(date: LocalDate, timeInSeconds: Long): Long {
-        val dueTime = getDueTime(date, timeInSeconds).takeIf { it > Clock.System.now() }
-            ?: getDueTime(date.plus(1, DateTimeUnit.DAY), timeInSeconds)
-        return dueTime.toEpochMilliseconds()
     }
 
     fun showNotificationForRequestingAlarmPermission(

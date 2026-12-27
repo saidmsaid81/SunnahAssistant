@@ -204,7 +204,7 @@ private class DefaultToDoRepository(
                 mToDoDao.therePrayerToDosOnDay(
                     prayerCategory, date.day, date.toDoMonth, date.year
                 )
-            if (!therePrayerToDosOnDay && date.startOfDay > settings.generatePrayerToDosAfter) {
+            if (!therePrayerToDosOnDay && date.startOfDay() > settings.generatePrayerToDosAfter) {
                 mToDoDao.insertToDosList(getPrayerToDos(settings, date))
             }
         }
@@ -243,7 +243,7 @@ private class DefaultToDoRepository(
     }
 
     override fun getSunriseTime(settings: AppSettings, date: LocalDate): Long? =
-        createPrayerTimeCalculator(settings).getSunrise(date)
+        createPrayerTimeCalculator(settings).getSunrise(date)?.toEpochMilliseconds()
 
     override fun getAdhanTimes(settings: AppSettings, date: LocalDate): AdhanTimes? =
         createPrayerTimeCalculator(settings).getAdhanTimes(date)

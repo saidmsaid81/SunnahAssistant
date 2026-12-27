@@ -147,7 +147,7 @@ class ToDoNudgeRepository private constructor(
     private suspend fun getSunrise(): Instant? {
         val prayerTimeCalculator = getPrayerTimesCalculator() ?: return null
 
-        return prayerTimeCalculator.getSunrise(today())?.let(Instant::fromEpochMilliseconds)
+        return prayerTimeCalculator.getSunrise(today())
     }
 
     suspend fun dismissNudgesForToday() {

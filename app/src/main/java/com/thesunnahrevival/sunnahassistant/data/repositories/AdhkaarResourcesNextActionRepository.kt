@@ -18,7 +18,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlin.time.Instant
 
 interface AdhkaarResourcesNextActionRepository {
 
@@ -103,7 +102,7 @@ private class DefaultAdhkaarResourcesNextActionRepository(
     private suspend fun MutableList<NextAction>.populateMorningAdhkaarActions() {
         val prayerTimeCalculator = getPrayerTimesCalculator() ?: return
 
-        val sunrise = prayerTimeCalculator.getSunrise(today())?.let(Instant::fromEpochMilliseconds) ?: return
+        val sunrise = prayerTimeCalculator.getSunrise(today()) ?: return
 
         if (!isMorningAdhkaarTime(applicationContext, toDoRepository, sunrise)) return
 

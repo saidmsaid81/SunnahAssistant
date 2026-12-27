@@ -47,7 +47,7 @@ class PrayerTimeSettingsViewModel(
 
     /** Also adds the suggested to-dos. Returns false if the settings have not been read yet. */
     fun turnOnPrayerAlerts(): Boolean {
-        val startOfYesterday = today().minus(1, DateTimeUnit.DAY).startOfDay
+        val startOfYesterday = today().minus(1, DateTimeUnit.DAY).startOfDay()
         val changedSettings = updateSettings {
             it.copy(isAutomaticPrayerAlertsEnabled = true, generatePrayerToDosAfter = startOfYesterday)
         } ?: return false
