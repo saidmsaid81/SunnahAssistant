@@ -39,7 +39,7 @@ open class AyahTranslationViewModel(
         }
     }
 
-    /** Reads the ayah again after a change to its bookmark or translations, if it is still selected. */
+    /** Reads the shown ayah again, after a change to its bookmark or translations. */
     fun reloadAyah() {
         requestedAyahId?.let(::loadAyah)
     }
