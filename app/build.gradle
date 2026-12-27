@@ -103,7 +103,10 @@ dependencies {
 
     //Adhan and Hijri Calendar
     implementation group: 'com.github.msarhan', name: 'ummalqura-calendar', version: '1.1.9'
-    implementation 'com.batoulapps.adhan:adhan:1.2.1'
+    implementation 'com.batoulapps.adhan:adhan2:0.0.7'
+    // adhan2 needs kotlinx-datetime 0.8.0, where Clock and Instant are gone. The calendar library
+    // 2.6.2 still refers to Clock, so use the variant that keeps them until that one is updated.
+    implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.8.0-0.6.x-compat'
 
     //Coroutines
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:$coroutines_version"

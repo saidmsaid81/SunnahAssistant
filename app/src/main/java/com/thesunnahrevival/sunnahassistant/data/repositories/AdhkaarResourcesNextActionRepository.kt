@@ -121,7 +121,7 @@ private class DefaultAdhkaarResourcesNextActionRepository(
             day = now.dayOfMonth,
             month = now.month.ordinal, // Repo expects 0-indexed months
             year = now.year
-        )
+        ) ?: return
 
         val prayerTimes = getPrayerTimes(
             context = applicationContext,

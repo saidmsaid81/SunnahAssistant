@@ -23,16 +23,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.batoulapps.adhan.CalculationMethod
-import com.batoulapps.adhan.Madhab
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
+import com.thesunnahrevival.sunnahassistant.data.model.entity.CalculationMethod
+import com.thesunnahrevival.sunnahassistant.data.model.entity.Madhab
 import com.thesunnahrevival.sunnahassistant.data.repositories.LocationSearchResult
 import com.thesunnahrevival.sunnahassistant.data.repositories.LocationSearchResult.Failure
 import com.thesunnahrevival.sunnahassistant.utilities.SUPPORT_EMAIL
+import com.thesunnahrevival.sunnahassistant.utilities.areNotificationsAllowed
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.updatePrayerNotificationChannel
-import com.thesunnahrevival.sunnahassistant.utilities.areNotificationsAllowed
 import com.thesunnahrevival.sunnahassistant.viewmodels.LocationUpdate
 import com.thesunnahrevival.sunnahassistant.viewmodels.PrayerTimeSettingsViewModel
 import com.thesunnahrevival.sunnahassistant.views.openLinkOutsideApp
@@ -122,10 +122,10 @@ fun PrayerTimeSettingsRoute(
         },
         onLocationClick = { openDialog = PrayerTimeSettingsDialog.LOCATION },
         onCalculationMethodSelected = { index ->
-            viewModel.updateSettings { it.copy(calculationMethod = CalculationMethod.values()[index]) }
+            viewModel.updateSettings { it.copy(calculationMethod = CalculationMethod.entries[index]) }
         },
         onAsrMethodSelected = { index ->
-            viewModel.updateSettings { it.copy(asrCalculationMethod = Madhab.values()[index]) }
+            viewModel.updateSettings { it.copy(asrCalculationMethod = Madhab.entries[index]) }
         },
         onHighLatitudeMethodSelected = { index ->
             viewModel.updateSettings { it.copy(latitudeAdjustmentMethod = index) }

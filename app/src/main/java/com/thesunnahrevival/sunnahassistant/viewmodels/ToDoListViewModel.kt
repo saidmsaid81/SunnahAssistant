@@ -61,10 +61,10 @@ class ToDoListViewModel(
 
     fun showCategory(category: String) = session.showCategory(category)
 
-    fun getSunriseTime(settings: AppSettings, date: LocalDate): Long =
+    fun getSunriseTime(settings: AppSettings, date: LocalDate): Long? =
         prayerTimesRepository.getSunriseTime(settings, date)
 
-    fun getAdhanTimes(settings: AppSettings, date: LocalDate): AdhanTimes =
+    fun getAdhanTimes(settings: AppSettings, date: LocalDate): AdhanTimes? =
         prayerTimesRepository.getAdhanTimes(settings, date)
 
     suspend fun getDatesWithToDos(dates: List<LocalDate>): Set<LocalDate> = withContext(ioDispatcher) {

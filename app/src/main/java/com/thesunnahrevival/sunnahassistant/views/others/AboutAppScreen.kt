@@ -111,7 +111,7 @@ fun AboutAppScreen(
 
     val libraryCredits = listOf(
         CreditEntry(R.string.about_credit_hijri_calendar, "ummalqura-calendar", "https://github.com/msarhan/ummalqura-calendar"),
-        CreditEntry(R.string.about_credit_prayer_times, "adhan-java", "https://github.com/batoulapps/adhan-java")
+        CreditEntry(R.string.about_credit_prayer_times, "adhan-kotlin", "https://github.com/batoulapps/adhan-kotlin")
     )
 
     val iconCredits = listOf(
