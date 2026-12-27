@@ -601,6 +601,8 @@
     <string name="set_weekly_reminder">تعيين تذكير أسبوعي</string>
     <string name="share_all">مشاركة الكل</string>
     <string name="small">صغير</string>
+    <string name="read_adhkaar_before_sleeping">اقرأ أذكار النوم</string>
+    <string name="sleeping_adhkaar_daily_reminder">تذكير يومي بأذكار النوم</string>
     <string name="suggested_actions">إجراءات مقترحة</string>
     <string name="sunnah_assistant_promo">أدعوك لتحميل تطبيق مساعد السنة للأندرويد. يتيح لك التطبيق:\n\n- إدارة المهام\n- خيار استقبال تنبيهات أوقات الصلاة\n- خيار إضافة تذكيرات السنن مثل الصيام يومي الاثنين والخميس وقراءة سورة الكهف يوم الجمعة\n- والعديد من الميزات الأخرى\n\nحمّله مجانًا من هنا:- %1$s</string>
     <string name="suratul_kahf_reminder_message">أذكّرك بقراءة سورة الكهف، فهي من سنن نبينا محمد ﷺ.\n\nعن أبي سعيد الخدري رضي الله عنه أن النبي ﷺ قال:\n\nمن قرأ سورة الكهف يوم الجمعة أضاء له من النور ما بين الجمعتين.\n\nرواه الحاكم وصححه الألباني في صحيح الترغيب (836).</string>

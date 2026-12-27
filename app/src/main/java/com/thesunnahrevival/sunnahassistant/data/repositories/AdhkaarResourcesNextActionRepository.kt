@@ -80,7 +80,8 @@ private class DefaultAdhkaarResourcesNextActionRepository(
                     titleResId = R.string.evening_adhkaar_daily_reminder,
                     subtitleResId = R.string.set_daily_reminder,
                     actionResId = R.string.set_daily_reminder,
-                    actionType = ActionType.NavigateToTodo
+                    actionType = ActionType.NavigateToTodo,
+                    toDoId = readingEveningAdhkaarId
                 )
             )
         }
