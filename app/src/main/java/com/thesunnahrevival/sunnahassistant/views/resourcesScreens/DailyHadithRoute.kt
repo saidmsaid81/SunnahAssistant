@@ -148,7 +148,7 @@ private fun NetworkEffect(onAvailable: () -> Unit, onLost: () -> Unit) {
 private fun shareHadith(context: Context, hadith: DailyHadith) {
     val appLink = getSunnahAssistantAppLink(utmCampaign = "Daily-Hadith")
     val text = HtmlCompat.fromHtml(
-        "${hadith.title} \n\n${hadith.content}\n\n$appLink",
+        "${hadith.title} \n\n${removePromo(hadith.content)}\n\n$appLink",
         HtmlCompat.FROM_HTML_MODE_LEGACY
     ).toString()
     val intent = Intent(Intent.ACTION_SEND)
