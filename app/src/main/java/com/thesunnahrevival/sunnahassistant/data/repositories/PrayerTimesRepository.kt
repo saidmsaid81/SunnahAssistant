@@ -6,9 +6,11 @@ import java.time.LocalDate
 
 interface PrayerTimesRepository {
 
-    fun getSunriseTime(settings: AppSettings, date: LocalDate): Long
+    /** Null when the sun does not rise or set on [date], as happens in the far north. */
+    fun getSunriseTime(settings: AppSettings, date: LocalDate): Long?
 
-    fun getAdhanTimes(settings: AppSettings, date: LocalDate): AdhanTimes
+    /** Null on the same days as [getSunriseTime]. */
+    fun getAdhanTimes(settings: AppSettings, date: LocalDate): AdhanTimes?
 
     /**
      * Brings the prayer times that are already saved as to-dos, from today on, in line with

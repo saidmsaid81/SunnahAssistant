@@ -2,9 +2,9 @@ package com.thesunnahrevival.sunnahassistant.data.typeconverters
 
 import android.net.Uri
 import androidx.room.TypeConverter
-import com.batoulapps.adhan.CalculationMethod
-import com.batoulapps.adhan.Madhab
+import com.thesunnahrevival.sunnahassistant.data.model.entity.CalculationMethod
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
+import com.thesunnahrevival.sunnahassistant.data.model.entity.Madhab
 import java.util.*
 
 class RoomTypeConverter {
@@ -60,7 +60,7 @@ class RoomTypeConverter {
 
     @TypeConverter
     fun toCalculationMethod(number: Int): CalculationMethod {
-        return CalculationMethod.values()
+        return CalculationMethod.entries
             .getOrElse(number) { CalculationMethod.MUSLIM_WORLD_LEAGUE }
     }
 
@@ -71,11 +71,7 @@ class RoomTypeConverter {
 
     @TypeConverter
     fun toMadhab(number: Int): Madhab {
-        return try {
-            Madhab.values()[number]
-        } catch (exception: ArrayIndexOutOfBoundsException) {
-            return Madhab.SHAFI
-        }
+        return Madhab.entries.getOrElse(number) { Madhab.SHAFI }
     }
 
     @TypeConverter

@@ -2,12 +2,13 @@ package com.thesunnahrevival.sunnahassistant.data.model.dto
 
 data class AdhanTimes(
     val adhanAtMillis: List<Long>,
-    val previousDayIshaMillis: Long,
+    /** Null when it cannot be calculated for that day. */
+    val previousDayIshaMillis: Long?,
     val customMinusAdhanMinutes: List<Int?>
 ) {
     fun nextPrayerIndex(nowMillis: Long): Int? {
         // Wait for the previous day's Isha before this date's Fajr becomes next
-        if (nowMillis < previousDayIshaMillis) return null
+        if (previousDayIshaMillis != null && nowMillis < previousDayIshaMillis) return null
         val index = adhanAtMillis.indexOfFirst { it > nowMillis }
         return if (index >= 0) index else null
     }

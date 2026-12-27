@@ -295,10 +295,10 @@ private class DefaultToDoRepository(
         }
     }
 
-    override fun getSunriseTime(settings: AppSettings, date: LocalDate): Long =
+    override fun getSunriseTime(settings: AppSettings, date: LocalDate): Long? =
         createPrayerTimeCalculator(settings).getSunrise(date.dayOfMonth, date.month.ordinal, date.year)
 
-    override fun getAdhanTimes(settings: AppSettings, date: LocalDate): AdhanTimes =
+    override fun getAdhanTimes(settings: AppSettings, date: LocalDate): AdhanTimes? =
         createPrayerTimeCalculator(settings).getAdhanTimes(date.dayOfMonth, date.month.ordinal, date.year)
 
     private fun createPrayerTimeCalculator(settings: AppSettings) =

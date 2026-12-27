@@ -55,9 +55,10 @@ import com.thesunnahrevival.sunnahassistant.utilities.getHijriMonthName
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import kotlinx.datetime.DayOfWeek
-import kotlinx.datetime.Month
+import kotlinx.datetime.number
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.Month
 import java.util.Calendar
 import java.util.GregorianCalendar
 import java.util.Locale
@@ -429,7 +430,7 @@ private fun CalendarDayCell(
     }
 
     val javaDate = remember(day.date) {
-        LocalDate.of(day.date.year, day.date.monthNumber, day.date.dayOfMonth)
+        LocalDate.of(day.date.year, day.date.month.number, day.date.day)
     }
     val isSelected = javaDate == selectedDate
     val isToday = !isOneMonth && javaDate == today
@@ -443,15 +444,15 @@ private fun CalendarDayCell(
         Modifier
     }
 
-    val gregorianText = remember(day.date.dayOfMonth, locale) {
-        String.format(locale, "%d", day.date.dayOfMonth)
+    val gregorianText = remember(day.date.day, locale) {
+        String.format(locale, "%d", day.date.day)
     }
     val hijriText = remember(day.date, showHijriDate, isOneMonth, locale) {
         if (!isOneMonth && showHijriDate) {
             String.format(
                 locale,
                 "%d",
-                hijriDayProvider(day.date.year, day.date.monthNumber, day.date.dayOfMonth)
+                hijriDayProvider(day.date.year, day.date.month.number, day.date.day)
             )
         } else {
             null

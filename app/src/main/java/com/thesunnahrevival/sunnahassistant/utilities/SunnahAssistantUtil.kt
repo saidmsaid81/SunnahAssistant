@@ -267,6 +267,7 @@ val retrofit: Retrofit = Retrofit.Builder()
     .client(okHttpClient)
     .build()
 
+/** Today's prayers that have a time. */
 fun getPrayerTimes(context: Context, toDoRepository: ToDoRepository): List<ToDo> {
     val now = LocalDate.now()
     val categories = context.resources.getStringArray(R.array.categories)
@@ -276,5 +277,5 @@ fun getPrayerTimes(context: Context, toDoRepository: ToDoRepository): List<ToDo>
         year = now.year,
         categoryName = categories.getOrNull(2).orEmpty()
     )
-    return prayerTimes
+    return prayerTimes.filter { it.timeInSeconds != TIME_NOT_SET_SECONDS }
 }

@@ -12,7 +12,10 @@ import java.util.TreeSet
 private const val MINUTE_IN_SECONDS = 60L
 private const val OCCURRENCES = 3
 
-/** The to-dos suggested when prayer alerts are turned on, at times that follow today's prayers. */
+/**
+ * The to-dos suggested when prayer alerts are turned on, at times that follow today's prayers.
+ * Empty when one of those prayers has no time today.
+ */
 fun getAutomaticSunnahToDos(context: Context, settings: AppSettings): List<ToDo> {
     val today = LocalDate.now()
     val prayerTimes = getPrayerTimesInSeconds(context, settings, today) ?: return emptyList()
@@ -60,8 +63,8 @@ private fun getPrayerTimesInSeconds(
             BooleanArray(5) { true },
             IntArray(5)
         )
-        .takeIf { it.size == 5 }
-        ?.map { it.timeInSeconds }
+        .map { it.timeInSeconds }
+        .takeIf { it.size == 5 && TIME_NOT_SET_SECONDS !in it }
 }
 
 /** The day of the third repetition, so that a suggestion the user ignores goes away. */

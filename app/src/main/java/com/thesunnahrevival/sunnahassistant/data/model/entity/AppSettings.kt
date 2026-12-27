@@ -4,8 +4,6 @@ import android.net.Uri
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.batoulapps.adhan.CalculationMethod
-import com.batoulapps.adhan.Madhab
 import com.thesunnahrevival.sunnahassistant.BuildConfig
 import java.util.*
 
