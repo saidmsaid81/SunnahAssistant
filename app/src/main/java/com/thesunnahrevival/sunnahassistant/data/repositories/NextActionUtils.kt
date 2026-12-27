@@ -13,6 +13,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -74,6 +75,10 @@ internal fun isSuratulKahfTime(context: Context, toDoRepository: ToDoRepository)
     return if (day == DayOfWeek.THURSDAY) now >= maghribTime else now <= maghribTime
 }
 
+/** The night before Friday is part of it. */
+internal fun getSuratulKahfDate(): LocalDate =
+    today().let { if (it.dayOfWeek == DayOfWeek.THURSDAY) it.plus(1, DateTimeUnit.DAY) else it }
+
 internal fun getSuratulMulkNavigateAction(): NextAction = NextAction(
     titleResId = R.string.read_suratul_mulk,
     subtitleResId = R.string.recommended_every_night,
@@ -90,15 +95,17 @@ internal fun getSuratulSajdahNavigateAction(): NextAction = NextAction(
     surahPageNumber = SURATUL_SAJDAH_FIRST_PAGE
 )
 
-/** Null unless [toDo] is on the user's list and not completed yet for [date]. */
+/** Null unless [toDo] is on the user's list on [date] and not completed yet. */
 internal fun getMarkAsCompleteAction(toDo: ToDo?, date: LocalDate = today()): NextAction? {
     if (toDo == null || toDo.isAutomaticToDo || toDo.isComplete(date)) return null
+    // Both are written as 2026-12-28.
+    if (toDo.repeatsFromDate > date.toString()) return null
     return NextAction(
         titleResId = R.string.mark_as_complete,
-        subtitleResId = if (date < today()) {
-            R.string.mark_as_complete_last_night_subtitle
-        } else {
-            R.string.mark_as_complete_subtitle
+        subtitleResId = when {
+            date < today() -> R.string.mark_as_complete_last_night_subtitle
+            date > today() -> R.string.mark_as_complete_friday_subtitle
+            else -> R.string.mark_as_complete_subtitle
         },
         actionResId = R.string.mark_as_complete,
         actionType = ActionType.MarkAsComplete(date),

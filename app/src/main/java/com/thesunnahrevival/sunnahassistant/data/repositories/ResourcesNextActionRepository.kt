@@ -120,7 +120,7 @@ private class DefaultResourcesNextActionRepository(
             )
         }
 
-        getMarkAsCompleteAction(readingSuratulKahfReminder)?.let(::add)
+        getMarkAsCompleteAction(readingSuratulKahfReminder, getSuratulKahfDate())?.let(::add)
 
         add(
             NextAction(
@@ -146,13 +146,13 @@ private class DefaultResourcesNextActionRepository(
 
     private suspend fun MutableList<NextAction>.populateDailySurahActions(
         companionSurah: NightReading,
-        firstAction: () -> NextAction,
-        secondAction: () -> NextAction
+        getCompanionSurahAction: () -> NextAction,
+        getReminderAction: () -> NextAction
     ) {
         val companionSurahRead = nightReadings.isRead(companionSurah)
 
         if (!companionSurahRead) {
-            add(firstAction())
+            add(getCompanionSurahAction())
         }
 
         val readingSuratulMulkReminder = toDoRepository.getToDoById(READING_SURATUL_MULK_ID)
@@ -166,7 +166,7 @@ private class DefaultResourcesNextActionRepository(
         }
 
         if (readingSuratulMulkReminder == null || readingSuratulMulkReminder.isAutomaticToDo) {
-            add(secondAction())
+            add(getReminderAction())
         }
 
         add(

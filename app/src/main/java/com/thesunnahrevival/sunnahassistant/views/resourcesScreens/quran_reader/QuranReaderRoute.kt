@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -56,14 +57,17 @@ fun QuranReaderRoute(
     val insets by rememberReaderInsets(systemBarHeights, uiState.isImmersive)
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
-    val nextActionHandler = ResourcesNextActionHandler(
-        context = LocalContext.current,
-        toDoSession = toDoSession,
-        quranSession = session,
-        navigation = nextActionNavigation,
-        onMarkAsComplete = nextActionViewModel::markToDoAsComplete,
-        onLeave = nextActionViewModel::closeSheet
-    )
+    val context = LocalContext.current
+    val nextActionHandler = remember(context, nextActionViewModel, nextActionNavigation) {
+        ResourcesNextActionHandler(
+            context = context,
+            toDoSession = toDoSession,
+            quranSession = session,
+            navigation = nextActionNavigation,
+            onMarkAsComplete = nextActionViewModel::markToDoAsComplete,
+            onLeave = nextActionViewModel::closeSheet
+        )
+    }
 
     CancelNotificationEffect(notificationId)
     ReaderWindowEffect(uiState.isImmersive, state.immersiveRequests)
@@ -110,7 +114,7 @@ fun QuranReaderRoute(
 }
 
 @Composable
-private fun ReaderStateEffects(state: QuranReaderState, nextActionsRevision: Int) {
+private fun ReaderStateEffects(state: QuranReaderState, markedAsCompleteCount: Int) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val activity = LocalContext.current as Activity
 
@@ -118,7 +122,9 @@ private fun ReaderStateEffects(state: QuranReaderState, nextActionsRevision: Int
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { state.observeQuranData() }
     }
     LaunchedEffect(state) { state.observeSelectedAyah() }
-    LaunchedEffect(state, nextActionsRevision) { state.refreshNextActions(nextActionsRevision) }
+    LaunchedEffect(state, markedAsCompleteCount) {
+        if (markedAsCompleteCount > 0) state.refreshNextActions()
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { state.onResume() }
     DisposableEffect(state) {
         onDispose {

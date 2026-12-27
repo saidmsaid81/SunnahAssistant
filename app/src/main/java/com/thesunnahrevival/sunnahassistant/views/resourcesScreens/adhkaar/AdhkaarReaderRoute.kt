@@ -18,6 +18,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
@@ -62,13 +64,18 @@ fun AdhkaarReaderRoute(
         snapshotFlow { pagerState.settledPage }.collect { viewModel.onChapterOpened(it + 1) }
     }
 
-    val nextActionHandler = ResourcesNextActionHandler(
-        context = LocalContext.current,
-        toDoSession = toDoSession,
-        quranSession = quranSession,
-        navigation = nextActionNavigation,
-        onMarkAsComplete = { toDoId, date -> viewModel.setToDoComplete(toDoId, date, isComplete = true) }
-    )
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshNextActions() }
+
+    val context = LocalContext.current
+    val nextActionHandler = remember(context, viewModel, nextActionNavigation) {
+        ResourcesNextActionHandler(
+            context = context,
+            toDoSession = toDoSession,
+            quranSession = quranSession,
+            navigation = nextActionNavigation,
+            onMarkAsComplete = { toDoId, date -> viewModel.setToDoComplete(toDoId, date, isComplete = true) }
+        )
+    }
     AdhkaarReaderScreen(
         pagerState = pagerState,
         snackbarHostState = rememberSwipeTutorial(viewModel, pagerState, initialChapterId)

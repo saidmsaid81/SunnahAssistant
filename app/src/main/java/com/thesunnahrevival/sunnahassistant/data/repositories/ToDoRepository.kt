@@ -57,7 +57,7 @@ interface ToDoRepository {
 
     suspend fun getNextScheduledToDosForDay(timeForToDos: Long, date: LocalDate): List<ToDo>
 
-    /** For [date] only, if the to-do repeats. */
+    /** For [date] only. */
     suspend fun setComplete(id: Int, date: LocalDate, isComplete: Boolean)
 
     suspend fun disableReminder(id: Int)

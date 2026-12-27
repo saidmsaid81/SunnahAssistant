@@ -46,9 +46,12 @@ class AdhkaarViewModel(
     fun setToDoComplete(toDoId: Int, date: LocalDate, isComplete: Boolean) {
         viewModelScope.launch(ioDispatcher) {
             adhkaarResourcesNextActionRepository.setToDoComplete(toDoId, date, isComplete)
-            nextActionsRevision.update { it + 1 }
+            refreshNextActions()
         }
     }
+
+    /** What comes next depends on the time, and on what is already done. */
+    fun refreshNextActions() = nextActionsRevision.update { it + 1 }
 
     fun getAdhkaarItemsByChapterId(chapterId: Int): StateFlow<AdhkaarUiState> {
         return combine(

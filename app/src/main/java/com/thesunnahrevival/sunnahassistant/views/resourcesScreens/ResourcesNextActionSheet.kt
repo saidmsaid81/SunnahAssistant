@@ -53,8 +53,11 @@ fun ResourcesNextActionSheetHost(
     // Before the return, because the sheet can be closed by then.
     LaunchedEffect(viewModel, context) {
         viewModel.markedAsComplete.collect { date ->
-            val message =
-                if (date < today()) R.string.marked_as_complete_last_night else R.string.marked_as_complete
+            val message = when {
+                date < today() -> R.string.marked_as_complete_last_night
+                date > today() -> R.string.marked_as_complete_friday
+                else -> R.string.marked_as_complete
+            }
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         }
     }
