@@ -19,7 +19,6 @@ class TodayViewModel(
     private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
-
     private val _settingsState = MutableStateFlow<SettingsState?>(null)
 
     @OptIn(ExperimentalCoroutinesApi::class)

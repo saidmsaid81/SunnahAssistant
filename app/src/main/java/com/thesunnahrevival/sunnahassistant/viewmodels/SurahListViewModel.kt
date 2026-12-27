@@ -19,7 +19,6 @@ class SurahListViewModel(
     ioDispatcher: CoroutineDispatcher
 ) : ViewModel(), SurahPinnable {
 
-
     val showTallQuranUpgradeCard: StateFlow<Boolean> =
         resourcesRepository.isTallUpgradeAvailableFlow()
             .stateIn(

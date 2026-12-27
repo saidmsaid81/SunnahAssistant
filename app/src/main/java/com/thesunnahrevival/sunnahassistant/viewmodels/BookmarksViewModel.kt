@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.*
 
 class BookmarksViewModel(private val bookmarksRepository: BookmarksRepository) : ViewModel() {
 
-
     var firstVisiblePosition = 0
 
     private val searchQuery = MutableStateFlow<String?>(null)

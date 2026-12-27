@@ -20,7 +20,6 @@ class DailyHadithViewModel(
     private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
-
     private val _isFetching = MutableStateFlow(false)
     val isFetching = _isFetching.asStateFlow()
 
