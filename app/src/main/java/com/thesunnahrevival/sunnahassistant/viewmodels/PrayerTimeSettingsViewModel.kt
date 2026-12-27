@@ -75,6 +75,8 @@ class PrayerTimeSettingsViewModel(
                 when (val result = locationRepository.findLocation(address, language)) {
                     is LocationSearchResult.Found -> {
                         saveLocation(result)
+                        // The user can have left the app while the search was running.
+                        updatePrayerTimes()
                         LocationUpdate.Saved
                     }
                     is LocationSearchResult.Failure -> LocationUpdate.Failed(result)
