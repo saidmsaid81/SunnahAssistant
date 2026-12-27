@@ -75,7 +75,7 @@ data class ToDoDetailsUiState(
     val markAsCompleteOptions: List<String>,
     val isAutomaticPrayerTime: Boolean,
     val tipText: String,
-    val isTipClickable: Boolean,
+    val sunnahSummary: SunnahSummary?,
     val snackbarMessage: SnackbarMessage?
 )
 
@@ -94,6 +94,7 @@ fun ToDoDetailsScreen(
     onMarkAsCompleteSelected: (Int) -> Unit,
     onAdditionalInfoChange: (String) -> Unit,
     onTipClick: () -> Unit,
+    onFullArticleClick: (SunnahSummary) -> Unit,
     onSnackbarShown: (Int) -> Unit
 ) {
     val extendedColors = MaterialTheme.extendedColors
@@ -226,10 +227,13 @@ fun ToDoDetailsScreen(
 
             if (uiState.tipText.isNotBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
-                ToDoTipRow(
-                    text = uiState.tipText,
-                    clickable = uiState.isTipClickable,
-                    onClick = onTipClick
+                ToDoTipRow(text = uiState.tipText, onClick = onTipClick)
+            }
+
+            uiState.sunnahSummary?.let { summary ->
+                SunnahSummaryCard(
+                    summary = summary,
+                    onFullArticleClick = { onFullArticleClick(summary) }
                 )
             }
         }
@@ -434,23 +438,15 @@ private fun ToDoDropdownRow(
 @Composable
 private fun ToDoTipRow(
     text: String,
-    clickable: Boolean,
     onClick: () -> Unit
 ) {
     val extendedColors = MaterialTheme.extendedColors
-    val rowModifier = if (clickable) {
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 4.dp)
-    } else {
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-    }
 
     Row(
-        modifier = rowModifier,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ToDoRowIcon(iconRes = R.drawable.ic_info)

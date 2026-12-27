@@ -155,12 +155,9 @@ fun ToDoDetailsRoute(
             viewModel.updateForm { copy(isComplete = index == COMPLETE_OPTION) }
         },
         onAdditionalInfoChange = { info -> viewModel.updateForm { copy(additionalInfo = info) } },
-        onTipClick = {
-            if (viewModel.toDo.isAutomaticPrayerTime()) {
-                onOpenPrayerTimeSettings()
-            } else if (viewModel.toDo.hasTipLink) {
-                openLink(viewModel.toDo.predefinedToDoLink, viewModel.toDo.id)
-            }
+        onTipClick = onOpenPrayerTimeSettings,
+        onFullArticleClick = { summary ->
+            openLink(context.getString(summary.link), viewModel.toDo.id)
         },
         onSnackbarShown = { shownId ->
             if (snackbarMessage?.id == shownId) snackbarMessage = null

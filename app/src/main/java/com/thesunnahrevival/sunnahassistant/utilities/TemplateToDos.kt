@@ -28,7 +28,7 @@ class TemplateToDos {
                 category = sunnah,
                 id = PRAYING_DHUHA_ID,
                 predefinedReminderInfo = context.getString(R.string.read_more_on_dhuha_prayer),
-                predefinedReminderLink = "https://thesunnahrevival.com/2015/11/18/sunnah-of-the-weekduha-prayer-its-importance-and-practical-tips"
+                predefinedReminderLink = context.getString(R.string.dhuha_link)
             )
         )
 
@@ -41,7 +41,7 @@ class TemplateToDos {
                 category = sunnah,
                 frequency = Frequency.Daily,
                 predefinedReminderInfo = context.getString(R.string.tap_here_to_read_more_on_morning_adhkaar),
-                predefinedReminderLink = "https://islamqa.info/en/answers/217496/morning-and-evening-adhkar"
+                predefinedReminderLink = context.getString(R.string.adhkar_link)
             )
         )
 
@@ -54,7 +54,7 @@ class TemplateToDos {
                 category = sunnah,
                 frequency = Frequency.Daily,
                 predefinedReminderInfo = context.getString(R.string.tap_here_to_read_more_on_evening_adhkaar),
-                predefinedReminderLink = "https://islamqa.info/en/answers/217496/morning-and-evening-adhkar"
+                predefinedReminderLink = context.getString(R.string.adhkar_link)
             )
         )
 
@@ -67,7 +67,7 @@ class TemplateToDos {
                 category = sunnah,
                 frequency = Frequency.Daily,
                 predefinedReminderInfo = context.getString(R.string.read_more_on_tahajjud_prayer),
-                predefinedReminderLink = "https://thesunnahrevival.com/2014/04/09/tahajjud"
+                predefinedReminderLink = context.getString(R.string.tahajjud_link)
             )
         )
 
@@ -80,7 +80,7 @@ class TemplateToDos {
                 category = sunnah,
                 frequency = Frequency.Daily,
                 predefinedReminderInfo = context.getString(R.string.tap_here_to_read_more_on_quran),
-                predefinedReminderLink = "https://thesunnahrevival.com/2020/06/07/virtues-of-reading-quran/"
+                predefinedReminderLink = context.getString(R.string.quran_link)
             )
         )
 
@@ -95,7 +95,7 @@ class TemplateToDos {
                 frequency = Frequency.Weekly,
                 customScheduleList = listOfDays,
                 predefinedReminderInfo = context.getString(R.string.read_more_on_suratul_kahf),
-                predefinedReminderLink = "https://thesunnahrevival.com/2020/03/06/2769"
+                predefinedReminderLink = context.getString(R.string.kahf_link)
             )
         )
 
@@ -112,7 +112,7 @@ class TemplateToDos {
                 frequency = Frequency.Weekly,
                 customScheduleList = listOfDays,
                 predefinedReminderInfo = context.getString(R.string.read_more_on_fasting_mondays_and_thursdays),
-                predefinedReminderLink = "https://thesunnahrevival.com/2016/01/06/revive-a-sunnah-fasting-on-monday-and-thursday"
+                predefinedReminderLink = context.getString(R.string.fasting_link)
             )
         )
 
@@ -124,7 +124,7 @@ class TemplateToDos {
                 category = sunnah,
                 frequency = Frequency.Daily,
                 predefinedReminderInfo = context.getString(R.string.read_more_on_suratul_mulk),
-                predefinedReminderLink = "https://thesunnahrevival.com/2016/04/23/revive-a-sunnah-series-reciting-surah-al-mulk-and-al-sajdah-every-night/"
+                predefinedReminderLink = context.getString(R.string.mulk_link)
             )
         )
 

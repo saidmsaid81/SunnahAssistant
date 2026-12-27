@@ -65,8 +65,6 @@ private class DefaultResourcesNextActionRepository(
 
     private val flagRepository = FlagRepository.getInstance(applicationContext)
 
-    private val templateToDos = TemplateToDos().getTemplateToDos(applicationContext)
-
     override suspend fun getNextActions(page: Int): NextActionsData {
         trackReadSurahs(page)
         val nextActions = buildList {
@@ -77,6 +75,8 @@ private class DefaultResourcesNextActionRepository(
             }
         }
 
+        // Read every time, because the app's language can change while it runs.
+        val templateToDos = TemplateToDos().getTemplateToDos(applicationContext)
         val firstActionWithToDoId = nextActions.find { it.toDoId != null && templateToDos.containsKey(it.toDoId) }
         val templateToDoId = firstActionWithToDoId?.toDoId
         val templateToDo = templateToDoId?.let { templateToDos[it]?.second }
