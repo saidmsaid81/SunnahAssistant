@@ -28,10 +28,10 @@ import com.thesunnahrevival.sunnahassistant.utilities.areNotificationsAllowed
 import com.thesunnahrevival.sunnahassistant.utilities.cancelNotificationIfCompletedToday
 import com.thesunnahrevival.sunnahassistant.utilities.formatDate
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoDetailsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoForm
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoFormError
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSaveResult
 import com.thesunnahrevival.sunnahassistant.views.customviews.clampCalendarDate
 import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
 import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
@@ -42,10 +42,11 @@ import com.thesunnahrevival.sunnahassistant.views.utilities.rememberToDoLinkOpen
 import java.time.LocalDate
 import java.time.LocalTime
 
+private const val LOG_TAG = "ToDoDetailsRoute"
+
 /** [onRequestNotificationPermission] must outlive this screen, which closes at the same moment. */
 @Composable
 fun ToDoDetailsRoute(
-    mainViewModel: SunnahAssistantViewModel,
     settingsViewModel: SettingsViewModel,
     viewModel: ToDoDetailsViewModel,
     onTopBarChange: (title: String, actions: List<TopBarAction>, overflowItems: List<OverflowItem>) -> Unit,
@@ -65,15 +66,23 @@ fun ToDoDetailsRoute(
     var snackbarMessage by remember { mutableStateOf<SnackbarMessage?>(null) }
     var nextSnackbarId by remember { mutableIntStateOf(1) }
 
+    /** Returns false if the to-do could not be saved. */
     fun save(): Boolean {
-        val errorMessage = when (viewModel.form.error) {
-            ToDoFormError.NO_DAYS -> R.string.select_atleast_one_day
-            ToDoFormError.NO_NAME -> R.string.name_cannot_be_empty
-            null -> return saveToDo(
-                context, mainViewModel, viewModel, onRequestNotificationPermission
-            )
+        when (val result = viewModel.save()) {
+            is ToDoSaveResult.Invalid ->
+                snackbarMessage =
+                    SnackbarMessage(nextSnackbarId++, context.getString(result.error.message))
+            is ToDoSaveResult.Failed -> {
+                Log.e(LOG_TAG, "The to-do could not be saved", result.exception)
+                val message = context.getString(R.string.an_error_occurred, SUPPORT_EMAIL)
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            }
+            ToDoSaveResult.Unchanged -> return true
+            is ToDoSaveResult.Saved -> {
+                onToDoSaved(context, result, onRequestNotificationPermission)
+                return true
+            }
         }
-        snackbarMessage = SnackbarMessage(nextSnackbarId++, context.getString(errorMessage))
         return false
     }
 
@@ -98,7 +107,7 @@ fun ToDoDetailsRoute(
         onCancel = onClose
     )
     if (viewModel.toDo.isAutomaticPrayerTime()) {
-        PrayerToDoUpdates(mainViewModel, viewModel, onPrayerAlertsDisabled)
+        PrayerToDoUpdates(viewModel, onPrayerAlertsDisabled)
     }
 
     val createNewCategoryLabel = stringResource(R.string.create_new_categories)
@@ -188,13 +197,13 @@ fun ToDoDetailsRoute(
         },
         onDeleteOneTime = {
             openDialog = null
-            mainViewModel.deleteToDo(viewModel.toDo)
+            viewModel.delete()
             showToast(context, R.string.delete_to_do)
             onClose()
         },
         onDeleteRepeating = { deletion ->
             openDialog = null
-            mainViewModel.deleteRepeatingToDo(viewModel.toDo, deletion, viewModel.date)
+            viewModel.deleteRepeating(deletion)
             onClose()
         },
         onDismiss = { openDialog = null }
@@ -237,7 +246,6 @@ private fun ToDoDetailsTopBar(
 /** Follows the prayer times, which can change in Prayer Time Settings while this screen is open. */
 @Composable
 private fun PrayerToDoUpdates(
-    mainViewModel: SunnahAssistantViewModel,
     viewModel: ToDoDetailsViewModel,
     onPrayerAlertsDisabled: () -> Unit
 ) {
@@ -245,7 +253,7 @@ private fun PrayerToDoUpdates(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val currentOnPrayerAlertsDisabled by rememberUpdatedState(onPrayerAlertsDisabled)
     LaunchedEffect(viewModel, lifecycle) {
-        mainViewModel.getToDoFlow(viewModel.toDo.id).flowWithLifecycle(lifecycle)
+        viewModel.savedToDo.flowWithLifecycle(lifecycle)
             .collect { updatedToDo ->
                 if (updatedToDo != null) {
                     viewModel.onPrayerTimeUpdated(updatedToDo)
@@ -284,54 +292,25 @@ private val ToDoForm.pickerDate: LocalDate
         clampCalendarDate(LocalDate.of(year, 1, 1).plusMonths(month.toLong()).plusDays(day - 1L))
     }
 
-/** Returns false if the to-do could not be saved. */
-private fun saveToDo(
-    context: Context,
-    mainViewModel: SunnahAssistantViewModel,
-    viewModel: ToDoDetailsViewModel,
-    onRequestNotificationPermission: () -> Unit
-): Boolean {
-    val editedToDo = try {
-        viewModel.createEditedToDo()
-    } catch (exception: IllegalArgumentException) {
-        Log.e("Exception", exception.toString())
-        val message = context.getString(R.string.an_error_occurred, SUPPORT_EMAIL)
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-        return false
+private val ToDoFormError.message: Int
+    @StringRes get() = when (this) {
+        ToDoFormError.NO_DAYS -> R.string.select_atleast_one_day
+        ToDoFormError.NO_NAME -> R.string.name_cannot_be_empty
     }
-    if (viewModel.toDo.isAutomaticPrayerTime()) {
-        savePrayerToDo(context, mainViewModel, viewModel.toDo, editedToDo)
-    } else if (viewModel.isTemplate || editedToDo != viewModel.toDo) {
-        mainViewModel.insertToDo(editedToDo)
-        cancelNotificationIfCompletedToday(context, editedToDo)
-        val isAdded = viewModel.isNew || viewModel.isTemplate
-        showToast(
-            context,
-            if (isAdded) R.string.successfuly_added_sunnah_to_dos else R.string.successfully_updated
-        )
-        if (!areNotificationsAllowed(context)) {
-            mainViewModel.incrementNotificationPermissionRequestsCount()
-            onRequestNotificationPermission()
-        }
-    }
-    return true
-}
 
-/** Only what can be changed for a single prayer time is saved. */
-private fun savePrayerToDo(
+private fun onToDoSaved(
     context: Context,
-    mainViewModel: SunnahAssistantViewModel,
-    savedToDo: ToDo,
-    editedToDo: ToDo
+    result: ToDoSaveResult.Saved,
+    onRequestNotificationPermission: () -> Unit
 ) {
-    val isChanged = editedToDo.additionalInfo != savedToDo.additionalInfo ||
-        editedToDo.isReminderEnabled != savedToDo.isReminderEnabled ||
-        editedToDo.offsetInMinutes != savedToDo.offsetInMinutes ||
-        editedToDo.completedDates != savedToDo.completedDates
-    if (!isChanged) return
-    mainViewModel.updatePrayerTimeDetails(savedToDo, editedToDo)
-    cancelNotificationIfCompletedToday(context, editedToDo)
-    showToast(context, R.string.successfully_updated)
+    cancelNotificationIfCompletedToday(context, result.toDo)
+    showToast(
+        context,
+        if (result.isAdded) R.string.successfuly_added_sunnah_to_dos else R.string.successfully_updated
+    )
+    if (!result.toDo.isAutomaticPrayerTime() && !areNotificationsAllowed(context)) {
+        onRequestNotificationPermission()
+    }
 }
 
 private fun shareText(context: Context, text: String) {

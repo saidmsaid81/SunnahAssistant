@@ -20,6 +20,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.NextActionNavigation
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionSheetHost
 import com.thesunnahrevival.sunnahassistant.views.utilities.CancelNotificationEffect
@@ -28,6 +29,7 @@ import com.thesunnahrevival.sunnahassistant.views.utilities.CancelNotificationEf
 @Composable
 fun QuranReaderRoute(
     mainViewModel: SunnahAssistantViewModel,
+    toDoSession: ToDoSession,
     settingsViewModel: SettingsViewModel,
     session: QuranSession,
     viewModel: QuranReaderViewModel,
@@ -46,7 +48,7 @@ fun QuranReaderRoute(
         viewModel = viewModel,
         ayahTranslationViewModel = ayahTranslationViewModel,
         downloadFileViewModel = downloadFileViewModel,
-        isDeviceOffline = { mainViewModel.isDeviceOffline }
+        isDeviceOffline = { viewModel.isOffline }
     )
     val uiState = state.uiState
     val insets by rememberReaderInsets(mainViewModel, uiState.isImmersive)
@@ -87,7 +89,7 @@ fun QuranReaderRoute(
         },
         onDismiss = state::closeAyahTranslation
     )
-    ResourcesNextActionSheetHost(nextActionViewModel, mainViewModel, session, nextActionNavigation)
+    ResourcesNextActionSheetHost(nextActionViewModel, toDoSession, session, nextActionNavigation)
     DownloadFileSheetHost(downloadFileViewModel, onDismissOffline = onOpenResources)
 }
 

@@ -14,6 +14,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.views.customviews.MAX_CALENDAR_YEAR
 import com.thesunnahrevival.sunnahassistant.views.customviews.MIN_CALENDAR_YEAR
 import com.thesunnahrevival.sunnahassistant.views.customviews.clampCalendarDate
@@ -25,6 +26,7 @@ import java.util.GregorianCalendar
 fun CalendarRoute(
     mainViewModel: SunnahAssistantViewModel,
     toDoListViewModel: ToDoListViewModel,
+    toDoSession: ToDoSession,
     settingsViewModel: SettingsViewModel,
     onNavigate: (AppDestination) -> Unit,
     onOpenWebView: (link: String) -> Unit
@@ -43,7 +45,7 @@ fun CalendarRoute(
     val includeHijriDate = settings?.isDisplayHijriDate ?: true
     ToDoListHost(
         viewModel = toDoListViewModel,
-        toDoSession = mainViewModel.toDoSession,
+        toDoSession = toDoSession,
         settings = settings,
         baseUiState = TodayUiState(
             showCalendar = true,

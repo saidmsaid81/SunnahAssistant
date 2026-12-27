@@ -264,7 +264,7 @@ class MainActivity : AppCompatActivity(), AppActions {
 
     private suspend fun openTemplateToDo(toDoId: Int, navController: NavController) {
         if (navController.currentScreen == Screen.TO_DO_DETAILS) return
-        if (mViewModel.selectToDoFromTemplate(toDoId)) {
+        if (mViewModel.toDoSession.selectToDoFromTemplate(toDoId)) {
             navController.navigate(Screen.TO_DO_DETAILS.route())
         }
     }
@@ -357,6 +357,7 @@ class MainActivity : AppCompatActivity(), AppActions {
     }
 
     override fun requestNotificationPermission() {
+        mViewModel.incrementNotificationPermissionRequestsCount()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }

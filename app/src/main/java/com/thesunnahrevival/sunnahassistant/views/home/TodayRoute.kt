@@ -26,6 +26,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
 import java.time.LocalDate
 
@@ -33,6 +34,7 @@ import java.time.LocalDate
 fun TodayRoute(
     mainViewModel: SunnahAssistantViewModel,
     toDoListViewModel: ToDoListViewModel,
+    toDoSession: ToDoSession,
     settingsViewModel: SettingsViewModel,
     viewModel: TodayViewModel,
     onNavigate: (AppDestination) -> Unit,
@@ -75,7 +77,7 @@ fun TodayRoute(
     }
     ToDoListHost(
         viewModel = toDoListViewModel,
-        toDoSession = mainViewModel.toDoSession,
+        toDoSession = toDoSession,
         settings = settings,
         baseUiState = TodayUiState(
             dateHeaderHtml = stringResource(R.string.hijri_date, dateText),
@@ -91,7 +93,7 @@ fun TodayRoute(
                 NudgeActionType.NavigateToPrayerSettings ->
                     onNavigate(AppDestination.PRAYER_TIME_SETTINGS)
                 NudgeActionType.NavigateToToDoDetails ->
-                    if (mainViewModel.selectTemplateToDo(nudge?.toDoId)) {
+                    if (toDoSession.selectTemplate(nudge?.toDoId)) {
                         onNavigate(AppDestination.TO_DO_DETAILS)
                     }
                 null -> Unit

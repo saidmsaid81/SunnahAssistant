@@ -11,6 +11,7 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActio
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
+import com.thesunnahrevival.sunnahassistant.utilities.NetworkManager
 import com.thesunnahrevival.sunnahassistant.utilities.QURAN_PAGE_FROM_NOTIFICATION
 import com.thesunnahrevival.sunnahassistant.utilities.QuranPageProfile
 import kotlinx.coroutines.CoroutineDispatcher
@@ -31,8 +32,12 @@ class QuranReaderViewModel(
     private val resourcesRepository: ResourcesRepository,
     private val resourcesNextActionRepository: ResourcesNextActionRepository,
     private val surahRepository: SurahRepository,
+    private val networkManager: NetworkManager,
     private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
+
+    val isOffline: Boolean
+        get() = networkManager.isOffline
 
     private val _pageLinesFlow = MutableStateFlow<Pair<Int, List<Line>>?>(null)
     val pageLinesFlow: StateFlow<Pair<Int, List<Line>>?> = _pageLinesFlow.asStateFlow()

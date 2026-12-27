@@ -36,7 +36,7 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActio
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantBottomSheet
 import com.thesunnahrevival.sunnahassistant.views.home.resourcesSection.ResourceCard
 import com.thesunnahrevival.sunnahassistant.views.home.resourcesSection.ResourceTitle
@@ -51,7 +51,7 @@ import com.thesunnahrevival.sunnahassistant.views.utilities.rememberToDoLinkOpen
 @Composable
 fun ResourcesNextActionSheetHost(
     viewModel: ResourcesNextActionViewModel,
-    mainViewModel: SunnahAssistantViewModel,
+    toDoSession: ToDoSession,
     quranSession: QuranSession,
     navigation: NextActionNavigation
 ) {
@@ -66,7 +66,7 @@ fun ResourcesNextActionSheetHost(
     if (!viewModel.isSheetOpen) return
     val openLink = rememberToDoLinkOpener(navigation.onOpenWebView)
     val handler =
-        ResourcesNextActionHandler(context, viewModel, mainViewModel, quranSession, navigation)
+        ResourcesNextActionHandler(context, viewModel, toDoSession, quranSession, navigation)
     val nextActionsData by viewModel.nextActionsData.collectAsState()
 
     LaunchedEffect(nextActionsData) {

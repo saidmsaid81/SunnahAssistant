@@ -9,7 +9,7 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActio
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 
 /** The screens that a [ResourcesNextActionSheet] leads to. */
 @Immutable
@@ -24,7 +24,7 @@ class NextActionNavigation(
 class ResourcesNextActionHandler(
     private val context: Context,
     private val viewModel: ResourcesNextActionViewModel,
-    private val mainViewModel: SunnahAssistantViewModel,
+    private val toDoSession: ToDoSession,
     private val quranSession: QuranSession,
     private val navigation: NextActionNavigation
 ) {
@@ -45,7 +45,7 @@ class ResourcesNextActionHandler(
     }
 
     private fun openToDoTemplate(toDoId: Int?) {
-        if (!mainViewModel.selectTemplateToDo(toDoId)) return
+        if (!toDoSession.selectTemplate(toDoId)) return
         viewModel.closeSheet()
         navigation.onOpenToDoDetails()
     }

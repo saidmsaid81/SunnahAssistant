@@ -6,6 +6,7 @@ import androidx.paging.*
 import com.thesunnahrevival.sunnahassistant.data.model.entity.DailyHadith
 import com.thesunnahrevival.sunnahassistant.data.repositories.DailyHadithRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DailyHadithRepository.DailyHadithFetchingStatus
+import com.thesunnahrevival.sunnahassistant.utilities.NetworkManager
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -17,8 +18,12 @@ import kotlinx.coroutines.withContext
 
 class DailyHadithViewModel(
     private val mRepository: DailyHadithRepository,
+    private val networkManager: NetworkManager,
     private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
+
+    val isOffline: Boolean
+        get() = networkManager.isOffline
 
     private val _isFetching = MutableStateFlow(false)
     val isFetching = _isFetching.asStateFlow()

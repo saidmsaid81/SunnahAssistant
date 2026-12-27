@@ -1,6 +1,7 @@
 package com.thesunnahrevival.sunnahassistant.di
 
 import android.content.Context
+import androidx.lifecycle.SavedStateHandle
 import com.thesunnahrevival.sunnahassistant.data.remote.GeocodingInterface
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarChapterRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarItemRepository
@@ -53,6 +54,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewMo
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SurahListViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoDetailsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
@@ -143,6 +145,9 @@ private val viewModelModule = module {
     factoryOf(::ResourcesViewModel)
     factoryOf(::SettingsViewModel)
     factoryOf(::SurahListViewModel)
+    factory { (savedState: SavedStateHandle, session: ToDoSession) ->
+        ToDoDetailsViewModel(savedState, session, get(), get())
+    }
     factory { (session: ToDoSession) -> ToDoListViewModel(session, get(), get(), get(), get()) }
     factoryOf(::TodayViewModel)
 }

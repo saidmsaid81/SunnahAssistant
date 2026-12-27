@@ -24,6 +24,7 @@ internal fun NavGraphBuilder.quranScreens(app: AppState) {
         Frame(defaultBars().copy(showUpArrow = false, isFullScreen = true)) {
             QuranReaderRoute(
                 mainViewModel = app.mainViewModel,
+                toDoSession = app.toDoSession,
                 settingsViewModel = injectedViewModel(),
                 session = app.quranSession,
                 viewModel = injectedViewModel(),

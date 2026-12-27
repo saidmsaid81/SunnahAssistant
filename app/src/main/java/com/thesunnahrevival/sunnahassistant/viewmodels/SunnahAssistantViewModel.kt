@@ -10,7 +10,6 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.repositories.BackupRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
-import com.thesunnahrevival.sunnahassistant.data.repositories.RepeatingToDoDeletion
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.StoredNamesRepository
@@ -19,7 +18,6 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository.Companion.getInstance
 import com.thesunnahrevival.sunnahassistant.data.repositories.TRACK_READ_SURAH_PREFIX
 import com.thesunnahrevival.sunnahassistant.utilities.NOTIFICATION_PERMISSION_REQUESTS_COUNT_KEY
-import com.thesunnahrevival.sunnahassistant.utilities.NetworkManager
 import com.thesunnahrevival.sunnahassistant.utilities.ReminderScheduler
 import com.thesunnahrevival.sunnahassistant.utilities.TemplateToDos
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +37,6 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     private val backupRepository: BackupRepository = BackupRepository.getInstance(application)
 
     private val settingsRepository: SettingsRepository = SettingsRepository.getInstance(application)
-    private val networkManager: NetworkManager = KoinPlatform.getKoin().get()
     private val resourcesRepository: ResourcesRepository = ResourcesRepository.getInstance(application)
 
     /** Here so that it lasts as long as this ViewModel, for all the screens of the activity. */
@@ -73,30 +70,19 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
 
     fun selectTemplateToDo(templateId: Int?): Boolean = toDoSession.selectTemplate(templateId)
 
-    suspend fun selectToDoFromTemplate(templateId: Int): Boolean =
-        toDoSession.selectToDoFromTemplate(templateId)
-
     fun insertToDo(toDo: ToDo) = toDoEditor.save(toDo)
 
     fun createAutomaticSunnahToDos(settings: AppSettings) = toDoEditor.addAutomaticToDos(settings)
 
     fun deleteToDo(toDo: ToDo) = toDoEditor.delete(toDo)
 
-    fun deleteRepeatingToDo(toDo: ToDo, deletion: RepeatingToDoDeletion, shownDate: LocalDate) =
-        toDoEditor.deleteRepeating(toDo, deletion, shownDate)
-
     fun deleteListOfToDos(toDos: List<ToDo>) = toDoEditor.deleteAll(toDos)
-
-    fun getToDoFlow(id: Int) = mRepository.getToDoFlow(id)
 
     suspend fun getToDoById(id: Int) = mRepository.getToDoById(id)
 
     fun getAddedTemplateIds() = mRepository.getAddedTemplateIds()
 
     fun getMalformedToDos() = mRepository.getMalformedToDos()
-
-    fun updatePrayerTimeDetails(oldPrayerDetails: ToDo, newPrayerDetails: ToDo) =
-        toDoEditor.savePrayer(oldPrayerDetails, newPrayerDetails)
 
     fun updateDeletedCategories(deletedCategories: List<String>) =
         toDoEditor.moveToUncategorized(deletedCategories)
@@ -154,9 +140,6 @@ class SunnahAssistantViewModel(application: Application) : AndroidViewModel(appl
     }
 
     private fun getContext() = getApplication<Application>().applicationContext
-
-    val isDeviceOffline: Boolean
-        get() = networkManager.isOffline
 
     /** Brings what is stored in line with the app's language, and counts the launch if it is one. */
     suspend fun onAppOpened(isNewLaunch: Boolean): AppSettings? = backupRepository.withRestoresPaused {

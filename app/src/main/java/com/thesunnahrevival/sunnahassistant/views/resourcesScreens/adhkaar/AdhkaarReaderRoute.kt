@@ -25,7 +25,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
-import com.thesunnahrevival.sunnahassistant.viewmodels.SunnahAssistantViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.NextActionNavigation
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionSheetHost
 import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
@@ -41,7 +41,7 @@ private const val CHAPTER_COUNT = 133
 /** Opens [initialChapterId], at [scrollToItemId] if given. */
 @Composable
 fun AdhkaarReaderRoute(
-    mainViewModel: SunnahAssistantViewModel,
+    toDoSession: ToDoSession,
     settingsViewModel: SettingsViewModel,
     quranSession: QuranSession,
     viewModel: AdhkaarViewModel,
@@ -75,7 +75,7 @@ fun AdhkaarReaderRoute(
         )
     }
     ResourcesNextActionSheetHost(
-        nextActionViewModel, mainViewModel, quranSession, nextActionNavigation
+        nextActionViewModel, toDoSession, quranSession, nextActionNavigation
     )
 }
 

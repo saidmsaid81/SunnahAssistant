@@ -24,11 +24,11 @@ inline fun <reified VM : ViewModel> ComponentActivity.injectedViewModels(
 /**
  * The screen's [VM], created by Koin the first time. Koin's own `koinViewModel` does the same, but
  * its library would upgrade Compose from 1.7 to 1.10. A [VM] can ask for a `SavedStateHandle`, which
- * has the arguments of the screen.
+ * has the arguments of the screen, and after that for [parameters].
  */
 @Composable
-inline fun <reified VM : ViewModel> injectedViewModel(): VM =
+inline fun <reified VM : ViewModel> injectedViewModel(vararg parameters: Any): VM =
     viewModel {
         val savedStateHandle = createSavedStateHandle()
-        KoinPlatform.getKoin().get<VM> { parametersOf(savedStateHandle) }
+        KoinPlatform.getKoin().get<VM> { parametersOf(savedStateHandle, *parameters) }
     }
