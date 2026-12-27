@@ -20,8 +20,8 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
-import java.util.Date
 import java.util.TreeSet
+import kotlin.time.Instant
 
 /** Everything that reads or changes to-dos shares this one instance. */
 interface ToDoRepository {
@@ -206,7 +206,7 @@ private class DefaultToDoRepository(
                 mToDoDao.therePrayerToDosOnDay(
                     prayerCategory, date.day, date.toDoMonth, date.year
                 )
-            if (!therePrayerToDosOnDay && isAfter(date, settings.generatePrayerToDosAfter)) {
+            if (!therePrayerToDosOnDay && date.startOfDay > settings.generatePrayerToDosAfter) {
                 mToDoDao.insertToDosList(getPrayerToDos(settings, date))
             }
         }
@@ -258,8 +258,8 @@ private class DefaultToDoRepository(
             date, settings.enablePrayerTimeAlertsFor, settings.prayerTimeOffsetsInMinutes
         )
 
-    private fun isAfter(date: LocalDate, instant: Date): Boolean =
-        date.atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds() > instant.time
+    private val LocalDate.startOfDay: Instant
+        get() = atStartOfDayIn(TimeZone.currentSystemDefault())
 
     private val LocalDate.weekDayNumber: String
         get() = dayOfWeek.toDoDay.toString()

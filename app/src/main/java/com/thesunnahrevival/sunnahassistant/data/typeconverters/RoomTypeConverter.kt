@@ -5,7 +5,8 @@ import androidx.room.TypeConverter
 import com.thesunnahrevival.sunnahassistant.data.model.entity.CalculationMethod
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Madhab
-import java.util.*
+import java.util.TreeSet
+import kotlin.time.Instant
 
 class RoomTypeConverter {
     @TypeConverter
@@ -80,10 +81,10 @@ class RoomTypeConverter {
     }
 
     @TypeConverter
-    fun fromDate(date: Date) = date.time
+    fun fromInstant(instant: Instant): Long = instant.toEpochMilliseconds()
 
     @TypeConverter
-    fun toDate(dateInMilliseconds: Long) = Date(dateInMilliseconds)
+    fun toInstant(timeInMilliseconds: Long): Instant = Instant.fromEpochMilliseconds(timeInMilliseconds)
 
     @TypeConverter
     fun fromBooleanArray(array: BooleanArray): String {

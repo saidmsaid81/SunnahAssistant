@@ -5,7 +5,9 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.thesunnahrevival.sunnahassistant.BuildConfig
-import java.util.*
+import com.thesunnahrevival.sunnahassistant.utilities.currentInstant
+import java.util.TreeSet
+import kotlin.time.Instant
 
 @Entity(tableName = "app_settings")
 data class AppSettings(
@@ -43,7 +45,7 @@ data class AppSettings(
     var useReliableAlarms: Boolean = true,
     var numberOfLaunches: Int = 0,
     var shareAnonymousUsageData: Boolean = true,
-    @ColumnInfo(name = "generatePrayerRemindersAfter") var generatePrayerToDosAfter: Date = Date(),
+    @ColumnInfo(name = "generatePrayerRemindersAfter") var generatePrayerToDosAfter: Instant = currentInstant(),
     var includeHijriDateInCalendar: Boolean = true,
     @ColumnInfo(defaultValue = "0")
     var hideDownloadFilePrompt: Boolean = false,
