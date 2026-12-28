@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private const val INTRO_KEY = "listen-and-recite-intro"
 private const val SEEN = 1
@@ -22,6 +24,8 @@ class NewFeatureGuide(
 ) {
     /** Known before the flag has been saved. */
     private val isIntroSeen = MutableStateFlow(false)
+
+    private val tipMutex = Mutex()
 
     /** True for everyone who has not seen the intro, so also before the first setup. */
     val isIntroDue: Flow<Boolean> = combine(
@@ -39,12 +43,20 @@ class NewFeatureGuide(
         QuranFeature.entries.firstOrNull { getTipViews(it) < MAX_TIP_VIEWS }
 
     fun onTipShown(feature: QuranFeature) {
-        applicationScope.launch { flagRepository.setFlag(feature.tipKey, getTipViews(feature) + 1) }
+        updateTipViews(feature) { it + 1 }
     }
 
     /** The user has closed the tip, or has opened the feature. */
     fun finishTip(feature: QuranFeature) {
-        applicationScope.launch { flagRepository.setFlag(feature.tipKey, MAX_TIP_VIEWS) }
+        updateTipViews(feature) { MAX_TIP_VIEWS }
+    }
+
+    private fun updateTipViews(feature: QuranFeature, getNewViews: (views: Int) -> Int) {
+        applicationScope.launch {
+            tipMutex.withLock {
+                flagRepository.setFlag(feature.tipKey, getNewViews(getTipViews(feature)))
+            }
+        }
     }
 
     private suspend fun getTipViews(feature: QuranFeature) =

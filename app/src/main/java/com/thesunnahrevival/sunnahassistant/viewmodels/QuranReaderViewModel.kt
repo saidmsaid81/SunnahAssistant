@@ -52,7 +52,7 @@ class QuranReaderViewModel(
     private var requestedFeature: QuranFeature? =
         savedStateHandle.remove<String>(ARG_FEATURE)?.let(QuranFeature::valueOf)
 
-    /** The user came here to try a feature, so nothing else should ask for attention. */
+    /** The user came here to try a feature, so nothing else is offered during this visit. */
     val isOpenedForFeature = requestedFeature != null
 
     /** The feature that is pointed at. */
@@ -60,6 +60,7 @@ class QuranReaderViewModel(
     val tip: StateFlow<QuranFeature?> = _tip.asStateFlow()
 
     private var isTipChosen = isOpenedForFeature
+    private var isTipCounted = false
 
     /** The feature that the reader was asked to open, only the first time it is called. */
     fun takeRequestedFeature(): QuranFeature? = requestedFeature.also { requestedFeature = null }
@@ -69,10 +70,15 @@ class QuranReaderViewModel(
         if (isTipChosen) return
         isTipChosen = true
         if (!hasSeenTapTutorial() || !hasSeenLongPressTutorial()) return
-        newFeatureGuide.getDueTip()?.let { feature ->
-            _tip.value = feature
-            newFeatureGuide.onTipShown(feature)
-        }
+        _tip.value = newFeatureGuide.getDueTip()
+    }
+
+    /** Counts once in each visit, and not while another dock hides the tip. */
+    fun onTipVisible() {
+        val feature = _tip.value ?: return
+        if (isTipCounted) return
+        isTipCounted = true
+        newFeatureGuide.onTipShown(feature)
     }
 
     /** The user has closed the tip, or has opened [feature]. */

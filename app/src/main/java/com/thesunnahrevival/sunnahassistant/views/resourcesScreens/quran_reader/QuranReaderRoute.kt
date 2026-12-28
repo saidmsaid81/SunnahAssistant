@@ -69,20 +69,6 @@ fun QuranReaderRoute(
     val insets by rememberReaderInsets(systemBarHeights, uiState.isImmersive)
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
-    fun openFeature(feature: QuranFeature) {
-        if (!uiState.isQuranDataReady) return
-        viewModel.finishTip(feature)
-        when (feature) {
-            QuranFeature.LISTEN -> audioViewModel.openSheet(uiState.currentPage)
-            QuranFeature.RECITE -> recitationViewModel.openSheet(uiState.currentPage)
-        }
-    }
-
-    val tip by viewModel.tip.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel, uiState.isQuranDataReady) {
-        if (uiState.isQuranDataReady) viewModel.takeRequestedFeature()?.let(::openFeature)
-    }
-
     val context = LocalContext.current
     val nextActionHandler = remember(context, nextActionViewModel, nextActionNavigation) {
         ResourcesNextActionHandler(
@@ -99,6 +85,25 @@ fun QuranReaderRoute(
     val playback = audioUiState.playback
     val recitationUiState by recitationViewModel.uiState.collectAsStateWithLifecycle()
     val recitation = recitationUiState.ongoing?.takeUnless { recitationUiState.isFinished }
+
+    fun openFeature(feature: QuranFeature) {
+        if (!uiState.isQuranDataReady) return
+        viewModel.finishTip(feature)
+        when (feature) {
+            QuranFeature.LISTEN -> audioViewModel.openSheet(uiState.currentPage)
+            QuranFeature.RECITE -> recitationViewModel.openSheet(uiState.currentPage)
+        }
+    }
+
+    val tip by viewModel.tip.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel, uiState.isQuranDataReady) {
+        if (uiState.isQuranDataReady) viewModel.takeRequestedFeature()?.let(::openFeature)
+    }
+
+    val isTipVisible = tip != null && playback == null && recitation == null && !uiState.isImmersive
+    LaunchedEffect(viewModel, isTipVisible) {
+        if (isTipVisible) viewModel.onTipVisible()
+    }
 
     CancelNotificationEffect(notificationId)
     PlayingAyahEffect(state, playback)
@@ -188,6 +193,7 @@ fun QuranReaderRoute(
     )
 
     fun closeTranslationToListen() {
+        viewModel.finishTip(QuranFeature.LISTEN)
         state.closeAyahTranslation()
         state.leaveImmersiveMode()
         state.followAudio()

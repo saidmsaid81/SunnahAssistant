@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
@@ -63,7 +62,9 @@ fun NewFeaturesScreen(
     val features = QuranFeature.entries
     val pagerState = rememberPagerState { features.size }
     val scope = rememberCoroutineScope()
-    val isLastPage = pagerState.currentPage == features.lastIndex
+    // Changes when the scroll has ended, so that a second tap on Next does not close the last page.
+    val page = pagerState.settledPage
+    val isLastPage = page == features.lastIndex
 
     Surface(color = MaterialTheme.extendedColors.screenBackground) {
         Column(
@@ -80,7 +81,7 @@ fun NewFeaturesScreen(
                     .widthIn(max = ContentMaxWidth)
                     .padding(horizontal = 24.dp, vertical = 12.dp)
             ) {
-                val feature = features[pagerState.currentPage]
+                val feature = features[page]
                 PrimaryButton(stringResource(feature.tryLabel), onClick = { onTryClick(feature) })
                 LinkButton(
                     text = stringResource(if (isLastPage) R.string.go_to_today else R.string.next),
@@ -88,7 +89,7 @@ fun NewFeaturesScreen(
                         if (isLastPage) {
                             onGoToTodayClick()
                         } else {
-                            scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                            scope.launch { pagerState.animateScrollToPage(page + 1) }
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
