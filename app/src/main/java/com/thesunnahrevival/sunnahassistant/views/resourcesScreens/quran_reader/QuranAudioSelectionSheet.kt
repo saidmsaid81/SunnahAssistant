@@ -280,8 +280,8 @@ private fun ColumnScope.RangeContent(content: @Composable ColumnScope.() -> Unit
 )
 
 /**
- * The number can be typed, because there are too many pages to step through. While typing it may be
- * out of the [range], or 0 when the field is empty.
+ * The number can be typed, because there are too many pages to step through. It is 0 while the field
+ * is empty. Without a [description] the limits are shown.
  */
 @Composable
 private fun NumberRow(
@@ -294,9 +294,12 @@ private fun NumberRow(
     val label = stringResource(title)
     Column(modifier = Modifier.weight(1f)) {
         Text(text = label, color = MaterialTheme.extendedColors.textPrimary, fontSize = 16.sp)
-        if (description != null && number in range) {
-            Text(text = description, color = MaterialTheme.extendedColors.textSecondary, fontSize = 13.sp)
-        }
+        Text(
+            text = description?.takeIf { number in range }
+                ?: "${formatNumber(range.first)} – ${formatNumber(range.last)}",
+            color = MaterialTheme.extendedColors.textSecondary,
+            fontSize = 13.sp
+        )
     }
     StepButton(Icons.Filled.Remove, R.string.audio_decrease, number > range.first) {
         onNumberChange((number - 1).coerceIn(range))
@@ -314,7 +317,7 @@ private fun NumberField(number: Int, range: IntRange, label: String, onNumberCha
         value = if (number == 0) "" else number.toString(),
         onValueChange = { text ->
             val digits = text.filter { it.isDigit() }.take(range.last.toString().length)
-            onNumberChange(digits.toIntOrNull() ?: 0)
+            onNumberChange((digits.toIntOrNull() ?: 0).coerceAtMost(range.last))
         },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
