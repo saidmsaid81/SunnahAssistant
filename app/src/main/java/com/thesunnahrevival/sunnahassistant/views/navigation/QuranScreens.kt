@@ -32,6 +32,7 @@ internal fun NavGraphBuilder.quranScreens(app: AppState) {
                 audioViewModel = injectedViewModel(),
                 downloadFileViewModel = injectedViewModel(),
                 nextActionViewModel = injectedViewModel(),
+                reportMistakeViewModel = injectedViewModel(),
                 notificationId = getNumber(NOTIFICATION_ID),
                 onOpenPageTranslation = { navigator.open(Screen.PAGE_TRANSLATION) },
                 onOpenSurahList = navigator::openOrReturnToSurahList,
@@ -87,6 +88,7 @@ internal fun NavGraphBuilder.quranScreens(app: AppState) {
                 settingsViewModel = injectedViewModel(),
                 session = app.quranSession,
                 viewModel = injectedViewModel(),
+                reportMistakeViewModel = injectedViewModel(),
                 onTitleChange = { title = it }
             )
         }

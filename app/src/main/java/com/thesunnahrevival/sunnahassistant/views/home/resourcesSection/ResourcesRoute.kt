@@ -9,14 +9,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
+import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackKind
+import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackTopic
 import com.thesunnahrevival.sunnahassistant.data.model.dto.TrainingSection
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarChapterRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadSheet
+import com.thesunnahrevival.sunnahassistant.viewmodels.FeedbackCardViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
+import com.thesunnahrevival.sunnahassistant.views.feedback.rememberFeedbackCard
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.DownloadFileSheetHost
 
 @Composable
@@ -25,8 +29,11 @@ fun ResourcesRoute(
     quranSession: QuranSession,
     viewModel: ResourcesViewModel,
     downloadFileViewModel: DownloadFileViewModel,
+    feedbackCardViewModel: FeedbackCardViewModel,
     onNavigate: (AppDestination) -> Unit,
-    onOpenAdhkaarChapter: (chapterId: Int) -> Unit
+    onOpenAdhkaarChapter: (chapterId: Int) -> Unit,
+    onOpenFeedback: (FeedbackKind, FeedbackTopic?) -> Unit,
+    onOpenFeedbackIdeas: () -> Unit
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
@@ -39,6 +46,12 @@ fun ResourcesRoute(
 
     ResourcesScreen(
         resourcesUIState = uiState,
+        feedbackCard = rememberFeedbackCard(
+            viewModel = feedbackCardViewModel,
+            onOpenForm = onOpenFeedback,
+            onOpenIdeas = onOpenFeedbackIdeas,
+            isOnlyAboutQuran = true
+        ),
         surahItemOnClick = { surah ->
             quranSession.updateCurrentPage(surah.startPage)
             viewModel.onTrainingActionCompleted(TrainingSection.QURAN_RESOURCE_SECTION)

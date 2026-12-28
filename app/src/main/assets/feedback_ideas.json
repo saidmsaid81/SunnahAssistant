@@ -1,0 +1,53 @@
+{
+  "ideas": [
+    {
+      "code": "tracker",
+      "text": {
+        "en": "See my prayers, Quran and fasting by week and month",
+        "ar": "متابعة صلواتي وقراءتي وصيامي كل أسبوع وشهر"
+      }
+    },
+    {
+      "code": "alarms",
+      "text": {
+        "en": "Alarms for Fajr, tahajjud and suhur",
+        "ar": "منبهات للفجر والتهجد والسحور"
+      }
+    },
+    {
+      "code": "adhkaar_audio",
+      "text": {
+        "en": "Listen to the adhkaar",
+        "ar": "الاستماع إلى الأذكار"
+      }
+    },
+    {
+      "code": "several_times_a_day",
+      "text": {
+        "en": "One to-do several times a day",
+        "ar": "مهمة واحدة عدة مرات في اليوم"
+      }
+    },
+    {
+      "code": "widgets",
+      "text": {
+        "en": "Better home screen widgets",
+        "ar": "أدوات أفضل للشاشة الرئيسية"
+      }
+    },
+    {
+      "code": "phone_calendar",
+      "text": {
+        "en": "Prayer times in my phone's calendar",
+        "ar": "أوقات الصلاة في تقويم الهاتف"
+      }
+    },
+    {
+      "code": "salah_page",
+      "text": {
+        "en": "One page for everything about salah",
+        "ar": "صفحة واحدة لكل ما يخص الصلاة"
+      }
+    }
+  ]
+}

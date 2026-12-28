@@ -33,8 +33,7 @@ fun CalendarRoute(
     toDoSession: ToDoSession,
     settingsViewModel: SettingsViewModel,
     onNavigate: (AppDestination) -> Unit,
-    onRead: (HabitReading) -> Unit,
-    onOpenWebView: (link: String) -> Unit
+    onRead: (HabitReading) -> Unit
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val filter by toDoListViewModel.filter.collectAsState()
@@ -58,9 +57,7 @@ fun CalendarRoute(
             selectedDateText = remember(selectedDate, includeHijriDate) {
                 generateDateText(selectedDate, includeHijriDate)
             },
-            banner = rememberAppBanner(
-                appViewModel, listOf(AppBannerType.FIX_NOTIFICATIONS), onOpenWebView
-            ),
+            banner = rememberAppBanner(appViewModel, listOf(AppBannerType.FIX_NOTIFICATIONS)),
             calendarSelectedDate = clampCalendarDate(selectedDate, today),
             calendarToday = today,
             includeHijriDateInCalendar = settings?.includeHijriDateInCalendar ?: true,

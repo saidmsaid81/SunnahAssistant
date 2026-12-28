@@ -19,7 +19,9 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.viewmodels.PageTranslationViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
+import com.thesunnahrevival.sunnahassistant.viewmodels.ReportMistakeViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
+import com.thesunnahrevival.sunnahassistant.views.feedback.ReportMistakeSheetHost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -31,6 +33,7 @@ fun PageTranslationRoute(
     settingsViewModel: SettingsViewModel,
     session: QuranSession,
     viewModel: PageTranslationViewModel,
+    reportMistakeViewModel: ReportMistakeViewModel,
     onTitleChange: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -74,8 +77,10 @@ fun PageTranslationRoute(
                 viewModel.toggleAyahBookmark(ayah.id)
                 bookmarksRevision++
             }
-        }
+        },
+        onReportClick = reportMistakeViewModel::open
     )
+    ReportMistakeSheetHost(reportMistakeViewModel)
 }
 
 /** The surah is read after the page changes, so the title only changes when both are known. */

@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FullAyahDetails
+import com.thesunnahrevival.sunnahassistant.data.model.dto.ReportedPassage
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Ayah
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Footnote
@@ -42,7 +43,8 @@ fun PageTranslationScreen(
     onUpdateTranslation: (Translation) -> Unit,
     onTranslationToggle: (Translation) -> Unit,
     onFootnoteClick: (ayahTranslationId: Int, footnoteNumber: Int) -> Unit,
-    onBookmarkClick: (Ayah) -> Unit
+    onBookmarkClick: (Ayah) -> Unit,
+    onReportClick: (ReportedPassage) -> Unit
 ) {
     val isDropdownExpanded = remember { mutableStateOf(false) }
     val currentLoadAyahs by rememberUpdatedState(loadAyahs)
@@ -102,7 +104,8 @@ fun PageTranslationScreen(
                         arabicTextFontSize = settings.arabicTextFontSize,
                         translationTextFontSize = settings.translationTextFontSize,
                         footnoteTextFontSize = settings.footnoteTextFontSize,
-                        onBookmark = { onBookmarkClick(ayah.ayah) }
+                        onBookmark = { onBookmarkClick(ayah.ayah) },
+                        onReportClick = onReportClick
                     )
                 }
 

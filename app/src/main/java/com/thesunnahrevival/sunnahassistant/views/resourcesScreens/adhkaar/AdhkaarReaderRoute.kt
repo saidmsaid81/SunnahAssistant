@@ -22,12 +22,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.ReportedPassage
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
+import com.thesunnahrevival.sunnahassistant.viewmodels.ReportMistakeViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
+import com.thesunnahrevival.sunnahassistant.views.feedback.ReportMistakeSheetHost
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.NextActionNavigation
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionHandler
 import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
@@ -47,6 +50,7 @@ fun AdhkaarReaderRoute(
     settingsViewModel: SettingsViewModel,
     quranSession: QuranSession,
     viewModel: AdhkaarViewModel,
+    reportMistakeViewModel: ReportMistakeViewModel,
     initialChapterId: Int,
     scrollToItemId: Int?,
     notificationId: Int?,
@@ -85,9 +89,11 @@ fun AdhkaarReaderRoute(
             chapterId = chapterId,
             scrollToItemId = scrollToItemId.takeIf { chapterId == initialChapterId },
             settings = settings,
+            onReportClick = reportMistakeViewModel::open,
             onNextActionClick = nextActionHandler::onActionClick
         )
     }
+    ReportMistakeSheetHost(reportMistakeViewModel)
 }
 
 @Composable
@@ -96,6 +102,7 @@ private fun AdhkaarChapterPage(
     chapterId: Int,
     scrollToItemId: Int?,
     settings: AppSettings?,
+    onReportClick: (ReportedPassage) -> Unit,
     onNextActionClick: (NextAction) -> Unit
 ) {
     val uiState by remember(viewModel, chapterId) { viewModel.getAdhkaarItemsByChapterId(chapterId) }
@@ -114,6 +121,7 @@ private fun AdhkaarChapterPage(
         onBookmarkClick = { group ->
             viewModel.setBookmarks(items = group.items, shouldBookmark = !group.bookmarked)
         },
+        onReportClick = onReportClick,
         onNextActionClick = onNextActionClick,
         onUndoClick = { viewModel.setToDoComplete(it.toDoId, it.date, isComplete = false) }
     )

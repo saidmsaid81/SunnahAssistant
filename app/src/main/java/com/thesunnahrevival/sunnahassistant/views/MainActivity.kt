@@ -343,8 +343,9 @@ class MainActivity : AppCompatActivity(), AppActions {
         }
     }
 
-    private fun askForSupport() {
-        when (Random.nextInt(1, 5)) {
+    private suspend fun askForSupport() {
+        if (appViewModel.isFeedbackQuestionDue()) return
+        when (Random.nextInt(1, 4)) {
             1 -> appViewModel.showBanner(
                 if (Locale.getDefault().language in SUPPORTED_LOCALES) {
                     AppBannerType.SHARE_APP
@@ -352,9 +353,8 @@ class MainActivity : AppCompatActivity(), AppActions {
                     AppBannerType.HELP_TRANSLATE
                 }
             )
-            2 -> appViewModel.showBanner(AppBannerType.SEND_FEEDBACK)
-            3 -> appViewModel.showBanner(AppBannerType.SHARE_APP)
-            4 -> requestReview()
+            2 -> appViewModel.showBanner(AppBannerType.SHARE_APP)
+            3 -> requestReview()
         }
     }
 

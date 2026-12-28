@@ -11,6 +11,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.ADHKAAR_CHAPTER_FROM_NOTIF
 import com.thesunnahrevival.sunnahassistant.utilities.NOTIFICATION_ID
 import com.thesunnahrevival.sunnahassistant.utilities.QURAN_PAGE_FROM_NOTIFICATION
 import com.thesunnahrevival.sunnahassistant.viewmodels.BackupRestoreViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.FeedbackFormViewModel
 import com.thesunnahrevival.sunnahassistant.views.settings.SettingsDestination
 import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 
@@ -55,6 +56,12 @@ internal enum class Screen(
             optionalNumber(ARG_PREDEFINED_TO_DO_ID)
         )
     ),
+
+    FEEDBACK(
+        "feedback", "FeedbackScreen", R.string.send_feedback,
+        listOf(optionalText(FeedbackFormViewModel.ARG_KIND), optionalText(FeedbackFormViewModel.ARG_TOPIC))
+    ),
+    FEEDBACK_IDEAS("feedback_ideas", "FeedbackIdeasScreen", R.string.feedback_ideas),
 
     SETTINGS("settings", "SettingsListFragment", R.string.settings),
     HIJRI_DATE_SETTINGS(
@@ -125,6 +132,12 @@ private fun buildRoute(path: String, values: List<Pair<String, String>>): String
 private fun optionalNumber(name: String) = navArgument(name) {
     type = NavType.IntType
     defaultValue = NO_NUMBER
+}
+
+private fun optionalText(name: String) = navArgument(name) {
+    type = NavType.StringType
+    nullable = true
+    defaultValue = null
 }
 
 internal val AppTab.screen: Screen

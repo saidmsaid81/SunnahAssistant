@@ -15,6 +15,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FullAyahDetails
+import com.thesunnahrevival.sunnahassistant.data.model.dto.ReportedPassage
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Footnote
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Translation
 import com.thesunnahrevival.sunnahassistant.viewmodels.TranslationViewModel
@@ -59,8 +60,13 @@ fun AyahTranslation(
     arabicTextFontSize: Int = 18,
     translationTextFontSize: Int = 16,
     footnoteTextFontSize: Int = 12,
-    onBookmark: () -> Unit
+    onBookmark: () -> Unit,
+    onReportClick: (ReportedPassage) -> Unit
 ) {
+    val surah = ayahFullDetail.surah
+    val ayahReference = "${surah.id}:${ayahFullDetail.ayah.number}"
+    val textToShare = getAyahText(ayahFullDetail, selectedTranslations, surah.id.toString())
+    val surahName = getSurahName(surah)
     val translationTexts = ayahFullDetail.ayahTranslations
         .map { (ayahTranslation, translation) ->
             TranslationText(
@@ -108,12 +114,23 @@ fun AyahTranslation(
     ArabicTextWithTranslation(
         context = LocalContext.current,
         index = index,
-        sectionMarker = "${ayahFullDetail.surah.id}:${ayahFullDetail.ayah.number}",
+        sectionMarker = ayahReference,
         arabicText = ayahFullDetail.ayah.arabicText,
         translationTexts = translationTexts,
-        textToShare = getAyahText(ayahFullDetail, selectedTranslations, ayahFullDetail.surah.id.toString()),
+        textToShare = textToShare,
         bookmarked = ayahFullDetail.ayah.bookmarked,
         onBookmarkClick = { onBookmark() },
+        onReportClick = {
+            onReportClick(
+                ReportedPassage(
+                    title = "$surahName $ayahReference",
+                    reference = "Quran $ayahReference",
+                    arabicText = ayahFullDetail.ayah.arabicText,
+                    content = textToShare,
+                    hasTranslation = ayahFullDetail.ayahTranslations.isNotEmpty()
+                )
+            )
+        },
         arabicTextFontSize = arabicTextFontSize,
         translationTextFontSize = translationTextFontSize,
         footnoteTextFontSize = footnoteTextFontSize

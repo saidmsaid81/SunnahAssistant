@@ -216,7 +216,7 @@ fun AboutAppScreen(
     onWebsiteClick: () -> Unit,
     onShareClick: () -> Unit,
     onRateClick: () -> Unit,
-    onContactClick: () -> Unit,
+    onFeedbackClick: () -> Unit,
     onHelpTranslateClick: () -> Unit,
     onPrivacyPolicyClick: () -> Unit,
     onOssLicensesClick: () -> Unit
@@ -293,7 +293,7 @@ fun AboutAppScreen(
                             sizes = sizes,
                             onShareClick = onShareClick,
                             onRateClick = onRateClick,
-                            onContactClick = onContactClick
+                            onFeedbackClick = onFeedbackClick
                         )
 
                         OverviewInfoCard(
@@ -589,7 +589,7 @@ private fun QuickActionsRow(
     sizes: AboutSizes,
     onShareClick: () -> Unit,
     onRateClick: () -> Unit,
-    onContactClick: () -> Unit
+    onFeedbackClick: () -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -611,9 +611,9 @@ private fun QuickActionsRow(
         )
         QuickActionPill(
             icon = Icons.Outlined.Email,
-            label = stringResource(R.string.about_action_contact),
+            label = stringResource(R.string.about_action_feedback),
             verticalPadding = sizes.actionPadding,
-            onClick = onContactClick,
+            onClick = onFeedbackClick,
             modifier = Modifier.weight(1f)
         )
     }

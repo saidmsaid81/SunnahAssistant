@@ -1,7 +1,10 @@
 package com.thesunnahrevival.sunnahassistant.di
 
 import android.content.Context
+import android.os.Build
+import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.SavedStateHandle
+import com.thesunnahrevival.sunnahassistant.BuildConfig
 import com.thesunnahrevival.sunnahassistant.audio.DefaultQuranAudioRepository
 import com.thesunnahrevival.sunnahassistant.audio.FileQuranAudioFiles
 import com.thesunnahrevival.sunnahassistant.audio.LocalizedTrackTexts
@@ -10,6 +13,8 @@ import com.thesunnahrevival.sunnahassistant.audio.QuranAudioController
 import com.thesunnahrevival.sunnahassistant.audio.QuranAudioDownloads
 import com.thesunnahrevival.sunnahassistant.audio.QuranAudioFiles
 import com.thesunnahrevival.sunnahassistant.audio.QuranAudioRepository
+import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackBatch
+import com.thesunnahrevival.sunnahassistant.data.remote.FeedbackApi
 import com.thesunnahrevival.sunnahassistant.data.remote.GeocodingInterface
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarChapterRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarItemRepository
@@ -17,10 +22,13 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNe
 import com.thesunnahrevival.sunnahassistant.data.repositories.BackupRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.BookmarksRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DailyHadithRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.DefaultFeedbackRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DefaultLocationRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DefaultStoredNamesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DefaultToDoTemplateRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DownloadFileRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.FeedbackPrompter
+import com.thesunnahrevival.sunnahassistant.data.repositories.FeedbackRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.FirstRunGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.LocationRepository
@@ -57,6 +65,9 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.CategoriesViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DailyHadithViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DefaultQuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.FeedbackCardViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.FeedbackFormViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.FeedbackIdeasViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.HabitsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.MalformedToDosViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.PageTranslationViewModel
@@ -64,6 +75,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.PrayerTimeSettingsViewMod
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranAudioViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranReaderViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
+import com.thesunnahrevival.sunnahassistant.viewmodels.ReportMistakeViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsListViewModel
@@ -76,18 +88,22 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.WelcomeViewModel
 import com.thesunnahrevival.sunnahassistant.workers.AudioDownloadWorker
+import com.thesunnahrevival.sunnahassistant.workers.FeedbackWorker
 import com.thesunnahrevival.sunnahassistant.workers.QuranDownloader
 import com.thesunnahrevival.sunnahassistant.workers.WorkManagerQuranDownloader
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.map
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.parameter.parametersOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
+
+private val Context.feedbackDataStore by preferencesDataStore(name = "feedback")
 
 /** For work that must be finished when its screen is already closed. */
 private val APPLICATION_SCOPE = named("applicationScope")
@@ -120,6 +136,31 @@ private fun dataModule(applicationContext: Context) = module {
     single { BookmarksRepository.getInstance(applicationContext) }
     single { DailyHadithRepository.getInstance(applicationContext) }
     single { DownloadFileRepository.getInstance(applicationContext) }
+    single<FeedbackRepository> {
+        DefaultFeedbackRepository(
+            dataStore = applicationContext.feedbackDataStore,
+            api = retrofit.create(FeedbackApi::class.java),
+            readBundledIdeas = {
+                applicationContext.assets.open("feedback_ideas.json").bufferedReader().use { it.readText() }
+            },
+            createBatch = { installId, entries ->
+                FeedbackBatch(
+                    installId = installId,
+                    appVersion = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                    androidVersion = Build.VERSION.RELEASE,
+                    device = "${Build.MANUFACTURER} ${Build.MODEL}",
+                    language = applicationContext.getLocale().language,
+                    isTest = BuildConfig.BUILD_TYPE != "release",
+                    entries = entries
+                )
+            },
+            appVersionCode = BuildConfig.VERSION_CODE,
+            startSending = { FeedbackWorker.start(applicationContext) },
+            applicationScope = get(APPLICATION_SCOPE),
+            ioDispatcher = get()
+        )
+    }
+    single { FeedbackPrompter(get(), BuildConfig.VERSION_CODE, get(APPLICATION_SCOPE)) }
     single { FirstRunGuide(get(), get(APPLICATION_SCOPE)) }
     single { FlagRepository.getInstance(applicationContext) }
     single<GeocodingInterface> { retrofit.create(GeocodingInterface::class.java) }
@@ -161,7 +202,9 @@ private fun audioModule(applicationContext: Context) = module {
             audioFiles = get(),
             texts = LocalizedTrackTexts(applicationContext),
             isOffline = get<NetworkManager>()::isOffline
-        )
+        ).also { controller ->
+            get<FeedbackPrompter>().watchListening(controller.playback.map { it?.status })
+        }
     }
 }
 
@@ -188,6 +231,8 @@ private val viewModelModule = module {
             toDoRepository = get(),
             storedNamesRepository = get(),
             reminderScheduler = get(),
+            feedbackRepository = get(),
+            feedbackPrompter = get(),
             toDoSession = get(),
             createQuranSession = { scope -> get { parametersOf(scope) } },
             ioDispatcher = get(),
@@ -200,6 +245,9 @@ private val viewModelModule = module {
     factoryOf(::CategoriesViewModel)
     factoryOf(::DailyHadithViewModel)
     factoryOf(::DownloadFileViewModel)
+    factoryOf(::FeedbackCardViewModel)
+    factoryOf(::FeedbackFormViewModel)
+    factoryOf(::FeedbackIdeasViewModel)
     factoryOf(::HabitsViewModel)
     factoryOf(::MalformedToDosViewModel)
     factoryOf(::PageTranslationViewModel)
@@ -210,6 +258,7 @@ private val viewModelModule = module {
     }
     factoryOf(::QuranAudioViewModel)
     factoryOf(::QuranReaderViewModel)
+    factoryOf(::ReportMistakeViewModel)
     factoryOf(::ResourcesNextActionViewModel)
     factoryOf(::ResourcesViewModel)
     factoryOf(::SettingsListViewModel)
@@ -218,7 +267,9 @@ private val viewModelModule = module {
     factory { (savedState: SavedStateHandle, session: ToDoSession) ->
         ToDoDetailsViewModel(savedState, session, get(), get())
     }
-    factory { (session: ToDoSession) -> ToDoListViewModel(session, get(), get(), get(), get()) }
+    factory { (session: ToDoSession) ->
+        ToDoListViewModel(session, get(), get(), get(), get(), get())
+    }
     factoryOf(::TipsViewModel)
     factoryOf(::TodayViewModel)
     factoryOf(::WelcomeViewModel)

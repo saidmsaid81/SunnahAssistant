@@ -15,20 +15,15 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppViewModel
 import com.thesunnahrevival.sunnahassistant.views.shareApp
 import com.thesunnahrevival.sunnahassistant.views.translateLink
-import com.thesunnahrevival.sunnahassistant.views.utilities.rememberLinkOpener
 import java.util.Locale
-
-private const val FEEDBACK_FORM_URL = "https://forms.gle/78xZW7hqSE6SS4Ko6"
 
 /** The banner to show, if it is one of [allowedTypes]. */
 @Composable
 fun rememberAppBanner(
     appViewModel: AppViewModel,
-    allowedTypes: Collection<AppBannerType>,
-    onOpenWebView: (link: String) -> Unit
+    allowedTypes: Collection<AppBannerType>
 ): AppBannerState? {
     val context = LocalContext.current
-    val openLink = rememberLinkOpener(onOpenWebView)
     val type by appViewModel.banner.collectAsState()
 
     LaunchedEffect(appViewModel, context) {
@@ -54,17 +49,6 @@ fun rememberAppBanner(
             negativeLabel = stringResource(R.string.dismiss),
             onPositiveClick = {
                 translateLink(context)
-                appViewModel.dismissBanner()
-            },
-            onNegativeClick = appViewModel::dismissBanner
-        )
-        AppBannerType.SEND_FEEDBACK -> AppBannerState(
-            message = stringResource(R.string.help_improve_app),
-            iconRes = R.drawable.feedback,
-            positiveLabel = stringResource(R.string.send_feedback),
-            negativeLabel = stringResource(R.string.dismiss),
-            onPositiveClick = {
-                openLink(FEEDBACK_FORM_URL)
                 appViewModel.dismissBanner()
             },
             onNegativeClick = appViewModel::dismissBanner

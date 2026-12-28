@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.ReportedPassage
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNextActionRepository.AdhkaarNextActions
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNextActionRepository.CompletedHabit
@@ -76,6 +77,7 @@ fun AdhkaarReaderPage(
     settings: AppSettings?,
     listState: LazyListState,
     onBookmarkClick: (AdhkaarDisplayGroup) -> Unit,
+    onReportClick: (ReportedPassage) -> Unit,
     onNextActionClick: (NextAction) -> Unit,
     onUndoClick: (CompletedHabit) -> Unit
 ) {
@@ -103,7 +105,8 @@ fun AdhkaarReaderPage(
                 groupIndex = index,
                 chapterName = chapterName,
                 settings = settings,
-                onBookmarkClick = { onBookmarkClick(group) }
+                onBookmarkClick = { onBookmarkClick(group) },
+                onReportClick = onReportClick
             )
         }
 
@@ -143,7 +146,8 @@ private fun AdhkaarGroup(
     groupIndex: Int,
     chapterName: String,
     settings: AppSettings,
-    onBookmarkClick: () -> Unit
+    onBookmarkClick: () -> Unit,
+    onReportClick: (ReportedPassage) -> Unit
 ) {
     val context = LocalContext.current
     // The frequency is taken from the English text, which is not shown in Arabic.
@@ -174,6 +178,9 @@ private fun AdhkaarGroup(
             textToShare = textToShare,
             bookmarked = group.bookmarked,
             onBookmarkClick = onBookmarkClick,
+            onReportClick = {
+                onReportClick(createReportedPassage(chapterName, group, content = textToShare))
+            },
             arabicTextFontSize = settings.arabicTextFontSize,
             translationTextFontSize = settings.translationTextFontSize,
             footnoteTextFontSize = settings.footnoteTextFontSize,
@@ -183,6 +190,15 @@ private fun AdhkaarGroup(
         )
     }
 }
+
+private fun createReportedPassage(chapterName: String, group: AdhkaarDisplayGroup, content: String) =
+    ReportedPassage(
+        title = chapterName,
+        reference = "Adhkaar ${group.itemIds.joinToString()}: $chapterName",
+        arabicText = group.items.firstNotNullOfOrNull { it.arabicText }.orEmpty(),
+        content = content,
+        hasTranslation = group.items.any { it.englishText != null }
+    )
 
 @Composable
 private fun getTranslationText(item: AdhkaarDisplayItem, reference: String?): TranslationText? {

@@ -29,35 +29,6 @@ import kotlin.math.pow
 import kotlin.math.round
 
 
-fun generateEmailIntent(): Intent {
-    val intent = Intent(Intent.ACTION_SENDTO)
-    intent.data = Uri.parse("mailto:")
-    intent.putExtra(Intent.EXTRA_EMAIL, arrayOf(SUPPORT_EMAIL))
-    intent.putExtra(
-        Intent.EXTRA_SUBJECT,
-        "Sunnah Assistant App - Version ${BuildConfig.VERSION_NAME}"
-    )
-    intent.putExtra(Intent.EXTRA_TEXT, emailText)
-    return intent
-}
-
-private val emailText: String
-    get() = """
-        Please write your feedback below in English
-
-
-
-
-
-        Additional Info
-        App Name: Sunnah Assistant
-        App Version: ${BuildConfig.VERSION_NAME}
-        Brand: ${Build.BRAND}
-        Model: ${Build.MODEL}
-        Android Version: ${Build.VERSION.RELEASE}
-        Device Language: ${Locale.getDefault().language}
-        """.trimIndent()
-
 fun openPlayStore(context: Context, appPackageName: String) {
     try {
         context.startActivity(

@@ -52,6 +52,7 @@ internal fun NavGraphBuilder.adhkaarScreens(app: AppState) {
                 settingsViewModel = injectedViewModel(),
                 quranSession = app.quranSession,
                 viewModel = injectedViewModel(),
+                reportMistakeViewModel = injectedViewModel(),
                 initialChapterId = getNumber(ARG_CHAPTER_ID) ?: 1,
                 scrollToItemId = getNumber(ARG_SCROLL_TO_ITEM_ID),
                 notificationId = getNumber(NOTIFICATION_ID),

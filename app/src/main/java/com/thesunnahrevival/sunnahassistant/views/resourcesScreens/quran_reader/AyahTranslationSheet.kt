@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FullAyahDetails
+import com.thesunnahrevival.sunnahassistant.data.model.dto.ReportedPassage
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Footnote
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Translation
@@ -63,6 +64,7 @@ fun AyahTranslationSheet(
     onPreviousClick: () -> Unit,
     onPlayFromHereClick: () -> Unit,
     onRepeatAyahClick: () -> Unit,
+    onReportClick: (ReportedPassage) -> Unit,
     onDismiss: () -> Unit
 ) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -114,7 +116,8 @@ fun AyahTranslationSheet(
                         arabicTextFontSize = settings.arabicTextFontSize,
                         translationTextFontSize = settings.translationTextFontSize,
                         footnoteTextFontSize = settings.footnoteTextFontSize,
-                        onBookmark = onBookmarkClick
+                        onBookmark = onBookmarkClick,
+                        onReportClick = onReportClick
                     )
                 }
                 if (translationUiState.selectedTranslations.isNotEmpty()) {

@@ -5,12 +5,15 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
+import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackKind
+import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackTopic
 import com.thesunnahrevival.sunnahassistant.data.model.dto.HabitReading
 import com.thesunnahrevival.sunnahassistant.utilities.NOTIFICATION_ID
 import com.thesunnahrevival.sunnahassistant.utilities.NotificationTarget
 import com.thesunnahrevival.sunnahassistant.utilities.QURAN_PAGE_FROM_NOTIFICATION
 import com.thesunnahrevival.sunnahassistant.utilities.TO_DO_ID
 import com.thesunnahrevival.sunnahassistant.viewmodels.BackupRestoreViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.FeedbackFormViewModel
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.NextActionNavigation
 import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 
@@ -37,6 +40,22 @@ internal class ScreenNavigator(
 
     fun openWebView(link: String, predefinedToDoId: Int? = null) =
         ifShown { openWebView(link, predefinedToDoId) }
+
+    fun openFeedback(kind: FeedbackKind? = null, topic: FeedbackTopic? = null) = ifShown {
+        navigate(feedbackRoute(kind, topic))
+    }
+
+    /** Back then leads to where the ideas were opened. */
+    fun replaceIdeasWithFeedback() = ifShown {
+        navigate(feedbackRoute(FeedbackKind.IDEA, topic = null)) {
+            popUpTo(Screen.FEEDBACK_IDEAS.pattern) { inclusive = true }
+        }
+    }
+
+    private fun feedbackRoute(kind: FeedbackKind?, topic: FeedbackTopic?) = Screen.FEEDBACK.route(
+        FeedbackFormViewModel.ARG_KIND to kind?.code,
+        FeedbackFormViewModel.ARG_TOPIC to topic?.code
+    )
 
     /** Replaces a reader that is already open instead of stacking another one. */
     fun replaceQuranReader(page: Int? = null) = ifShown {

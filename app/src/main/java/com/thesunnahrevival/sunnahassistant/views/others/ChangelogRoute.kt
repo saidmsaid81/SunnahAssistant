@@ -12,12 +12,15 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.utilities.openPlayStore
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
-import com.thesunnahrevival.sunnahassistant.views.sendFeedbackEmail
 import com.thesunnahrevival.sunnahassistant.views.translateLink
 import java.util.TreeSet
 
 @Composable
-fun ChangelogRoute(settingsViewModel: SettingsViewModel, onOpenPrivacyPolicy: () -> Unit) {
+fun ChangelogRoute(
+    settingsViewModel: SettingsViewModel,
+    onOpenPrivacyPolicy: () -> Unit,
+    onOpenFeedback: () -> Unit
+) {
     val context = LocalContext.current
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val defaultCategories = stringArrayResource(R.array.categories)
@@ -39,7 +42,7 @@ fun ChangelogRoute(settingsViewModel: SettingsViewModel, onOpenPrivacyPolicy: ()
             versionLabel = stringResource(R.string.version, BuildConfig.VERSION_NAME)
         ),
         onHelpTranslateClick = { translateLink(context) },
-        onSendFeedbackClick = { sendFeedbackEmail(context) },
+        onSendFeedbackClick = onOpenFeedback,
         onRateAppClick = { openPlayStore(context, context.packageName) },
         onPrivacyPolicyClick = onOpenPrivacyPolicy
     )
