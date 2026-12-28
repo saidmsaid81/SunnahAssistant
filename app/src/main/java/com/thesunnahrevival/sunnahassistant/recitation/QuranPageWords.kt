@@ -56,6 +56,12 @@ class QuranPageWords(private val data: ByteArray) {
     fun getWordCount(surahId: Int, ayahNumber: Int): Int =
         wordCounts[QuranWord(surahId, ayahNumber, 0).toKey()] ?: 0
 
+    /** Until the end of the surah. */
+    fun getRestOfSurah(surahId: Int, firstAyah: Int): RecitationPassage {
+        val lastAyah = generateSequence(firstAyah) { it + 1 }.takeWhile { getWordCount(surahId, it) > 0 }.last()
+        return RecitationPassage(surahId, firstAyah..lastAyah)
+    }
+
     fun getAyahWords(surahId: Int, ayahNumber: Int): List<QuranWord> =
         (1..getWordCount(surahId, ayahNumber)).map { QuranWord(surahId, ayahNumber, it) }
 

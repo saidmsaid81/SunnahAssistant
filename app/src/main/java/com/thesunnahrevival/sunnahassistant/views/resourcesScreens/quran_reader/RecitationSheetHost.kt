@@ -25,6 +25,8 @@ internal fun RecitationSheetHost(
     viewModel: RecitationViewModel,
     uiState: RecitationUiState,
     currentPage: Int,
+    /** Android is asked to allow notifications. */
+    onNotificationRequest: () -> Unit,
     onOpenWebView: (link: String) -> Unit
 ) {
     val activity = LocalContext.current as Activity
@@ -36,6 +38,8 @@ internal fun RecitationSheetHost(
                 !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.RECORD_AUDIO)
         )
     }
+
+    val (_, requestNotificationPermission) = rememberNotificationPermission(onNotificationRequest)
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.checkMicrophone() }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.setVisible(true) }
@@ -55,7 +59,11 @@ internal fun RecitationSheetHost(
             onSheetChange = viewModel::showSheet,
             onBack = viewModel::goBack,
             onClose = viewModel::closeSheet,
-            onDownload = viewModel::download,
+            onDownload = {
+                requestNotificationPermission()
+                viewModel.prepare()
+            },
+            onRetryDownload = viewModel::prepare,
             onCancelDownload = viewModel::cancelDownload,
             onAllowMicrophone = { microphonePermission.launch(Manifest.permission.RECORD_AUDIO) },
             onOpenSettings = {

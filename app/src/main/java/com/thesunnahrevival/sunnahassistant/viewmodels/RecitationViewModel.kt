@@ -20,6 +20,8 @@ import com.thesunnahrevival.sunnahassistant.recitation.Recitation
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlert
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlerter
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationChecks
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownload
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownloadState
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationEngine
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationMode
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationPassage
@@ -54,6 +56,7 @@ private const val WAITING_AFTER_MS = 6_000L
 /** Reciting in the Quran reader, which ends when the reader is closed. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecitationViewModel(
+    private val download: RecitationDownload,
     private val engine: RecitationEngine,
     private val microphone: Microphone,
     private val alerter: RecitationAlerter,
@@ -96,19 +99,23 @@ class RecitationViewModel(
 
         val pointsOutWords: Boolean
             get() = options.pointsOutWords || recitation?.setup?.mode == RecitationMode.HIFDH
+
+        val checks: RecitationChecks
+            get() = RecitationChecks(options.hasSimilarLetters, options.hasHarakat, options.hasShadda)
     }
 
     private val state = MutableStateFlow(State())
     private val progress: Flow<RecitationProgress?> =
         state.map { it.recitation }.distinctUntilChanged().flatMapLatest { it?.progress ?: flowOf(null) }
 
-    val uiState: StateFlow<RecitationUiState> = combine(state, progress, engine.state, ::createUiState)
+    val uiState: StateFlow<RecitationUiState> = combine(state, progress, download.state, engine.state, ::createUiState)
         .stateIn(viewModelScope, SharingStarted.Eagerly, RecitationUiState())
 
     private val messageChannel = Channel<RecitationMessage>(Channel.BUFFERED)
     val messages: Flow<RecitationMessage> = messageChannel.receiveAsFlow()
 
     private var pageProfile: QuranPageProfile? = null
+    private var visiblePage = 1
     private var clipJob: Job? = null
 
     /** What starts as soon as the engine is ready. */
@@ -123,6 +130,7 @@ class RecitationViewModel(
         viewModelScope.launch {
             engine.state.collect { if (it == EngineState.Ready) onEngineReady() }
         }
+        viewModelScope.launch { download.state.collect(::onDownloadChange) }
         viewModelScope.launch {
             state.map { it.recitation to it.isListening }.distinctUntilChanged().collect { (recitation, isListening) ->
                 recitation?.setListening(isListening)
@@ -135,7 +143,7 @@ class RecitationViewModel(
                 state.update { it.copy(isWaiting = true) }
             }
         }
-        viewModelScope.launch { progress.collect { it?.marks?.let { marks -> loadWordTexts(marks) } } }
+        viewModelScope.launch { progress.collect { if (it != null) loadWordTexts(it.marks + it.correctedMarks) } }
         viewModelScope.launch {
             // Such as when an ayah is played from its translation.
             audioController.playback.map { it?.isPlaying == true }.distinctUntilChanged().collect { if (it) pause() }
@@ -147,9 +155,15 @@ class RecitationViewModel(
             pointsOutWords = flagRepository.getIntFlag(POINTS_OUT_FLAG) != 0,
             alert = RecitationAlert.ofCode(flagRepository.getIntFlag(ALERT_FLAG)),
             hasSimilarLetters = flagRepository.getIntFlag(SIMILAR_LETTERS_FLAG) == 1,
-            hasHarakat = flagRepository.getIntFlag(HARAKAT_FLAG) == 1
+            hasHarakat = flagRepository.getIntFlag(HARAKAT_FLAG) == 1,
+            hasShadda = flagRepository.getIntFlag(SHADDA_FLAG) == 1
         )
         state.update { it.copy(options = options) }
+    }
+
+    fun setVisiblePage(page: Int) {
+        visiblePage = page
+        state.value.recitation?.visiblePage = page
     }
 
     /** The words are at other places on other page images. */
@@ -164,18 +178,18 @@ class RecitationViewModel(
 
     fun openSheet(page: Int) {
         viewModelScope.launch {
-            val isDownloaded = engine.isDownloaded()
+            val isDownloaded = download.isDone()
+            val isDownloading = !isDownloaded && download.isStarted()
             val selection = ListeningSelection.Pages(page, page)
             val plan = audioRepository.getPlan(selection) ?: return@launch
             state.update { it.copy(selection = selection, plan = plan) }
-            val isDownloading = engine.state.value.let { it is EngineState.Downloading || it == EngineState.Loading }
-            // Also tells a download from an earlier visit that the engine is needed again.
-            if (isDownloaded || isDownloading) engine.prepare()
+            if (isDownloaded) engine.prepare()
+            if (isDownloading) download.start()
             showSheet(
                 when {
                     isDownloaded -> getSheetWhenReady()
-                    engine.state.value == EngineState.NotLoaded -> RecitationSheet.INTRO
-                    else -> RecitationSheet.PREPARING
+                    isDownloading -> RecitationSheet.PREPARING
+                    else -> RecitationSheet.INTRO
                 }
             )
         }
@@ -204,14 +218,25 @@ class RecitationViewModel(
         if (state.value.isFinished) close() else showSheet(null)
     }
 
-    fun download() {
+    /** Downloads what is missing, and then loads it. */
+    fun prepare() {
         showSheet(RecitationSheet.PREPARING)
-        engine.prepare()
+        viewModelScope.launch { if (download.isDone()) engine.prepare() else download.start() }
     }
 
     fun cancelDownload() {
-        engine.cancelDownload()
+        download.cancel()
         closeSheet()
+    }
+
+    private fun onDownloadChange(downloadState: RecitationDownloadState) {
+        if (state.value.sheet != RecitationSheet.PREPARING) return
+        when (downloadState) {
+            RecitationDownloadState.Done -> engine.prepare()
+            // Cancelled in the notification.
+            RecitationDownloadState.NotStarted -> closeSheet()
+            else -> Unit
+        }
     }
 
     private fun onEngineReady() {
@@ -239,17 +264,18 @@ class RecitationViewModel(
         }
     }
 
-    fun startReading() = start(RecitationMode.READ, emptyList())
+    fun startReading() = start(RecitationMode.READ) { words ->
+        val firstWord = words.getWords(visiblePage).first().word
+        listOf(words.getRestOfSurah(firstWord.surahId, firstWord.ayahNumber))
+    }
 
     fun startHifdh() {
         val index = state.value.index ?: return
         val plan = state.value.plan ?: return
-        start(
-            RecitationMode.HIFDH,
-            index.splitBySurah(plan).map { (surahId, ayahIds) ->
-                RecitationPassage(surahId, index.getPosition(ayahIds.first).number..index.getPosition(ayahIds.last).number)
-            }
-        )
+        val passages = index.splitBySurah(plan).map { (surahId, ayahIds) ->
+            RecitationPassage(surahId, index.getPosition(ayahIds.first).number..index.getPosition(ayahIds.last).number)
+        }
+        start(RecitationMode.HIFDH) { passages }
     }
 
     /** Only the ayahs with a word to check. */
@@ -264,18 +290,18 @@ class RecitationViewModel(
                 passages += RecitationPassage(word.surahId, word.ayahNumber..word.ayahNumber)
             }
         }
-        if (passages.isNotEmpty()) start(RecitationMode.HIFDH, passages)
+        if (passages.isNotEmpty()) start(RecitationMode.HIFDH) { passages }
     }
 
-    private fun start(mode: RecitationMode, passages: List<RecitationPassage>) {
+    private fun start(mode: RecitationMode, getPassages: (QuranPageWords) -> List<RecitationPassage>) {
         if (!microphone.isAllowed) {
             showSheet(RecitationSheet.MICROPHONE)
             return
         }
         val profile = pageProfile ?: return
         if (engine.state.value != EngineState.Ready) {
-            pendingStart = { start(mode, passages) }
-            download()
+            pendingStart = { start(mode, getPassages) }
+            prepare()
             return
         }
         viewModelScope.launch {
@@ -283,9 +309,7 @@ class RecitationViewModel(
             val reciter = Reciter.ofCode(flagRepository.getIntFlag(Reciter.FLAG))
             audioController.stop()
             close()
-            val options = state.value.options
-            val checks = RecitationChecks(options.hasSimilarLetters, options.hasHarakat)
-            val recitation = createRecitation(RecitationSetup(mode, passages, checks), words)
+            val recitation = createRecitation(RecitationSetup(mode, getPassages(words)), words)
             state.update { it.copy(recitation = recitation, words = words, reciter = reciter) }
             recitation.pointsOutWords = state.value.pointsOutWords
         }
@@ -293,6 +317,8 @@ class RecitationViewModel(
 
     private fun createRecitation(setup: RecitationSetup, words: QuranPageWords) = Recitation(
         setup = setup,
+        checks = state.value.checks,
+        visiblePage = visiblePage,
         words = words,
         engine = engine,
         microphone = microphone,
@@ -347,6 +373,10 @@ class RecitationViewModel(
                 isMicrophoneBusy = false, isFinished = false, clip = null, openMark = null, wordTexts = emptyMap()
             )
         }
+    }
+
+    fun goElsewhere() {
+        state.value.recitation?.goElsewhere()
     }
 
     fun showHint() {
@@ -411,7 +441,10 @@ class RecitationViewModel(
     fun setOptions(options: RecitationOptions) {
         val previous = state.value.options
         state.update { it.copy(options = options) }
-        state.value.recitation?.pointsOutWords = state.value.pointsOutWords
+        state.value.recitation?.let {
+            it.pointsOutWords = state.value.pointsOutWords
+            it.checks = state.value.checks
+        }
         // Lets the user feel or hear what they chose.
         if (options.alert != previous.alert) alerter.alert(options.alert)
         viewModelScope.launch {
@@ -419,6 +452,7 @@ class RecitationViewModel(
             flagRepository.setFlag(ALERT_FLAG, options.alert.code)
             flagRepository.setFlag(SIMILAR_LETTERS_FLAG, if (options.hasSimilarLetters) 1 else 0)
             flagRepository.setFlag(HARAKAT_FLAG, if (options.hasHarakat) 1 else 0)
+            flagRepository.setFlag(SHADDA_FLAG, if (options.hasShadda) 1 else 0)
         }
     }
 
@@ -436,11 +470,13 @@ class RecitationViewModel(
     private fun createUiState(
         state: State,
         progress: RecitationProgress?,
+        downloadState: RecitationDownloadState,
         engineState: EngineState
     ): RecitationUiState {
         val uiState = RecitationUiState(
             sheet = state.sheet,
             hasPreviousSheet = state.previousSheet != null,
+            downloadState = downloadState,
             engineState = engineState,
             isMicrophoneBlocked = state.isMicrophoneBlocked,
             options = state.options,
@@ -458,12 +494,17 @@ class RecitationViewModel(
             ongoing = OngoingRecitation(
                 mode = recitation.setup.mode,
                 status = getStatus(state, progress),
-                ayahNumber = (state.clip?.word ?: progress.word)?.ayahNumber
+                ayahNumber = (state.clip?.word ?: progress.word)?.ayahNumber,
+                elsewhere = progress.elsewhere?.let { word ->
+                    state.index?.let { RecitedPlace(it.getSurah(word.surahId), word.ayahNumber) }
+                }
             ),
             pages = getPages(state, state.words, recitation.setup, progress, marks),
             pageToShow = if (state.isFinished) null else (nextWord ?: progress.word)?.let(state.words::getPage),
             isFinished = state.isFinished,
             wordsToCheck = marks.mapNotNull { getWordToCheck(it, state) },
+            correctedWords =
+                if (state.isFinished) progress.correctedMarks.mapNotNull { getWordToCheck(it, state) } else emptyList(),
             openWord = state.openMark?.let { getWordToCheck(it, state) }
         )
     }
@@ -509,6 +550,7 @@ class RecitationViewModel(
             word = word,
             surah = index.getSurah(word.surahId),
             kind = mark.kind,
+            sound = mark.sound,
             text = texts.getOrNull(WordSource.AYAH_TEXT.getNumber(word) - 1).orEmpty()
         )
     }
@@ -523,5 +565,6 @@ class RecitationViewModel(
         const val ALERT_FLAG = "recite_alert"
         const val SIMILAR_LETTERS_FLAG = "recite_similar_letters"
         const val HARAKAT_FLAG = "recite_harakat"
+        const val SHADDA_FLAG = "recite_shadda"
     }
 }

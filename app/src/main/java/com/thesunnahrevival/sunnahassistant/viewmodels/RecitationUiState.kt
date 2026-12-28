@@ -10,7 +10,9 @@ import com.thesunnahrevival.sunnahassistant.recitation.PageWord
 import com.thesunnahrevival.sunnahassistant.recitation.QuranPageWords
 import com.thesunnahrevival.sunnahassistant.recitation.QuranWord
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlert
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownloadState
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationMode
+import com.thesunnahrevival.sunnahassistant.recitation.SoundDifference
 
 enum class RecitationSheet {
     /** Before the download. */
@@ -36,7 +38,8 @@ data class RecitationOptions(
     val pointsOutWords: Boolean = true,
     val alert: RecitationAlert = RecitationAlert.VIBRATION,
     val hasSimilarLetters: Boolean = false,
-    val hasHarakat: Boolean = false
+    val hasHarakat: Boolean = false,
+    val hasShadda: Boolean = false
 )
 
 enum class RecitationStatus {
@@ -59,14 +62,21 @@ data class OngoingRecitation(
     val mode: RecitationMode,
     val status: RecitationStatus,
     /** The ayah that is recited or played. Null before the first word is heard. */
-    val ayahNumber: Int?
+    val ayahNumber: Int?,
+    /** Where the user seems to recite instead. */
+    val elsewhere: RecitedPlace? = null
 )
+
+@Immutable
+data class RecitedPlace(val surah: Surah, val ayahNumber: Int)
 
 @Immutable
 data class WordToCheck(
     val word: QuranWord,
     val surah: Surah,
     val kind: DoubtKind,
+    /** Null when it cannot be said what was heard. */
+    val sound: SoundDifference?,
     /** Empty until it is loaded. */
     val text: String
 )
@@ -91,6 +101,7 @@ data class RecitationUiState(
     val sheet: RecitationSheet? = null,
     /** Otherwise back closes the sheet. */
     val hasPreviousSheet: Boolean = false,
+    val downloadState: RecitationDownloadState = RecitationDownloadState.NotStarted,
     val engineState: EngineState = EngineState.NotLoaded,
     /** Android does not ask for the microphone again. */
     val isMicrophoneBlocked: Boolean = false,
@@ -107,6 +118,8 @@ data class RecitationUiState(
     /** Everything is recited, and the words to check are shown. */
     val isFinished: Boolean = false,
     val wordsToCheck: List<WordToCheck> = emptyList(),
+    /** What the user recited again by themselves. */
+    val correctedWords: List<WordToCheck> = emptyList(),
     /** Only in [RecitationSheet.WORD]. */
     val openWord: WordToCheck? = null,
     /** Recites the whole ayah. */

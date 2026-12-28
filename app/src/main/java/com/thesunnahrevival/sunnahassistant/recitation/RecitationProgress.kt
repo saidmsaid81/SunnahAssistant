@@ -1,12 +1,16 @@
 package com.thesunnahrevival.sunnahassistant.recitation
 
-/** A word that may be wrong. */
-data class WordMark(val word: QuranWord, val kind: DoubtKind)
+/** A word that may be wrong. [sound] is null when it cannot be said what was heard. */
+data class WordMark(val word: QuranWord, val kind: DoubtKind, val sound: SoundDifference? = null)
 
-private const val WORDS_BEFORE_SHOWN = 3
+/** The user seems to have gone back, from [leftAt] to [start]. */
+data class Repetition(val start: QuranWord, val leftAt: QuranWord, val wordCount: Int = 1)
 
-/** It is shown after [wordsLeft] more words. */
-data class LikelyDoubt(val mark: WordMark, val wordsLeft: Int = WORDS_BEFORE_SHOWN)
+/** One or two words can be a wrong guess of the engine. */
+private const val WORDS_TO_BE_SURE = 3
+
+/** The engine has never heard more words than this, when it notices that the user has gone back. */
+private const val MAX_FIRST_WORDS = 8
 
 /** What was heard so far. Each event gives a new one. */
 data class RecitationProgress(
@@ -14,81 +18,135 @@ data class RecitationProgress(
     val word: QuranWord? = null,
     /** False while it does not know where the user recites. */
     val hasPlace: Boolean = false,
+    /** The user seems to recite this word, which is not on the page that is followed. */
+    val elsewhere: QuranWord? = null,
     /** Heard, or shown as a hint. */
     val revealedWords: Set<QuranWord> = emptySet(),
     /** The user has just listened to this word, and now recites it again. */
     val retryWord: QuranWord? = null,
+    /** Where the words that were heard without a gap start. */
+    private val firstWord: QuranWord? = null,
+    private val repetition: Repetition? = null,
     /** By the id of the doubt, because there can be more than one about the same word. */
     private val doubts: Map<String, WordMark> = emptyMap(),
-    /** Not shown yet, because the user may be about to correct them. */
-    private val likelyDoubts: Map<String, LikelyDoubt> = emptyMap(),
     /** Recited again, or correct according to the user. */
-    private val closedDoubts: Set<String> = emptySet()
+    private val closedDoubts: Set<String> = emptySet(),
+    private val corrections: List<WordMark> = emptyList()
 ) {
     /** In the order of the Quran. */
-    val marks: List<WordMark> by lazy { doubts.values.distinctBy { it.word }.sortedBy { it.word } }
+    val marks: List<WordMark> by lazy { sort(doubts.values) }
 
-    fun hear(event: EngineEvent.Heard, words: QuranPageWords): RecitationProgress {
-        val retried = retryWord?.takeIf { word != null && event.word in it..word }
-        val isGoingBack = retried != null || (word != null && event.word < word)
-        val first = when {
-            retried != null -> minOf(event.firstWord, retried)
-            word == null || isGoingBack -> event.firstWord
-            else -> maxOf(event.firstWord, words.getNext(word) ?: word)
-        }
-        return closeDoubts { it.word in first..event.word }.copy(
-            word = event.word,
-            hasPlace = true,
-            revealedWords = revealedWords + words.getRange(first, event.word),
-            retryWord = null
-        ).countDownLikelyDoubts()
+    /** What the user recited again by themselves, in the order of the Quran. */
+    val correctedMarks: List<WordMark> by lazy {
+        val markedWords = doubts.values.map { it.word }.toSet()
+        sort(corrections.filterNot { it.word in markedWords })
     }
 
-    private fun countDownLikelyDoubts(): RecitationProgress {
-        if (likelyDoubts.isEmpty()) return this
-        val left = likelyDoubts.mapValues { (_, doubt) -> doubt.copy(wordsLeft = doubt.wordsLeft - 1) }
-        val (shown, waiting) = left.entries.partition { it.value.wordsLeft <= 0 }
-        return shown.fold(copy(likelyDoubts = waiting.associate { it.key to it.value })) { progress, (id, doubt) ->
-            progress.show(id, doubt.mark)
+    /** One for each word. The one that says what was heard comes first. */
+    private fun sort(marks: Collection<WordMark>): List<WordMark> =
+        marks.sortedBy { it.sound == null }.distinctBy { it.word }.sortedBy { it.word }
+
+    fun hear(event: EngineEvent.Heard, words: QuranPageWords): RecitationProgress {
+        val here = copy(hasPlace = true, elsewhere = null, firstWord = event.firstWord)
+        val previous = word ?: return here.goOn(event.firstWord, event.word, words)
+        val isSameRun = event.firstWord == firstWord
+        val retried = retryWord?.takeIf { event.word in it..previous }
+        return when {
+            retried != null -> here.goOn(retried, event.word, words)
+            event.word == previous -> here
+            // Only a second guess of the engine. The user did not recite anything again.
+            isSameRun && words.getNext(event.word) == previous -> here
+            event.word < previous -> here.goBack(event, words)
+            repetition == null -> here.goOn(event.firstWord.orAfter(previous, words), event.word, words)
+            // It was a wrong guess.
+            !isSameRun && event.word >= repetition.leftAt ->
+                here.goOn(event.firstWord.orAfter(repetition.leftAt, words), event.word, words)
+            repetition.wordCount + 1 < WORDS_TO_BE_SURE -> here.copy(
+                word = event.word,
+                revealedWords = revealedWords + event.word,
+                repetition = repetition.copy(wordCount = repetition.wordCount + 1)
+            )
+            else -> here.goOn(repetition.start, event.word, words)
         }
+    }
+
+    /** This word, or the one after [previous] if that is later. */
+    private fun QuranWord.orAfter(previous: QuranWord, words: QuranPageWords): QuranWord =
+        maxOf(this, words.getNext(previous) ?: previous)
+
+    /** The words from [first] to [last] are now recited. */
+    private fun goOn(first: QuranWord, last: QuranWord, words: QuranPageWords): RecitationProgress =
+        closeDoubts(isCorrected = true) { it.word in first..last }.copy(
+            word = last,
+            revealedWords = revealedWords + words.getRange(first, last),
+            retryWord = null,
+            repetition = null
+        )
+
+    /** Marks stay until it is sure. */
+    private fun goBack(event: EngineEvent.Heard, words: QuranPageWords): RecitationProgress {
+        val isShort = words.getRange(event.firstWord, event.word).size <= MAX_FIRST_WORDS
+        val start = if (isShort) event.firstWord else event.word
+        return copy(
+            word = event.word,
+            revealedWords = revealedWords + words.getRange(start, event.word),
+            retryWord = null,
+            repetition = Repetition(
+                start = start,
+                leftAt = maxOf(repetition?.leftAt ?: event.word, word ?: event.word)
+            )
+        )
     }
 
     fun losePlace(): RecitationProgress = copy(hasPlace = false)
 
+    fun hearElsewhere(word: QuranWord): RecitationProgress = copy(elsewhere = word)
+
+    /** The user goes on somewhere else, and has not left out what is in between. */
+    fun moveTo(target: QuranWord): RecitationProgress = copy(
+        word = target,
+        hasPlace = true,
+        elsewhere = null,
+        retryWord = null,
+        firstWord = null,
+        repetition = null,
+        doubts = if (word == null) emptyMap() else doubts.filterValues { it.word <= word }
+    )
+
     fun doubt(event: EngineEvent.Doubt): RecitationProgress {
-        val mark = WordMark(event.word, event.kind)
+        val mark = doubts[event.id]
         return when {
             event.id in closedDoubts -> this
-            event.certainty == DoubtCertainty.WITHDRAWN ->
-                copy(doubts = doubts - event.id, likelyDoubts = likelyDoubts - event.id)
-            event.certainty == DoubtCertainty.CERTAIN -> show(event.id, mark)
-            event.id in doubts || event.id in likelyDoubts -> this
-            else -> copy(likelyDoubts = likelyDoubts + (event.id to LikelyDoubt(mark)))
+            event.status == DoubtStatus.OPEN -> show(event.id, WordMark(event.word, event.kind, event.sound))
+            mark == null -> this
+            else -> copy(
+                doubts = doubts - event.id,
+                corrections = if (event.status == DoubtStatus.CORRECTED) corrections + mark else corrections
+            )
         }
     }
 
     private fun show(id: String, mark: WordMark): RecitationProgress = copy(
         doubts = doubts + (id to mark),
-        likelyDoubts = likelyDoubts - id,
         // It was not heard after all.
         revealedWords = if (mark.kind.isMissing) revealedWords - mark.word else revealedWords
     )
 
     /** The user knows better. */
     fun accept(word: QuranWord): RecitationProgress =
-        closeDoubts { it.word == word }.reveal(listOf(word))
+        closeDoubts(isCorrected = false) { it.word == word }.reveal(listOf(word))
 
     fun retry(word: QuranWord): RecitationProgress = copy(retryWord = word)
 
     fun reveal(words: List<QuranWord>): RecitationProgress = copy(revealedWords = revealedWords + words)
 
-    private fun closeDoubts(isClosed: (WordMark) -> Boolean): RecitationProgress {
-        val closed = doubts.filterValues(isClosed).keys + likelyDoubts.filterValues { isClosed(it.mark) }.keys
+    private fun closeDoubts(isCorrected: Boolean, isClosed: (WordMark) -> Boolean): RecitationProgress {
+        val closed = doubts.filterValues(isClosed)
         if (closed.isEmpty()) return this
         return copy(
-            doubts = doubts - closed,
-            likelyDoubts = likelyDoubts - closed,
-            closedDoubts = closedDoubts + closed
+            doubts = doubts - closed.keys,
+            closedDoubts = closedDoubts + closed.keys,
+            corrections = if (isCorrected) corrections + closed.values else corrections
         )
     }
 }

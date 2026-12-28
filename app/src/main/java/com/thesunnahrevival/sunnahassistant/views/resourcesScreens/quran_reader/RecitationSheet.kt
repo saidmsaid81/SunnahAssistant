@@ -45,6 +45,8 @@ import com.thesunnahrevival.sunnahassistant.audio.ListeningSelection
 import com.thesunnahrevival.sunnahassistant.recitation.EngineState
 import com.thesunnahrevival.sunnahassistant.recitation.QuranWord
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlert
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownloadState
+import com.thesunnahrevival.sunnahassistant.recitation.TilawaDownload
 import com.thesunnahrevival.sunnahassistant.recitation.TilawaRecitationEngine
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.viewmodels.AudioSheet
@@ -54,6 +56,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationUiState
 import com.thesunnahrevival.sunnahassistant.views.utilities.GrayLine
 import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
 import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
+import com.thesunnahrevival.sunnahassistant.views.customviews.SecondaryButton
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantBottomSheet
 import com.thesunnahrevival.sunnahassistant.views.settings.SettingsRadioOptionRow
 import com.thesunnahrevival.sunnahassistant.views.settings.SettingsSwitchRow
@@ -66,6 +69,7 @@ internal class RecitationSheetActions(
     val onBack: () -> Unit,
     val onClose: () -> Unit,
     val onDownload: () -> Unit,
+    val onRetryDownload: () -> Unit,
     val onCancelDownload: () -> Unit,
     val onAllowMicrophone: () -> Unit,
     val onOpenSettings: () -> Unit,
@@ -99,7 +103,7 @@ internal fun RecitationSheet(uiState: RecitationUiState, currentPage: Int, actio
             Spacer(Modifier.height(8.dp))
             when (sheet) {
                 RecitationSheet.INTRO -> IntroSheet(actions)
-                RecitationSheet.PREPARING -> PreparingSheet(uiState.engineState, actions)
+                RecitationSheet.PREPARING -> PreparingSheet(uiState.downloadState, uiState.engineState, actions)
                 RecitationSheet.MICROPHONE -> MicrophoneSheet(uiState.isMicrophoneBlocked, actions)
                 RecitationSheet.MODES -> ModesSheet(actions)
                 RecitationSheet.HIFDH_SETUP -> HifdhSetupSheet(uiState, actions)
@@ -121,7 +125,7 @@ private fun IntroSheet(actions: RecitationSheetActions) = ScrollingColumn {
     ExperimentalHeader(stringResource(R.string.recite), stringResource(R.string.recite_summary))
     PrivacyAndLimits()
     PrimaryButton(
-        text = stringResource(R.string.recite_download, TilawaRecitationEngine.DOWNLOAD_MEGABYTES),
+        text = stringResource(R.string.recite_download, TilawaDownload.MEGABYTES),
         onClick = actions.onDownload,
         modifier = Modifier.padding(top = 8.dp)
     )
@@ -144,33 +148,63 @@ private fun PrivacyAndLimits() {
 }
 
 @Composable
-private fun PreparingSheet(engineState: EngineState, actions: RecitationSheetActions) = ScrollingColumn {
-    val hasFailed = engineState == EngineState.Failed
-    AudioSheetHeader(
-        title = stringResource(if (hasFailed) R.string.recite_download_failed else R.string.recite_preparing),
-        subtitle = when {
-            hasFailed -> stringResource(R.string.recite_download_failed_details)
-            engineState is EngineState.Downloading -> stringResource(R.string.recite_preparing_details)
-            else -> null
-        }
-    )
-    val barModifier = Modifier
-        .fillMaxWidth()
-        .padding(vertical = 16.dp)
-        .clip(RoundedCornerShape(2.dp))
+private fun PreparingSheet(
+    downloadState: RecitationDownloadState,
+    engineState: EngineState,
+    actions: RecitationSheetActions
+) = ScrollingColumn {
     when {
-        hasFailed -> PrimaryButton(stringResource(R.string.try_again), actions.onDownload, Modifier.padding(top = 12.dp))
-        engineState is EngineState.Downloading -> {
-            LinearProgressIndicator(
-                progress = engineState.progress,
-                color = MaterialTheme.extendedColors.brand,
-                modifier = barModifier
-            )
-            BodyText(stringResource(R.string.audio_downloading_percent, (engineState.progress * 100).toInt()))
+        downloadState is RecitationDownloadState.Failed -> PreparingFailed(downloadState.problem, actions)
+        engineState == EngineState.Failed -> PreparingFailed(RecitationDownloadState.Problem.OTHER, actions)
+        downloadState is RecitationDownloadState.Running -> Downloading(downloadState, actions)
+        // The files are there, and are opened now.
+        else -> {
+            AudioSheetHeader(stringResource(R.string.recite_preparing))
+            LinearProgressIndicator(color = MaterialTheme.extendedColors.brand, modifier = progressBarModifier)
+            LinkButton(stringResource(R.string.cancel), actions.onClose, Modifier.fillMaxWidth())
         }
-        else -> LinearProgressIndicator(color = MaterialTheme.extendedColors.brand, modifier = barModifier)
     }
-    LinkButton(stringResource(R.string.cancel), actions.onCancelDownload, Modifier.fillMaxWidth())
+}
+
+private val progressBarModifier = Modifier
+    .fillMaxWidth()
+    .padding(vertical = 16.dp)
+    .clip(RoundedCornerShape(2.dp))
+
+@Composable
+private fun Downloading(state: RecitationDownloadState.Running, actions: RecitationSheetActions) {
+    AudioSheetHeader(
+        title = stringResource(R.string.recite_preparing),
+        subtitle = stringResource(
+            if (state.isWaitingForInternet) R.string.recite_waiting_for_internet else R.string.recite_preparing_details
+        )
+    )
+    LinearProgressIndicator(
+        progress = state.progress,
+        color = MaterialTheme.extendedColors.brand,
+        modifier = progressBarModifier
+    )
+    BodyText(stringResource(R.string.recite_downloaded_megabytes, state.megabytes, state.totalMegabytes))
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)) {
+        SecondaryButton(stringResource(R.string.cancel), actions.onCancelDownload, Modifier.weight(1f))
+        PrimaryButton(stringResource(R.string.background), actions.onClose, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun PreparingFailed(problem: RecitationDownloadState.Problem, actions: RecitationSheetActions) {
+    AudioSheetHeader(
+        title = stringResource(R.string.recite_download_failed),
+        subtitle = stringResource(
+            when (problem) {
+                RecitationDownloadState.Problem.CONNECTION -> R.string.recite_download_failed_connection
+                RecitationDownloadState.Problem.NO_SPACE -> R.string.recite_download_failed_space
+                RecitationDownloadState.Problem.OTHER -> R.string.recite_download_failed_other
+            }
+        )
+    )
+    PrimaryButton(stringResource(R.string.try_again), actions.onRetryDownload, Modifier.padding(top = 12.dp))
+    LinkButton(stringResource(R.string.recite_not_now), actions.onClose, Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -275,21 +309,23 @@ private fun OptionsSheet(uiState: RecitationUiState, actions: RecitationSheetAct
         onCheckedChange = { actions.onOptionsChange(options.copy(pointsOutWords = it)) }
     )
     AlertOptions(options, actions.onOptionsChange)
-    // The engine cannot change what it listens for halfway.
-    val laterNote = if (isReciting) "\n" + stringResource(R.string.recite_change_before_start) else ""
     SettingsSwitchRow(
         title = stringResource(R.string.recite_similar_letters),
-        subtitle = stringResource(R.string.recite_similar_letters_details) + laterNote,
+        subtitle = stringResource(R.string.recite_similar_letters_details),
         checked = options.hasSimilarLetters,
-        enabled = !isReciting,
         onCheckedChange = { actions.onOptionsChange(options.copy(hasSimilarLetters = it)) }
     )
     SettingsSwitchRow(
         title = stringResource(R.string.recite_harakat),
-        subtitle = stringResource(R.string.recite_harakat_details) + laterNote,
+        subtitle = stringResource(R.string.recite_harakat_details),
         checked = options.hasHarakat,
-        enabled = !isReciting,
         onCheckedChange = { actions.onOptionsChange(options.copy(hasHarakat = it)) }
+    )
+    SettingsSwitchRow(
+        title = stringResource(R.string.recite_shadda),
+        subtitle = stringResource(R.string.recite_shadda_details),
+        checked = options.hasShadda,
+        onCheckedChange = { actions.onOptionsChange(options.copy(hasShadda = it)) }
     )
     NavigationRow(stringResource(R.string.recite_privacy), "", { actions.onSheetChange(RecitationSheet.PRIVACY) })
     PrimaryButton(

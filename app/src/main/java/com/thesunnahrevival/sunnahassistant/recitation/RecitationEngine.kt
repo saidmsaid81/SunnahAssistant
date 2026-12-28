@@ -8,19 +8,14 @@ interface RecitationEngine {
 
     val state: StateFlow<EngineState>
 
-    /** Whether it has been ready before, so that nothing has to be downloaded. */
-    suspend fun isDownloaded(): Boolean
-
-    /** Downloads what is missing, and loads it. It carries on when the screen is closed. */
+    /** Loads it. All files of [RecitationDownload] must be on the phone. */
     fun prepare()
 
-    fun cancelDownload()
-
     /**
-     * Only when [state] is [EngineState.Ready]. Without a [passage] it finds the place in the Quran by
-     * itself. This and the session throw [RecitationException] when something goes wrong.
+     * Only when [state] is [EngineState.Ready]. It also notices when something else than [passage] is
+     * recited. This and the session throw [RecitationException] when something goes wrong.
      */
-    suspend fun start(passage: RecitationPassage?, checks: RecitationChecks): EngineSession
+    suspend fun start(passage: RecitationPassage, checks: RecitationChecks): EngineSession
 
     /** Frees the memory. */
     fun release()
@@ -28,9 +23,6 @@ interface RecitationEngine {
 
 sealed interface EngineState {
     data object NotLoaded : EngineState
-
-    /** [progress] goes from 0 to 1. */
-    data class Downloading(val progress: Float) : EngineState
 
     data object Loading : EngineState
 
@@ -40,7 +32,11 @@ sealed interface EngineState {
 }
 
 /** What is checked besides the words themselves. */
-data class RecitationChecks(val hasSimilarLetters: Boolean = false, val hasHarakat: Boolean = false)
+data class RecitationChecks(
+    val hasSimilarLetters: Boolean = false,
+    val hasHarakat: Boolean = false,
+    val hasShadda: Boolean = false
+)
 
 /** The engine stopped by itself. */
 class RecitationException(cause: Throwable) : Exception("The recitation cannot be followed", cause)
@@ -67,19 +63,22 @@ sealed interface EngineEvent {
 
     data object PlaceLost : EngineEvent
 
-    /** Something may be wrong. An event with the same [id] can take it back. */
+    /** Something may be wrong. An event with the same [id] can close it again. */
     data class Doubt(
         val id: String,
         val word: QuranWord,
         val kind: DoubtKind,
-        val certainty: DoubtCertainty
+        val status: DoubtStatus,
+        /** Null when it cannot be said what was heard. */
+        val sound: SoundDifference? = null
     ) : EngineEvent
 }
 
-enum class DoubtCertainty {
-    /** The user may still be about to correct it. */
-    LIKELY,
-    CERTAIN,
+enum class DoubtStatus {
+    OPEN,
+
+    /** The user went back and recited it again. */
+    CORRECTED,
 
     /** The word was right after all, or it cannot be decided. */
     WITHDRAWN

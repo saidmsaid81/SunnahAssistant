@@ -90,6 +90,9 @@ fun QuranReaderRoute(
     LaunchedEffect(recitationViewModel, uiState.profileRevision, uiState.isQuranDataReady) {
         if (uiState.isQuranDataReady) recitationViewModel.setPageProfile(state.pageProfile)
     }
+    LaunchedEffect(recitationViewModel, uiState.currentPage) {
+        recitationViewModel.setVisiblePage(uiState.currentPage)
+    }
     LaunchedEffect(state, recitationUiState.pageToShow) {
         recitationUiState.pageToShow?.let(state::showRecitedPage)
     }
@@ -156,6 +159,7 @@ fun QuranReaderRoute(
                     },
                     onPauseOrResumeClick = recitationViewModel::pauseOrResume,
                     onStopAudioClick = recitationViewModel::stopClip,
+                    onGoElsewhereClick = recitationViewModel::goElsewhere,
                     onHintClick = recitationViewModel::showHint,
                     onOptionsClick = { recitationViewModel.showSheet(RecitationSheet.OPTIONS) },
                     onFinishClick = recitationViewModel::finish,
@@ -202,6 +206,7 @@ fun QuranReaderRoute(
         viewModel = recitationViewModel,
         uiState = recitationUiState,
         currentPage = uiState.currentPage,
+        onNotificationRequest = downloadFileViewModel::incrementNotificationRequestCount,
         onOpenWebView = { link -> nextActionNavigation.onOpenWebView(link, null) }
     )
     ResourcesNextActionSheetHost(

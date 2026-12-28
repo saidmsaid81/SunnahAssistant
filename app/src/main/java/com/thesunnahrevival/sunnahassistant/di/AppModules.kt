@@ -44,7 +44,9 @@ import com.thesunnahrevival.sunnahassistant.recitation.PhoneMicrophone
 import com.thesunnahrevival.sunnahassistant.recitation.PhoneRecitationAlerter
 import com.thesunnahrevival.sunnahassistant.recitation.QuranWordRepository
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlerter
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownload
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationEngine
+import com.thesunnahrevival.sunnahassistant.recitation.TilawaDownload
 import com.thesunnahrevival.sunnahassistant.recitation.TilawaRecitationEngine
 import com.thesunnahrevival.sunnahassistant.utilities.AdhkaarLanguageProvider
 import com.thesunnahrevival.sunnahassistant.utilities.AlarmReminderScheduler
@@ -87,6 +89,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.WelcomeViewModel
 import com.thesunnahrevival.sunnahassistant.workers.AudioDownloadWorker
+import com.thesunnahrevival.sunnahassistant.workers.RecitationDownloadWorker
 import com.thesunnahrevival.sunnahassistant.workers.QuranDownloader
 import com.thesunnahrevival.sunnahassistant.workers.WorkManagerQuranDownloader
 import kotlinx.coroutines.CoroutineDispatcher
@@ -181,6 +184,17 @@ private fun audioModule(applicationContext: Context) = module {
 
 private fun recitationModule(applicationContext: Context) = module {
     single<RecitationEngine> { TilawaRecitationEngine(applicationContext, get(APPLICATION_SCOPE)) }
+    single<RecitationDownload> {
+        TilawaDownload(
+            applicationContext = applicationContext,
+            okHttpClient = okHttpClient,
+            isOffline = get<NetworkManager>()::isOffline,
+            startInBackground = { RecitationDownloadWorker.start(applicationContext) },
+            stopInBackground = { RecitationDownloadWorker.stop(applicationContext) },
+            scope = get(APPLICATION_SCOPE),
+            ioDispatcher = get()
+        )
+    }
     single<Microphone> { PhoneMicrophone(applicationContext, get()) }
     single<RecitationAlerter> { PhoneRecitationAlerter(applicationContext) }
     single<ClipPlayer> { Media3ClipPlayer(applicationContext) }

@@ -47,6 +47,7 @@ import com.thesunnahrevival.sunnahassistant.recitation.RecitationMode
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.viewmodels.OngoingRecitation
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationStatus
+import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
 
 private const val PULSE_MS = 1100
 
@@ -59,6 +60,7 @@ internal fun RecitationDock(
     audioProvider: String,
     onPauseOrResumeClick: () -> Unit,
     onStopAudioClick: () -> Unit,
+    onGoElsewhereClick: () -> Unit,
     onHintClick: () -> Unit,
     onOptionsClick: () -> Unit,
     onFinishClick: () -> Unit,
@@ -66,7 +68,13 @@ internal fun RecitationDock(
 ) {
     val status = recitation.status
     if (isMini) {
-        MiniPill(recitation, audioProvider, if (status.isPlaying) onStopAudioClick else onPauseOrResumeClick, modifier)
+        MiniPill(
+            recitation = recitation,
+            audioProvider = audioProvider,
+            onClick = if (status.isPlaying) onStopAudioClick else onPauseOrResumeClick,
+            onGoElsewhereClick = onGoElsewhereClick,
+            modifier = modifier
+        )
         return
     }
     VoiceDockSurface(modifier) {
@@ -74,6 +82,9 @@ internal fun RecitationDock(
         StatusTexts(recitation, audioProvider, Modifier.weight(1f))
         if (status.isPlaying) {
             DockButton(Icons.Filled.Close, R.string.recite_stop_audio, onStopAudioClick)
+        } else if (recitation.isElsewhere) {
+            LinkButton(stringResource(R.string.recite_go_there), onGoElsewhereClick)
+            DockButton(Icons.Filled.Close, R.string.recite_finish, onFinishClick)
         } else {
             if (recitation.mode == RecitationMode.HIFDH) {
                 DockButton(Icons.Outlined.Visibility, R.string.recite_hint, onHintClick)
@@ -84,11 +95,15 @@ internal fun RecitationDock(
     }
 }
 
+/** Not while something is played, because then the user is not reciting. */
+private val OngoingRecitation.isElsewhere: Boolean get() = elsewhere != null && !status.isPlaying
+
 @Composable
 private fun MiniPill(
     recitation: OngoingRecitation,
     audioProvider: String,
     onClick: () -> Unit,
+    onGoElsewhereClick: () -> Unit,
     modifier: Modifier
 ) = Surface(
     shape = CircleShape,
@@ -101,6 +116,7 @@ private fun MiniPill(
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 2.dp, end = 4.dp)) {
         MicrophoneButton(recitation.status, onClick, size = 36.dp)
         StatusTexts(recitation, audioProvider, Modifier)
+        if (recitation.isElsewhere) LinkButton(stringResource(R.string.recite_go_there), onGoElsewhereClick)
     }
 }
 
@@ -111,8 +127,14 @@ private fun StatusTexts(recitation: OngoingRecitation, audioProvider: String, mo
         .fillMaxHeight()
         .padding(horizontal = 8.dp)
 ) {
+    val elsewhere = recitation.elsewhere.takeIf { recitation.isElsewhere }
+    if (elsewhere != null) DockDetails(stringResource(R.string.recite_sounds_like))
     Text(
-        text = getStatusText(recitation),
+        text = if (elsewhere != null) {
+            stringResource(R.string.audio_single_ayah, getSurahName(elsewhere.surah), elsewhere.ayahNumber)
+        } else {
+            getStatusText(recitation)
+        },
         color = MaterialTheme.extendedColors.textPrimary,
         fontSize = 13.sp,
         lineHeight = 16.sp,
@@ -120,13 +142,15 @@ private fun StatusTexts(recitation: OngoingRecitation, audioProvider: String, mo
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
     )
-    DockDetails(
-        if (recitation.status.isPlaying) {
-            stringResource(R.string.recite_microphone_off, audioProvider)
-        } else {
-            stringResource(recitation.mode.title)
-        }
-    )
+    if (elsewhere == null) {
+        DockDetails(
+            if (recitation.status.isPlaying) {
+                stringResource(R.string.recite_microphone_off, audioProvider)
+            } else {
+                stringResource(recitation.mode.title)
+            }
+        )
+    }
 }
 
 @Composable
@@ -134,11 +158,7 @@ private fun getStatusText(recitation: OngoingRecitation): String {
     val ayahNumber = recitation.ayahNumber
     return when (recitation.status) {
         RecitationStatus.FINDING_PLACE -> stringResource(
-            if (recitation.mode == RecitationMode.HIFDH && ayahNumber == null) {
-                R.string.recite_begin
-            } else {
-                R.string.recite_finding_place
-            }
+            if (ayahNumber == null) R.string.recite_begin else R.string.recite_finding_place
         )
         RecitationStatus.LISTENING ->
             if (ayahNumber == null) {
