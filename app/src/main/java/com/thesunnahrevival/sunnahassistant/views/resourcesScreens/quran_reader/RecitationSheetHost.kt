@@ -82,7 +82,7 @@ internal fun RecitationSheetHost(
             onStopAudio = viewModel::stopClip,
             onAcceptWord = viewModel::acceptWord,
             onWordClick = viewModel::openWord,
-            onRepeatAyahs = viewModel::repeatMarkedAyahs,
+            onRepeatAyahs = viewModel::repeatAyahs,
             onLinkClick = rememberLinkOpener(onOpenWebView)
         )
     )

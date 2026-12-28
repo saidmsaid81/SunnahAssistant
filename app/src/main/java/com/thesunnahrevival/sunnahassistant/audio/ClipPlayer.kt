@@ -19,36 +19,43 @@ import kotlinx.coroutines.CompletableDeferred
 interface ClipPlayer {
 
     /**
-     * Returns after the end, or false if [source], a link or a file, could not be played. It stops when
-     * the coroutine is cancelled. Call it on the main thread.
+     * Returns after the end of [source], a link or a file. It stops when the coroutine is cancelled. Call
+     * it on the main thread.
      */
-    suspend fun play(source: String): Boolean
+    suspend fun play(source: String): ClipResult
+}
+
+enum class ClipResult {
+    PLAYED,
+
+    /** By a call, or another app that plays sound. */
+    INTERRUPTED,
+    FAILED
 }
 
 class Media3ClipPlayer(private val applicationContext: Context) : ClipPlayer {
 
-    override suspend fun play(source: String): Boolean {
+    override suspend fun play(source: String): ClipResult {
         val player = createPlayer()
-        val isPlayed = CompletableDeferred<Boolean>()
+        val result = CompletableDeferred<ClipResult>()
         player.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED) isPlayed.complete(true)
+                if (playbackState == Player.STATE_ENDED) result.complete(ClipResult.PLAYED)
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                isPlayed.complete(false)
+                result.complete(ClipResult.FAILED)
             }
 
-            /** A call, or another app that plays sound. */
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                if (!playWhenReady) isPlayed.complete(true)
+                if (!playWhenReady) result.complete(ClipResult.INTERRUPTED)
             }
         })
         return try {
             player.setMediaItem(MediaItem.fromUri(source))
             player.playWhenReady = true
             player.prepare()
-            isPlayed.await()
+            result.await()
         } finally {
             player.release()
         }

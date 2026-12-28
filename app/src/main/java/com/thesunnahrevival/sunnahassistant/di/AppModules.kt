@@ -183,7 +183,7 @@ private fun audioModule(applicationContext: Context) = module {
 }
 
 private fun recitationModule(applicationContext: Context) = module {
-    single<RecitationEngine> { TilawaRecitationEngine(applicationContext, get(APPLICATION_SCOPE)) }
+    single<RecitationEngine> { TilawaRecitationEngine(applicationContext, get(APPLICATION_SCOPE), get()) }
     single<RecitationDownload> {
         TilawaDownload(
             applicationContext = applicationContext,

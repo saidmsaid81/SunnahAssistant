@@ -23,7 +23,10 @@ enum class RecitationSheet {
 
     /** Before Android asks for the microphone. */
     MICROPHONE,
-    MODES, HIFDH_SETUP, SURAHS, PAGES, AYAHS, OPTIONS, PRIVACY,
+    MODES, HIFDH_SETUP, SURAHS, PAGES, AYAHS, ALERTS, PRIVACY,
+
+    /** All options, while the user recites. */
+    OPTIONS,
 
     /** One word to check. */
     WORD,
@@ -63,8 +66,20 @@ data class OngoingRecitation(
     val status: RecitationStatus,
     /** The ayah that is recited or played, or the one to start with. Null when the user can start anywhere. */
     val ayahNumber: Int?,
-    /** Where the user seems to recite instead. */
-    val elsewhere: RecitedPlace? = null
+    /** Where the user seems to recite instead, and can go to. */
+    val elsewhere: RecitedPlace? = null,
+    /** Only in [RecitationMode.HIFDH]. */
+    val lostPlace: LostPlace? = null
+)
+
+/** The user confuses what they recite with something else. */
+@Immutable
+data class LostPlace(
+    /** Where they are now. */
+    val place: RecitedPlace,
+    /** The last ayah that was right. Null when they have not started yet. */
+    val lastAyah: Int?,
+    val start: RecitedPlace
 )
 
 @Immutable
@@ -78,8 +93,34 @@ data class WordToCheck(
     /** Null when it cannot be said what was heard. */
     val sound: SoundDifference?,
     /** Empty until it is loaded. */
-    val text: String
+    val text: String,
+    val skipped: SkippedPart?
 )
+
+/** When more than one word may have been left out. */
+@Immutable
+sealed interface SkippedPart {
+    data class Words(val count: Int) : SkippedPart
+
+    data class Ayahs(val numbers: IntRange) : SkippedPart
+}
+
+/** An ayah with words to check, or several that were skipped together. */
+@Immutable
+data class AyahToCheck(
+    val surah: Surah,
+    val numbers: IntRange,
+    val words: List<WordToCheck>,
+    /** The whole ayah. Empty when all of it was skipped, and until it is loaded. */
+    val text: List<AyahWord>
+)
+
+@Immutable
+data class AyahWord(val text: String, val isMarked: Boolean)
+
+/** The user went from one place to another that they confuse it with. */
+@Immutable
+data class DepartureToCheck(val lastAyah: Int, val place: RecitedPlace)
 
 /** What the recitation changes on the pages. */
 @Immutable
@@ -117,9 +158,12 @@ data class RecitationUiState(
     val pageToShow: Int? = null,
     /** Everything is recited, and the words to check are shown. */
     val isFinished: Boolean = false,
-    val wordsToCheck: List<WordToCheck> = emptyList(),
+    val ayahsToCheck: List<AyahToCheck> = emptyList(),
+    val departures: List<DepartureToCheck> = emptyList(),
     /** What the user recited again by themselves. */
     val correctedWords: List<WordToCheck> = emptyList(),
+    /** The one of [ayahsToCheck] that is played now. */
+    val playedWord: QuranWord? = null,
     /** Only in [RecitationSheet.WORD]. */
     val openWord: WordToCheck? = null,
     /** Recites the whole ayah. */

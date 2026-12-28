@@ -76,7 +76,9 @@ sealed interface EngineEvent {
         val kind: DoubtKind,
         val status: DoubtStatus,
         /** Null when it cannot be said what was heard. */
-        val sound: SoundDifference? = null
+        val sound: SoundDifference? = null,
+        /** Differs from [word] when more words were left out. */
+        val lastWord: QuranWord = word
     ) : EngineEvent
 }
 
@@ -95,7 +97,7 @@ enum class DoubtKind {
     DIFFERENT,
     MISSED,
 
-    /** More than one word is missing, from this word on. */
+    /** All words from this one to the last one of the doubt are missing. */
     SKIPPED,
 
     /** Something that is not in the ayah was heard before or after the word. */

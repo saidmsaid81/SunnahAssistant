@@ -90,6 +90,43 @@ kotlin {
     }
 }
 
+// Adds our own lines to the script inside the Tilawa library. The files of the app replace those of a library.
+abstract class TilawaScriptTask extends DefaultTask {
+    @InputFiles
+    abstract ConfigurableFileCollection getLibrary()
+
+    @InputFile
+    abstract RegularFileProperty getAddition()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutput()
+
+    @Inject
+    abstract ArchiveOperations getArchives()
+
+    @TaskAction
+    void run() {
+        def name = "tilawa/tilawa-embedded.js"
+        def script = archives.zipTree(library.singleFile).matching { include "assets/$name" }.singleFile
+        def file = new File(output.get().asFile, name)
+        file.parentFile.mkdirs()
+        file.setText(script.getText("UTF-8") + addition.get().asFile.getText("UTF-8"), "UTF-8")
+    }
+}
+
+configurations { tilawaLibrary { transitive = false } }
+
+def addToTilawaScript = tasks.register("addToTilawaScript", TilawaScriptTask) {
+    library.from(configurations.tilawaLibrary)
+    addition = layout.projectDirectory.file("src/main/tilawa/raw-sounds.js")
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets.addGeneratedSourceDirectory(addToTilawaScript, { it.output })
+    }
+}
+
 ksp {
     arg('room.schemaLocation', "$projectDir/schemas")
 }
@@ -164,6 +201,7 @@ dependencies {
 
     //Follows the recitation on the phone
     implementation "dev.tilawa:tilawa-android:$tilawa_version"
+    tilawaLibrary "dev.tilawa:tilawa-android:$tilawa_version@aar"
 
     //Data Store
     implementation "androidx.datastore:datastore-preferences:1.0.0"

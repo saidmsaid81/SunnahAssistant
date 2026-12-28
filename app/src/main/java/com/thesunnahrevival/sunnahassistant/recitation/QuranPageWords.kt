@@ -72,6 +72,14 @@ class QuranPageWords(private val data: ByteArray) {
         QuranWord(word.surahId + 1, 1, 1)
     ).find { it.number <= getWordCount(it.surahId, it.ayahNumber) }
 
+    /** Null before the first word of the surah. */
+    fun getPrevious(word: QuranWord): QuranWord? = when {
+        word.number > 1 -> word.copy(number = word.number - 1)
+        word.ayahNumber > 1 ->
+            QuranWord(word.surahId, word.ayahNumber - 1, getWordCount(word.surahId, word.ayahNumber - 1))
+        else -> null
+    }
+
     /** Both [first] and [last] are part of it. */
     fun getRange(first: QuranWord, last: QuranWord): List<QuranWord> =
         generateSequence(first, ::getNext).takeWhile { it <= last }.toList()

@@ -28,8 +28,7 @@ data class RecitationSetup(
     val isOpenEnded: Boolean = false
 ) {
     fun isHidden(word: QuranWord, progress: RecitationProgress): Boolean =
-        mode == RecitationMode.HIFDH && word !in progress.revealedWords && word != progress.guess &&
-            passages.any { word in it }
+        mode == RecitationMode.HIFDH && word !in progress.revealedWords && passages.any { word in it }
 }
 
 /**
@@ -50,6 +49,9 @@ class Recitation(
     interface Listener {
         /** There is one more word to check. */
         fun onNewMark()
+
+        /** The user recites something else than what they chose. */
+        fun onPlaceLeft()
 
         /** Another app keeps the microphone. */
         fun onMicrophoneBusy()
@@ -104,6 +106,9 @@ class Recitation(
 
     /** The last word that was probably recited, before the engine is sure of the place. */
     private var likelyWord: QuranWord? = null
+
+    /** The engine expects the first word of the next ayah, and is not sure that it was recited. */
+    private var unsureEvent: EngineEvent.Heard? = null
 
     /** How many times in a row the user was heard in the passage that comes next. */
     private var nextPassageCount = 0
@@ -162,7 +167,7 @@ class Recitation(
         }
     }
 
-    fun accept(word: QuranWord) = _progress.update { it.accept(word) }
+    fun accept(mark: WordMark) = _progress.update { it.accept(mark, words) }
 
     /** The user goes on from [word] again. */
     fun retry(word: QuranWord) {
@@ -214,6 +219,9 @@ class Recitation(
         }
     }
 
+    private fun endWith(event: EngineEvent.Heard) =
+        _progress.update { it.endWith(event.word, words.getRange(event.firstWord, event.word)) }
+
     private fun getPassageAfter(passage: RecitationPassage): RecitationPassage? = if (setup.isOpenEnded) {
         words.getNext(passage.lastWord)?.let { words.getRestOfSurah(it.surahId, it.ayahNumber) }
     } else {
@@ -231,6 +239,7 @@ class Recitation(
         isMoving = false
         firstHeardWord = null
         likelyWord = null
+        unsureEvent = null
         nextPassageCount = 0
         wordsBeforeStart = _progress.value.revealedWords
         val session = engine.start(passage, checks)
@@ -264,6 +273,8 @@ class Recitation(
             // The place that the user has left does not matter anymore.
             if (isMoving) events.cancel() else session.finish()
             events.join()
+            // Nothing comes after it that could make it sure.
+            if (newPassage == null) unsureEvent?.takeIf { it.word == passage.lastWord }?.let(::endWith)
             tail
         } finally {
             session.close()
@@ -276,7 +287,8 @@ class Recitation(
             is EngineEvent.Heard -> when {
                 isExpected(event.word) -> hear(event)
                 isNext(event.word) -> nextPassageCount++
-                else -> hearElsewhere(event.word)
+                setup.isOpenEnded -> hearElsewhere(event.word)
+                else -> leavePlace(event)
             }
             is EngineEvent.Guess -> guess(event)
             EngineEvent.PlaceLost -> _progress.update { it.losePlace() }
@@ -288,8 +300,21 @@ class Recitation(
         elsewhereCount = 0
         nextPassageCount = 0
         firstHeardWord = minOf(event.firstWord, firstHeardWord ?: event.firstWord)
-        _progress.update { it.hear(event, words) }
+        val sureWord = getSureWord(event)
+        unsureEvent = event.takeIf { it.word != sureWord }
+        if (sureWord != null) _progress.update { it.hear(event.copy(word = sureWord), words) }
     }
+
+    /**
+     * After the last word of an ayah the engine expects the next one, and takes almost anything for its first
+     * word. When the words are hidden, that would tell the user how the ayah starts.
+     */
+    private fun getSureWord(event: EngineEvent.Heard): QuranWord? =
+        if (setup.mode == RecitationMode.HIFDH && event.word.number == 1) {
+            words.getPrevious(event.word)?.takeIf { it >= event.firstWord }
+        } else {
+            event.word
+        }
 
     /**
      * The same words are often at several places in the Quran, so the engine can need a whole ayah to be
@@ -329,7 +354,6 @@ class Recitation(
 
     /** It does not go there by itself, unless the user has that page open. */
     private fun hearElsewhere(word: QuranWord) {
-        if (!setup.isOpenEnded) return
         elsewhereCount++
         val isOnVisiblePage = words.getPage(word) == visiblePage
         // The page that is open can start with another surah than the one that the user recites.
@@ -338,9 +362,26 @@ class Recitation(
         if (isOnVisiblePage) moveTo(word) else _progress.update { it.hearElsewhere(word) }
     }
 
+    /** The user confuses the ayahs with others. It only says so, because they have to find the way back themselves. */
+    private fun leavePlace(event: EngineEvent.Heard) {
+        val isGoingOn = words.getNext(passage.lastWord)?.isInSameAyahAs(event.word) == true
+        if (setup.mode != RecitationMode.HIFDH || isBasmala(event.word) || isGoingOn) return
+        unsureEvent = null
+        elsewhereCount++
+        val word = getSureWord(event) ?: return
+        val isNew = _progress.value.elsewhere == null
+        if (isNew && words.getRange(event.firstWord, word).size < SURE_AFTER_COUNT) return
+        _progress.update { it.leave(event.firstWord, word) }
+        if (isNew && !isFinishing) listener.onPlaceLeft()
+    }
+
+    /** Recited before a surah, without being a part of it. */
+    private fun isBasmala(word: QuranWord): Boolean =
+        word.surahId == 1 && word.ayahNumber == 1 || word.surahId == 27 && word.ayahNumber == 30
+
     private fun doubt(event: EngineEvent.Doubt) {
         if (!pointsOutWords || event.word !in passage) return
-        val word = _progress.value.word
+        val word = unsureEvent?.word ?: _progress.value.word
         // The engine can be confused for a moment when the user goes somewhere else.
         val isConfused = elsewhereCount > 0 || word == null || event.word.isInLaterAyahThan(word)
         // On a page that is visible, the user can start anywhere. The words before were not left out.

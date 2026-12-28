@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
@@ -36,7 +38,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -45,13 +50,14 @@ import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationMode
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.viewmodels.LostPlace
 import com.thesunnahrevival.sunnahassistant.viewmodels.OngoingRecitation
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationStatus
 import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
 
 private const val PULSE_MS = 1100
 
-/** Takes the place of the dock while the user recites. When [isMini], only what is needed to pause. */
+/** Takes the place of the dock while the user recites. When [isMini], only what is needed to pause, which shows the rest. */
 @Composable
 internal fun RecitationDock(
     recitation: OngoingRecitation,
@@ -67,18 +73,69 @@ internal fun RecitationDock(
     modifier: Modifier = Modifier
 ) {
     val status = recitation.status
-    if (isMini) {
-        MiniPill(
-            recitation = recitation,
-            audioProvider = audioProvider,
-            onClick = if (status.isPlaying) onStopAudioClick else onPauseOrResumeClick,
-            onGoElsewhereClick = onGoElsewhereClick,
-            modifier = modifier
-        )
-        return
+    val onMicrophoneClick = if (status.isPlaying) onStopAudioClick else onPauseOrResumeClick
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
+        if (recitation.lostPlace != null && !status.isPlaying) LostPlaceCard(recitation.lostPlace)
+        if (isMini && !status.isPaused) {
+            MiniPill(recitation, audioProvider, onMicrophoneClick, onGoElsewhereClick)
+        } else {
+            FullDock(
+                recitation = recitation,
+                audioProvider = audioProvider,
+                onMicrophoneClick = onMicrophoneClick,
+                onStopAudioClick = onStopAudioClick,
+                onGoElsewhereClick = onGoElsewhereClick,
+                onHintClick = onHintClick,
+                onOptionsClick = onOptionsClick,
+                onFinishClick = onFinishClick
+            )
+        }
     }
-    VoiceDockSurface(modifier) {
-        MicrophoneButton(status, if (status.isPlaying) onStopAudioClick else onPauseOrResumeClick, size = 38.dp)
+}
+
+/** The user has to find the way back without help, so it only says where they are. */
+@Composable
+private fun LostPlaceCard(lostPlace: LostPlace) = Surface(
+    shape = RoundedCornerShape(14.dp),
+    color = MaterialTheme.extendedColors.quranDockBackground,
+    elevation = 3.dp,
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
+        .semantics { liveRegion = LiveRegionMode.Polite }
+) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        val (place, lastAyah, start) = lostPlace
+        Text(
+            text = stringResource(R.string.recite_sounds_like_place, getSurahName(place.surah), place.ayahNumber),
+            color = MaterialTheme.extendedColors.textPrimary,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium
+        )
+        BodyText(
+            if (lastAyah != null) {
+                stringResource(R.string.recite_you_were_at, lastAyah)
+            } else {
+                stringResource(R.string.recite_start_from, getSurahName(start.surah), start.ayahNumber)
+            }
+        )
+    }
+}
+
+@Composable
+private fun FullDock(
+    recitation: OngoingRecitation,
+    audioProvider: String,
+    onMicrophoneClick: () -> Unit,
+    onStopAudioClick: () -> Unit,
+    onGoElsewhereClick: () -> Unit,
+    onHintClick: () -> Unit,
+    onOptionsClick: () -> Unit,
+    onFinishClick: () -> Unit
+) {
+    val status = recitation.status
+    VoiceDockSurface(Modifier) {
+        MicrophoneButton(status, onMicrophoneClick, size = 38.dp)
         StatusTexts(recitation, audioProvider, Modifier.weight(1f))
         if (status.isPlaying) {
             DockButton(Icons.Filled.Close, R.string.recite_stop_audio, onStopAudioClick)
@@ -103,13 +160,12 @@ private fun MiniPill(
     recitation: OngoingRecitation,
     audioProvider: String,
     onClick: () -> Unit,
-    onGoElsewhereClick: () -> Unit,
-    modifier: Modifier
+    onGoElsewhereClick: () -> Unit
 ) = Surface(
     shape = CircleShape,
     color = MaterialTheme.extendedColors.quranDockBackground,
     elevation = 3.dp,
-    modifier = modifier
+    modifier = Modifier
         .padding(bottom = 2.dp)
         .height(MiniPillHeight)
 ) {

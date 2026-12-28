@@ -5,6 +5,9 @@ sealed interface SoundDifference {
 
     data class Letter(val expected: Char, val heard: Char) : SoundDifference
 
+    /** It is not sure what was heard instead. */
+    data class UnclearLetter(val expected: Char) : SoundDifference
+
     data class Haraka(val expected: ShortVowel, val heard: ShortVowel) : SoundDifference
 
     /** A long vowel was heard as the short one, or the other way round. */
@@ -22,12 +25,16 @@ private val LONG_VOWELS = mapOf('ā' to 'ا', 'ī' to 'ي', 'ū' to 'و')
 private val LONG_OF_SHORT = mapOf('a' to 'ā', 'i' to 'ī', 'u' to 'ū')
 
 /** Other ways to pronounce the same letter, which are not a difference here. */
-private val SAME_LETTERS = mapOf(
+internal val SAME_LETTERS = mapOf(
     'ɫ' to 'ل', 'ʀ' to 'ر', 'ŋ' to 'ن', 'ɱ' to 'م', 'Q' to 'ق', 'T' to 'ط', 'B' to 'ب', 'J' to 'ج', 'D' to 'د'
 )
 
 /** Signs for how long or how a sound is held, without a letter of their own. */
 private const val SIGNS = "§"
+
+/** How many letters are in [sounds], without the vowels. */
+internal fun countLetters(sounds: String): Int =
+    simplify(sounds).count { it !in SHORT_VOWELS && it !in LONG_VOWELS }
 
 /** The one sound that was replaced by another. Null when that is not all, or not almost all, that differs. */
 internal fun findSoundDifference(expected: String?, heard: String?, maxDistance: Int): SoundDifference? {
@@ -37,10 +44,6 @@ internal fun findSoundDifference(expected: String?, heard: String?, maxDistance:
     val (expectedSound, heardSound) = differences.singleOrNull { it.first != null && it.second != null } ?: return null
     return describe(expectedSound ?: return null, heardSound ?: return null)
 }
-
-/** The word was recognised, so that a missing shadda is likely to be the only problem. */
-internal fun isAlmostSame(expected: String?, heard: String?): Boolean =
-    expected != null && heard != null && compare(simplify(expected), simplify(heard)).size <= 1
 
 private fun describe(expected: Char, heard: Char): SoundDifference? {
     val expectedVowel = SHORT_VOWELS[expected]
