@@ -56,6 +56,9 @@ internal class ScreenNavigator(
         navigateAboveToday(route)
     }
 
+    /** Back then leads to Today. */
+    fun openChangelogAboveToday() = ifShown { navigateAboveToday(Screen.CHANGELOG.route()) }
+
     /** Goes back to the list of surahs if it is open, so that they do not stack up. */
     fun openOrReturnToSurahList() = ifShown {
         if (!popBackStack(Screen.SURAH_LIST.pattern, inclusive = false)) {

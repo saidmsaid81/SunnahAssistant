@@ -57,6 +57,7 @@ private val ContentMaxWidth = 480.dp
 @Composable
 fun NewFeaturesScreen(
     onTryClick: (QuranFeature) -> Unit,
+    onSeeEverythingNewClick: () -> Unit,
     onGoToTodayClick: () -> Unit
 ) {
     val features = QuranFeature.entries
@@ -74,7 +75,10 @@ fun NewFeaturesScreen(
                 .windowInsetsPadding(WindowInsets.systemBars)
         ) {
             HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { index ->
-                FeaturePage(features[index])
+                FeaturePage(
+                    feature = features[index],
+                    onSeeEverythingNewClick = onSeeEverythingNewClick.takeIf { index == features.lastIndex }
+                )
             }
             Column(
                 modifier = Modifier
@@ -100,7 +104,11 @@ fun NewFeaturesScreen(
 }
 
 @Composable
-private fun FeaturePage(feature: QuranFeature) {
+private fun FeaturePage(
+    feature: QuranFeature,
+    /** Null if this page does not lead to the other changes. */
+    onSeeEverythingNewClick: (() -> Unit)?
+) {
     BoxWithConstraints(contentAlignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -128,6 +136,13 @@ private fun FeaturePage(feature: QuranFeature) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 8.dp)
             )
+            if (onSeeEverythingNewClick != null) {
+                LinkButton(
+                    text = stringResource(R.string.see_everything_new),
+                    onClick = onSeeEverythingNewClick,
+                    modifier = Modifier.padding(top = 16.dp)
+                )
+            }
         }
     }
 }

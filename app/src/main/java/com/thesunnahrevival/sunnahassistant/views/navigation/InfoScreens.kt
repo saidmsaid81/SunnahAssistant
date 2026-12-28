@@ -44,6 +44,7 @@ internal fun NavGraphBuilder.infoScreens(app: AppState) {
                 onTry = { feature ->
                     navigator.tryQuranFeature(feature, settingsViewModel.settings.value?.lastReadPage)
                 },
+                onOpenChangelog = navigator::openChangelogAboveToday,
                 onClose = navigator::close
             )
         }

@@ -12,6 +12,7 @@ fun NewFeaturesRoute(
     viewModel: NewFeaturesViewModel,
     settingsViewModel: SettingsViewModel,
     onTry: (QuranFeature) -> Unit,
+    onOpenChangelog: () -> Unit,
     onClose: () -> Unit
 ) {
     LaunchedEffect(viewModel) { viewModel.setSeen() }
@@ -19,6 +20,7 @@ fun NewFeaturesRoute(
 
     NewFeaturesScreen(
         onTryClick = onTry,
+        onSeeEverythingNewClick = onOpenChangelog,
         onGoToTodayClick = onClose
     )
 }

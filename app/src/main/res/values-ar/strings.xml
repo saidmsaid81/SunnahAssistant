@@ -1040,4 +1040,5 @@
     <string name="new_recite_text">كلمة بكلمة أثناء قراءتك، أو مع إخفاء الكلمات لاختبار حفظك.</string>
     <string name="try_listening">جرّب الاستماع</string>
     <string name="try_reciting">جرّب التسميع</string>
+    <string name="see_everything_new">عرض كل الجديد</string>
 </resources>
