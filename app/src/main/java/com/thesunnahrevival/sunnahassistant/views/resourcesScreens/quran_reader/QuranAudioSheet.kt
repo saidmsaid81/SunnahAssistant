@@ -45,12 +45,12 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.audio.AudioProvider
 import com.thesunnahrevival.sunnahassistant.audio.AudioSource
 import com.thesunnahrevival.sunnahassistant.audio.ListeningSelection
+import com.thesunnahrevival.sunnahassistant.audio.ListeningSetup
 import com.thesunnahrevival.sunnahassistant.audio.Reciter
 import com.thesunnahrevival.sunnahassistant.audio.RepeatOptions
 import com.thesunnahrevival.sunnahassistant.audio.SpokenTranslation
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.viewmodels.AudioSheet
-import com.thesunnahrevival.sunnahassistant.viewmodels.ListeningSetup
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranAudioUiState
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantBottomSheet
 import com.thesunnahrevival.sunnahassistant.views.settings.SettingsRadioOptionRow
@@ -124,65 +124,84 @@ internal fun QuranAudioSheet(uiState: QuranAudioUiState, currentPage: Int, actio
 }
 
 @Composable
-private fun OptionsSheet(uiState: QuranAudioUiState, setup: ListeningSetup, actions: QuranAudioSheetActions) {
-    val playback = uiState.playback
+private fun OptionsSheet(uiState: QuranAudioUiState, setup: ListeningSetup, actions: QuranAudioSheetActions) =
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-        AudioSheetHeader(
-            title = getSelectionName(setup.selection, uiState.surahs),
-            subtitle = if (playback != null) {
-                "${getSurahName(playback.position.surah)} · " + stringResource(
-                    R.string.audio_ayah_of_count, playback.position.number, playback.position.surah.verseCount
-                )
-            } else {
-                getAyahCount(setup.plan.ayahCount)
-            }
-        )
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-            SkipButtons(actions.onPrevious, actions.onNext, buttonWidth = 52.dp, enabled = playback != null) {
-                PlayButton(
-                    playback, actions.onPlayOrPause, size = 68.dp, modifier = Modifier.padding(horizontal = 16.dp)
-                )
-            }
-        }
-        NavigationRow(
-            title = stringResource(R.string.audio_what_to_play),
-            value = getSelectionName(setup.selection, uiState.surahs),
-            onClick = { actions.onSheetChange(AudioSheet.SELECTION) }
-        )
-        NavigationRow(
-            title = stringResource(R.string.audio_reciter),
-            value = setup.reciter.getName(isArabic()),
-            onClick = { actions.onSheetChange(AudioSheet.RECITERS) }
-        )
-        NavigationRow(
-            title = stringResource(R.string.audio_meaning_after_ayah),
-            value = setup.meaning?.languageName ?: stringResource(R.string.audio_no_meaning),
-            onClick = { actions.onSheetChange(AudioSheet.MEANINGS) }
-        )
-        RepeatRow(
-            title = stringResource(R.string.audio_repeat_each_ayah),
-            times = setup.repeats.ayahTimes,
-            onTimesChange = { actions.onRepeatsChange(setup.repeats.copy(ayahTimes = it)) }
-        )
-        RepeatRow(
-            title = stringResource(R.string.audio_repeat_selection),
-            times = setup.repeats.selectionTimes,
-            onTimesChange = { actions.onRepeatsChange(setup.repeats.copy(selectionTimes = it)) }
-        )
-        DownloadRow(
-            title = stringResource(R.string.audio_download_offline),
-            download = uiState.selectionDownload,
-            onDownload = actions.onDownloadSelection,
-            onCancel = actions.onCancelSelectionDownload,
-            onDelete = null
-        )
-        NavigationRow(
-            title = stringResource(R.string.audio_downloads),
-            value = stringResource(R.string.audio_megabytes, uiState.savedMegabytes),
-            onClick = { actions.onSheetChange(AudioSheet.DOWNLOADS) }
-        )
+        PlayerSection(uiState, setup, actions)
+        ChoiceRows(uiState, setup, actions)
+        RepeatRows(setup.repeats, actions.onRepeatsChange)
+        DownloadRows(uiState, actions)
         SourceCredits(setup, actions.onLinkClick)
     }
+
+@Composable
+private fun PlayerSection(uiState: QuranAudioUiState, setup: ListeningSetup, actions: QuranAudioSheetActions) {
+    val playback = uiState.playback
+    AudioSheetHeader(
+        title = getSelectionName(setup.selection, uiState.surahs),
+        subtitle = if (playback != null) {
+            "${getSurahName(playback.position.surah)} · " + stringResource(
+                R.string.audio_ayah_of_count, playback.position.number, playback.position.surah.verseCount
+            )
+        } else {
+            getAyahCount(setup.plan.ayahCount)
+        }
+    )
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        SkipButtons(actions.onPrevious, actions.onNext, buttonWidth = 52.dp, enabled = playback != null) {
+            PlayButton(
+                playback, actions.onPlayOrPause, size = 68.dp, modifier = Modifier.padding(horizontal = 16.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChoiceRows(uiState: QuranAudioUiState, setup: ListeningSetup, actions: QuranAudioSheetActions) {
+    NavigationRow(
+        title = stringResource(R.string.audio_what_to_play),
+        value = getSelectionName(setup.selection, uiState.surahs),
+        onClick = { actions.onSheetChange(AudioSheet.SELECTION) }
+    )
+    NavigationRow(
+        title = stringResource(R.string.audio_reciter),
+        value = setup.reciter.getName(isArabic()),
+        onClick = { actions.onSheetChange(AudioSheet.RECITERS) }
+    )
+    NavigationRow(
+        title = stringResource(R.string.audio_meaning_after_ayah),
+        value = setup.meaning?.languageName ?: stringResource(R.string.audio_no_meaning),
+        onClick = { actions.onSheetChange(AudioSheet.MEANINGS) }
+    )
+}
+
+@Composable
+private fun RepeatRows(repeats: RepeatOptions, onRepeatsChange: (RepeatOptions) -> Unit) {
+    RepeatRow(
+        title = stringResource(R.string.audio_repeat_each_ayah),
+        times = repeats.ayahTimes,
+        onTimesChange = { onRepeatsChange(repeats.copy(ayahTimes = it)) }
+    )
+    RepeatRow(
+        title = stringResource(R.string.audio_repeat_selection),
+        times = repeats.selectionTimes,
+        onTimesChange = { onRepeatsChange(repeats.copy(selectionTimes = it)) }
+    )
+}
+
+@Composable
+private fun DownloadRows(uiState: QuranAudioUiState, actions: QuranAudioSheetActions) {
+    DownloadRow(
+        title = stringResource(R.string.audio_download_offline),
+        download = uiState.selectionDownload,
+        onDownload = actions.onDownloadSelection,
+        onCancel = actions.onCancelSelectionDownload,
+        onDelete = null
+    )
+    NavigationRow(
+        title = stringResource(R.string.audio_downloads),
+        value = stringResource(R.string.audio_megabytes, uiState.savedMegabytes),
+        onClick = { actions.onSheetChange(AudioSheet.DOWNLOADS) }
+    )
 }
 
 @Composable

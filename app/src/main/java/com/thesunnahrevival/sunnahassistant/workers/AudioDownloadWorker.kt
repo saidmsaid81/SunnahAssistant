@@ -76,11 +76,6 @@ class AudioDownloadWorker(context: Context, parameters: WorkerParameters) :
         Unit
     }
 
-    override suspend fun getForegroundInfo(): ForegroundInfo {
-        createDownloadsNotificationChannel(applicationContext)
-        return createForegroundInfo(createNotification(null, 0))
-    }
-
     private fun createForegroundInfo(notification: Notification) =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ForegroundInfo(

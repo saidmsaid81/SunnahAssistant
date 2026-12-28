@@ -7,19 +7,20 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class PlaybackStatus { LOADING, PLAYING, PAUSED, OFFLINE, FAILED, FINISHED }
 
 data class QuranPlayback(
-    val selection: ListeningSelection,
-    val plan: ListeningPlan,
-    val reciter: Reciter,
-    /** Null when only the Quran is played. */
-    val meaning: SpokenTranslation?,
-    val repeats: RepeatOptions,
+    val index: QuranIndex,
+    val setup: ListeningSetup,
     val track: AudioTrack,
-    val position: AyahPosition,
     val status: PlaybackStatus
 ) {
+    val position: AyahPosition
+        get() = index.getPosition(track.ayahId)
+
     /** Who is heard now. */
     val source: AudioSource
-        get() = meaning?.takeIf { track.isMeaning } ?: reciter
+        get() = getSource(track)
+
+    fun getSource(track: AudioTrack): AudioSource =
+        setup.meaning?.takeIf { track.isMeaning } ?: setup.reciter
 
     /** Also while it loads. */
     val isPlaying: Boolean
@@ -30,7 +31,7 @@ data class QuranPlayback(
         get() = if (status == PlaybackStatus.FINISHED) {
             1f
         } else {
-            plan.countBefore(track.ayahId).toFloat() / plan.ayahCount
+            setup.plan.countBefore(track.ayahId).toFloat() / setup.plan.ayahCount
         }
 }
 
@@ -62,28 +63,14 @@ class QuranAudioController(
     /** The current recording and the ones that the player already loads. */
     private var queue: List<Entry> = emptyList()
     private var lastId = 0L
-    private var index: QuranIndex? = null
 
     init {
         player.listener = this
     }
 
-    fun start(
-        index: QuranIndex,
-        selection: ListeningSelection,
-        plan: ListeningPlan,
-        reciter: Reciter,
-        meaning: SpokenTranslation?,
-        repeats: RepeatOptions
-    ) {
-        this.index = index
-        val track = TrackSequence(plan, repeats, meaning != null, index::opensWithBasmalah).startOf(plan.first)
-        startAt(
-            QuranPlayback(
-                selection, plan, reciter, meaning, repeats, track,
-                index.getPosition(track.ayahId), PlaybackStatus.LOADING
-            )
-        )
+    fun start(index: QuranIndex, setup: ListeningSetup) {
+        val playback = QuranPlayback(index, setup, AudioTrack(setup.plan.first), PlaybackStatus.LOADING)
+        startAt(playback, playback.sequence.startOf(setup.plan.first))
     }
 
     fun togglePlaying() {
@@ -92,7 +79,7 @@ class QuranAudioController(
             PlaybackStatus.LOADING, PlaybackStatus.PLAYING -> player.pause()
             PlaybackStatus.PAUSED -> player.resume()
             PlaybackStatus.OFFLINE, PlaybackStatus.FAILED -> startAt(playback)
-            PlaybackStatus.FINISHED -> startAt(playback, playback.sequence().startOf(playback.plan.first))
+            PlaybackStatus.FINISHED -> startAt(playback, playback.sequence.startOf(playback.setup.plan.first))
         }
     }
 
@@ -102,14 +89,14 @@ class QuranAudioController(
             moveSingleAyah(playback, 1)
             return
         }
-        val track = playback.sequence().skipFrom(playback.track)
+        val track = playback.sequence.skipFrom(playback.track)
         if (track != null) startAt(playback, track) else finish()
     }
 
     fun previous() {
         val playback = _playback.value?.takeIf { it.status != PlaybackStatus.FINISHED } ?: return
         val ayahId = playback.track.ayahId
-        val ayahBefore = playback.plan.ayahBefore(ayahId)
+        val ayahBefore = playback.setup.plan.ayahBefore(ayahId)
         when {
             playback.track.isMeaning -> startAt(playback, AudioTrack(ayahId, round = playback.track.round))
             player.positionMs > RESTART_AFTER_MS -> player.restartTrack()
@@ -121,8 +108,8 @@ class QuranAudioController(
 
     fun setReciter(reciter: Reciter) {
         val playback = _playback.value ?: return
-        if (playback.reciter == reciter) return
-        val changed = playback.copy(reciter = reciter)
+        if (playback.setup.reciter == reciter) return
+        val changed = playback.withSetup { it.copy(reciter = reciter) }
         if (playback.track.isMeaning) {
             changeWhatFollows(changed)
         } else {
@@ -133,8 +120,8 @@ class QuranAudioController(
     /** The meaning in another language, or none. */
     fun setMeaning(meaning: SpokenTranslation?) {
         val playback = _playback.value ?: return
-        if (playback.meaning == meaning) return
-        val changed = playback.copy(meaning = meaning)
+        if (playback.setup.meaning == meaning) return
+        val changed = playback.withSetup { it.copy(meaning = meaning) }
         when {
             !playback.track.isMeaning || playback.status == PlaybackStatus.FINISHED -> changeWhatFollows(changed)
             meaning != null -> startAt(changed)
@@ -144,17 +131,17 @@ class QuranAudioController(
 
     fun setRepeats(repeats: RepeatOptions) {
         val playback = _playback.value ?: return
-        changeWhatFollows(playback.copy(repeats = repeats))
+        changeWhatFollows(playback.withSetup { it.copy(repeats = repeats) })
     }
 
     /** Carries on where it is if the current ayah is also in the new [plan]. */
     fun setSelection(selection: ListeningSelection, plan: ListeningPlan) {
         val playback = _playback.value ?: return
-        val changed = playback.copy(selection = selection, plan = plan)
+        val changed = playback.withSetup { it.copy(selection = selection, plan = plan) }
         if (playback.track.ayahId in plan && playback.status != PlaybackStatus.FINISHED) {
             changeWhatFollows(changed)
         } else {
-            changeOrStartAgain(changed, changed.sequence().startOf(plan.first))
+            changeOrStartAgain(changed, changed.sequence.startOf(plan.first))
         }
     }
 
@@ -169,7 +156,7 @@ class QuranAudioController(
         if (position <= 0) return
         queue = queue.drop(position)
         val track = queue.first().track
-        update { it.copy(track = track, position = positionOf(track)) }
+        update { it.copy(track = track) }
         fillQueue()
     }
 
@@ -205,7 +192,7 @@ class QuranAudioController(
 
     /** Without the meaning the user can still listen to the Quran, such as when only that is downloaded. */
     private fun skipMeaning(playback: QuranPlayback) {
-        val track = playback.sequence().after(playback.track)
+        val track = playback.sequence.after(playback.track)
         if (track != null) {
             startAt(playback, track)
         } else {
@@ -221,34 +208,32 @@ class QuranAudioController(
     }
 
     private fun moveSingleAyah(playback: QuranPlayback, offset: Int) {
-        val index = index ?: return
-        val ayahId = (playback.track.ayahId + offset).coerceIn(1, index.lastAyahId)
-        val position = index.getPosition(ayahId)
-        startAt(
-            playback.copy(
+        val ayahId = (playback.track.ayahId + offset).coerceIn(1, playback.index.lastAyahId)
+        val position = playback.index.getPosition(ayahId)
+        val changed = playback.withSetup {
+            it.copy(
                 selection = ListeningSelection.Ayahs(position.surah.id, position.number, position.number),
                 plan = ListeningPlan(listOf(ayahId..ayahId))
-            ),
-            AudioTrack(ayahId)
-        )
+            )
+        }
+        startAt(changed, AudioTrack(ayahId))
     }
 
     /** The user may go back to before the ayah where listening started, in the same surah. */
     private fun extendBackwards(playback: QuranPlayback) {
-        val selection = playback.selection
-        val plan = playback.plan
+        val (selection, plan) = playback.setup
         if (selection !is ListeningSelection.Ayahs || selection.first == 1) {
-            startAt(playback, playback.sequence().startOf(plan.first, playback.track.round))
+            startAt(playback, playback.sequence.startOf(plan.first, playback.track.round))
             return
         }
         val first = plan.first - 1
-        startAt(
-            playback.copy(
+        val changed = playback.withSetup {
+            it.copy(
                 selection = selection.copy(first = selection.first - 1),
                 plan = ListeningPlan(listOf(first..plan.last))
-            ),
-            AudioTrack(first, round = playback.track.round)
-        )
+            )
+        }
+        startAt(changed, AudioTrack(first, round = playback.track.round))
     }
 
     /** The current recording carries on. */
@@ -260,7 +245,7 @@ class QuranAudioController(
     /** Does not start the sound by itself when everything has been played. */
     private fun changeOrStartAgain(playback: QuranPlayback, track: AudioTrack) {
         if (playback.status == PlaybackStatus.FINISHED) {
-            _playback.value = playback.copy(track = track, position = positionOf(track))
+            _playback.value = playback.copy(track = track)
         } else {
             startAt(playback, track)
         }
@@ -271,7 +256,6 @@ class QuranAudioController(
         val startsPaused = playback.status == PlaybackStatus.PAUSED
         _playback.value = playback.copy(
             track = track,
-            position = positionOf(track),
             status = if (startsPaused) PlaybackStatus.PAUSED else PlaybackStatus.LOADING
         )
         queue = emptyList()
@@ -288,16 +272,13 @@ class QuranAudioController(
     /** Keeps the entries that are still right, so that the player does not load them again. */
     private fun createQueue(current: AudioTrack): List<Entry> {
         val playback = _playback.value ?: return emptyList()
-        var canReuse = true
-        return generateSequence(current, playback.sequence()::after)
+        return generateSequence(current, playback.sequence::after)
             .take(1 + UPCOMING_TRACKS)
             .mapIndexed { i, track ->
                 // What is playing stays, but the file of another one may have changed.
-                val old = queue.getOrNull(i)?.takeIf {
-                    canReuse && it.track == track && (i == 0 || it.queued.source == sourceOf(playback, track))
-                }
-                if (old == null) canReuse = false
-                old ?: createEntry(playback, track)
+                queue.getOrNull(i)
+                    ?.takeIf { it.track == track && (i == 0 || it.queued.source == sourceOf(playback, track)) }
+                    ?: createEntry(playback, track)
             }
             .toList()
     }
@@ -307,28 +288,25 @@ class QuranAudioController(
         queued = QueuedTrack(
             id = ++lastId,
             source = sourceOf(playback, track),
-            title = texts.getTitle(positionOf(track), track),
-            artist = texts.getArtist(playback.audioSourceOf(track))
+            title = texts.getTitle(playback.index.getPosition(track.ayahId), track),
+            artist = texts.getArtist(playback.getSource(track))
         )
     )
 
     /** A link or a file. */
     private fun sourceOf(playback: QuranPlayback, track: AudioTrack): String {
-        val audioSource = playback.audioSourceOf(track)
+        val audioSource = playback.getSource(track)
         val fileNumber = if (track.isBasmalah) QuranAudioFiles.BASMALAH else track.ayahId
         return audioFiles.getSavedFile(audioSource, fileNumber)
-            ?: audioFiles.getUrl(audioSource, fileNumber, checkNotNull(index))
+            ?: audioFiles.getUrl(audioSource, fileNumber, playback.index)
     }
 
-    private fun positionOf(track: AudioTrack) = checkNotNull(index).getPosition(track.ayahId)
+    private val QuranPlayback.sequence
+        get() = TrackSequence(setup.plan, setup.repeats, setup.meaning != null, index::opensWithBasmalah)
 
-    private fun QuranPlayback.sequence() =
-        TrackSequence(plan, repeats, meaning != null, checkNotNull(index)::opensWithBasmalah)
+    private val QuranPlayback.isSingleAyah get() = setup.plan.ayahCount == 1
 
-    private fun QuranPlayback.audioSourceOf(track: AudioTrack): AudioSource =
-        if (track.isMeaning) checkNotNull(meaning) else reciter
-
-    private val QuranPlayback.isSingleAyah get() = plan.ayahCount == 1
+    private fun QuranPlayback.withSetup(change: (ListeningSetup) -> ListeningSetup) = copy(setup = change(setup))
 
     private inline fun update(change: (QuranPlayback) -> QuranPlayback) {
         _playback.value = _playback.value?.let(change)

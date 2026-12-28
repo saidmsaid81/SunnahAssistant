@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -38,9 +37,6 @@ data class AudioDownloadsState(
             pending.map { it.source }
 
     fun getSaved(source: AudioSource): Set<Int> = savedFiles[source].orEmpty()
-
-    fun getPending(source: AudioSource, surahId: Int): AudioDownload? =
-        pending.find { it.source == source && it.surahId == surahId }
 }
 
 /** Keeps recordings on the phone, one surah after the other. */
@@ -67,7 +63,7 @@ class QuranAudioDownloads(
     init {
         scope.launch {
             loading.join()
-            state.map { it.pending }.distinctUntilChanged().drop(1).collect(audioFiles::savePendingDownloads)
+            state.map { it.pending }.distinctUntilChanged().collect(audioFiles::savePendingDownloads)
         }
     }
 

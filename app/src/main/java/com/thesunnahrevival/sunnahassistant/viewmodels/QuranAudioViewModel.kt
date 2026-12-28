@@ -2,11 +2,11 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.thesunnahrevival.sunnahassistant.audio.AudioDownload
 import com.thesunnahrevival.sunnahassistant.audio.AudioDownloadsState
 import com.thesunnahrevival.sunnahassistant.audio.AudioSource
 import com.thesunnahrevival.sunnahassistant.audio.AyahPosition
 import com.thesunnahrevival.sunnahassistant.audio.ListeningSelection
+import com.thesunnahrevival.sunnahassistant.audio.ListeningSetup
 import com.thesunnahrevival.sunnahassistant.audio.PlaybackStatus
 import com.thesunnahrevival.sunnahassistant.audio.QuranAudioController
 import com.thesunnahrevival.sunnahassistant.audio.QuranAudioDownloads
@@ -63,7 +63,7 @@ class QuranAudioViewModel(
     }
 
     private val setup: ListeningSetup?
-        get() = controller.playback.value?.toSetup() ?: sheetState.value.setup
+        get() = controller.playback.value?.setup ?: sheetState.value.setup
 
     /** Suggests what starts on [page], unless the user is already listening. */
     fun openSheet(page: Int) {
@@ -112,8 +112,8 @@ class QuranAudioViewModel(
 
     /** Plays what comes after everything that was played. */
     fun playWhatFollows() {
-        val lastAyahId = controller.playback.value?.plan?.last ?: return
-        startNew { index -> getRestOfSurah(index, lastAyahId + 1) }
+        val setup = controller.playback.value?.setup ?: return
+        startNew(setup.repeats) { index -> getRestOfSurah(index, setup.plan.last + 1) }
     }
 
     private fun startNew(
@@ -125,9 +125,7 @@ class QuranAudioViewModel(
         }
     }
 
-    private suspend fun start(setup: ListeningSetup) = controller.start(
-        repository.getIndex(), setup.selection, setup.plan, setup.reciter, setup.meaning, setup.repeats
-    )
+    private suspend fun start(setup: ListeningSetup) = controller.start(repository.getIndex(), setup)
 
     fun next() = controller.next()
 
@@ -230,7 +228,7 @@ class QuranAudioViewModel(
         state: SheetState,
         downloads: AudioDownloadsState
     ): QuranAudioUiState {
-        val setup = playback?.toSetup() ?: state.setup
+        val setup = playback?.setup ?: state.setup
         val uiState = QuranAudioUiState(
             playback = playback,
             sheet = state.sheet,
@@ -242,48 +240,19 @@ class QuranAudioViewModel(
         val index = state.index ?: return uiState
         if (state.sheet == null || setup == null || !state.sizes.keys.containsAll(setup.sources)) return uiState
 
-        val knownSources = state.sizes.keys
-        val withSizes = uiState.copy(
-            selectionDownload = DownloadCalculator(setup.sources, state.sizes, downloads)
-                .getDownload(index.splitBySurah(setup.plan)),
-            savedMegabytes = DownloadCalculator(downloads.sources.intersect(knownSources), state.sizes, downloads)
-                .savedMegabytes
-        )
-        val openSource = state.openSource?.takeIf { it in knownSources }
-        return when {
-            state.sheet == AudioSheet.DOWNLOADS -> withSizes.copy(
-                sourceDownloads = (setup.sources + downloads.sources).distinct().filter { it in knownSources }
-                    .map { getSourceDownloads(it, state.sizes, downloads, index) }
-            )
-            state.sheet == AudioSheet.SOURCE_DOWNLOADS && openSource != null -> {
-                val calculator = DownloadCalculator(setOf(openSource), state.sizes, downloads)
-                withSizes.copy(
-                    openSource = getSourceDownloads(openSource, state.sizes, downloads, index),
-                    surahDownloads = index.surahs.map {
-                        calculator.getDownload(mapOf(it.id to index.getAyahIds(it.id)))
-                    }
-                )
-            }
-            else -> withSizes
-        }
-    }
-
-    private fun getSourceDownloads(
-        source: AudioSource,
-        sizes: Map<AudioSource, List<Int>>,
-        downloads: AudioDownloadsState,
-        index: QuranIndex
-    ): SourceDownloadsUiState {
-        val saved = downloads.getSaved(source)
-        val surahCount = index.surahs.count { surah -> index.getAyahIds(surah.id).any(saved::contains) }
-        return SourceDownloadsUiState(
-            source = source,
-            surahCount = surahCount,
-            // Without a surah there is at most the basmalah.
-            megabytes = if (surahCount == 0) 0 else DownloadCalculator(setOf(source), sizes, downloads).savedMegabytes,
-            isDownloading = downloads.pending.any {
-                it.source == source && it.status != AudioDownload.Status.STOPPED
-            }
+        val calculator = AudioDownloadCalculator(index, state.sizes, downloads)
+        val downloadedSources = downloads.sources.filter { it in state.sizes }
+        val openSource = state.openSource?.takeIf { state.sheet == AudioSheet.SOURCE_DOWNLOADS && it in state.sizes }
+        return uiState.copy(
+            selectionDownload = calculator.getDownload(setup.sources, index.splitBySurah(setup.plan)),
+            savedMegabytes = calculator.getSavedMegabytes(downloadedSources),
+            sourceDownloads = if (state.sheet == AudioSheet.DOWNLOADS) {
+                (setup.sources + downloadedSources).distinct().map(calculator::getSourceDownloads)
+            } else {
+                emptyList()
+            },
+            openSource = openSource?.let(calculator::getSourceDownloads),
+            surahDownloads = openSource?.let(calculator::getSurahDownloads).orEmpty()
         )
     }
 
@@ -305,64 +274,12 @@ class QuranAudioViewModel(
     }
 
     private fun getWhatFollows(playback: QuranPlayback, index: QuranIndex?): AyahPosition? {
-        val nextAyahId = playback.plan.last + 1
+        val nextAyahId = playback.setup.plan.last + 1
         return if (index != null && nextAyahId <= index.lastAyahId) index.getPosition(nextAyahId) else null
     }
-
-    private fun QuranPlayback.toSetup() = ListeningSetup(selection, plan, reciter, meaning, repeats)
 
     private companion object {
         const val RECITER_FLAG = "quran_audio_reciter"
         const val MEANING_FLAG = "quran_audio_meaning"
     }
-}
-
-private const val KB_IN_MB = 1024
-
-/** For the recordings of all the [sources] together. */
-private class DownloadCalculator(
-    private val sources: Collection<AudioSource>,
-    /** In KB, by the number of the file. */
-    private val sizes: Map<AudioSource, List<Int>>,
-    private val downloads: AudioDownloadsState
-) {
-    val savedMegabytes: Int = toMegabytes(sources.sumOf { getSize(it, downloads.getSaved(it)) })
-
-    fun getDownload(ayahIdsBySurah: Map<Int, IntRange>): AudioDownloadUiState {
-        val ayahIds = ayahIdsBySurah.values.flatten()
-        val isAllSaved = sources.all { downloads.getSaved(it).containsAll(ayahIds) }
-        val size = sources.sumOf { getSize(it, ayahIds) }
-        val savedSize = sources.sumOf { source ->
-            getSize(source, ayahIds.filter(downloads.getSaved(source)::contains))
-        }
-        return AudioDownloadUiState(
-            status = getStatus(ayahIdsBySurah.keys, isAllSaved, hasFiles = savedSize > 0),
-            megabytes = toMegabytes(size),
-            percentage = (100L * savedSize / size.coerceAtLeast(1)).toInt()
-        )
-    }
-
-    private fun getStatus(
-        surahIds: Set<Int>,
-        isAllSaved: Boolean,
-        hasFiles: Boolean
-    ): AudioDownloadUiState.Status {
-        val hasBasmalah = sources.all { !it.hasBasmalah || QuranAudioFiles.BASMALAH in downloads.getSaved(it) }
-        if (isAllSaved && hasBasmalah) return AudioDownloadUiState.Status.SAVED
-
-        val pending = surahIds.flatMap { surahId -> sources.mapNotNull { downloads.getPending(it, surahId) } }
-        return when {
-            pending.any { it.status == AudioDownload.Status.RUNNING } -> AudioDownloadUiState.Status.RUNNING
-            pending.any { it.status == AudioDownload.Status.WAITING } -> AudioDownloadUiState.Status.WAITING
-            pending.isNotEmpty() -> AudioDownloadUiState.Status.STOPPED
-            hasFiles -> AudioDownloadUiState.Status.PARTLY_SAVED
-            else -> AudioDownloadUiState.Status.NOT_SAVED
-        }
-    }
-
-    private fun getSize(source: AudioSource, fileNumbers: Collection<Int>): Int =
-        fileNumbers.sumOf(sizes.getValue(source)::get)
-
-    private fun toMegabytes(kilobytes: Int): Int =
-        if (kilobytes == 0) 0 else (kilobytes / KB_IN_MB).coerceAtLeast(1)
 }
