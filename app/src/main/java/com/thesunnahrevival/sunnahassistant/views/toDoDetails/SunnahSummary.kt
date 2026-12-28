@@ -65,15 +65,13 @@ enum class SunnahSummary(
         text = R.string.adhkar_summary,
         source = R.string.adhkar_source,
         link = R.string.adhkar_link,
-        facts = listOf(SunnahFact(R.string.fact_when, R.string.morning_adhkar_when)),
-        isVerse = true
+        facts = listOf(SunnahFact(R.string.fact_when, R.string.morning_adhkar_when))
     ),
     EVENING_ADHKAR(
         text = R.string.adhkar_summary,
         source = R.string.adhkar_source,
         link = R.string.adhkar_link,
-        facts = listOf(SunnahFact(R.string.fact_when, R.string.evening_adhkar_when)),
-        isVerse = true
+        facts = listOf(SunnahFact(R.string.fact_when, R.string.evening_adhkar_when))
     ),
     KAHF(R.string.kahf_summary, R.string.kahf_source, R.string.kahf_link),
     QURAN(R.string.quran_summary, R.string.quran_source, R.string.quran_link);

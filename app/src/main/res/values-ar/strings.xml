@@ -802,8 +802,8 @@
     <string name="mulk_link">https://islamqa.info/ar/answers/26240</string>
     <string name="mulk_protection">قال ابن مسعود: من قرأها كل ليلة منعه الله بها من عذاب القبر (النسائي)</string>
     <string name="mulk_before_sleep">كان النبي ﷺ لا ينام حتى يقرأ سورة السجدة وسورة الملك (الترمذي 2892، وصححه الألباني)</string>
-    <string name="adhkar_summary">﴿فَٱصْبِرْ عَلَىٰ مَا يَقُولُونَ وَسَبِّحْ بِحَمْدِ رَبِّكَ قَبْلَ طُلُوعِ ٱلشَّمْسِ وَقَبْلَ ٱلْغُرُوبِ﴾</string>
-    <string name="adhkar_source">سورة ق: 39</string>
+    <string name="adhkar_summary">لأن أقعد مع قوم يذكرون الله تعالى من صلاة الغداة حتى تطلع الشمس أحب إليَّ من أن أعتق أربعة من ولد إسماعيل، ولأن أقعد مع قوم يذكرون الله من صلاة العصر إلى أن تغرب الشمس أحب إليَّ من أن أعتق أربعة</string>
+    <string name="adhkar_source">أبو داود 3667، وحسّنه الألباني</string>
     <string name="adhkar_link">https://islamqa.info/ar/answers/217496</string>
     <string name="morning_adhkar_when">من طلوع الفجر إلى طلوع الشمس</string>
     <string name="evening_adhkar_when">من العصر إلى المغرب</string>
