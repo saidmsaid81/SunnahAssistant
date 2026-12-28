@@ -148,8 +148,8 @@
     <string name="successfuly_added_sunnah_to_dos">Successfully Added</string>
     <string name="sticky_notification_description">Sticky Notification to display the next scheduled to-do</string>
     <string name="dhuha_prayer">Praying Dhuha</string>
-    <string name="morning_adhkar">Morning Adhkar</string>
-    <string name="evening_adhkar">Evening Adhkar</string>
+    <string name="morning_adhkaar">Morning Adhkaar</string>
+    <string name="evening_adhkaar">Evening Adhkaar</string>
     <string name="tahajjud">Tahajjud</string>
     <string name="reading_the_quran">Reading the Quran</string>
     <string name="reading_suratul_kahf">Reading Suratul Kahf</string>
@@ -231,6 +231,10 @@
     <string name="mark_as_complete">Mark as Complete</string>
     <string name="mark_as_complete_subtitle">Mark this as done for today</string>
     <string name="marked_as_complete">Marked as complete</string>
+    <string name="mark_as_complete_friday_subtitle">Mark this as done for Friday</string>
+    <string name="marked_as_complete_friday">Marked as complete for Friday</string>
+    <string name="mark_as_complete_last_night_subtitle">Mark this as done for last night</string>
+    <string name="marked_as_complete_last_night">Marked as complete for last night</string>
     <string name="disable_this_nudge">Disable this suggestion</string>
     <string name="disable_all_nudges">Disable all suggestions</string>
     <string name="notify">Notify</string>
@@ -461,6 +465,10 @@
     <string name="quran_hold_tutorial_subtitle">Highlights the verse and opens its translation</string>
     <string name="got_it">Got it</string>
     <string name="swipe_to_navigate_between_adhkaar_chapters">Swipe to navigate between Adhkaar Chapters</string>
+    <string name="whats_next">What\'s next</string>
+    <string name="sleeping_adhkaar">Sleeping Adhkaar</string>
+    <string name="done_for_today">Done for today</string>
+    <string name="done_for_last_night">Done for last night</string>
     <string name="suggested_actions">Suggested Actions</string>
     <string name="weekly_friday_reminder">Weekly Friday Reminder</string>
     <string name="suratul_mulk_daily_reminder">Suratul Mulk Daily Reminder</string>
@@ -711,7 +719,7 @@
     <string name="welcome_pray_title">Pray on time</string>
     <string name="welcome_pray_text">Prayer times and alerts for your city</string>
     <string name="welcome_read_title">Read every day</string>
-    <string name="welcome_read_text">Quran, Hadith and Adhkar in the app</string>
+    <string name="welcome_read_text">Quran, Hadith and Adhkaar in the app</string>
     <string name="nothing_planned_yet">Nothing planned yet</string>
     <string name="nothing_planned_with_prayers_description">Add anything you want to remember, or start with your prayer times.</string>
     <string name="nothing_planned_description">Add anything you want to remember today.</string>
@@ -725,10 +733,10 @@
     <string name="practice_delete_title">Now swipe left to delete</string>
     <string name="practice_delete_text">This card is only for practice.</string>
     <string name="prayer_card_title">Want a reminder at each prayer?</string>
-    <string name="prayer_card_text">Set your city. Sunnah habits like the morning adhkar can then be suggested at the right time.</string>
+    <string name="prayer_card_text">Set your city. Sunnah habits like the morning adhkaar can then be suggested at the right time.</string>
     <string name="not_now">Not now</string>
     <string name="resources_tip_title">There is more here</string>
-    <string name="resources_tip_text">Quran, Hadith and Adhkar are in Resources.</string>
+    <string name="resources_tip_text">Quran, Hadith and Adhkaar are in Resources.</string>
     <string name="where_do_you_pray">Where do you pray?</string>
     <string name="where_do_you_pray_description">We use your city to work out prayer times and to suggest times for your Sunnah habits.</string>
     <string name="city">City</string>

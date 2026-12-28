@@ -60,7 +60,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
 
         CoroutineScope(Dispatchers.IO).launch {
             val repository = ToDoRepository.getInstance(context)
-            repository.markAsComplete(id)
+            repository.setComplete(id, today(), isComplete = true)
         }
     }
 

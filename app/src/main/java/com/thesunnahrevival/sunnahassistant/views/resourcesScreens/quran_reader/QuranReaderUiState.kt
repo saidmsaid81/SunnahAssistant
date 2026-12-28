@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
+import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 
 internal const val TOTAL_QURAN_PAGES = 604
 internal const val QURAN_PAGE_LOAD_TIMEOUT_MS = 5000L
@@ -48,10 +49,18 @@ sealed interface QuranPageLoadResult {
     data object NotFound : QuranPageLoadResult
 }
 
+/** The [action] that is suggested first, and whether there are others. */
+@Immutable
+data class QuranNextAction(
+    val label: String,
+    val action: NextAction,
+    val hasMoreActions: Boolean
+)
+
 @Immutable
 data class QuranPageMeta(
     val surahName: String? = null,
-    val nextActionLabel: String? = null
+    val nextAction: QuranNextAction? = null
 )
 
 @Immutable
@@ -113,7 +122,7 @@ data class QuranReaderUiState(
     val currentPage: Int = 1,
     val isImmersive: Boolean = false,
     val isCurrentPageBookmarked: Boolean = false,
-    val currentPageNextActionLabel: String? = null,
+    val currentPageNextAction: QuranNextAction? = null,
     val activeTutorialStep: QuranTutorialStep = QuranTutorialStep.NONE,
     val selectedAyahPage: Int? = null,
     val selectedAyahHighlights: List<HighlightBox> = emptyList(),

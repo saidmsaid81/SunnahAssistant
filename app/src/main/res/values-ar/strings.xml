@@ -175,8 +175,8 @@
     <string name="successfuly_added_sunnah_to_dos">تمت الإضافة بنجاح</string>
     <string name="sticky_notification_description">إشعار مثبت لعرض المهام التالي</string>
     <string name="dhuha_prayer">صلاة الضحى</string>
-    <string name="morning_adhkar">اذكار الصباح</string>
-    <string name="evening_adhkar">أذكار المساء</string>
+    <string name="morning_adhkaar">أذكار الصباح</string>
+    <string name="evening_adhkaar">أذكار المساء</string>
     <string name="tahajjud">صلاة التهجد</string>
     <string name="reading_the_quran">قراءة القرآن</string>
     <string name="reading_suratul_kahf">قراءة سورة الكهف</string>
@@ -258,6 +258,10 @@
     <string name="mark_as_complete">وضع علامة كمكتمل</string>
     <string name="mark_as_complete_subtitle">ضع علامة على هذا كمنجز اليوم</string>
     <string name="marked_as_complete">تم وضع علامة كمكتمل</string>
+    <string name="mark_as_complete_friday_subtitle">ضع علامة على هذا كمنجز ليوم الجمعة</string>
+    <string name="marked_as_complete_friday">تم وضع علامة كمكتمل ليوم الجمعة</string>
+    <string name="mark_as_complete_last_night_subtitle">ضع علامة على هذا كمنجز الليلة الماضية</string>
+    <string name="marked_as_complete_last_night">تم وضع علامة كمكتمل لليلة الماضية</string>
     <string name="disable_this_nudge">تعطيل هذا الاقتراح</string>
     <string name="disable_all_nudges">تعطيل جميع الاقتراحات</string>
     <string name="notify">تنبيه</string>
@@ -601,6 +605,12 @@
     <string name="set_weekly_reminder">تعيين تذكير أسبوعي</string>
     <string name="share_all">مشاركة الكل</string>
     <string name="small">صغير</string>
+    <string name="read_adhkaar_before_sleeping">اقرأ أذكار النوم</string>
+    <string name="sleeping_adhkaar_daily_reminder">تذكير يومي بأذكار النوم</string>
+    <string name="whats_next">ما التالي</string>
+    <string name="sleeping_adhkaar">أذكار النوم</string>
+    <string name="done_for_today">تم اليوم</string>
+    <string name="done_for_last_night">تم الليلة الماضية</string>
     <string name="suggested_actions">إجراءات مقترحة</string>
     <string name="sunnah_assistant_promo">أدعوك لتحميل تطبيق مساعد السنة للأندرويد. يتيح لك التطبيق:\n\n- إدارة المهام\n- خيار استقبال تنبيهات أوقات الصلاة\n- خيار إضافة تذكيرات السنن مثل الصيام يومي الاثنين والخميس وقراءة سورة الكهف يوم الجمعة\n- والعديد من الميزات الأخرى\n\nحمّله مجانًا من هنا:- %1$s</string>
     <string name="suratul_kahf_reminder_message">أذكّرك بقراءة سورة الكهف، فهي من سنن نبينا محمد ﷺ.\n\nعن أبي سعيد الخدري رضي الله عنه أن النبي ﷺ قال:\n\nمن قرأ سورة الكهف يوم الجمعة أضاء له من النور ما بين الجمعتين.\n\nرواه الحاكم وصححه الألباني في صحيح الترغيب (836).</string>

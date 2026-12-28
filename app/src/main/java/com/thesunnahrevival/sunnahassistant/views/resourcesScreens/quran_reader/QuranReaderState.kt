@@ -100,13 +100,13 @@ class QuranReaderState(
             ayahTranslationViewModel.refreshInstalledTranslationUpdates()
         }
         if (readerState.isQuranDataReady) followSharedPage()
+        refreshNextActions()
     }
 
-    /** Reads what comes next again when [revision] is a new one. */
-    fun refreshNextActions(revision: Int) {
-        if (readerState.nextActionRevision == revision) return
-        readerState = readerState.copy(nextActionRevision = revision)
-        updateDock()
+    /** What comes next depends on the time, and on what is already done. */
+    fun refreshNextActions() {
+        readerState = readerState.copy(nextActionRevision = readerState.nextActionRevision + 1)
+        updateNextAction()
     }
 
     suspend fun loadPageImage(pageNumber: Int) = pageImages.load(pageNumber)
@@ -114,7 +114,7 @@ class QuranReaderState(
     suspend fun loadPageMeta(pageNumber: Int): QuranPageMeta = withContext(Dispatchers.IO) {
         mapper.getPageMeta(
             surah = viewModel.getSurahByPage(pageNumber),
-            nextAction = viewModel.getNextAction(pageNumber)
+            nextActions = viewModel.getNextActions(pageNumber)
         )
     }
 
@@ -127,7 +127,9 @@ class QuranReaderState(
         readerState = readerState.copy(currentPage = newPage)
         if (ayahPage != null && ayahPage != newPage && !isJumpingToAyah) clearHighlight()
 
-        updateDock()
+        scope.launch { updateBookmark(newPage) }
+        scope.launch(Dispatchers.IO) { viewModel.onPageRead(newPage) }
+        updateNextAction()
         tutorial.onPageChange(newPage)
     }
 
@@ -304,15 +306,12 @@ class QuranReaderState(
         immersiveRequests++
     }
 
-    private fun updateDock() {
+    private fun updateNextAction() {
         val pageNumber = readerState.currentPage
-        scope.launch { updateBookmark(pageNumber) }
         scope.launch {
-            val nextAction = withContext(Dispatchers.IO) { viewModel.getNextAction(pageNumber) }
+            val nextActions = withContext(Dispatchers.IO) { viewModel.getNextActions(pageNumber) }
             if (readerState.currentPage != pageNumber) return@launch
-            readerState = readerState.copy(
-                currentPageNextActionLabel = nextAction?.let(mapper::getNextActionLabel)
-            )
+            readerState = readerState.copy(currentPageNextAction = mapper.getNextAction(nextActions))
         }
     }
 

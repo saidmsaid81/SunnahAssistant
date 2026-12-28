@@ -37,7 +37,7 @@ class TemplateToDos {
             R.drawable.ic_dua,
             createReminder(
                 id = READING_MORNING_ADHKAAR_ID,
-                name = context.getString(R.string.morning_adhkar),
+                name = context.getString(R.string.morning_adhkaar),
                 category = sunnah,
                 frequency = Frequency.Daily,
                 predefinedReminderInfo = context.getString(R.string.tap_here_to_read_more_on_morning_adhkaar),
@@ -50,7 +50,7 @@ class TemplateToDos {
             R.drawable.ic_dua,
             createReminder(
                 id = READING_EVENING_ADHKAAR_ID,
-                name = context.getString(R.string.evening_adhkar),
+                name = context.getString(R.string.evening_adhkaar),
                 category = sunnah,
                 frequency = Frequency.Daily,
                 predefinedReminderInfo = context.getString(R.string.tap_here_to_read_more_on_evening_adhkaar),

@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -91,7 +92,8 @@ fun QuranReaderScreen(
     onTranslationsClick: () -> Unit,
     onBookmarkClick: () -> Unit,
     onSurahsClick: () -> Unit,
-    onNextActionClick: () -> Unit,
+    onNextActionClick: (NextAction) -> Unit,
+    onAllActionsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val extendedColors = MaterialTheme.extendedColors
@@ -204,6 +206,7 @@ fun QuranReaderScreen(
                         onPageLongPress = onPageLongPress,
                         onDownloadAllPagesClick = onDownloadAllPagesClick,
                         onNextActionClick = onNextActionClick,
+                        onAllActionsClick = onAllActionsClick,
                         onCoachAnchorUpdated = { rect ->
                             if (isSelectedPage) {
                                 coachAnchorRectInRoot = rect
@@ -233,12 +236,13 @@ fun QuranReaderScreen(
             visible = !uiState.isImmersive,
             currentPage = uiState.currentPage,
             isBookmarked = uiState.isCurrentPageBookmarked,
-            nextActionLabel = uiState.currentPageNextActionLabel,
+            nextAction = uiState.currentPageNextAction,
             onBackClick = onBackClick,
             onTranslationsClick = onTranslationsClick,
             onBookmarkClick = onBookmarkClick,
             onSurahsClick = onSurahsClick,
             onNextActionClick = onNextActionClick,
+            onAllActionsClick = onAllActionsClick,
             modifier = Modifier.align(Alignment.BottomCenter)
         )
     }
@@ -285,7 +289,8 @@ private fun QuranPageItem(
     onPageTap: (Float, Float) -> Unit,
     onPageLongPress: (Float, Float) -> Unit,
     onDownloadAllPagesClick: () -> Unit,
-    onNextActionClick: () -> Unit,
+    onNextActionClick: (NextAction) -> Unit,
+    onAllActionsClick: () -> Unit,
     onCoachAnchorUpdated: (Rect?) -> Unit
 ) {
     var pageImage by remember(pageNumber, profileRevision) { mutableStateOf<QuranPageImage?>(null) }
@@ -346,6 +351,7 @@ private fun QuranPageItem(
             onPageLongPress = onPageLongPress,
             onDownloadAllPagesClick = onDownloadAllPagesClick,
             onNextActionClick = onNextActionClick,
+            onAllActionsClick = onAllActionsClick,
             onCoachAnchorUpdated = onCoachAnchorUpdated
         )
     } else {
@@ -368,6 +374,7 @@ private fun QuranPageItem(
             onPageLongPress = onPageLongPress,
             onDownloadAllPagesClick = onDownloadAllPagesClick,
             onNextActionClick = onNextActionClick,
+            onAllActionsClick = onAllActionsClick,
             onCoachAnchorUpdated = onCoachAnchorUpdated
         )
     }
@@ -392,7 +399,8 @@ private fun PortraitQuranPageLayout(
     onPageTap: (Float, Float) -> Unit,
     onPageLongPress: (Float, Float) -> Unit,
     onDownloadAllPagesClick: () -> Unit,
-    onNextActionClick: () -> Unit,
+    onNextActionClick: (NextAction) -> Unit,
+    onAllActionsClick: () -> Unit,
     onCoachAnchorUpdated: (Rect?) -> Unit
 ) {
     val extendedColors = MaterialTheme.extendedColors
@@ -451,19 +459,23 @@ private fun PortraitQuranPageLayout(
                 .padding(horizontal = 16.dp)
         ) {
             if (isImmersive) {
-                val nextActionLabel = pageMeta.nextActionLabel
-                if (nextActionLabel != null) {
+                val nextAction = pageMeta.nextAction
+                if (nextAction != null) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        QuranNextActionPill(
-                            label = nextActionLabel,
-                            onClick = onNextActionClick,
-                            elevationDp = 2f,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
+                        // The page is always right to left, but not the words around it.
+                        CompositionLocalProvider(LocalLayoutDirection provides appLayoutDirection) {
+                            QuranNextActionPill(
+                                nextAction = nextAction,
+                                onClick = onNextActionClick,
+                                onAllActionsClick = onAllActionsClick,
+                                elevationDp = 2f,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                        }
                         if (pageImage != null) {
                             Text(
                                 text = pageNumber.toString(),
@@ -502,7 +514,8 @@ private fun LandscapeQuranPageLayout(
     onPageTap: (Float, Float) -> Unit,
     onPageLongPress: (Float, Float) -> Unit,
     onDownloadAllPagesClick: () -> Unit,
-    onNextActionClick: () -> Unit,
+    onNextActionClick: (NextAction) -> Unit,
+    onAllActionsClick: () -> Unit,
     onCoachAnchorUpdated: (Rect?) -> Unit
 ) {
     val extendedColors = MaterialTheme.extendedColors
@@ -555,15 +568,19 @@ private fun LandscapeQuranPageLayout(
                 )
             }
 
-            pageMeta.nextActionLabel?.let { nextActionLabel ->
-                QuranNextActionPill(
-                    label = nextActionLabel,
-                    onClick = onNextActionClick,
-                    elevationDp = 4f,
-                    modifier = Modifier
-                        .align(Alignment.Start)
-                        .padding(start = 16.dp, top = 4.dp)
-                )
+            pageMeta.nextAction?.let { nextAction ->
+                CompositionLocalProvider(LocalLayoutDirection provides appLayoutDirection) {
+                    QuranNextActionPill(
+                        nextAction = nextAction,
+                        onClick = onNextActionClick,
+                        onAllActionsClick = onAllActionsClick,
+                        elevationDp = 4f,
+                        modifier = Modifier
+                            .align(Alignment.Start)
+                            .padding(horizontal = 16.dp)
+                            .padding(top = 4.dp)
+                    )
+                }
             }
         }
     }
