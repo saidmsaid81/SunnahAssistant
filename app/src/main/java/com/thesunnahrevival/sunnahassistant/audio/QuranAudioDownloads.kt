@@ -41,6 +41,7 @@ class QuranAudioDownloads(
     private val quranAudioRepository: QuranAudioRepository,
     /** Starts something that calls [run], also when the app is closed. */
     private val startInBackground: () -> Unit,
+    private val isOffline: () -> Boolean,
     scope: CoroutineScope
 ) {
     private val _state = MutableStateFlow(AudioDownloadsState())
@@ -74,22 +75,40 @@ class QuranAudioDownloads(
 
     suspend fun delete(reciter: Reciter, ayahIds: IntRange) {
         loading.join()
+        val pending = state.value.pending.filterNot { it.reciter == reciter && it.ayahIds.first in ayahIds }
+        val left = state.value.getSaved(reciter) - ayahIds.toSet()
+        // The Basmalah is of no use without any ayah.
+        val isLast = left == setOf(QuranAudioFiles.BASMALAH) && pending.none { it.reciter == reciter }
+        val fileNumbers = if (isLast) ayahIds + left else ayahIds.toList()
         _state.update { state ->
-            state.copy(savedFiles = state.savedFiles + (reciter to state.getSaved(reciter) - ayahIds.toSet()))
+            state.copy(
+                pending = pending,
+                savedFiles = state.savedFiles + (reciter to state.getSaved(reciter) - fileNumbers.toSet())
+            )
         }
-        audioFiles.delete(reciter, ayahIds)
+        audioFiles.delete(reciter, fileNumbers)
     }
 
-    /** Downloads everything that is waiting. Stops at the first problem, for the user to try again. */
-    suspend fun run() {
+    /**
+     * Downloads everything that is waiting. Returns false if there is no internet, to call it again
+     * later. After another problem everything stops, for the user to try again.
+     */
+    suspend fun run(): Boolean {
         loading.join()
-        while (true) {
-            val download = state.value.pending.find { it.status != AudioDownload.Status.STOPPED } ?: return
-            setStatus(download, AudioDownload.Status.RUNNING)
-            if (fetch(download)) {
-                removeFinished(download)
-            } else {
-                stopAll()
+        try {
+            while (true) {
+                val download = state.value.pending.find { it.status != AudioDownload.Status.STOPPED } ?: return true
+                setStatus(download, AudioDownload.Status.RUNNING)
+                when {
+                    fetch(download) -> removeFinished(download)
+                    isOffline() -> return false
+                    else -> setAll(AudioDownload.Status.STOPPED)
+                }
+            }
+        } finally {
+            // Also when Android stops the work.
+            if (state.value.pending.any { it.status == AudioDownload.Status.RUNNING }) {
+                setAll(AudioDownload.Status.WAITING)
             }
         }
     }
@@ -131,8 +150,8 @@ class QuranAudioDownloads(
         state.copy(pending = state.pending.map { if (it.isSameSurah(download)) it.copy(status = status) else it })
     }
 
-    private fun stopAll() = _state.update { state ->
-        state.copy(pending = state.pending.map { it.copy(status = AudioDownload.Status.STOPPED) })
+    private fun setAll(status: AudioDownload.Status) = _state.update { state ->
+        state.copy(pending = state.pending.map { it.copy(status = status) })
     }
 
     /** One download for each surah, with the ayahs of both. */

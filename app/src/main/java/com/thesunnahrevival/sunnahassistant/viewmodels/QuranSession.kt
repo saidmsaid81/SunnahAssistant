@@ -37,6 +37,9 @@ interface QuranSession {
 
     var hasShownTallUpgradePrompt: Boolean
 
+    /** The page that last turned with the audio. Null after the user turned to another one. */
+    var followedAudioPage: Int?
+
     /** Also saves [page] as the last read one, unless [updateLastReadPage] is false. */
     fun updateCurrentPage(page: Int, updateLastReadPage: Boolean = true)
 
@@ -82,6 +85,8 @@ class DefaultQuranSession(
     override var hasOfferedDownload = false
 
     override var hasShownTallUpgradePrompt = false
+
+    override var followedAudioPage: Int? = null
 
     override fun updateCurrentPage(page: Int, updateLastReadPage: Boolean) {
         openedPage = page

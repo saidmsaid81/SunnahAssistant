@@ -156,6 +156,9 @@ class Media3TrackPlayer(private val applicationContext: Context) : TrackPlayer {
         }
 
         override fun seekToPreviousMediaItem() = seekToPrevious()
+
+        /** From a headset, or when the notification is swiped away. The user can still carry on in the app. */
+        override fun stop() = pause()
     }
 }
 

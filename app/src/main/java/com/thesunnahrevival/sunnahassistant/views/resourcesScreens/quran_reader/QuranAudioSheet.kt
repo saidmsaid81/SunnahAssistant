@@ -260,8 +260,7 @@ internal fun SheetRow(modifier: Modifier = Modifier, content: @Composable RowSco
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
-    ,
+            .heightIn(min = 56.dp),
         content = content
     )
     Divider(color = MaterialTheme.extendedColors.divider)

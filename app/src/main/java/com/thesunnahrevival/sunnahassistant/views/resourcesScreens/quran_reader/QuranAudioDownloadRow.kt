@@ -49,8 +49,8 @@ internal fun DownloadRow(
         Text(text = title, color = extendedColors.textPrimary, fontSize = 16.sp)
         Text(text = getDescription(download), color = extendedColors.textSecondary, fontSize = 13.sp)
     }
-    val hasFiles = download.status == Status.SAVED || download.status == Status.PARTLY_SAVED
-    if (hasFiles && onDelete != null) {
+    val canDelete = download.status in setOf(Status.SAVED, Status.PARTLY_SAVED, Status.STOPPED)
+    if (canDelete && onDelete != null) {
         ActionIcon(Icons.Outlined.Delete, stringResource(R.string.delete), onDelete)
     }
     when (download.status) {

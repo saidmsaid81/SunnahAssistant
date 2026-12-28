@@ -92,6 +92,8 @@ internal fun QuranAudioSelectionSheet(
     var lastAyah by rememberSaveable { mutableStateOf(ayahs?.last ?: firstSurah.verseCount) }
     var isPickingSurah by rememberSaveable { mutableStateOf(false) }
     val ayahsSurah = surahs[ayahsSurahId - 1]
+    val pageRange = 1..TOTAL_QURAN_PAGES
+    val ayahRange = 1..ayahsSurah.verseCount
 
     if (isPickingSurah) {
         SurahPicker(
@@ -115,8 +117,8 @@ internal fun QuranAudioSelectionSheet(
         when (mode) {
             SelectionMode.SURAHS -> SurahsContent(surahs, surahIds, onSurahIdsChange = { surahIds = it })
             SelectionMode.PAGES -> RangeContent {
-                NumberRow(R.string.audio_from_page, firstPage, 1..TOTAL_QURAN_PAGES, getSurahOnPage(firstPage, surahs)) { firstPage = it }
-                NumberRow(R.string.audio_to_page, lastPage, 1..TOTAL_QURAN_PAGES, getSurahOnPage(lastPage, surahs)) { lastPage = it }
+                NumberRow(R.string.audio_from_page, firstPage, pageRange, getSurahOnPage(firstPage, surahs)) { firstPage = it }
+                NumberRow(R.string.audio_to_page, lastPage, pageRange, getSurahOnPage(lastPage, surahs)) { lastPage = it }
             }
             SelectionMode.AYAHS -> RangeContent {
                 NavigationRow(
@@ -124,13 +126,17 @@ internal fun QuranAudioSelectionSheet(
                     value = getSurahName(ayahsSurah),
                     onClick = { isPickingSurah = true }
                 )
-                NumberRow(R.string.audio_from_ayah, firstAyah, 1..ayahsSurah.verseCount) { firstAyah = it }
-                NumberRow(R.string.audio_to_ayah, lastAyah, 1..ayahsSurah.verseCount) { lastAyah = it }
+                NumberRow(R.string.audio_from_ayah, firstAyah, ayahRange) { firstAyah = it }
+                NumberRow(R.string.audio_to_ayah, lastAyah, ayahRange) { lastAyah = it }
             }
         }
         PrimaryButton(
             text = stringResource(R.string.audio_done),
-            enabled = mode != SelectionMode.SURAHS || surahIds.isNotEmpty(),
+            enabled = when (mode) {
+                SelectionMode.SURAHS -> surahIds.isNotEmpty()
+                SelectionMode.PAGES -> firstPage in pageRange && lastPage in pageRange
+                SelectionMode.AYAHS -> firstAyah in ayahRange && lastAyah in ayahRange
+            },
             onClick = {
                 onDone(
                     when (mode) {
@@ -294,7 +300,10 @@ private fun ColumnScope.RangeContent(content: @Composable ColumnScope.() -> Unit
     content = content
 )
 
-/** The number can be typed, because there are too many pages to step through. */
+/**
+ * The number can be typed, because there are too many pages to step through. While typing it may be
+ * out of the [range], or 0 when the field is empty.
+ */
 @Composable
 private fun NumberRow(
     @StringRes title: Int,
@@ -306,26 +315,27 @@ private fun NumberRow(
     val label = stringResource(title)
     Column(modifier = Modifier.weight(1f)) {
         Text(text = label, color = MaterialTheme.extendedColors.textPrimary, fontSize = 16.sp)
-        if (description != null) {
+        if (description != null && number in range) {
             Text(text = description, color = MaterialTheme.extendedColors.textSecondary, fontSize = 13.sp)
         }
     }
-    StepButton(Icons.Filled.Remove, R.string.audio_decrease, number > range.first) { onNumberChange(number - 1) }
+    StepButton(Icons.Filled.Remove, R.string.audio_decrease, number > range.first) {
+        onNumberChange((number - 1).coerceIn(range))
+    }
     NumberField(number, range, label, onNumberChange)
-    StepButton(Icons.Filled.Add, R.string.audio_increase, number < range.last) { onNumberChange(number + 1) }
+    StepButton(Icons.Filled.Add, R.string.audio_increase, number < range.last) {
+        onNumberChange((number + 1).coerceIn(range))
+    }
 }
 
 @Composable
 private fun NumberField(number: Int, range: IntRange, label: String, onNumberChange: (Int) -> Unit) {
-    // Empty or too large while the user is still typing.
-    var typed by rememberSaveable(number) { mutableStateOf(number.toString()) }
-    val isValid = typed.toIntOrNull() in range
     val extendedColors = MaterialTheme.extendedColors
     BasicTextField(
-        value = typed,
+        value = if (number == 0) "" else number.toString(),
         onValueChange = { text ->
-            typed = text.filter { it.isDigit() }.take(range.last.toString().length)
-            typed.toIntOrNull()?.takeIf { it in range }?.let(onNumberChange)
+            val digits = text.filter { it.isDigit() }.take(range.last.toString().length)
+            onNumberChange(digits.toIntOrNull() ?: 0)
         },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -340,7 +350,7 @@ private fun NumberField(number: Int, range: IntRange, label: String, onNumberCha
             .width(60.dp)
             .border(
                 1.dp,
-                if (isValid) extendedColors.textTertiary else MaterialTheme.colors.error,
+                if (number in range) extendedColors.textTertiary else MaterialTheme.colors.error,
                 RoundedCornerShape(8.dp)
             )
             .padding(vertical = 8.dp)

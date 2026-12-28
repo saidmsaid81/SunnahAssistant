@@ -8,11 +8,15 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import androidx.work.WorkRequest
 import androidx.work.WorkerParameters
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.audio.AudioDownload
@@ -29,6 +33,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.mp.KoinPlatform
+import java.util.concurrent.TimeUnit
 
 private const val WORK_NAME = "quran_audio_download"
 private const val NOTIFICATION_UPDATE_INTERVAL_MS = 1_000L
@@ -44,9 +49,9 @@ class AudioDownloadWorker(context: Context, parameters: WorkerParameters) :
         createDownloadsNotificationChannel(applicationContext)
         tryToShowNotification(createNotification(null, 0))
         val notificationUpdates = launch { showProgress() }
-        downloads.run()
+        val isDone = downloads.run()
         notificationUpdates.cancelAndJoin()
-        Result.success()
+        if (isDone) Result.success() else Result.retry()
     }
 
     private suspend fun showProgress(): Nothing = downloads.state.collect { state ->
@@ -111,7 +116,10 @@ class AudioDownloadWorker(context: Context, parameters: WorkerParameters) :
             WorkManager.getInstance(context).enqueueUniqueWork(
                 WORK_NAME,
                 ExistingWorkPolicy.APPEND_OR_REPLACE,
-                OneTimeWorkRequestBuilder<AudioDownloadWorker>().build()
+                OneTimeWorkRequestBuilder<AudioDownloadWorker>()
+                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                    .setBackoffCriteria(BackoffPolicy.LINEAR, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
+                    .build()
             )
         }
     }

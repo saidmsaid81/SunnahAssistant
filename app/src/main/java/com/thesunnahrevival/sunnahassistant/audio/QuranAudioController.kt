@@ -1,6 +1,5 @@
 package com.thesunnahrevival.sunnahassistant.audio
 
-import com.thesunnahrevival.sunnahassistant.utilities.NetworkManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,6 +15,10 @@ data class QuranPlayback(
     val position: AyahPosition,
     val status: PlaybackStatus
 ) {
+    /** Also while it loads. */
+    val isPlaying: Boolean
+        get() = status == PlaybackStatus.LOADING || status == PlaybackStatus.PLAYING
+
     /** From 0 to 1. */
     val progress: Float
         get() = if (status == PlaybackStatus.FINISHED) {
@@ -40,7 +43,7 @@ class QuranAudioController(
     private val player: TrackPlayer,
     private val audioFiles: QuranAudioFiles,
     private val texts: AudioTrackTexts,
-    private val networkManager: NetworkManager
+    private val isOffline: () -> Boolean
 ) : TrackPlayer.Listener {
 
     private val _playback = MutableStateFlow<QuranPlayback?>(null)
@@ -169,7 +172,7 @@ class QuranAudioController(
             startAt(playback)
             return
         }
-        val status = if (networkManager.isOffline) PlaybackStatus.OFFLINE else PlaybackStatus.FAILED
+        val status = if (isOffline()) PlaybackStatus.OFFLINE else PlaybackStatus.FAILED
         _playback.value = playback.copy(status = status)
     }
 
@@ -210,21 +213,18 @@ class QuranAudioController(
         )
     }
 
-    /** Does not start the sound by itself when it is paused, or when everything has been played. */
+    /** Does not start the sound by itself when everything has been played. */
     private fun changeOrStartAgain(playback: QuranPlayback, track: AudioTrack) {
-        when (playback.status) {
-            PlaybackStatus.FINISHED ->
-                _playback.value = playback.copy(track = track, position = positionOf(track))
-            PlaybackStatus.PAUSED -> startAt(playback, track, startsPaused = true)
-            else -> startAt(playback, track)
+        if (playback.status == PlaybackStatus.FINISHED) {
+            _playback.value = playback.copy(track = track, position = positionOf(track))
+        } else {
+            startAt(playback, track)
         }
     }
 
-    private fun startAt(
-        playback: QuranPlayback,
-        track: AudioTrack = playback.track,
-        startsPaused: Boolean = false
-    ) {
+    /** Stays paused if it is. */
+    private fun startAt(playback: QuranPlayback, track: AudioTrack = playback.track) {
+        val startsPaused = playback.status == PlaybackStatus.PAUSED
         _playback.value = playback.copy(
             track = track,
             position = positionOf(track),

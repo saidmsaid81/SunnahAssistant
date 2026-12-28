@@ -150,12 +150,18 @@ private fun audioModule(applicationContext: Context) = module {
             audioFiles = get(),
             quranAudioRepository = get(),
             startInBackground = { AudioDownloadWorker.start(applicationContext) },
+            isOffline = get<NetworkManager>()::isOffline,
             scope = get(APPLICATION_SCOPE)
         )
     }
     single { Media3TrackPlayer(applicationContext) }
     single {
-        QuranAudioController(get<Media3TrackPlayer>(), get(), LocalizedTrackTexts(applicationContext), get())
+        QuranAudioController(
+            player = get<Media3TrackPlayer>(),
+            audioFiles = get(),
+            texts = LocalizedTrackTexts(applicationContext),
+            isOffline = get<NetworkManager>()::isOffline
+        )
     }
 }
 

@@ -58,7 +58,6 @@ import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.views.utilities.isArabic
 
 private val MiniPillHeight = 40.dp
-private val DockButtonWidth = 36.dp
 
 /** Takes the place of the dock while the user listens. When [isMini], only what is needed to pause. */
 @Composable
@@ -102,7 +101,7 @@ internal fun QuranAudioDock(
                     )
                 } else {
                     PlayingAyah(playback, onOptionsClick, Modifier.weight(1f))
-                    SkipButtons(onPreviousClick, onNextClick, DockButtonWidth)
+                    SkipButtons(onPreviousClick, onNextClick, getDockButtonWidth())
                 }
                 DockButton(Icons.Filled.Tune, R.string.audio_options, onOptionsClick)
             }
@@ -399,7 +398,7 @@ private fun DockButton(
     icon: ImageVector,
     @StringRes label: Int,
     onClick: () -> Unit,
-    width: Dp = DockButtonWidth,
+    width: Dp = getDockButtonWidth(),
     enabled: Boolean = true
 ) {
     val extendedColors = MaterialTheme.extendedColors
@@ -418,3 +417,6 @@ private fun DockButton(
         )
     }
 }
+
+@Composable
+private fun getDockButtonWidth(): Dp = if (isNarrowScreen()) 28.dp else 36.dp

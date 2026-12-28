@@ -236,6 +236,7 @@ private fun deleteObsoleteNotificationChannels(notificationManager: Notification
                 channel.id != NUDGE_NOTIFICATION_CHANNEL_ID &&
                 channel.id != DOWNLOADS_NOTIFICATION_CHANNEL_ID &&
                 channel.id != DOWNLOAD_COMPLETE_NOTIFICATION_CHANNEL_ID &&
+                channel.id != QURAN_AUDIO_NOTIFICATION_CHANNEL_ID &&
                 !channel.id.matches(DEVELOPER_MESSAGES_CHANNEL_ID.toRegex()) &&
                 !channel.id.matches(LOW_PRIORITY_MAINTENANCE_NOTIFICATION_CHANNEL_ID.toRegex())
             ) {

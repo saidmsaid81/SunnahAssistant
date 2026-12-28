@@ -282,7 +282,7 @@ private class DownloadCalculator(
     }
 
     private fun getStatus(pending: List<AudioDownload>, savedCount: Int, ayahCount: Int) = when {
-        savedCount == ayahCount -> AudioDownloadUiState.Status.SAVED
+        savedCount == ayahCount && QuranAudioFiles.BASMALAH in saved -> AudioDownloadUiState.Status.SAVED
         pending.any { it.status == AudioDownload.Status.RUNNING } -> AudioDownloadUiState.Status.RUNNING
         pending.any { it.status == AudioDownload.Status.WAITING } -> AudioDownloadUiState.Status.WAITING
         pending.isNotEmpty() -> AudioDownloadUiState.Status.STOPPED

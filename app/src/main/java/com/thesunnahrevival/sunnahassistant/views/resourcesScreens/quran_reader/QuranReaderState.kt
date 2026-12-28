@@ -44,7 +44,11 @@ class QuranReaderState(
         get() = session.currentPage.coerceIn(1, TOTAL_QURAN_PAGES)
 
     private var readerState by mutableStateOf(
-        QuranReaderUiState(initialPage = sharedPage, currentPage = sharedPage)
+        QuranReaderUiState(
+            initialPage = sharedPage,
+            currentPage = sharedPage,
+            isFollowingAudio = session.followedAudioPage == sharedPage
+        )
     )
     private val loadedPages = mutableSetOf<Int>()
     private val tutorial = QuranReaderTutorial(
@@ -124,10 +128,9 @@ class QuranReaderState(
 
         val ayahPage = readerState.selectedAyahPage
         val isJumpingToAyah = readerState.pageJumpRequest?.pageNumber == ayahPage
-        readerState = readerState.copy(
-            currentPage = newPage,
-            isFollowingAudio = newPage == readerState.playingAyahPage
-        )
+        readerState = readerState.copy(currentPage = newPage)
+        // Not known yet when the reader has just been opened again.
+        readerState.playingAyahPage?.let { page -> setFollowingAudio(newPage == page) }
         if (ayahPage != null && ayahPage != newPage && !isJumpingToAyah) clearHighlight()
 
         scope.launch { updateBookmark(newPage) }
@@ -297,9 +300,9 @@ class QuranReaderState(
         val isFollowing = readerState.isFollowingAudio || isOnPage
         readerState = readerState.copy(
             playingAyahPage = page,
-            playingAyahHighlights = if (isHighlighted) lines.map { it.toHighlightBox() } else emptyList(),
-            isFollowingAudio = isFollowing
+            playingAyahHighlights = if (isHighlighted) lines.map { it.toHighlightBox() } else emptyList()
         )
+        setFollowingAudio(isFollowing)
         if (isFollowing && !isOnPage) turnToPlayingAyah(page)
     }
 
@@ -308,8 +311,11 @@ class QuranReaderState(
     }
 
     /** The pages turn with what is played from now on. */
-    fun followAudio() {
-        readerState = readerState.copy(isFollowingAudio = true)
+    fun followAudio() = setFollowingAudio(true)
+
+    private fun setFollowingAudio(isFollowing: Boolean) {
+        readerState = readerState.copy(isFollowingAudio = isFollowing)
+        session.followedAudioPage = if (isFollowing) sharedPage else null
     }
 
     fun returnToPlayingAyah() {
