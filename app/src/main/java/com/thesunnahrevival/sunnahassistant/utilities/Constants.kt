@@ -45,10 +45,13 @@ const val LOW_PRIORITY_MAINTENANCE_NOTIFICATION_CHANNEL_ID = "Low Priority Maint
 
 const val TEXT_COLOR = "text_color"
 
+const val QURAN_FOUNDATION_LINK = "https://quran.foundation"
+
 const val THE_SUNNAH_REVIVAL_RSS_FEED = "https://thesunnahrevival.com/category/daily-hadith/feed"
 
 const val DOWNLOADS_NOTIFICATION_CHANNEL_ID = "Downloads"
 const val DOWNLOAD_COMPLETE_NOTIFICATION_CHANNEL_ID = "DownloadComplete"
+const val QURAN_AUDIO_NOTIFICATION_CHANNEL_ID = "QuranAudio"
 
 const val DOWNLOAD_WORK_TAG = "download_work"
 
@@ -94,6 +97,8 @@ const val STICKY_NOTIFICATION_ID = -4
 const val REFRESHING_NOTIFICATIONS_ID = -5
 const val DOWNLOAD_NOTIFICATION_ID = -6
 const val DOWNLOAD_COMPLETE_NOTIFICATION_ID = -7
+const val AUDIO_DOWNLOAD_NOTIFICATION_ID = -8
+const val QURAN_AUDIO_NOTIFICATION_ID = -9
 
 fun getSunnahAssistantAppLink(
     utmSource: String = "Sunnah-Assistant-App",

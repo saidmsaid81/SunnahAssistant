@@ -39,6 +39,8 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Footnote
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Translation
 import com.thesunnahrevival.sunnahassistant.viewmodels.TranslationViewModel
+import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
+import com.thesunnahrevival.sunnahassistant.views.customviews.SecondaryButton
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantBottomSheet
 import com.thesunnahrevival.sunnahassistant.views.utilities.ArabicTextWithTranslationShimmer
 import com.thesunnahrevival.sunnahassistant.views.utilities.GrayLine
@@ -59,6 +61,8 @@ fun AyahTranslationSheet(
     onNextClick: () -> Unit,
     onFontSettingsClick: () -> Unit,
     onPreviousClick: () -> Unit,
+    onPlayFromHereClick: () -> Unit,
+    onRepeatAyahClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -121,6 +125,19 @@ fun AyahTranslationSheet(
                         )
                     }
                 }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                PrimaryButton(
+                    text = stringResource(R.string.audio_play_from_here),
+                    onClick = onPlayFromHereClick,
+                    modifier = Modifier.weight(1f)
+                )
+                SecondaryButton(
+                    text = stringResource(R.string.audio_repeat_ayah),
+                    onClick = onRepeatAyahClick,
+                    modifier = Modifier.weight(1f)
+                )
             }
             Spacer(modifier = Modifier.height(16.dp))
             Row(

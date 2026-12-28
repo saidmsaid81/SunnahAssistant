@@ -32,4 +32,10 @@ interface LineDao {
 
     @Query("SELECT * FROM lines WHERE ayah_id = :ayahId ")
     suspend fun getLineByAyahId(ayahId: Int): List<Line>
+
+    @Query("SELECT MIN(ayah_id) FROM lines WHERE page_number = :pageNumber")
+    suspend fun getFirstAyahId(pageNumber: Int): Int?
+
+    @Query("SELECT MAX(ayah_id) FROM lines WHERE page_number = :pageNumber")
+    suspend fun getLastAyahId(pageNumber: Int): Int?
 }

@@ -126,6 +126,7 @@ internal fun computeCoachUnionRect(rects: List<Rect>): Rect? {
 internal fun QuranHighlightCanvas(
     transform: QuranImageTransform?,
     selectedHighlights: List<HighlightBox>,
+    selectedHighlightColor: Color,
     coachHighlights: List<HighlightBox>,
     modifier: Modifier = Modifier
 ) {
@@ -202,7 +203,6 @@ internal fun QuranHighlightCanvas(
     }
 
     val brandColor = extendedColors.brand
-    val ayahHighlightColor = extendedColors.quranAyahHighlight
 
     Canvas(modifier = modifier) {
         if (coachRects.isNotEmpty()) {
@@ -239,7 +239,7 @@ internal fun QuranHighlightCanvas(
 
         connectedSelectedRects.forEach { rect ->
             drawRect(
-                color = ayahHighlightColor,
+                color = selectedHighlightColor,
                 topLeft = Offset(rect.left, rect.top),
                 size = Size(
                     width = (rect.right - rect.left).coerceAtLeast(0f),
@@ -659,6 +659,7 @@ internal fun QuranReaderDock(
     nextAction: QuranNextAction?,
     onBackClick: () -> Unit,
     onTranslationsClick: () -> Unit,
+    onListenClick: () -> Unit,
     onBookmarkClick: () -> Unit,
     onSurahsClick: () -> Unit,
     onNextActionClick: (NextAction) -> Unit,
@@ -706,6 +707,18 @@ internal fun QuranReaderDock(
                     Image(
                         painter = painterResource(R.drawable.ic_translation),
                         contentDescription = stringResource(R.string.translations),
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
+                IconButton(
+                    onClick = onListenClick,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_headphones),
+                        contentDescription = stringResource(R.string.listen_to_quran),
+                        tint = extendedColors.brand,
                         modifier = Modifier.size(24.dp)
                     )
                 }

@@ -101,7 +101,8 @@ data class SunnahAssistantExtendedColors(
     val quranCoachBadgeBackground: Color,
     val quranCoachRippleFill: Color,
     val quranCoachRippleStroke: Color,
-    val quranAyahHighlight: Color
+    val quranAyahHighlight: Color,
+    val quranPlayingAyahHighlight: Color
 )
 
 private val LightExtendedColors = SunnahAssistantExtendedColors(
@@ -137,7 +138,8 @@ private val LightExtendedColors = SunnahAssistantExtendedColors(
     quranCoachBadgeBackground = Color(0x1CEC685B),
     quranCoachRippleFill = Color(0x29EC685B),
     quranCoachRippleStroke = Color(0x8CEC685B),
-    quranAyahHighlight = Color(0x1EFFFF00)
+    quranAyahHighlight = Color(0x1EFFFF00),
+    quranPlayingAyahHighlight = Color(0x48FFE600)
 )
 
 private val DarkExtendedColors = SunnahAssistantExtendedColors(
@@ -173,7 +175,8 @@ private val DarkExtendedColors = SunnahAssistantExtendedColors(
     quranCoachBadgeBackground = Color(0x26EC685B),
     quranCoachRippleFill = Color(0x33EC685B),
     quranCoachRippleStroke = Color(0x99EC685B),
-    quranAyahHighlight = Color(0x1EFFFF00)
+    quranAyahHighlight = Color(0x1EFFFF00),
+    quranPlayingAyahHighlight = Color(0x38FFEE00)
 )
 
 val LocalSunnahAssistantColors = staticCompositionLocalOf { LightExtendedColors }

@@ -23,6 +23,9 @@ interface SurahDao {
     @Query("SELECT * FROM surahs ORDER BY CASE WHEN (SELECT pin_order FROM pinned_surahs WHERE surah_id = surahs.id) IS NULL THEN 1 ELSE 0 END, (SELECT pin_order FROM pinned_surahs WHERE surah_id = surahs.id) ASC, id ASC")
     fun getAllSurahsWithPin(): PagingSource<Int, SurahWithPinEmbedded>
 
+    @Query("SELECT * FROM surahs ORDER BY id")
+    suspend fun getSurahs(): List<Surah>
+
     @Query("SELECT * FROM surahs WHERE start_page BETWEEN 1 AND :page ORDER BY start_page DESC LIMIT 1 ")
     suspend fun getSurahByPage(page: Int): Surah?
 
