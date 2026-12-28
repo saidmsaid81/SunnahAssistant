@@ -807,12 +807,11 @@
     <string name="mulk_link">https://thesunnahrevival.com/2016/04/23/revive-a-sunnah-series-reciting-surah-al-mulk-and-al-sajdah-every-night/</string>
     <string name="mulk_protection">Ibn Mas‘ud said that whoever reads it every night, Allah protects him from the torment of the grave (An-Nasa’i)</string>
     <string name="mulk_before_sleep">The Prophet ﷺ would not sleep until he had recited As-Sajdah and Al-Mulk (At-Tirmidhi 2892, graded sahih by al-Albani)</string>
-    <string name="morning_adhkar_summary">“…exalt [Allah] with praise of your Lord before the rising of the sun…”</string>
-    <string name="evening_adhkar_summary">“…exalt [Allah] with praise of your Lord before the rising of the sun and before its setting.”</string>
+    <string name="adhkar_summary">“So be patient, [O Muhammad], over what they say and exalt [Allah] with praise of your Lord before the rising of the sun and before its setting.”</string>
     <string name="adhkar_source">Quran 50:39</string>
     <string name="adhkar_link">https://islamqa.info/en/answers/217496/morning-and-evening-adhkar</string>
-    <string name="morning_adhkar_when">From Fajr to sunrise. If you miss it, until shortly before Dhuhr.</string>
-    <string name="evening_adhkar_when">From Asr to Maghrib. If you miss it, until a third of the night has passed.</string>
+    <string name="morning_adhkar_when">From Fajr to sunrise</string>
+    <string name="evening_adhkar_when">From Asr to Maghrib</string>
     <string name="kahf_summary">Whoever reads Surat al-Kahf on Friday will be illuminated with light between the two Fridays.</string>
     <string name="kahf_source">Al-Hakim, graded sahih by al-Albani</string>
     <string name="kahf_link">https://thesunnahrevival.com/2020/03/06/2769</string>

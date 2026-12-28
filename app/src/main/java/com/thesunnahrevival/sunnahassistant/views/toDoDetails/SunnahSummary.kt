@@ -62,14 +62,14 @@ enum class SunnahSummary(
         )
     ),
     MORNING_ADHKAR(
-        text = R.string.morning_adhkar_summary,
+        text = R.string.adhkar_summary,
         source = R.string.adhkar_source,
         link = R.string.adhkar_link,
         facts = listOf(SunnahFact(R.string.fact_when, R.string.morning_adhkar_when)),
         isVerse = true
     ),
     EVENING_ADHKAR(
-        text = R.string.evening_adhkar_summary,
+        text = R.string.adhkar_summary,
         source = R.string.adhkar_source,
         link = R.string.adhkar_link,
         facts = listOf(SunnahFact(R.string.fact_when, R.string.evening_adhkar_when)),
