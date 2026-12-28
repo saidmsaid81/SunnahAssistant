@@ -2,14 +2,11 @@ package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -35,11 +32,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,60 +50,44 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.audio.ListeningSelection
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Surah
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.viewmodels.AudioSheet
 import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
 import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
-
-private enum class SelectionMode(@StringRes val label: Int) {
-    SURAHS(R.string.audio_mode_surahs),
-    PAGES(R.string.audio_mode_pages),
-    AYAHS(R.string.audio_mode_ayahs)
-}
 
 /** Whole surahs, a range of pages, or a range of ayahs. Nothing changes until the user taps Done. */
 @Composable
 internal fun QuranAudioSelectionSheet(
+    sheet: AudioSheet,
     selection: ListeningSelection,
     surahs: List<Surah>,
     currentPage: Int,
     onBackClick: () -> Unit,
     onDone: (ListeningSelection) -> Unit,
     modifier: Modifier = Modifier
-) {
-    var mode by rememberSaveable { mutableStateOf(getMode(selection)) }
-    var isPickingSurah by rememberSaveable { mutableStateOf(false) }
+) = Column(modifier = modifier) {
     val firstSurah = surahs[getFirstSurahId(selection, surahs) - 1]
-    // Keeps what was chosen in one mode while the user looks at another.
-    val stateHolder = rememberSaveableStateHolder()
-
-    Column(modifier = modifier) {
-        if (!isPickingSurah) {
-            AudioSheetHeader(stringResource(R.string.audio_what_to_play), onBackClick = onBackClick)
-            ModeSwitch(mode, onModeChange = { mode = it })
-        }
-        stateHolder.SaveableStateProvider(mode) {
-            when (mode) {
-                SelectionMode.SURAHS -> SurahsSelection(
-                    surahs = surahs,
-                    selection = selection as? ListeningSelection.Surahs
-                        ?: ListeningSelection.Surahs(setOf(firstSurah.id)),
-                    onDone = onDone
-                )
-                SelectionMode.PAGES -> PagesSelection(
-                    surahs = surahs,
-                    selection = selection as? ListeningSelection.Pages
-                        ?: ListeningSelection.Pages(currentPage, currentPage),
-                    onDone = onDone
-                )
-                SelectionMode.AYAHS -> AyahsSelection(
-                    surahs = surahs,
-                    selection = selection as? ListeningSelection.Ayahs
-                        ?: ListeningSelection.Ayahs(firstSurah.id, 1, firstSurah.verseCount),
-                    isPickingSurah = isPickingSurah,
-                    onPickingSurahChange = { isPickingSurah = it },
-                    onDone = onDone
-                )
-            }
-        }
+    when (sheet) {
+        AudioSheet.PAGES -> PagesSelection(
+            surahs = surahs,
+            selection = selection as? ListeningSelection.Pages
+                ?: ListeningSelection.Pages(currentPage, currentPage),
+            onBackClick = onBackClick,
+            onDone = onDone
+        )
+        AudioSheet.AYAHS -> AyahsSelection(
+            surahs = surahs,
+            selection = selection as? ListeningSelection.Ayahs
+                ?: ListeningSelection.Ayahs(firstSurah.id, 1, firstSurah.verseCount),
+            onBackClick = onBackClick,
+            onDone = onDone
+        )
+        else -> SurahsSelection(
+            surahs = surahs,
+            selection = selection as? ListeningSelection.Surahs
+                ?: ListeningSelection.Surahs(setOf(firstSurah.id)),
+            onBackClick = onBackClick,
+            onDone = onDone
+        )
     }
 }
 
@@ -116,9 +95,11 @@ internal fun QuranAudioSelectionSheet(
 private fun ColumnScope.SurahsSelection(
     surahs: List<Surah>,
     selection: ListeningSelection.Surahs,
+    onBackClick: () -> Unit,
     onDone: (ListeningSelection) -> Unit
 ) {
     var surahIds by rememberSaveable { mutableStateOf(selection.surahIds.toList()) }
+    AudioSheetHeader(stringResource(R.string.audio_mode_surahs), onBackClick = onBackClick)
     SurahsContent(surahs, surahIds, onSurahIdsChange = { surahIds = it })
     DoneButton(enabled = surahIds.isNotEmpty()) { onDone(ListeningSelection.Surahs(surahIds.toSet())) }
 }
@@ -128,11 +109,13 @@ private fun ColumnScope.SurahsSelection(
 private fun ColumnScope.PagesSelection(
     surahs: List<Surah>,
     selection: ListeningSelection.Pages,
+    onBackClick: () -> Unit,
     onDone: (ListeningSelection) -> Unit
 ) {
     var first by rememberSaveable { mutableStateOf(selection.first) }
     var last by rememberSaveable { mutableStateOf(selection.last) }
     val range = 1..TOTAL_QURAN_PAGES
+    AudioSheetHeader(stringResource(R.string.audio_mode_pages), onBackClick = onBackClick)
     RangeContent {
         NumberRow(R.string.audio_from_page, first, range, getSurahName(findSurahOnPage(first, surahs))) { first = it }
         NumberRow(R.string.audio_to_page, last, range, getSurahName(findSurahOnPage(last, surahs))) { last = it }
@@ -147,10 +130,10 @@ private fun ColumnScope.PagesSelection(
 private fun ColumnScope.AyahsSelection(
     surahs: List<Surah>,
     selection: ListeningSelection.Ayahs,
-    isPickingSurah: Boolean,
-    onPickingSurahChange: (Boolean) -> Unit,
+    onBackClick: () -> Unit,
     onDone: (ListeningSelection) -> Unit
 ) {
+    var isPickingSurah by rememberSaveable { mutableStateOf(false) }
     var surahId by rememberSaveable { mutableStateOf(selection.surahId) }
     var first by rememberSaveable { mutableStateOf(selection.first) }
     var last by rememberSaveable { mutableStateOf(selection.last) }
@@ -165,17 +148,18 @@ private fun ColumnScope.AyahsSelection(
                 surahId = it.id
                 first = 1
                 last = it.verseCount
-                onPickingSurahChange(false)
+                isPickingSurah = false
             },
-            onBackClick = { onPickingSurahChange(false) }
+            onBackClick = { isPickingSurah = false }
         )
         return
     }
+    AudioSheetHeader(stringResource(R.string.audio_mode_ayahs), onBackClick = onBackClick)
     RangeContent {
         NavigationRow(
             title = stringResource(R.string.audio_surah),
             value = getSurahName(surah),
-            onClick = { onPickingSurahChange(true) }
+            onClick = { isPickingSurah = true }
         )
         NumberRow(R.string.audio_from_ayah, first, range) { first = it }
         NumberRow(R.string.audio_to_ayah, last, range) { last = it }
@@ -193,12 +177,6 @@ private fun DoneButton(enabled: Boolean, onClick: () -> Unit) = PrimaryButton(
     modifier = Modifier.padding(vertical = 8.dp)
 )
 
-private fun getMode(selection: ListeningSelection) = when (selection) {
-    is ListeningSelection.Surahs -> SelectionMode.SURAHS
-    is ListeningSelection.Pages -> SelectionMode.PAGES
-    is ListeningSelection.Ayahs -> SelectionMode.AYAHS
-}
-
 private fun getFirstSurahId(selection: ListeningSelection, surahs: List<Surah>): Int = when (selection) {
     is ListeningSelection.Surahs -> selection.surahIds.min()
     is ListeningSelection.Pages -> findSurahOnPage(selection.first, surahs).id
@@ -208,39 +186,6 @@ private fun getFirstSurahId(selection: ListeningSelection, surahs: List<Surah>):
 /** The first that starts on the page, or else the one that carries on from the page before. */
 private fun findSurahOnPage(page: Int, surahs: List<Surah>): Surah =
     surahs.find { it.startPage == page } ?: surahs.findLast { it.startPage < page } ?: surahs.first()
-
-@Composable
-private fun ModeSwitch(mode: SelectionMode, onModeChange: (SelectionMode) -> Unit) {
-    val extendedColors = MaterialTheme.extendedColors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(extendedColors.divider)
-            .padding(4.dp)
-    ) {
-        SelectionMode.entries.forEach { entry ->
-            val isSelected = entry == mode
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(40.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .then(if (isSelected) Modifier.background(extendedColors.cardBackground) else Modifier)
-                    .selectable(selected = isSelected, role = Role.Tab) { onModeChange(entry) }
-            ) {
-                Text(
-                    text = stringResource(entry.label),
-                    color = if (isSelected) extendedColors.textPrimary else extendedColors.textSecondary,
-                    fontSize = 14.sp,
-                    fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal
-                )
-            }
-        }
-    }
-}
 
 @Composable
 private fun ColumnScope.SurahsContent(

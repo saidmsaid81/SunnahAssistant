@@ -2,7 +2,11 @@ package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Divider
 import androidx.compose.material.Icon
@@ -30,6 +36,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
@@ -110,7 +118,8 @@ internal fun QuranAudioSheet(uiState: QuranAudioUiState, currentPage: Int, actio
                 AudioSheet.DOWNLOADS -> DownloadsSheet(uiState, showOptions, actions)
                 AudioSheet.SOURCE_DOWNLOADS ->
                     SourceDownloadsSheet(uiState, showDownloads, actions, listModifier)
-                AudioSheet.SELECTION -> QuranAudioSelectionSheet(
+                AudioSheet.SURAHS, AudioSheet.PAGES, AudioSheet.AYAHS -> QuranAudioSelectionSheet(
+                    sheet = sheet,
                     selection = setup.selection,
                     surahs = uiState.surahs,
                     currentPage = currentPage,
@@ -127,7 +136,8 @@ internal fun QuranAudioSheet(uiState: QuranAudioUiState, currentPage: Int, actio
 private fun OptionsSheet(uiState: QuranAudioUiState, setup: ListeningSetup, actions: QuranAudioSheetActions) =
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
         PlayerSection(uiState, setup, actions)
-        ChoiceRows(uiState, setup, actions)
+        WhatToPlaySection(setup.selection, actions.onSheetChange)
+        VoiceRows(setup, actions.onSheetChange)
         RepeatRows(setup.repeats, actions.onRepeatsChange)
         DownloadRows(uiState, actions)
         SourceCredits(setup, actions.onLinkClick)
@@ -156,21 +166,70 @@ private fun PlayerSection(uiState: QuranAudioUiState, setup: ListeningSetup, act
 }
 
 @Composable
-private fun ChoiceRows(uiState: QuranAudioUiState, setup: ListeningSetup, actions: QuranAudioSheetActions) {
-    NavigationRow(
-        title = stringResource(R.string.audio_what_to_play),
-        value = getSelectionName(setup.selection, uiState.surahs),
-        onClick = { actions.onSheetChange(AudioSheet.SELECTION) }
+private fun WhatToPlaySection(selection: ListeningSelection, onSheetChange: (AudioSheet) -> Unit) {
+    Text(
+        text = stringResource(R.string.audio_what_to_play),
+        color = MaterialTheme.extendedColors.textPrimary,
+        fontSize = 16.sp,
+        modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
     )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 12.dp)) {
+        SelectionButton(R.string.audio_mode_surahs, selection is ListeningSelection.Surahs) {
+            onSheetChange(AudioSheet.SURAHS)
+        }
+        SelectionButton(R.string.audio_mode_pages, selection is ListeningSelection.Pages) {
+            onSheetChange(AudioSheet.PAGES)
+        }
+        SelectionButton(R.string.audio_mode_ayahs, selection is ListeningSelection.Ayahs) {
+            onSheetChange(AudioSheet.AYAHS)
+        }
+    }
+    Divider(color = MaterialTheme.extendedColors.divider)
+}
+
+/** Opens its own sheet. The selected one is what is played now. */
+@Composable
+private fun RowScope.SelectionButton(@StringRes label: Int, isSelected: Boolean, onClick: () -> Unit) {
+    val extendedColors = MaterialTheme.extendedColors
+    val primary = MaterialTheme.colors.primary
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .weight(1f)
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(if (isSelected) primary.copy(alpha = 0.12f) else Color.Transparent)
+            .border(1.dp, if (isSelected) primary else extendedColors.divider, shape)
+            .selectable(selected = isSelected, role = Role.Button, onClick = onClick)
+    ) {
+        Text(
+            text = stringResource(label),
+            color = extendedColors.textPrimary,
+            fontSize = 14.sp,
+            fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = if (isSelected) primary else extendedColors.textTertiary,
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+@Composable
+private fun VoiceRows(setup: ListeningSetup, onSheetChange: (AudioSheet) -> Unit) {
     NavigationRow(
         title = stringResource(R.string.audio_reciter),
         value = setup.reciter.getName(isArabic()),
-        onClick = { actions.onSheetChange(AudioSheet.RECITERS) }
+        onClick = { onSheetChange(AudioSheet.RECITERS) }
     )
     NavigationRow(
         title = stringResource(R.string.audio_meaning_after_ayah),
         value = setup.meaning?.languageName ?: stringResource(R.string.audio_no_meaning),
-        onClick = { actions.onSheetChange(AudioSheet.MEANINGS) }
+        onClick = { onSheetChange(AudioSheet.MEANINGS) }
     )
 }
 

@@ -8,7 +8,7 @@ import com.thesunnahrevival.sunnahassistant.audio.QuranPlayback
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Surah
 
 enum class AudioSheet {
-    OPTIONS, RECITERS, MEANINGS, SELECTION,
+    OPTIONS, RECITERS, MEANINGS, SURAHS, PAGES, AYAHS,
 
     /** Everyone whose recordings are on the phone. */
     DOWNLOADS,
