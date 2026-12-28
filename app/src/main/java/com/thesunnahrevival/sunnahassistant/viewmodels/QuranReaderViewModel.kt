@@ -3,9 +3,11 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranFeature
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Line
 import com.thesunnahrevival.sunnahassistant.data.repositories.BookmarksRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.NewFeatureGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.QuranPageRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
@@ -33,6 +35,7 @@ class QuranReaderViewModel(
     private val resourcesNextActionRepository: ResourcesNextActionRepository,
     private val surahRepository: SurahRepository,
     private val networkManager: NetworkManager,
+    private val newFeatureGuide: NewFeatureGuide,
     private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
@@ -45,6 +48,38 @@ class QuranReaderViewModel(
     private var currentJob: Job? = null
     private var cachedHasSeenTapTutorial: Boolean? = null
     private var cachedHasSeenLongPressTutorial: Boolean? = null
+
+    private var requestedFeature: QuranFeature? =
+        savedStateHandle.remove<String>(ARG_FEATURE)?.let(QuranFeature::valueOf)
+
+    /** The user came here to try a feature, so nothing else should ask for attention. */
+    val isOpenedForFeature = requestedFeature != null
+
+    /** The feature that is pointed at. */
+    private val _tip = MutableStateFlow<QuranFeature?>(null)
+    val tip: StateFlow<QuranFeature?> = _tip.asStateFlow()
+
+    private var isTipChosen = isOpenedForFeature
+
+    /** The feature that the reader was asked to open, only the first time it is called. */
+    fun takeRequestedFeature(): QuranFeature? = requestedFeature.also { requestedFeature = null }
+
+    /** One tip at most in each visit, and none while the user still learns the gestures. */
+    suspend fun chooseTip() {
+        if (isTipChosen) return
+        isTipChosen = true
+        if (!hasSeenTapTutorial() || !hasSeenLongPressTutorial()) return
+        newFeatureGuide.getDueTip()?.let { feature ->
+            _tip.value = feature
+            newFeatureGuide.onTipShown(feature)
+        }
+    }
+
+    /** The user has closed the tip, or has opened [feature]. */
+    fun finishTip(feature: QuranFeature) {
+        if (_tip.value == feature) _tip.value = null
+        newFeatureGuide.finishTip(feature)
+    }
 
     /** The page that the reader was asked to open, only the first time it is called. */
     fun takeRequestedPage(): Int? =
@@ -157,6 +192,9 @@ class QuranReaderViewModel(
     suspend fun getSurahByPage(pageNumber: Int) = surahRepository.getSurahByPage(pageNumber)
 
     companion object {
+        /** The name of a [QuranFeature] to open the reader with. */
+        const val ARG_FEATURE = "quranFeature"
+
         private const val HAS_SEEN_TAP_TUTORIAL = "has_seen_tap_tutorial"
         private const val HAS_SEEN_LONG_PRESS_TUTORIAL = "has_seen_long_press_tutorial"
         private const val TAP_TUTORIAL_GOT_IT_COUNT = "tap_tutorial_got_it_count"

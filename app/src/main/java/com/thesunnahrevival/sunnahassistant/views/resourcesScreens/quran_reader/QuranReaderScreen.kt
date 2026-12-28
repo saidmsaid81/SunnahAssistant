@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranFeature
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitedPages
@@ -79,6 +80,8 @@ private val DarkModeMushafColorFilter: ColorFilter = ColorFilter.colorMatrix(
 @Composable
 fun QuranReaderScreen(
     uiState: QuranReaderUiState,
+    /** The feature that is pointed at in the dock. */
+    tip: QuranFeature?,
     insets: ReaderInsets,
     loadPageImage: suspend (Int) -> QuranPageLoadResult,
     loadPageMeta: suspend (Int) -> QuranPageMeta,
@@ -91,8 +94,8 @@ fun QuranReaderScreen(
     onDownloadAllPagesClick: () -> Unit,
     onBackClick: () -> Unit,
     onTranslationsClick: () -> Unit,
-    onListenClick: () -> Unit,
-    onReciteClick: () -> Unit,
+    onFeatureClick: (QuranFeature) -> Unit,
+    onTipDismiss: (QuranFeature) -> Unit,
     onBookmarkClick: () -> Unit,
     onSurahsClick: () -> Unit,
     onNextActionClick: (NextAction) -> Unit,
@@ -112,6 +115,7 @@ fun QuranReaderScreen(
 
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
     var rootPositionInRoot by remember { mutableStateOf(Offset.Zero) }
+    var tipButtonCenterInRoot by remember { mutableStateOf<Float?>(null) }
     var coachAnchorRectInRoot by remember { mutableStateOf<Rect?>(null) }
 
     LaunchedEffect(uiState.activeTutorialStep, uiState.currentPage, uiState.coachHighlights) {
@@ -256,13 +260,23 @@ fun QuranReaderScreen(
                 nextAction = uiState.currentPageNextAction,
                 onBackClick = onBackClick,
                 onTranslationsClick = onTranslationsClick,
-                onListenClick = onListenClick,
-                onReciteClick = onReciteClick,
+                onFeatureClick = onFeatureClick,
+                tip = tip,
+                onTipButtonMove = { tipButtonCenterInRoot = it },
                 onBookmarkClick = onBookmarkClick,
                 onSurahsClick = onSurahsClick,
                 onNextActionClick = onNextActionClick,
                 onAllActionsClick = onAllActionsClick,
                 modifier = Modifier.align(Alignment.BottomCenter)
+            )
+            QuranFeatureTip(
+                feature = tip.takeUnless { uiState.isImmersive },
+                buttonCenterX = tipButtonCenterInRoot?.minus(rootPositionInRoot.x),
+                onClick = onFeatureClick,
+                onDismiss = onTipDismiss,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = QuranDockHeight + 4.dp)
             )
         }
     }

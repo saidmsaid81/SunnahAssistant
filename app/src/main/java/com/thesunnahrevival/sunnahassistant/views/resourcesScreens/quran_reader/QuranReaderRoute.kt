@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.thesunnahrevival.sunnahassistant.audio.PlaybackStatus
 import com.thesunnahrevival.sunnahassistant.audio.QuranPlayback
+import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranFeature
 import com.thesunnahrevival.sunnahassistant.recitation.WordRecordings
 import com.thesunnahrevival.sunnahassistant.viewmodels.AudioSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.AyahTranslationViewModel
@@ -68,6 +69,20 @@ fun QuranReaderRoute(
     val insets by rememberReaderInsets(systemBarHeights, uiState.isImmersive)
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
+    fun openFeature(feature: QuranFeature) {
+        if (!uiState.isQuranDataReady) return
+        viewModel.finishTip(feature)
+        when (feature) {
+            QuranFeature.LISTEN -> audioViewModel.openSheet(uiState.currentPage)
+            QuranFeature.RECITE -> recitationViewModel.openSheet(uiState.currentPage)
+        }
+    }
+
+    val tip by viewModel.tip.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel, uiState.isQuranDataReady) {
+        if (uiState.isQuranDataReady) viewModel.takeRequestedFeature()?.let(::openFeature)
+    }
+
     val context = LocalContext.current
     val nextActionHandler = remember(context, nextActionViewModel, nextActionNavigation) {
         ResourcesNextActionHandler(
@@ -102,6 +117,7 @@ fun QuranReaderRoute(
 
     QuranReaderScreen(
         uiState = uiState,
+        tip = tip,
         insets = insets,
         loadPageImage = state::loadPageImage,
         loadPageMeta = state::loadPageMeta,
@@ -117,8 +133,8 @@ fun QuranReaderRoute(
         onPageLongPress = state::onPageLongPress,
         onDownloadAllPagesClick = { downloadFileViewModel.openSheet(DownloadSheet.START_AT_ONCE) },
         onBackClick = { backDispatcher?.onBackPressed() },
-        onListenClick = { if (uiState.isQuranDataReady) audioViewModel.openSheet(uiState.currentPage) },
-        onReciteClick = { if (uiState.isQuranDataReady) recitationViewModel.openSheet(uiState.currentPage) },
+        onFeatureClick = ::openFeature,
+        onTipDismiss = viewModel::finishTip,
         onTranslationsClick = { if (uiState.isQuranDataReady) onOpenPageTranslation() },
         onBookmarkClick = { if (uiState.isQuranDataReady) state.togglePageBookmark() },
         onSurahsClick = onOpenSurahList,

@@ -1034,4 +1034,10 @@
     <string name="about_credit_word_recordings">تسجيل كل كلمة</string>
     <string name="about_credit_recited_text">نص القرآن لمتابعة قراءتك</string>
     <string name="about_credit_recite">متابعة قراءتك</string>
+    <string name="new_listen_title">استمع إلى القرآن</string>
+    <string name="new_listen_text">اختر من بين %d قارئًا، وكرّر الآيات، واستمع إلى معنى كل آية بعدها.</string>
+    <string name="new_recite_title">اقرأ والصفحة تتابعك</string>
+    <string name="new_recite_text">كلمة بكلمة أثناء قراءتك، أو مع إخفاء الكلمات لاختبار حفظك.</string>
+    <string name="try_listening">جرّب الاستماع</string>
+    <string name="try_reciting">جرّب التسميع</string>
 </resources>

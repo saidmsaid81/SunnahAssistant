@@ -60,6 +60,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.AudioSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationOptions
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationUiState
+import com.thesunnahrevival.sunnahassistant.views.customviews.ExperimentalLabel
 import com.thesunnahrevival.sunnahassistant.views.utilities.GrayLine
 import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
 import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
@@ -423,16 +424,7 @@ private fun ExperimentalHeader(title: String, subtitle: String? = null) {
             fontWeight = FontWeight.Bold,
             color = extendedColors.textPrimary
         )
-        Text(
-            text = stringResource(R.string.recite_experimental),
-            color = extendedColors.brand,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier
-                .padding(start = 10.dp)
-                .background(extendedColors.brandTint, RoundedCornerShape(10.dp))
-                .padding(horizontal = 8.dp, vertical = 2.dp)
-        )
+        ExperimentalLabel(Modifier.padding(start = 10.dp))
     }
     if (subtitle != null) BodyText(subtitle, Modifier.padding(bottom = 8.dp))
 }

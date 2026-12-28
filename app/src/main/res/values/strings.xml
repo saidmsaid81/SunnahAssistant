@@ -1027,4 +1027,10 @@
     <string name="about_credit_word_recordings">Recording of Each Word</string>
     <string name="about_credit_recited_text">Quran Text to Follow Your Recitation</string>
     <string name="about_credit_recite">Following Your Recitation</string>
+    <string name="new_listen_title">Listen to the Quran</string>
+    <string name="new_listen_text">Choose from %d reciters, repeat ayahs, and hear the meaning after each one.</string>
+    <string name="new_recite_title">Recite, and the page follows</string>
+    <string name="new_recite_text">Word by word as you read, or with the words hidden to test your hifdh.</string>
+    <string name="try_listening">Try listening</string>
+    <string name="try_reciting">Try reciting</string>
 </resources>

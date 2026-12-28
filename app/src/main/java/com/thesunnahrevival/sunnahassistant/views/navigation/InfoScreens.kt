@@ -6,8 +6,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.navigation.NavGraphBuilder
 import com.thesunnahrevival.sunnahassistant.di.injectedViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.views.others.AboutAppRoute
 import com.thesunnahrevival.sunnahassistant.views.others.ChangelogRoute
+import com.thesunnahrevival.sunnahassistant.views.others.NewFeaturesRoute
 import com.thesunnahrevival.sunnahassistant.views.others.PrivacyPolicyRoute
 import com.thesunnahrevival.sunnahassistant.views.others.WebViewRoute
 import com.thesunnahrevival.sunnahassistant.views.others.WelcomeRoute
@@ -30,6 +32,19 @@ internal fun NavGraphBuilder.infoScreens(app: AppState) {
             ChangelogRoute(
                 settingsViewModel = injectedViewModel(),
                 onOpenPrivacyPolicy = { navigator.open(Screen.PRIVACY_POLICY) }
+            )
+        }
+    }
+    screen(app, Screen.NEW_FEATURES) {
+        val settingsViewModel = injectedViewModel<SettingsViewModel>()
+        Frame(defaultBars().copy(showUpArrow = false, isFullScreen = true)) {
+            NewFeaturesRoute(
+                viewModel = injectedViewModel(),
+                settingsViewModel = settingsViewModel,
+                onTry = { feature ->
+                    navigator.tryQuranFeature(feature, settingsViewModel.settings.value?.lastReadPage)
+                },
+                onClose = navigator::close
             )
         }
     }

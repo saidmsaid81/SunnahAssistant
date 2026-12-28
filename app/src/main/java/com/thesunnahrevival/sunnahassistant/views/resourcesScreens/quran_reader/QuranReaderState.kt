@@ -149,7 +149,9 @@ class QuranReaderState(
 
     fun onPageLoaded(pageNumber: Int) {
         loadedPages.add(pageNumber)
-        if (pageNumber == readerState.currentPage) tutorial.showIfNeeded()
+        if (pageNumber != readerState.currentPage) return
+        tutorial.showIfNeeded()
+        scope.launch { viewModel.chooseTip() }
     }
 
     fun onPageTap(imageX: Float, imageY: Float) {
@@ -205,7 +207,7 @@ class QuranReaderState(
     }
 
     private suspend fun offerDownload() {
-        if (session.hasOfferedDownload) return
+        if (session.hasOfferedDownload || viewModel.isOpenedForFeature) return
         val shouldOffer = withContext(Dispatchers.IO) {
             !viewModel.isHideDownloadFilePrompt() && !viewModel.isTallUpgradeAvailable()
         }
@@ -252,7 +254,7 @@ class QuranReaderState(
     }
 
     private suspend fun offerTallUpgrade() {
-        if (isDeviceOffline() || session.hasShownTallUpgradePrompt) return
+        if (isDeviceOffline() || session.hasShownTallUpgradePrompt || viewModel.isOpenedForFeature) return
         val shouldOffer = withContext(Dispatchers.IO) {
             viewModel.isTallUpgradeAvailable() && !viewModel.isHideTallUpgradePrompt()
         }
