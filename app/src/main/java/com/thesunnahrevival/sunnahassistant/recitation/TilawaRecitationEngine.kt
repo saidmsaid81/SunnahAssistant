@@ -10,6 +10,7 @@ import dev.tilawa.TilawaException
 import dev.tilawa.TilawaOptions
 import dev.tilawa.TilawaSession
 import dev.tilawa.WordRef
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -143,9 +144,13 @@ private inline fun <T> runTilawa(action: () -> T): T = try {
 
 private class TilawaEngineSession(private val session: TilawaSession) : EngineSession {
 
+    private var startedAt: TimeSource.Monotonic.ValueTimeMark? = null
+    private var sampleCount = 0
+    private var hasFoundPlace = false
+
     override val events: Flow<EngineEvent> = session.events.mapNotNull { event ->
         when (event) {
-            is TilawaEvent.Position -> event.toEngineEvent()
+            is TilawaEvent.Position -> event.toEngineEvent().also { if (it is EngineEvent.Heard) logFirstPlace() }
             is TilawaEvent.Checker -> event.toEngineEvent()
             else -> null
         }
@@ -154,6 +159,8 @@ private class TilawaEngineSession(private val session: TilawaSession) : EngineSe
     }
 
     override suspend fun listenTo(samples: FloatArray) {
+        if (startedAt == null) startedAt = TimeSource.Monotonic.markNow()
+        sampleCount += samples.size
         runTilawa { session.pushAudio(samples, Microphone.SAMPLE_RATE) }
     }
 
@@ -163,11 +170,20 @@ private class TilawaEngineSession(private val session: TilawaSession) : EngineSe
 
     override fun close() = session.dispose()
 
+    /** When the two are far apart, the phone is too slow. */
+    private fun logFirstPlace() {
+        if (hasFoundPlace) return
+        hasFoundPlace = true
+        val soundMs = sampleCount * 1000L / Microphone.SAMPLE_RATE
+        Log.d(LOG_TAG, "Found the place after $soundMs ms of sound, in ${startedAt?.elapsedNow()}")
+    }
+
     private fun TilawaEvent.Position.toEngineEvent(): EngineEvent? {
         val place = observed.firstOrNull()
         return when {
             state == "locked" && place != null -> EngineEvent.Heard(place.spanStart.toWord(), place.word.toWord())
             state == "lost" -> EngineEvent.PlaceLost
+            place != null -> EngineEvent.Guess(observed.map { it.word.toWord() }, isClose = state == "acquiring")
             else -> null
         }
     }

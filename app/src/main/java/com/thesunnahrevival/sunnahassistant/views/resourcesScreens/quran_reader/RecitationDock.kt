@@ -157,15 +157,14 @@ private fun StatusTexts(recitation: OngoingRecitation, audioProvider: String, mo
 private fun getStatusText(recitation: OngoingRecitation): String {
     val ayahNumber = recitation.ayahNumber
     return when (recitation.status) {
-        RecitationStatus.FINDING_PLACE -> stringResource(
-            if (ayahNumber == null) R.string.recite_begin else R.string.recite_finding_place
-        )
-        RecitationStatus.LISTENING ->
+        RecitationStatus.STARTING ->
             if (ayahNumber == null) {
-                stringResource(R.string.recite_waiting)
+                stringResource(R.string.recite_begin)
             } else {
-                stringResource(R.string.recite_listening, ayahNumber)
+                stringResource(R.string.recite_begin_ayah, ayahNumber)
             }
+        RecitationStatus.FINDING_PLACE -> stringResource(R.string.recite_finding_place)
+        RecitationStatus.LISTENING -> stringResource(R.string.recite_listening, ayahNumber ?: 0)
         RecitationStatus.WAITING -> stringResource(R.string.recite_waiting)
         RecitationStatus.RETRYING -> stringResource(R.string.recite_your_turn)
         RecitationStatus.PAUSED -> stringResource(R.string.recite_paused)

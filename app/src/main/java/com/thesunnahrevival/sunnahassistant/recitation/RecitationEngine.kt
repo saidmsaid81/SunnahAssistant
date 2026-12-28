@@ -61,6 +61,12 @@ sealed interface EngineEvent {
     /** The words up to [word] were heard, and they started at [firstWord]. */
     data class Heard(val firstWord: QuranWord, val word: QuranWord) : EngineEvent
 
+    /**
+     * It does not know the place for sure yet. The user recites one of [words], which can be all over
+     * the Quran. When [isClose], there is almost no doubt.
+     */
+    data class Guess(val words: List<QuranWord>, val isClose: Boolean) : EngineEvent
+
     data object PlaceLost : EngineEvent
 
     /** Something may be wrong. An event with the same [id] can close it again. */

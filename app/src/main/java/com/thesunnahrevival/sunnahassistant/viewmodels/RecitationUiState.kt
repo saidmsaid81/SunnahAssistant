@@ -43,7 +43,7 @@ data class RecitationOptions(
 )
 
 enum class RecitationStatus {
-    FINDING_PLACE, LISTENING,
+    STARTING, FINDING_PLACE, LISTENING,
 
     /** Nothing was heard for a while. */
     WAITING,
@@ -61,7 +61,7 @@ enum class RecitationStatus {
 data class OngoingRecitation(
     val mode: RecitationMode,
     val status: RecitationStatus,
-    /** The ayah that is recited or played. Null before the first word is heard. */
+    /** The ayah that is recited or played, or the one to start with. Null when the user can start anywhere. */
     val ayahNumber: Int?,
     /** Where the user seems to recite instead. */
     val elsewhere: RecitedPlace? = null

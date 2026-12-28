@@ -942,6 +942,7 @@
     <string name="recite_harakat_details">Fatha, kasra and damma, short or long. Less certain.</string>
     <string name="recite_listening">Listening · Ayah %d</string>
     <string name="recite_begin">Start reciting</string>
+    <string name="recite_begin_ayah">Recite ayah %d</string>
     <string name="recite_finding_place">Finding your place…</string>
     <string name="recite_waiting">Waiting for you…</string>
     <string name="recite_your_turn">Your turn · from this word</string>

@@ -937,6 +937,7 @@
     <string name="recite_harakat_details">الفتحة والكسرة والضمة، والمدّ. أقل دقة.</string>
     <string name="recite_listening">يستمع · الآية %d</string>
     <string name="recite_begin">ابدأ القراءة</string>
+    <string name="recite_begin_ayah">اقرأ الآية %d</string>
     <string name="recite_finding_place">جارٍ تحديد موضعك…</string>
     <string name="recite_waiting">في انتظارك…</string>
     <string name="recite_your_turn">دورك · من هذه الكلمة</string>

@@ -18,6 +18,10 @@ data class RecitationProgress(
     val word: QuranWord? = null,
     /** False while it does not know where the user recites. */
     val hasPlace: Boolean = false,
+    /** What the user may be reciting, while there is no place yet. */
+    val candidates: List<QuranWord> = emptyList(),
+    /** The most likely one of [candidates]. */
+    val guess: QuranWord? = null,
     /** The user seems to recite this word, which is not on the page that is followed. */
     val elsewhere: QuranWord? = null,
     /** Heard, or shown as a hint. */
@@ -47,7 +51,7 @@ data class RecitationProgress(
         marks.sortedBy { it.sound == null }.distinctBy { it.word }.sortedBy { it.word }
 
     fun hear(event: EngineEvent.Heard, words: QuranPageWords): RecitationProgress {
-        val here = copy(hasPlace = true, elsewhere = null, firstWord = event.firstWord)
+        val here = withoutGuess().copy(hasPlace = true, elsewhere = null, firstWord = event.firstWord)
         val previous = word ?: return here.goOn(event.firstWord, event.word, words)
         val isSameRun = event.firstWord == firstWord
         val retried = retryWord?.takeIf { event.word in it..previous }
@@ -98,12 +102,18 @@ data class RecitationProgress(
         )
     }
 
-    fun losePlace(): RecitationProgress = copy(hasPlace = false)
+    fun losePlace(): RecitationProgress = withoutGuess().copy(hasPlace = false)
 
-    fun hearElsewhere(word: QuranWord): RecitationProgress = copy(elsewhere = word)
+    /** Without a new [likely] one, the last one stays. */
+    fun guess(candidates: List<QuranWord>, likely: QuranWord?): RecitationProgress =
+        if (hasPlace) this else copy(candidates = candidates, guess = likely ?: guess)
+
+    private fun withoutGuess(): RecitationProgress = copy(candidates = emptyList(), guess = null)
+
+    fun hearElsewhere(word: QuranWord): RecitationProgress = withoutGuess().copy(elsewhere = word)
 
     /** The user goes on somewhere else, and has not left out what is in between. */
-    fun moveTo(target: QuranWord): RecitationProgress = copy(
+    fun moveTo(target: QuranWord): RecitationProgress = withoutGuess().copy(
         word = target,
         hasPlace = true,
         elsewhere = null,
@@ -136,7 +146,7 @@ data class RecitationProgress(
     fun accept(word: QuranWord): RecitationProgress =
         closeDoubts(isCorrected = false) { it.word == word }.reveal(listOf(word))
 
-    fun retry(word: QuranWord): RecitationProgress = copy(retryWord = word)
+    fun retry(word: QuranWord): RecitationProgress = withoutGuess().copy(retryWord = word)
 
     fun reveal(words: List<QuranWord>): RecitationProgress = copy(revealedWords = revealedWords + words)
 

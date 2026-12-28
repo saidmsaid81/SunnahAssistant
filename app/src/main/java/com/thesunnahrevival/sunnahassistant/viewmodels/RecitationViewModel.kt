@@ -137,7 +137,7 @@ class RecitationViewModel(
             }
         }
         viewModelScope.launch {
-            combine(state.map { it.isListening }, progress.map { it?.word }, ::Pair).distinctUntilChanged().collectLatest {
+            combine(state.map { it.isListening }, progress.map { it?.word to it?.candidates }, ::Pair).distinctUntilChanged().collectLatest {
                 state.update { it.copy(isWaiting = false) }
                 delay(WAITING_AFTER_MS)
                 state.update { it.copy(isWaiting = true) }
@@ -264,9 +264,10 @@ class RecitationViewModel(
         }
     }
 
-    fun startReading() = start(RecitationMode.READ) { words ->
+    fun startReading() = start { words ->
         val firstWord = words.getWords(visiblePage).first().word
-        listOf(words.getRestOfSurah(firstWord.surahId, firstWord.ayahNumber))
+        val start = words.getRestOfSurah(firstWord.surahId, firstWord.ayahNumber)
+        RecitationSetup(RecitationMode.READ, listOf(start), isOpenEnded = true)
     }
 
     fun startHifdh() {
@@ -275,12 +276,13 @@ class RecitationViewModel(
         val passages = index.splitBySurah(plan).map { (surahId, ayahIds) ->
             RecitationPassage(surahId, index.getPosition(ayahIds.first).number..index.getPosition(ayahIds.last).number)
         }
-        start(RecitationMode.HIFDH) { passages }
+        start { RecitationSetup(RecitationMode.HIFDH, passages) }
     }
 
-    /** Only the ayahs with a word to check. */
+    /** Only the ayahs with a word to check. They stay visible if they were visible before. */
     fun repeatMarkedAyahs() {
-        val marks = state.value.recitation?.progress?.value?.marks.orEmpty()
+        val recitation = state.value.recitation ?: return
+        val marks = recitation.progress.value.marks
         val passages = mutableListOf<RecitationPassage>()
         marks.map { it.word }.distinctBy { it.surahId to it.ayahNumber }.forEach { word ->
             val last = passages.lastOrNull()
@@ -290,17 +292,17 @@ class RecitationViewModel(
                 passages += RecitationPassage(word.surahId, word.ayahNumber..word.ayahNumber)
             }
         }
-        if (passages.isNotEmpty()) start(RecitationMode.HIFDH) { passages }
+        if (passages.isNotEmpty()) start { RecitationSetup(recitation.setup.mode, passages) }
     }
 
-    private fun start(mode: RecitationMode, getPassages: (QuranPageWords) -> List<RecitationPassage>) {
+    private fun start(getSetup: (QuranPageWords) -> RecitationSetup) {
         if (!microphone.isAllowed) {
             showSheet(RecitationSheet.MICROPHONE)
             return
         }
         val profile = pageProfile ?: return
         if (engine.state.value != EngineState.Ready) {
-            pendingStart = { start(mode, getPassages) }
+            pendingStart = { start(getSetup) }
             prepare()
             return
         }
@@ -309,7 +311,7 @@ class RecitationViewModel(
             val reciter = Reciter.ofCode(flagRepository.getIntFlag(Reciter.FLAG))
             audioController.stop()
             close()
-            val recitation = createRecitation(RecitationSetup(mode, getPassages(words)), words)
+            val recitation = createRecitation(getSetup(words), words)
             state.update { it.copy(recitation = recitation, words = words, reciter = reciter) }
             recitation.pointsOutWords = state.value.pointsOutWords
         }
@@ -490,16 +492,17 @@ class RecitationViewModel(
 
         val marks = if (state.pointsOutWords) progress.marks else emptyList()
         val nextWord = recitation.getNextWord(progress)
+        val nextStart = recitation.getNextStart(progress)
         return uiState.copy(
             ongoing = OngoingRecitation(
                 mode = recitation.setup.mode,
-                status = getStatus(state, progress),
-                ayahNumber = (state.clip?.word ?: progress.word)?.ayahNumber,
+                status = getStatus(state, progress, nextStart),
+                ayahNumber = (state.clip?.word ?: progress.guess ?: nextStart ?: progress.word)?.ayahNumber,
                 elsewhere = progress.elsewhere?.let { word ->
                     state.index?.let { RecitedPlace(it.getSurah(word.surahId), word.ayahNumber) }
                 }
             ),
-            pages = getPages(state, state.words, recitation.setup, progress, marks),
+            pages = getPages(state, state.words, recitation.setup, progress, nextStart, marks),
             pageToShow = if (state.isFinished) null else (nextWord ?: progress.word)?.let(state.words::getPage),
             isFinished = state.isFinished,
             wordsToCheck = marks.mapNotNull { getWordToCheck(it, state) },
@@ -509,13 +512,17 @@ class RecitationViewModel(
         )
     }
 
-    private fun getStatus(state: State, progress: RecitationProgress): RecitationStatus = when {
+    private fun getStatus(state: State, progress: RecitationProgress, nextStart: QuranWord?): RecitationStatus = when {
         state.clip != null ->
             if (state.clip.isWholeAyah) RecitationStatus.PLAYING_AYAH else RecitationStatus.PLAYING_WORD
         state.isMicrophoneBusy -> RecitationStatus.MICROPHONE_BUSY
         state.isPaused -> RecitationStatus.PAUSED
         progress.retryWord != null -> RecitationStatus.RETRYING
+        progress.guess != null && !state.isWaiting -> RecitationStatus.LISTENING
+        progress.candidates.isNotEmpty() && !state.isWaiting -> RecitationStatus.FINDING_PLACE
+        nextStart != null -> RecitationStatus.STARTING
         state.isWaiting -> RecitationStatus.WAITING
+        progress.word == null -> RecitationStatus.STARTING
         !progress.hasPlace -> RecitationStatus.FINDING_PLACE
         else -> RecitationStatus.LISTENING
     }
@@ -525,13 +532,18 @@ class RecitationViewModel(
         words: QuranPageWords,
         setup: RecitationSetup,
         progress: RecitationProgress,
+        nextStart: QuranWord?,
         marks: List<WordMark>
     ): RecitedPages {
         val clip = state.clip
         val currentWords = when {
             clip != null && clip.isWholeAyah -> words.getAyahWords(clip.word.surahId, clip.word.ayahNumber)
             clip != null -> listOf(clip.word)
-            state.isFinished || !progress.hasPlace -> emptyList()
+            state.isFinished -> emptyList()
+            progress.guess != null -> listOf(progress.guess)
+            // Shows where to start, but not when the words are hidden.
+            nextStart != null -> listOf(nextStart).filterNot { setup.isHidden(it, progress) }
+            !progress.hasPlace -> emptyList()
             else -> listOfNotNull(progress.retryWord ?: progress.word)
         }
         return RecitedPages(
