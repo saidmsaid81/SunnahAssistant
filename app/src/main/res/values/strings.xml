@@ -849,6 +849,11 @@
     <string name="audio_continue">Continue</string>
     <string name="audio_play_from_here">Play from here</string>
     <string name="audio_repeat_ayah">Repeat ayah</string>
+    <string name="audio_meaning">Meaning</string>
+    <string name="audio_meaning_after_ayah">Meaning after each ayah</string>
+    <string name="audio_no_meaning">Off</string>
+    <string name="audio_meaning_by">Meaning: %s</string>
+    <string name="audio_source_quranenc">Source: QuranEnc.com</string>
     <string name="audio_reciter">Reciter</string>
     <string name="audio_what_to_play">What to play</string>
     <string name="audio_ayah_of_count">Ayah %1$d of %2$d</string>

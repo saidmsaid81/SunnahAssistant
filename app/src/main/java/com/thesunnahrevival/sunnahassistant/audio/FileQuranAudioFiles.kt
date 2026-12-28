@@ -23,18 +23,18 @@ class FileQuranAudioFiles(
     private val directory by lazy { File(applicationContext.noBackupFilesDir, "quran_audio") }
     private val pendingDownloadsFile get() = File(directory, "pending_downloads.txt")
 
-    override fun getSavedFile(reciter: Reciter, fileNumber: Int): String? =
-        getFile(reciter, fileNumber).takeIf { it.exists() }?.path
+    override fun getSavedFile(source: AudioSource, fileNumber: Int): String? =
+        getFile(source, fileNumber).takeIf { it.exists() }?.path
 
-    override suspend fun getSavedFileNumbers(reciter: Reciter): Set<Int> = withContext(ioDispatcher) {
-        File(directory, reciter.folder).listFiles().orEmpty()
+    override suspend fun getSavedFileNumbers(source: AudioSource): Set<Int> = withContext(ioDispatcher) {
+        File(directory, source.folder).listFiles().orEmpty()
             .filter { it.extension == FILE_EXTENSION }
             .mapNotNullTo(mutableSetOf()) { it.nameWithoutExtension.toIntOrNull() }
     }
 
-    override suspend fun download(reciter: Reciter, fileNumber: Int, url: String): Boolean =
+    override suspend fun download(source: AudioSource, fileNumber: Int, url: String): Boolean =
         withContext(ioDispatcher) {
-            val file = getFile(reciter, fileNumber)
+            val file = getFile(source, fileNumber)
             val unfinishedFile = File(file.path + ".part")
             try {
                 file.parentFile?.mkdirs()
@@ -57,12 +57,12 @@ class FileQuranAudioFiles(
         }
     }
 
-    override suspend fun delete(reciter: Reciter, fileNumbers: Iterable<Int>) = withContext(ioDispatcher) {
-        fileNumbers.forEach { getFile(reciter, it).delete() }
+    override suspend fun delete(source: AudioSource, fileNumbers: Iterable<Int>) = withContext(ioDispatcher) {
+        fileNumbers.forEach { getFile(source, it).delete() }
     }
 
-    override suspend fun getSizes(reciter: Reciter): List<Int> = withContext(ioDispatcher) {
-        applicationContext.assets.open("quran_audio_sizes/${reciter.folder}.txt").bufferedReader()
+    override suspend fun getSizes(source: AudioSource): List<Int> = withContext(ioDispatcher) {
+        applicationContext.assets.open("quran_audio_sizes/${source.folder}.txt").bufferedReader()
             .use { it.readText() }
             .trim()
             .split(',')
@@ -87,7 +87,7 @@ class FileQuranAudioFiles(
             directory.mkdirs()
             pendingDownloadsFile.writeText(
                 downloads.joinToString("\n") {
-                    "${it.reciter.code} ${it.surahId} ${it.ayahIds.first} ${it.ayahIds.last} ${it.status}"
+                    "${it.source.code} ${it.surahId} ${it.ayahIds.first} ${it.ayahIds.last} ${it.status}"
                 }
             )
         } catch (exception: IOException) {
@@ -102,15 +102,15 @@ class FileQuranAudioFiles(
         if (numbers.size < NUMBERS_IN_LINE) return null
         val (code, surahId, first, last) = numbers
         return AudioDownload(
-            reciter = Reciter.entries.find { it.code == code } ?: return null,
+            source = AudioSource.entries.find { it.code == code } ?: return null,
             surahId = surahId,
             ayahIds = first..last,
             status = AudioDownload.Status.entries.find { it.name == parts.last() } ?: AudioDownload.Status.WAITING
         )
     }
 
-    private fun getFile(reciter: Reciter, fileNumber: Int) =
-        File(File(directory, reciter.folder), "$fileNumber.$FILE_EXTENSION")
+    private fun getFile(source: AudioSource, fileNumber: Int) =
+        File(File(directory, source.folder), "$fileNumber.$FILE_EXTENSION")
 
     private companion object {
         const val NUMBERS_IN_LINE = 4

@@ -1,18 +1,17 @@
 package com.thesunnahrevival.sunnahassistant.audio
 
 /**
- * The [code] and the [folder] are saved on the phone, so do not change them. All recordings are in
- * the Murattal style and come from Quran Foundation, one file for each ayah.
+ * All recordings are in the Murattal style and come from Quran Foundation.
  */
 enum class Reciter(
-    val code: Int,
-    val folder: String,
+    override val code: Int,
+    override val folder: String,
     private val baseUrl: String,
     private val englishName: String,
     private val arabicName: String,
     private val shortEnglishName: String,
     private val shortArabicName: String
-) {
+) : AudioSource {
     AYYOUB(
         1, "ayyoub", "$MIRROR/Muhammad_Ayyoub_128kbps",
         "Muhammad Ayyoub", "محمد أيوب", "Ayyoub", "أيوب"
@@ -54,8 +53,10 @@ enum class Reciter(
 
     fun getShortName(isArabic: Boolean) = if (isArabic) shortArabicName else shortEnglishName
 
-    fun getUrl(surahId: Int, ayahNumber: Int): String =
-        "$baseUrl/${surahId.toString().padStart(3, '0')}${ayahNumber.toString().padStart(3, '0')}.mp3"
+    override val hasBasmalah get() = true
+
+    override fun getUrl(surahId: Int, ayahNumber: Int): String =
+        "$baseUrl/${getAyahFileName(surahId, ayahNumber)}"
 
     companion object {
         val DEFAULT = AYYOUB

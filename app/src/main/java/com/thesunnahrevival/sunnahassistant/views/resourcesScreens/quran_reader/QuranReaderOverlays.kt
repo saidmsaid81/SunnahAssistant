@@ -19,6 +19,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -694,45 +695,49 @@ internal fun QuranReaderDock(
                     .fillMaxSize()
                     .padding(horizontal = 4.dp)
             ) {
-                IconButton(
-                    onClick = onBackClick,
-                    modifier = buttonModifier
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = stringResource(R.string.back),
-                        tint = extendedColors.textPrimary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
+                // The page number is in the middle. The next action takes all the room that is left.
+                val sideModifier = if (nextAction == null) Modifier.weight(1f) else Modifier
+                Row(modifier = sideModifier, horizontalArrangement = Arrangement.SpaceEvenly) {
+                    IconButton(
+                        onClick = onBackClick,
+                        modifier = buttonModifier
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_back),
+                            contentDescription = stringResource(R.string.back),
+                            tint = extendedColors.textPrimary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
 
-                IconButton(
-                    onClick = onTranslationsClick,
-                    modifier = buttonModifier
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_translation),
-                        contentDescription = stringResource(R.string.translations),
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
+                    IconButton(
+                        onClick = onTranslationsClick,
+                        modifier = buttonModifier
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.ic_translation),
+                            contentDescription = stringResource(R.string.translations),
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
 
-                IconButton(
-                    onClick = onListenClick,
-                    modifier = buttonModifier
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_headphones),
-                        contentDescription = stringResource(R.string.listen_to_quran),
-                        tint = extendedColors.brand,
-                        modifier = Modifier.size(24.dp)
-                    )
+                    IconButton(
+                        onClick = onListenClick,
+                        modifier = buttonModifier
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_headphones),
+                            contentDescription = stringResource(R.string.listen_to_quran),
+                            tint = extendedColors.textPrimary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
 
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .weight(1f)
+                        .then(if (nextAction != null) Modifier.weight(1f) else Modifier)
                         .fillMaxHeight()
                 ) {
                     if (nextAction != null) {
@@ -757,30 +762,32 @@ internal fun QuranReaderDock(
                     }
                 }
 
-                IconButton(
-                    onClick = onBookmarkClick,
-                    modifier = buttonModifier
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            if (isBookmarked) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark
-                        ),
-                        contentDescription = stringResource(R.string.bookmark_page),
-                        tint = extendedColors.textPrimary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
+                Row(modifier = sideModifier, horizontalArrangement = Arrangement.SpaceEvenly) {
+                    IconButton(
+                        onClick = onBookmarkClick,
+                        modifier = buttonModifier
+                    ) {
+                        Icon(
+                            painter = painterResource(
+                                if (isBookmarked) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark
+                            ),
+                            contentDescription = stringResource(R.string.bookmark_page),
+                            tint = extendedColors.textPrimary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
 
-                IconButton(
-                    onClick = onSurahsClick,
-                    modifier = buttonModifier
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_surah_list),
-                        contentDescription = stringResource(R.string.surahs),
-                        tint = extendedColors.textPrimary,
-                        modifier = Modifier.size(24.dp)
-                    )
+                    IconButton(
+                        onClick = onSurahsClick,
+                        modifier = buttonModifier
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_surah_list),
+                            contentDescription = stringResource(R.string.surahs),
+                            tint = extendedColors.textPrimary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
         }

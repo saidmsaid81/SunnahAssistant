@@ -29,6 +29,7 @@ fun QuranAudioSheetHost(
             onPrevious = viewModel::previous,
             onNext = viewModel::next,
             onReciterSelected = viewModel::setReciter,
+            onMeaningSelected = viewModel::setMeaning,
             onRepeatsChange = viewModel::setRepeats,
             onSelectionChange = viewModel::setSelection,
             onDownloadSelection = viewModel::downloadSelection,

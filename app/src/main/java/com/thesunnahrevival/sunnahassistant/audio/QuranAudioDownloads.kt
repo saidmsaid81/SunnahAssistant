@@ -15,24 +15,24 @@ import kotlinx.coroutines.launch
 
 /** The [ayahIds] are all in the surah. */
 data class AudioDownload(
-    val reciter: Reciter,
+    val source: AudioSource,
     val surahId: Int,
     val ayahIds: IntRange,
     val status: Status = Status.WAITING
 ) {
     enum class Status { WAITING, RUNNING, STOPPED }
 
-    fun isSameSurah(other: AudioDownload) = reciter == other.reciter && surahId == other.surahId
+    fun isSameSurah(other: AudioDownload) = source == other.source && surahId == other.surahId
 }
 
 data class AudioDownloadsState(
     val pending: List<AudioDownload> = emptyList(),
-    val savedFiles: Map<Reciter, Set<Int>> = emptyMap()
+    val savedFiles: Map<AudioSource, Set<Int>> = emptyMap()
 ) {
-    fun getSaved(reciter: Reciter): Set<Int> = savedFiles[reciter].orEmpty()
+    fun getSaved(source: AudioSource): Set<Int> = savedFiles[source].orEmpty()
 
-    fun getPending(reciter: Reciter, surahId: Int): AudioDownload? =
-        pending.find { it.reciter == reciter && it.surahId == surahId }
+    fun getPending(source: AudioSource, surahId: Int): AudioDownload? =
+        pending.find { it.source == source && it.surahId == surahId }
 }
 
 /** Keeps recordings on the phone, one surah after the other. */
@@ -48,7 +48,7 @@ class QuranAudioDownloads(
     val state: StateFlow<AudioDownloadsState> = _state.asStateFlow()
 
     private val loading = scope.launch {
-        val savedFiles = Reciter.entries.associateWith { audioFiles.getSavedFileNumbers(it) }
+        val savedFiles = AudioSource.entries.associateWith { audioFiles.getSavedFileNumbers(it) }
         val pending = audioFiles.readPendingDownloads()
         _state.update { AudioDownloadsState(pending.mergedWith(it.pending), savedFiles) }
     }
@@ -60,33 +60,35 @@ class QuranAudioDownloads(
         }
     }
 
-    fun download(reciter: Reciter, ayahIdsBySurah: Map<Int, IntRange>) {
-        val downloads = ayahIdsBySurah.map { (surahId, ayahIds) -> AudioDownload(reciter, surahId, ayahIds) }
+    fun download(sources: List<AudioSource>, ayahIdsBySurah: Map<Int, IntRange>) {
+        val downloads = ayahIdsBySurah.flatMap { (surahId, ayahIds) ->
+            sources.map { AudioDownload(it, surahId, ayahIds) }
+        }
         _state.update { it.copy(pending = it.pending.mergedWith(downloads)) }
         startInBackground()
     }
 
     /** What was already downloaded stays on the phone. */
-    fun cancel(reciter: Reciter, surahIds: Set<Int>) = _state.update { state ->
-        state.copy(pending = state.pending.filterNot { it.reciter == reciter && it.surahId in surahIds })
+    fun cancel(sources: List<AudioSource>, surahIds: Set<Int>) = _state.update { state ->
+        state.copy(pending = state.pending.filterNot { it.source in sources && it.surahId in surahIds })
     }
 
     fun cancelAll() = _state.update { it.copy(pending = emptyList()) }
 
-    suspend fun delete(reciter: Reciter, ayahIds: IntRange) {
+    suspend fun delete(source: AudioSource, ayahIds: IntRange) {
         loading.join()
-        val pending = state.value.pending.filterNot { it.reciter == reciter && it.ayahIds.first in ayahIds }
-        val left = state.value.getSaved(reciter) - ayahIds.toSet()
+        val pending = state.value.pending.filterNot { it.source == source && it.ayahIds.first in ayahIds }
+        val left = state.value.getSaved(source) - ayahIds.toSet()
         // The Basmalah is of no use without any ayah.
-        val isLast = left == setOf(QuranAudioFiles.BASMALAH) && pending.none { it.reciter == reciter }
+        val isLast = left == setOf(QuranAudioFiles.BASMALAH) && pending.none { it.source == source }
         val fileNumbers = if (isLast) ayahIds + left else ayahIds.toList()
         _state.update { state ->
             state.copy(
                 pending = pending,
-                savedFiles = state.savedFiles + (reciter to state.getSaved(reciter) - fileNumbers.toSet())
+                savedFiles = state.savedFiles + (source to state.getSaved(source) - fileNumbers.toSet())
             )
         }
-        audioFiles.delete(reciter, fileNumbers)
+        audioFiles.delete(source, fileNumbers)
     }
 
     /**
@@ -116,23 +118,24 @@ class QuranAudioDownloads(
     /** Returns false if a file could not be downloaded, and true when the user cancels. */
     private suspend fun fetch(download: AudioDownload): Boolean {
         val index = quranAudioRepository.getIndex()
-        val saved = state.value.getSaved(download.reciter)
-        val missing = (listOf(QuranAudioFiles.BASMALAH) + download.ayahIds).filterNot { it in saved }
+        val saved = state.value.getSaved(download.source)
+        val basmalah = listOf(QuranAudioFiles.BASMALAH).filter { download.source.hasBasmalah }
+        val missing = (basmalah + download.ayahIds).filterNot { it in saved }
         missing.chunked(PARALLEL_DOWNLOADS).forEach { fileNumbers ->
             if (state.value.pending.none(download::isSameSurah)) return true
             val areSaved = coroutineScope {
-                fileNumbers.map { async { fetchFile(download.reciter, it, index) } }.awaitAll()
+                fileNumbers.map { async { fetchFile(download.source, it, index) } }.awaitAll()
             }
             if (areSaved.contains(false)) return false
         }
         return true
     }
 
-    private suspend fun fetchFile(reciter: Reciter, fileNumber: Int, index: QuranIndex): Boolean {
-        val isSaved = audioFiles.download(reciter, fileNumber, audioFiles.getUrl(reciter, fileNumber, index))
+    private suspend fun fetchFile(source: AudioSource, fileNumber: Int, index: QuranIndex): Boolean {
+        val isSaved = audioFiles.download(source, fileNumber, audioFiles.getUrl(source, fileNumber, index))
         if (isSaved) {
             _state.update { state ->
-                state.copy(savedFiles = state.savedFiles + (reciter to state.getSaved(reciter) + fileNumber))
+                state.copy(savedFiles = state.savedFiles + (source to state.getSaved(source) + fileNumber))
             }
         }
         return isSaved
@@ -140,7 +143,7 @@ class QuranAudioDownloads(
 
     /** Unless more ayahs of the surah were asked for in the meantime. */
     private fun removeFinished(download: AudioDownload) = _state.update { state ->
-        val saved = state.getSaved(download.reciter)
+        val saved = state.getSaved(download.source)
         state.copy(
             pending = state.pending.filterNot { it.isSameSurah(download) && it.ayahIds.all(saved::contains) }
         )

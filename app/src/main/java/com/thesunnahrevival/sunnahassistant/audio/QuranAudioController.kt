@@ -10,6 +10,8 @@ data class QuranPlayback(
     val selection: ListeningSelection,
     val plan: ListeningPlan,
     val reciter: Reciter,
+    /** Null when only the Quran is played. */
+    val meaning: SpokenTranslation?,
     val repeats: RepeatOptions,
     val track: AudioTrack,
     val position: AyahPosition,
@@ -32,7 +34,7 @@ data class QuranPlayback(
 interface AudioTrackTexts {
     fun getTitle(position: AyahPosition, track: AudioTrack): String
 
-    fun getArtist(reciter: Reciter): String
+    fun getArtist(source: AudioSource): String
 }
 
 /**
@@ -67,13 +69,14 @@ class QuranAudioController(
         selection: ListeningSelection,
         plan: ListeningPlan,
         reciter: Reciter,
+        meaning: SpokenTranslation?,
         repeats: RepeatOptions
     ) {
         this.index = index
-        val track = TrackSequence(plan, repeats, index::opensWithBasmalah).startOf(plan.first)
+        val track = TrackSequence(plan, repeats, meaning != null, index::opensWithBasmalah).startOf(plan.first)
         startAt(
             QuranPlayback(
-                selection, plan, reciter, repeats, track,
+                selection, plan, reciter, meaning, repeats, track,
                 index.getPosition(track.ayahId), PlaybackStatus.LOADING
             )
         )
@@ -104,6 +107,7 @@ class QuranAudioController(
         val ayahId = playback.track.ayahId
         val ayahBefore = playback.plan.ayahBefore(ayahId)
         when {
+            playback.track.isMeaning -> startAt(playback, AudioTrack(ayahId, round = playback.track.round))
             player.positionMs > RESTART_AFTER_MS -> player.restartTrack()
             playback.isSingleAyah -> moveSingleAyah(playback, -1)
             ayahBefore != null -> startAt(playback, AudioTrack(ayahBefore, round = playback.track.round))
@@ -114,13 +118,29 @@ class QuranAudioController(
     fun setReciter(reciter: Reciter) {
         val playback = _playback.value ?: return
         if (playback.reciter == reciter) return
-        changeOrStartAgain(playback.copy(reciter = reciter), playback.track.copy(repetition = 0))
+        val changed = playback.copy(reciter = reciter)
+        if (playback.track.isMeaning) {
+            changeWhatFollows(changed)
+        } else {
+            changeOrStartAgain(changed, playback.track.copy(repetition = 0))
+        }
+    }
+
+    /** The meaning in another language, or none. */
+    fun setMeaning(meaning: SpokenTranslation?) {
+        val playback = _playback.value ?: return
+        if (playback.meaning == meaning) return
+        val changed = playback.copy(meaning = meaning)
+        when {
+            !playback.track.isMeaning || playback.status == PlaybackStatus.FINISHED -> changeWhatFollows(changed)
+            meaning != null -> startAt(changed)
+            else -> changed.sequence().after(changed.track)?.let { startAt(changed, it) } ?: finish()
+        }
     }
 
     fun setRepeats(repeats: RepeatOptions) {
         val playback = _playback.value ?: return
-        _playback.value = playback.copy(repeats = repeats)
-        if (playback.status != PlaybackStatus.FINISHED) fillQueue()
+        changeWhatFollows(playback.copy(repeats = repeats))
     }
 
     /** Carries on where it is if the current ayah is also in the new [plan]. */
@@ -128,8 +148,7 @@ class QuranAudioController(
         val playback = _playback.value ?: return
         val changed = playback.copy(selection = selection, plan = plan)
         if (playback.track.ayahId in plan && playback.status != PlaybackStatus.FINISHED) {
-            _playback.value = changed
-            fillQueue()
+            changeWhatFollows(changed)
         } else {
             changeOrStartAgain(changed, changed.sequence().startOf(plan.first))
         }
@@ -168,7 +187,7 @@ class QuranAudioController(
         val playback = _playback.value ?: return
         val entry = queue.firstOrNull() ?: return
         // The file was deleted or has just been downloaded.
-        if (entry.queued.source != sourceOf(playback.reciter, entry.track)) {
+        if (entry.queued.source != sourceOf(playback, entry.track)) {
             startAt(playback)
             return
         }
@@ -213,6 +232,12 @@ class QuranAudioController(
         )
     }
 
+    /** The current recording carries on. */
+    private fun changeWhatFollows(playback: QuranPlayback) {
+        _playback.value = playback
+        if (playback.status != PlaybackStatus.FINISHED) fillQueue()
+    }
+
     /** Does not start the sound by itself when everything has been played. */
     private fun changeOrStartAgain(playback: QuranPlayback, track: AudioTrack) {
         if (playback.status == PlaybackStatus.FINISHED) {
@@ -248,32 +273,41 @@ class QuranAudioController(
         return generateSequence(current, playback.sequence()::after)
             .take(1 + UPCOMING_TRACKS)
             .mapIndexed { i, track ->
-                val old = queue.getOrNull(i)?.takeIf { canReuse && it.track == track }
+                // What is playing stays, but the file of another one may have changed.
+                val old = queue.getOrNull(i)?.takeIf {
+                    canReuse && it.track == track && (i == 0 || it.queued.source == sourceOf(playback, track))
+                }
                 if (old == null) canReuse = false
-                old ?: createEntry(playback.reciter, track)
+                old ?: createEntry(playback, track)
             }
             .toList()
     }
 
-    private fun createEntry(reciter: Reciter, track: AudioTrack) = Entry(
+    private fun createEntry(playback: QuranPlayback, track: AudioTrack) = Entry(
         track = track,
         queued = QueuedTrack(
             id = ++lastId,
-            source = sourceOf(reciter, track),
+            source = sourceOf(playback, track),
             title = texts.getTitle(positionOf(track), track),
-            artist = texts.getArtist(reciter)
+            artist = texts.getArtist(playback.audioSourceOf(track))
         )
     )
 
-    private fun sourceOf(reciter: Reciter, track: AudioTrack): String {
+    /** A link or a file. */
+    private fun sourceOf(playback: QuranPlayback, track: AudioTrack): String {
+        val audioSource = playback.audioSourceOf(track)
         val fileNumber = if (track.isBasmalah) QuranAudioFiles.BASMALAH else track.ayahId
-        return audioFiles.getSavedFile(reciter, fileNumber) ?: audioFiles.getUrl(reciter, fileNumber, checkNotNull(index))
+        return audioFiles.getSavedFile(audioSource, fileNumber)
+            ?: audioFiles.getUrl(audioSource, fileNumber, checkNotNull(index))
     }
 
     private fun positionOf(track: AudioTrack) = checkNotNull(index).getPosition(track.ayahId)
 
     private fun QuranPlayback.sequence() =
-        TrackSequence(plan, repeats, checkNotNull(index)::opensWithBasmalah)
+        TrackSequence(plan, repeats, meaning != null, checkNotNull(index)::opensWithBasmalah)
+
+    private fun QuranPlayback.audioSourceOf(track: AudioTrack): AudioSource =
+        if (track.isMeaning) checkNotNull(meaning) else reciter
 
     private val QuranPlayback.isSingleAyah get() = plan.ayahCount == 1
 

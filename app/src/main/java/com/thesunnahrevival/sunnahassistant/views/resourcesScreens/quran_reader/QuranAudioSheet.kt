@@ -43,9 +43,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.audio.AudioSource
 import com.thesunnahrevival.sunnahassistant.audio.ListeningSelection
 import com.thesunnahrevival.sunnahassistant.audio.Reciter
 import com.thesunnahrevival.sunnahassistant.audio.RepeatOptions
+import com.thesunnahrevival.sunnahassistant.audio.SpokenTranslation
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.utilities.QURAN_FOUNDATION_LINK
 import com.thesunnahrevival.sunnahassistant.viewmodels.AudioSheet
@@ -66,6 +68,7 @@ internal class QuranAudioSheetActions(
     val onPrevious: () -> Unit,
     val onNext: () -> Unit,
     val onReciterSelected: (Reciter) -> Unit,
+    val onMeaningSelected: (SpokenTranslation?) -> Unit,
     val onRepeatsChange: (RepeatOptions) -> Unit,
     val onSelectionChange: (ListeningSelection) -> Unit,
     val onDownloadSelection: () -> Unit,
@@ -97,7 +100,8 @@ internal fun QuranAudioSheet(uiState: QuranAudioUiState, currentPage: Int, actio
             Spacer(Modifier.height(8.dp))
             when (sheet) {
                 AudioSheet.OPTIONS -> OptionsSheet(uiState, setup, actions)
-                AudioSheet.RECITERS -> RecitersSheet(setup, uiState.savedReciters, showOptions, actions)
+                AudioSheet.RECITERS -> RecitersSheet(setup, uiState.savedSources, showOptions, actions)
+                AudioSheet.MEANINGS -> MeaningsSheet(setup, uiState.savedSources, showOptions, actions)
                 AudioSheet.DOWNLOADS -> DownloadsSheet(uiState, setup, showOptions, actions, listModifier)
                 AudioSheet.SELECTION -> QuranAudioSelectionSheet(
                     selection = setup.selection,
@@ -143,6 +147,11 @@ private fun OptionsSheet(uiState: QuranAudioUiState, setup: ListeningSetup, acti
             value = setup.reciter.getName(isArabic()),
             onClick = { actions.onSheetChange(AudioSheet.RECITERS) }
         )
+        NavigationRow(
+            title = stringResource(R.string.audio_meaning_after_ayah),
+            value = setup.meaning?.languageName ?: stringResource(R.string.audio_no_meaning),
+            onClick = { actions.onSheetChange(AudioSheet.MEANINGS) }
+        )
         RepeatRow(
             title = stringResource(R.string.audio_repeat_each_ayah),
             times = setup.repeats.ayahTimes,
@@ -165,17 +174,14 @@ private fun OptionsSheet(uiState: QuranAudioUiState, setup: ListeningSetup, acti
             value = stringResource(R.string.audio_megabytes, uiState.savedMegabytes),
             onClick = { actions.onSheetChange(AudioSheet.DOWNLOADS) }
         )
-        Credit(
-            text = stringResource(R.string.audio_recited_by, setup.reciter.getName(isArabic())),
-            onLinkClick = actions.onLinkClick
-        )
+        SourceCredits(setup, actions.onLinkClick)
     }
 }
 
 @Composable
 private fun RecitersSheet(
     setup: ListeningSetup,
-    savedReciters: Set<Reciter>,
+    savedSources: Set<AudioSource>,
     onBackClick: () -> Unit,
     actions: QuranAudioSheetActions
 ) {
@@ -185,9 +191,39 @@ private fun RecitersSheet(
         Reciter.entries.forEach { reciter ->
             SettingsRadioOptionRow(
                 label = reciter.getName(isArabic()),
-                description = if (reciter in savedReciters) downloaded else null,
+                description = if (reciter in savedSources) downloaded else null,
                 selected = reciter == setup.reciter,
                 onClick = { actions.onReciterSelected(reciter) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun MeaningsSheet(
+    setup: ListeningSetup,
+    savedSources: Set<AudioSource>,
+    onBackClick: () -> Unit,
+    actions: QuranAudioSheetActions
+) {
+    AudioSheetHeader(
+        title = stringResource(R.string.audio_meaning_after_ayah),
+        subtitle = stringResource(R.string.audio_source_quranenc),
+        onBackClick = onBackClick
+    )
+    val downloaded = stringResource(R.string.audio_downloaded)
+    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        SettingsRadioOptionRow(
+            label = stringResource(R.string.audio_no_meaning),
+            selected = setup.meaning == null,
+            onClick = { actions.onMeaningSelected(null) }
+        )
+        SpokenTranslation.entries.forEach { meaning ->
+            SettingsRadioOptionRow(
+                label = meaning.languageName,
+                description = if (meaning in savedSources) "${meaning.credit} · $downloaded" else meaning.credit,
+                selected = meaning == setup.meaning,
+                onClick = { actions.onMeaningSelected(meaning) }
             )
         }
     }
@@ -204,7 +240,7 @@ private fun DownloadsSheet(
     AudioSheetHeader(
         title = stringResource(R.string.audio_downloads),
         subtitle = stringResource(
-            R.string.audio_total_downloaded, setup.reciter.getName(isArabic()), uiState.savedMegabytes
+            R.string.audio_total_downloaded, getSourceNames(setup), uiState.savedMegabytes
         ),
         onBackClick = onBackClick
     )
@@ -219,7 +255,13 @@ private fun DownloadsSheet(
             )
         }
     }
-    Credit(stringResource(R.string.audio_downloads_note), actions.onLinkClick)
+    Text(
+        text = stringResource(R.string.audio_downloads_note),
+        color = MaterialTheme.extendedColors.textSecondary,
+        fontSize = 12.sp,
+        modifier = Modifier.padding(top = 10.dp)
+    )
+    SourceCredits(setup, actions.onLinkClick)
 }
 
 @Composable
@@ -330,16 +372,36 @@ internal fun StepButton(icon: ImageVector, label: Int, enabled: Boolean, onClick
 }
 
 @Composable
-private fun Credit(text: String, onLinkClick: (String) -> Unit) = Column(
+private fun getSourceNames(setup: ListeningSetup): String =
+    listOfNotNull(setup.reciter.getName(isArabic()), setup.meaning?.languageName).joinToString(" + ")
+
+@Composable
+private fun SourceCredits(setup: ListeningSetup, onLinkClick: (String) -> Unit) = Column {
+    Credit(
+        text = stringResource(R.string.audio_recited_by, setup.reciter.getName(isArabic())),
+        source = stringResource(R.string.audio_source),
+        onClick = { onLinkClick(QURAN_FOUNDATION_LINK) }
+    )
+    setup.meaning?.let { meaning ->
+        Credit(
+            text = stringResource(R.string.audio_meaning_by, meaning.credit),
+            source = stringResource(R.string.audio_source_quranenc),
+            onClick = { onLinkClick(meaning.link) }
+        )
+    }
+}
+
+@Composable
+private fun Credit(text: String, source: String, onClick: () -> Unit) = Column(
     modifier = Modifier
         .fillMaxWidth()
-        .clickable(role = Role.Button) { onLinkClick(QURAN_FOUNDATION_LINK) }
-        .padding(vertical = 10.dp)
+        .clickable(role = Role.Button, onClick = onClick)
+        .padding(vertical = 6.dp)
 ) {
     val color = MaterialTheme.extendedColors.textSecondary
     Text(text = text, color = color, fontSize = 12.sp, lineHeight = 17.sp)
     Text(
-        text = stringResource(R.string.audio_source),
+        text = source,
         color = color,
         fontSize = 12.sp,
         lineHeight = 17.sp,
