@@ -36,6 +36,9 @@ class FeedbackCardViewModel(
 
     private val answeredQuestion = MutableStateFlow<FeedbackQuestion?>(null)
 
+    /** The card stays for a moment, so a fast second tap must not answer again. */
+    private var handledQuestion: FeedbackQuestion? = null
+
     /** Null when there is nothing to ask. */
     val card: StateFlow<FeedbackCardUiState?> = combine(
         feedbackPrompter.dueQuestion.map(::createCard), answeredQuestion
@@ -56,12 +59,14 @@ class FeedbackCardViewModel(
 
     /** Thanks for a good answer. After a bad one, the form should open. */
     fun answer(question: FeedbackQuestion, isGood: Boolean) {
+        if (handledQuestion == question) return
         feedbackRepository.sendAnswer(question, isGood)
         if (isGood) answeredQuestion.value = question
         finish(question)
     }
 
     fun vote(idea: FeedbackIdea, shownIdeas: List<FeedbackIdea>) {
+        if (handledQuestion == FeedbackQuestion.NEXT_IDEA) return
         feedbackRepository.sendVote(listOf(idea), shownIdeas)
         answeredQuestion.value = FeedbackQuestion.NEXT_IDEA
         finish(FeedbackQuestion.NEXT_IDEA)
@@ -73,6 +78,7 @@ class FeedbackCardViewModel(
 
     /** Also keeps a nudge from taking the place of the card at once. */
     private fun finish(question: FeedbackQuestion) {
+        handledQuestion = question
         feedbackPrompter.onQuestionDone(question)
         viewModelScope.launch(ioDispatcher) { toDoNudgeRepository.dismissNudgesForToday() }
     }

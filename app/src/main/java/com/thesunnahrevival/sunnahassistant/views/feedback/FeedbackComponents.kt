@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.repositories.MAX_FEEDBACK_LENGTH
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
 import com.thesunnahrevival.sunnahassistant.views.customviews.SelectableChip
@@ -92,7 +93,7 @@ internal fun FieldTitle(text: String, modifier: Modifier = Modifier) = Text(
     modifier = modifier
 )
 
-/** With one line, or with room for [minLines]. */
+/** With one line, or with room for [minLines]. Takes no more than what can be sent. */
 @Composable
 internal fun FeedbackTextField(
     value: String,
@@ -104,7 +105,7 @@ internal fun FeedbackTextField(
     val extendedColors = MaterialTheme.extendedColors
     OutlinedTextField(
         value = value,
-        onValueChange = onValueChange,
+        onValueChange = { onValueChange(it.take(MAX_FEEDBACK_LENGTH)) },
         placeholder = { Text(placeholder) },
         singleLine = minLines == 1,
         minLines = minLines,

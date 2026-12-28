@@ -79,6 +79,7 @@ class AppViewModel(
         }
         viewModelScope.launch(ioDispatcher) {
             feedbackPrompter.onAppOpened()
+            feedbackRepository.startSendingIfNeeded()
             feedbackRepository.refreshIdeas()
         }
     }

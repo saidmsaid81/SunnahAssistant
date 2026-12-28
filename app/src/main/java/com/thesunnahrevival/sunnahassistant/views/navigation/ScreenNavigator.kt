@@ -45,10 +45,12 @@ internal class ScreenNavigator(
         navigate(feedbackRoute(kind, topic))
     }
 
-    /** Back then leads to where the ideas were opened. */
+    /** Goes back to the form if the ideas were opened there. Back then leads to what is below them. */
     fun replaceIdeasWithFeedback() = ifShown {
-        navigate(feedbackRoute(FeedbackKind.IDEA, topic = null)) {
-            popUpTo(Screen.FEEDBACK_IDEAS.pattern) { inclusive = true }
+        if (!popBackStack(Screen.FEEDBACK.pattern, inclusive = false)) {
+            navigate(feedbackRoute(FeedbackKind.IDEA, topic = null)) {
+                popUpTo(Screen.FEEDBACK_IDEAS.pattern) { inclusive = true }
+            }
         }
     }
 

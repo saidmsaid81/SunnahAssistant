@@ -126,7 +126,7 @@ fun AyahTranslation(
                     title = "$surahName $ayahReference",
                     reference = "Quran $ayahReference",
                     arabicText = ayahFullDetail.ayah.arabicText,
-                    content = textToShare,
+                    content = textToShare + getFootnotesText(ayahFullDetail, visibleFootnotes),
                     hasTranslation = ayahFullDetail.ayahTranslations.isNotEmpty()
                 )
             )
@@ -185,6 +185,21 @@ private fun getTranslationText(
         }
     }
 }
+
+/** Only the footnotes that are open, because the others are not on the screen. */
+private fun getFootnotesText(ayah: FullAyahDetails, visibleFootnotes: Map<String, Footnote>): String =
+    ayah.ayahTranslations.joinToString(separator = "") { (ayahTranslation, translation) ->
+        val footnotes = visibleFootnotes.values.filter { it.ayahTranslationId == ayahTranslation.id }
+        if (footnotes.isEmpty()) {
+            ""
+        } else {
+            footnotes.joinToString(
+                separator = "\n",
+                prefix = "Footnotes of ${translation.name}\n",
+                postfix = "\n\n"
+            ) { "${it.number} ${it.text}" }
+        }
+    }
 
 private fun getAyahText(
     ayah: FullAyahDetails,

@@ -88,7 +88,9 @@ fun TodayRoute(
         ),
         onNavigate = onNavigate,
         onRead = onRead,
-        feedbackCard = rememberFeedbackCard(feedbackCardViewModel, onOpenFeedback, onOpenFeedbackIdeas),
+        feedbackCard = rememberFeedbackCard(feedbackCardViewModel, onOpenFeedback, onOpenFeedbackIdeas)
+            // Until it is known whether the guide is there, which has priority.
+            .takeIf { firstRunGuide != null },
         onNudgeClick = {
             when (nudge?.actionType) {
                 NudgeActionType.NavigateToPrayerSetup -> onNavigate(AppDestination.PRAYER_SETUP)

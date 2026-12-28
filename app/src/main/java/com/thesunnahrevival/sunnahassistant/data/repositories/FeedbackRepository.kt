@@ -41,7 +41,10 @@ private val IDEAS_LOADED_AT = longPreferencesKey("ideas-loaded-at")
 private val IDEAS_LIFETIME = 24.hours
 private const val MAX_UNSENT_ENTRIES = 50
 private const val MAX_ENTRIES_AT_ONCE = 10
-private const val MAX_TEXT_LENGTH = 4000
+
+/** The backend cuts off what is longer. A passage can be an ayah with several translations. */
+const val MAX_FEEDBACK_LENGTH = 4000
+private const val MAX_PASSAGE_LENGTH = 12000
 
 /** The backend will never accept these entries: not valid, or too large. */
 private val REFUSED_FOR_GOOD = setOf(400, 413)
@@ -61,6 +64,9 @@ interface FeedbackRepository {
 
     /** [shownIdeas] are those on the card, or empty if the user chose from the whole list. */
     fun sendVote(ideas: List<FeedbackIdea>, shownIdeas: List<FeedbackIdea> = emptyList())
+
+    /** For what could not be sent before, in case the work that waits for a connection was lost. */
+    suspend fun startSendingIfNeeded()
 
     /** Returns false if something is left to send. */
     suspend fun sendUnsentEntries(): Boolean
@@ -120,7 +126,7 @@ class DefaultFeedbackRepository(
             type = "report",
             reason = reason.code,
             reference = passage.reference,
-            passage = passage.content.toEntryText(),
+            passage = passage.content.toEntryText(MAX_PASSAGE_LENGTH),
             message = message.toEntryText()
         )
     )
@@ -149,6 +155,10 @@ class DefaultFeedbackRepository(
             updateUnsentEntries { (it + entry).takeLast(MAX_UNSENT_ENTRIES) }
             startSending()
         }
+    }
+
+    override suspend fun startSendingIfNeeded() {
+        if (parseEntries(dataStore.data.first()[UNSENT_ENTRIES]).isNotEmpty()) startSending()
     }
 
     override suspend fun sendUnsentEntries(): Boolean {
@@ -207,5 +217,6 @@ class DefaultFeedbackRepository(
     @OptIn(ExperimentalUuidApi::class)
     private fun createId(): String = Uuid.random().toString()
 
-    private fun String.toEntryText(): String? = trim().take(MAX_TEXT_LENGTH).ifEmpty { null }
+    private fun String.toEntryText(maxLength: Int = MAX_FEEDBACK_LENGTH): String? =
+        trim().take(maxLength).ifEmpty { null }
 }

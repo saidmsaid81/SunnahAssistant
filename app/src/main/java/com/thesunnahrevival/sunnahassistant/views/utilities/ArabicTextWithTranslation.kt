@@ -74,7 +74,7 @@ fun ArabicTextWithTranslation(
     textToShare: String,
     bookmarked: Boolean = false,
     onBookmarkClick: () -> Unit = {},
-    onReportClick: () -> Unit = {},
+    onReportClick: () -> Unit,
     arabicTextFontSize: Int = 18,
     translationTextFontSize: Int = 16,
     footnoteTextFontSize: Int = 12,
@@ -161,7 +161,8 @@ fun ArabicTextWithTranslation(
         if (showActions) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
             ) {
 
                 ShareIcon(
@@ -252,7 +253,9 @@ private fun ReportMistakeButton(onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.clickable(role = Role.Button, onClick = onClick)
+        modifier = Modifier
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
     ) {
         Icon(
             imageVector = Icons.Outlined.Flag,
