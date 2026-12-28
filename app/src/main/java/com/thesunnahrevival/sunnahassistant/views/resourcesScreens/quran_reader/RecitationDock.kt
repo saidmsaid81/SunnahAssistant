@@ -1,0 +1,215 @@
+package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
+
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.Icon
+import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Surface
+import androidx.compose.material.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationMode
+import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.viewmodels.OngoingRecitation
+import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationStatus
+
+private const val PULSE_MS = 1100
+
+/** Takes the place of the dock while the user recites. When [isMini], only what is needed to pause. */
+@Composable
+internal fun RecitationDock(
+    recitation: OngoingRecitation,
+    isMini: Boolean,
+    /** Who offers the recording that is played now. */
+    audioProvider: String,
+    onPauseOrResumeClick: () -> Unit,
+    onStopAudioClick: () -> Unit,
+    onHintClick: () -> Unit,
+    onOptionsClick: () -> Unit,
+    onFinishClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val status = recitation.status
+    if (isMini) {
+        MiniPill(recitation, audioProvider, if (status.isPlaying) onStopAudioClick else onPauseOrResumeClick, modifier)
+        return
+    }
+    VoiceDockSurface(modifier) {
+        MicrophoneButton(status, if (status.isPlaying) onStopAudioClick else onPauseOrResumeClick, size = 38.dp)
+        StatusTexts(recitation, audioProvider, Modifier.weight(1f))
+        if (status.isPlaying) {
+            DockButton(Icons.Filled.Close, R.string.recite_stop_audio, onStopAudioClick)
+        } else {
+            if (recitation.mode == RecitationMode.HIFDH) {
+                DockButton(Icons.Outlined.Visibility, R.string.recite_hint, onHintClick)
+            }
+            DockButton(Icons.Filled.Tune, R.string.recite_options, onOptionsClick)
+            DockButton(Icons.Filled.Close, R.string.recite_finish, onFinishClick)
+        }
+    }
+}
+
+@Composable
+private fun MiniPill(
+    recitation: OngoingRecitation,
+    audioProvider: String,
+    onClick: () -> Unit,
+    modifier: Modifier
+) = Surface(
+    shape = CircleShape,
+    color = MaterialTheme.extendedColors.quranDockBackground,
+    elevation = 3.dp,
+    modifier = modifier
+        .padding(bottom = 2.dp)
+        .height(MiniPillHeight)
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 2.dp, end = 4.dp)) {
+        MicrophoneButton(recitation.status, onClick, size = 36.dp)
+        StatusTexts(recitation, audioProvider, Modifier)
+    }
+}
+
+@Composable
+private fun StatusTexts(recitation: OngoingRecitation, audioProvider: String, modifier: Modifier) = Column(
+    verticalArrangement = Arrangement.Center,
+    modifier = modifier
+        .fillMaxHeight()
+        .padding(horizontal = 8.dp)
+) {
+    Text(
+        text = getStatusText(recitation),
+        color = MaterialTheme.extendedColors.textPrimary,
+        fontSize = 13.sp,
+        lineHeight = 16.sp,
+        fontWeight = FontWeight.Bold,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+    DockDetails(
+        if (recitation.status.isPlaying) {
+            stringResource(R.string.recite_microphone_off, audioProvider)
+        } else {
+            stringResource(recitation.mode.title)
+        }
+    )
+}
+
+@Composable
+private fun getStatusText(recitation: OngoingRecitation): String {
+    val ayahNumber = recitation.ayahNumber
+    return when (recitation.status) {
+        RecitationStatus.FINDING_PLACE -> stringResource(
+            if (recitation.mode == RecitationMode.HIFDH && ayahNumber == null) {
+                R.string.recite_begin
+            } else {
+                R.string.recite_finding_place
+            }
+        )
+        RecitationStatus.LISTENING ->
+            if (ayahNumber == null) {
+                stringResource(R.string.recite_waiting)
+            } else {
+                stringResource(R.string.recite_listening, ayahNumber)
+            }
+        RecitationStatus.WAITING -> stringResource(R.string.recite_waiting)
+        RecitationStatus.RETRYING -> stringResource(R.string.recite_your_turn)
+        RecitationStatus.PAUSED -> stringResource(R.string.recite_paused)
+        RecitationStatus.MICROPHONE_BUSY -> stringResource(R.string.recite_microphone_busy)
+        RecitationStatus.PLAYING_WORD -> stringResource(R.string.recite_playing_word)
+        RecitationStatus.PLAYING_AYAH -> stringResource(R.string.recite_playing_ayah, ayahNumber ?: 0)
+    }
+}
+
+internal val RecitationMode.title: Int
+    get() = when (this) {
+        RecitationMode.READ -> R.string.recite_mode_read
+        RecitationMode.HIFDH -> R.string.recite_mode_hifdh
+    }
+
+/** Moves while the microphone is on, so that the user can always see it. */
+@Composable
+private fun MicrophoneButton(status: RecitationStatus, onClick: () -> Unit, size: Dp) {
+    val brand = MaterialTheme.extendedColors.brand
+    val isListening = !status.isPaused && !status.isPlaying
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(size)) {
+        if (isListening) ListeningRing(brand, Modifier.fillMaxSize())
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(size * 0.8f)
+                .clip(CircleShape)
+                .background(brand)
+                .clickable(role = Role.Button, onClick = onClick)
+        ) {
+            Icon(
+                imageVector = when {
+                    status.isPlaying -> Icons.AutoMirrored.Filled.VolumeUp
+                    status.isPaused -> Icons.Filled.Mic
+                    else -> Icons.Filled.Pause
+                },
+                contentDescription = stringResource(
+                    when {
+                        status.isPlaying -> R.string.recite_stop_audio
+                        status.isPaused -> R.string.recite_resume
+                        else -> R.string.audio_pause
+                    }
+                ),
+                tint = Color.White,
+                modifier = Modifier.size(size * 0.5f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ListeningRing(color: Color, modifier: Modifier) {
+    val pulse by rememberInfiniteTransition(label = "listening").animateFloat(
+        initialValue = 0.8f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(PULSE_MS), RepeatMode.Reverse),
+        label = "listening_ring"
+    )
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = pulse
+                scaleY = pulse
+            }
+            .background(color.copy(alpha = 0.35f), CircleShape)
+    )
+}

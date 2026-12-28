@@ -59,6 +59,8 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.audio.AudioProvider
+import com.thesunnahrevival.sunnahassistant.recitation.TilawaRecitationEngine
+import com.thesunnahrevival.sunnahassistant.recitation.WordRecordings
 import com.thesunnahrevival.sunnahassistant.views.utilities.FontLoader
 import com.thesunnahrevival.sunnahassistant.views.utilities.isArabic
 
@@ -240,11 +242,16 @@ fun AboutAppScreen(
             R.string.about_credit_quran_audio, AudioProvider.QURAN_FOUNDATION.title, AudioProvider.QURAN_FOUNDATION.link
         ),
         CreditEntry(R.string.about_credit_quran_audio, AudioProvider.EVERY_AYAH.title, AudioProvider.EVERY_AYAH.link),
+        CreditEntry(
+            R.string.about_credit_word_recordings, WordRecordings.provider.title, WordRecordings.provider.link
+        ),
+        CreditEntry(R.string.about_credit_recited_text, "Tanzil Project", "https://tanzil.net"),
         CreditEntry(R.string.about_credit_adhkaar, "muslim-data-android", "https://github.com/my-prayers/muslim-data-android"),
         CreditEntry(R.string.about_credit_adhan_audio, "Internet Archive (Public Domain)", "https://archive.org/details/azaan-of-world-mosques-english")
     )
 
     val libraryCredits = listOf(
+        CreditEntry(R.string.about_credit_recite, TilawaRecitationEngine.NAME, TilawaRecitationEngine.LINK),
         CreditEntry(R.string.about_credit_hijri_calendar, "ummalqura-calendar", "https://github.com/msarhan/ummalqura-calendar"),
         CreditEntry(R.string.about_credit_prayer_times, "adhan-kotlin", "https://github.com/batoulapps/adhan-kotlin")
     )

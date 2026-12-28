@@ -43,6 +43,7 @@ import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,6 +72,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
@@ -657,6 +659,18 @@ private fun AllActionsArrow(onClick: () -> Unit) {
 @Composable
 internal fun isNarrowScreen(): Boolean = LocalConfiguration.current.screenWidthDp < 360
 
+/** The next action needs enough room for its text. */
+@Composable
+private fun getReaderDockButtonSize(hasNextAction: Boolean): Dp {
+    val screenWidth = LocalConfiguration.current.screenWidthDp
+    return when {
+        hasNextAction && isNarrowScreen() -> 32.dp
+        hasNextAction && screenWidth < 400 -> 36.dp
+        isNarrowScreen() -> 40.dp
+        else -> 44.dp
+    }
+}
+
 @Composable
 internal fun QuranReaderDock(
     visible: Boolean,
@@ -666,6 +680,7 @@ internal fun QuranReaderDock(
     onBackClick: () -> Unit,
     onTranslationsClick: () -> Unit,
     onListenClick: () -> Unit,
+    onReciteClick: () -> Unit,
     onBookmarkClick: () -> Unit,
     onSurahsClick: () -> Unit,
     onNextActionClick: (NextAction) -> Unit,
@@ -673,7 +688,7 @@ internal fun QuranReaderDock(
     modifier: Modifier = Modifier
 ) {
     val extendedColors = MaterialTheme.extendedColors
-    val buttonModifier = Modifier.size(if (isNarrowScreen()) 36.dp else 44.dp)
+    val buttonModifier = Modifier.size(getReaderDockButtonSize(hasNextAction = nextAction != null))
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tween(DOCK_FADE_MS)),
@@ -762,6 +777,18 @@ internal fun QuranReaderDock(
                 }
 
                 Row(modifier = sideModifier, horizontalArrangement = Arrangement.SpaceEvenly) {
+                    IconButton(
+                        onClick = onReciteClick,
+                        modifier = buttonModifier
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Mic,
+                            contentDescription = stringResource(R.string.recite),
+                            tint = extendedColors.textPrimary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+
                     IconButton(
                         onClick = onBookmarkClick,
                         modifier = buttonModifier

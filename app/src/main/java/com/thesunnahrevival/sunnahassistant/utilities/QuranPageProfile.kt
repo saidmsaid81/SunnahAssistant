@@ -10,17 +10,21 @@ private const val TALL_ASPECT_RATIO_THRESHOLD = 2.05f
 enum class QuranPageProfile(
     val flagValue: Int,
     val folderName: String,
-    val linesAssetName: String
+    val linesAssetName: String,
+    /** Where each word is on the pages. */
+    val wordsAssetName: String
 ) {
     CLASSIC(
         flagValue = 1,
         folderName = "quran_pages",
-        linesAssetName = "Lines.json"
+        linesAssetName = "Lines.json",
+        wordsAssetName = "Words.bin"
     ),
     TALL(
         flagValue = 2,
         folderName = "quran_pages_tall",
-        linesAssetName = "Lines_tall.json"
+        linesAssetName = "Lines_tall.json",
+        wordsAssetName = "Words_tall.bin"
     );
 
     companion object {

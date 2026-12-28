@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.viewmodels.RecitedPages
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -91,13 +92,16 @@ fun QuranReaderScreen(
     onBackClick: () -> Unit,
     onTranslationsClick: () -> Unit,
     onListenClick: () -> Unit,
+    onReciteClick: () -> Unit,
     onBookmarkClick: () -> Unit,
     onSurahsClick: () -> Unit,
     onNextActionClick: (NextAction) -> Unit,
     onAllActionsClick: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Takes the place of the dock and the footer while the user listens. */
-    audioDock: (@Composable (Modifier) -> Unit)? = null
+    /** Null when the user is not reciting. */
+    recitedPages: RecitedPages? = null,
+    /** Takes the place of the dock and the footer while the user listens or recites. */
+    voiceDock: (@Composable (Modifier) -> Unit)? = null
 ) {
     val extendedColors = MaterialTheme.extendedColors
     val density = LocalDensity.current
@@ -195,7 +199,7 @@ fun QuranReaderScreen(
                     QuranPageItem(
                         pageNumber = pageNumber,
                         isLandscape = isLandscape,
-                        isFooterVisible = uiState.isImmersive && audioDock == null,
+                        isFooterVisible = uiState.isImmersive && voiceDock == null,
                         isDarkMode = isDarkMode,
                         topInsetDp = topInsetDp,
                         appLayoutDirection = appLayoutDirection,
@@ -204,6 +208,7 @@ fun QuranReaderScreen(
                         pageReloadRevision = pageReloadRevision,
                         selectedHighlights = selectedHighlights,
                         playingHighlights = playingHighlights,
+                        recitedPages = recitedPages,
                         coachHighlights = coachHighlights,
                         isCurrentPage = isSelectedPage,
                         rootPositionInRoot = rootPositionInRoot,
@@ -241,8 +246,8 @@ fun QuranReaderScreen(
         }
 
         // Floating dock sits directly over the fixed-height footer so toggling immersive mode never shifts the page.
-        if (audioDock != null) {
-            audioDock(Modifier.align(Alignment.BottomCenter))
+        if (voiceDock != null) {
+            voiceDock(Modifier.align(Alignment.BottomCenter))
         } else {
             QuranReaderDock(
                 visible = !uiState.isImmersive,
@@ -252,6 +257,7 @@ fun QuranReaderScreen(
                 onBackClick = onBackClick,
                 onTranslationsClick = onTranslationsClick,
                 onListenClick = onListenClick,
+                onReciteClick = onReciteClick,
                 onBookmarkClick = onBookmarkClick,
                 onSurahsClick = onSurahsClick,
                 onNextActionClick = onNextActionClick,
@@ -294,6 +300,7 @@ private fun QuranPageItem(
     pageReloadRevision: Int,
     selectedHighlights: List<HighlightBox>,
     playingHighlights: List<HighlightBox>,
+    recitedPages: RecitedPages?,
     coachHighlights: List<HighlightBox>,
     isCurrentPage: Boolean,
     rootPositionInRoot: Offset,
@@ -360,6 +367,7 @@ private fun QuranPageItem(
             appLayoutDirection = appLayoutDirection,
             selectedHighlights = selectedHighlights,
             playingHighlights = playingHighlights,
+            recitedPages = recitedPages,
             coachHighlights = coachHighlights,
             isCurrentPage = isCurrentPage,
             rootPositionInRoot = rootPositionInRoot,
@@ -384,6 +392,7 @@ private fun QuranPageItem(
             appLayoutDirection = appLayoutDirection,
             selectedHighlights = selectedHighlights,
             playingHighlights = playingHighlights,
+            recitedPages = recitedPages,
             coachHighlights = coachHighlights,
             isCurrentPage = isCurrentPage,
             rootPositionInRoot = rootPositionInRoot,
@@ -411,6 +420,7 @@ private fun PortraitQuranPageLayout(
     appLayoutDirection: LayoutDirection,
     selectedHighlights: List<HighlightBox>,
     playingHighlights: List<HighlightBox>,
+    recitedPages: RecitedPages?,
     coachHighlights: List<HighlightBox>,
     isCurrentPage: Boolean,
     rootPositionInRoot: Offset,
@@ -458,6 +468,7 @@ private fun PortraitQuranPageLayout(
             appLayoutDirection = appLayoutDirection,
             selectedHighlights = selectedHighlights,
             playingHighlights = playingHighlights,
+            recitedPages = recitedPages,
             coachHighlights = coachHighlights,
             isCurrentPage = isCurrentPage,
             rootPositionInRoot = rootPositionInRoot,
@@ -528,6 +539,7 @@ private fun LandscapeQuranPageLayout(
     appLayoutDirection: LayoutDirection,
     selectedHighlights: List<HighlightBox>,
     playingHighlights: List<HighlightBox>,
+    recitedPages: RecitedPages?,
     coachHighlights: List<HighlightBox>,
     isCurrentPage: Boolean,
     rootPositionInRoot: Offset,
@@ -568,6 +580,7 @@ private fun LandscapeQuranPageLayout(
                 appLayoutDirection = appLayoutDirection,
                 selectedHighlights = selectedHighlights,
                 playingHighlights = playingHighlights,
+                recitedPages = recitedPages,
                 coachHighlights = coachHighlights,
                 isCurrentPage = isCurrentPage,
                 rootPositionInRoot = rootPositionInRoot,
@@ -617,6 +630,7 @@ private fun MushafImageSurface(
     appLayoutDirection: LayoutDirection,
     selectedHighlights: List<HighlightBox>,
     playingHighlights: List<HighlightBox>,
+    recitedPages: RecitedPages?,
     coachHighlights: List<HighlightBox>,
     isCurrentPage: Boolean,
     rootPositionInRoot: Offset,
@@ -706,6 +720,9 @@ private fun MushafImageSurface(
                 colorFilter = if (isDarkMode) DarkModeMushafColorFilter else null,
                 modifier = Modifier.fillMaxSize()
             )
+            if (recitedPages != null && transform != null) {
+                RecitedWordsCanvas(pageNumber, recitedPages, pageImage, transform, Modifier.fillMaxSize())
+            }
         }
 
         if (isLoading && !hasTimedOut) {

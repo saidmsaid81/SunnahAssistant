@@ -68,6 +68,8 @@ class QuranReaderState(
         )
     }
 
+    val pageProfile: QuranPageProfile get() = pageImages.profile
+
     /** While true, a tap selects an ayah and Back leaves immersive mode. */
     var isSelectingAyahs by mutableStateOf(false)
         private set
@@ -303,7 +305,12 @@ class QuranReaderState(
             playingAyahHighlights = if (isHighlighted) lines.map { it.toHighlightBox() } else emptyList()
         )
         setFollowingAudio(isFollowing)
-        if (isFollowing && !isOnPage) turnToPlayingAyah(page)
+        if (isFollowing && !isOnPage) turnTo(page)
+    }
+
+    /** Turns to the page that is recited. */
+    fun showRecitedPage(page: Int) {
+        if (page != readerState.currentPage) turnTo(page)
     }
 
     fun clearPlayingAyah() {
@@ -321,10 +328,10 @@ class QuranReaderState(
     fun returnToPlayingAyah() {
         followAudio()
         val page = readerState.playingAyahPage
-        if (page != null && page != readerState.currentPage) turnToPlayingAyah(page)
+        if (page != null && page != readerState.currentPage) turnTo(page)
     }
 
-    private fun turnToPlayingAyah(page: Int) =
+    private fun turnTo(page: Int) =
         requestPageJump(page, animate = abs(readerState.currentPage - page) <= 1)
 
     private fun clearHighlight() {

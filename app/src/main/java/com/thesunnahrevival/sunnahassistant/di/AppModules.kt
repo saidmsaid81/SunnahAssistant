@@ -2,9 +2,11 @@ package com.thesunnahrevival.sunnahassistant.di
 
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import com.thesunnahrevival.sunnahassistant.audio.ClipPlayer
 import com.thesunnahrevival.sunnahassistant.audio.DefaultQuranAudioRepository
 import com.thesunnahrevival.sunnahassistant.audio.FileQuranAudioFiles
 import com.thesunnahrevival.sunnahassistant.audio.LocalizedTrackTexts
+import com.thesunnahrevival.sunnahassistant.audio.Media3ClipPlayer
 import com.thesunnahrevival.sunnahassistant.audio.Media3TrackPlayer
 import com.thesunnahrevival.sunnahassistant.audio.QuranAudioController
 import com.thesunnahrevival.sunnahassistant.audio.QuranAudioDownloads
@@ -36,6 +38,14 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepositor
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoTemplateRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.TrainingInfoRepository
+import com.thesunnahrevival.sunnahassistant.recitation.DefaultQuranWordRepository
+import com.thesunnahrevival.sunnahassistant.recitation.Microphone
+import com.thesunnahrevival.sunnahassistant.recitation.PhoneMicrophone
+import com.thesunnahrevival.sunnahassistant.recitation.PhoneRecitationAlerter
+import com.thesunnahrevival.sunnahassistant.recitation.QuranWordRepository
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlerter
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationEngine
+import com.thesunnahrevival.sunnahassistant.recitation.TilawaRecitationEngine
 import com.thesunnahrevival.sunnahassistant.utilities.AdhkaarLanguageProvider
 import com.thesunnahrevival.sunnahassistant.utilities.AlarmReminderScheduler
 import com.thesunnahrevival.sunnahassistant.utilities.DefaultNetworkManager
@@ -64,6 +74,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.PrayerTimeSettingsViewMod
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranAudioViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranReaderViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
+import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsListViewModel
@@ -93,7 +104,10 @@ import org.koin.dsl.module
 private val APPLICATION_SCOPE = named("applicationScope")
 
 fun appModules(applicationContext: Context) =
-    listOf(dataModule(applicationContext), audioModule(applicationContext), sessionModule, viewModelModule)
+    listOf(
+        dataModule(applicationContext), audioModule(applicationContext), recitationModule(applicationContext),
+        sessionModule, viewModelModule
+    )
 
 /**
  * Receivers, workers and widgets call `getInstance` themselves, so Koin must hand out those same
@@ -165,6 +179,14 @@ private fun audioModule(applicationContext: Context) = module {
     }
 }
 
+private fun recitationModule(applicationContext: Context) = module {
+    single<RecitationEngine> { TilawaRecitationEngine(applicationContext, get(APPLICATION_SCOPE)) }
+    single<Microphone> { PhoneMicrophone(applicationContext, get()) }
+    single<RecitationAlerter> { PhoneRecitationAlerter(applicationContext) }
+    single<ClipPlayer> { Media3ClipPlayer(applicationContext) }
+    single<QuranWordRepository> { DefaultQuranWordRepository(applicationContext, get()) }
+}
+
 /** The caller keeps the sessions. The Quran session ends with the scope that it is given. */
 private val sessionModule = module {
     factoryOf(::ToDoSession)
@@ -210,6 +232,7 @@ private val viewModelModule = module {
     }
     factoryOf(::QuranAudioViewModel)
     factoryOf(::QuranReaderViewModel)
+    factoryOf(::RecitationViewModel)
     factoryOf(::ResourcesNextActionViewModel)
     factoryOf(::ResourcesViewModel)
     factoryOf(::SettingsListViewModel)

@@ -162,6 +162,9 @@ dependencies {
     implementation "androidx.media3:media3-exoplayer:$media3_version"
     implementation "androidx.media3:media3-session:$media3_version"
 
+    //Follows the recitation on the phone
+    implementation "dev.tilawa:tilawa-android:$tilawa_version"
+
     //Data Store
     implementation "androidx.datastore:datastore-preferences:1.0.0"
 
