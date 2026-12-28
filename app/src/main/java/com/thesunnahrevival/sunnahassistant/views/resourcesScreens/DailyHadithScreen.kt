@@ -1,8 +1,5 @@
 package com.thesunnahrevival.sunnahassistant.views.resourcesScreens
 
-import android.text.method.LinkMovementMethod
-import android.util.TypedValue
-import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -33,14 +29,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.text.HtmlCompat
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.thesunnahrevival.sunnahassistant.R
@@ -66,6 +59,7 @@ fun DailyHadithScreen(
     isLoading: Boolean,
     notice: DailyHadithNotice?,
     onNoticeAction: (DailyHadithNotice) -> Unit,
+    reminderActions: HadithReminderActions,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -78,6 +72,7 @@ fun DailyHadithScreen(
             pagerState = pagerState,
             showHijriDate = showHijriDate,
             isLoading = isLoading,
+            reminderActions = reminderActions,
             modifier = Modifier.padding(padding)
         )
     }
@@ -107,6 +102,7 @@ private fun DailyHadithContent(
     pagerState: PagerState,
     showHijriDate: Boolean,
     isLoading: Boolean,
+    reminderActions: HadithReminderActions,
     modifier: Modifier = Modifier
 ) {
     val extendedColors = MaterialTheme.extendedColors
@@ -154,7 +150,8 @@ private fun DailyHadithContent(
                 if (hadith != null) {
                     DailyHadithPage(
                         hadith = hadith,
-                        showHijriDate = showHijriDate
+                        showHijriDate = showHijriDate,
+                        reminderActions = reminderActions
                     )
                 }
             }
@@ -166,10 +163,10 @@ private fun DailyHadithContent(
 fun DailyHadithPage(
     hadith: DailyHadith,
     showHijriDate: Boolean,
+    reminderActions: HadithReminderActions,
     modifier: Modifier = Modifier
 ) {
     val extendedColors = MaterialTheme.extendedColors
-    val contentTextColor = extendedColors.textPrimary.toArgb()
 
     Column(
         modifier = modifier
@@ -205,26 +202,17 @@ fun DailyHadithPage(
             modifier = Modifier.padding(bottom = 16.dp)
         )
 
-        val spannedContent = remember(hadith.content) {
-            HtmlCompat.fromHtml(
-                hadith.content,
-                HtmlCompat.FROM_HTML_MODE_LEGACY
-            )
+        val sections = remember(hadith.content) {
+            dailyHadithSections(hadith.content, ::htmlToPlainText)
         }
-
-        AndroidView(
-            factory = { context ->
-                TextView(context).apply {
-                    movementMethod = LinkMovementMethod.getInstance()
-                    setTextIsSelectable(true)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            sections.forEach { section ->
+                if (section.reminder == null) {
+                    HtmlText(section.html)
+                } else {
+                    HadithReminderCard(section.html, section.reminder, reminderActions)
                 }
-            },
-            update = { textView ->
-                textView.setTextColor(contentTextColor)
-                textView.text = spannedContent
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
+            }
+        }
     }
 }

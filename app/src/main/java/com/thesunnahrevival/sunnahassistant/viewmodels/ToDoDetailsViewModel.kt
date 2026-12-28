@@ -30,8 +30,8 @@ class ToDoDetailsViewModel(
     var toDo: ToDo by mutableStateOf(getSavedOr(STATE_TO_DO, session.selectedToDo))
         private set
 
-    /** The day that was open on Today or Calendar, for which the to-do can be completed or deleted. */
-    val date: LocalDate = getSavedOr(STATE_DATE, session.listFilter.value.date)
+    /** The day for which the to-do can be completed or deleted. */
+    val date: LocalDate = getSavedOr(STATE_DATE, session.selectedDate)
 
     /** A suggestion, or a to-do that needs fixing: saving it counts even without changes. */
     val isTemplate: Boolean = getSavedOr(STATE_IS_TEMPLATE, session.isTemplate)

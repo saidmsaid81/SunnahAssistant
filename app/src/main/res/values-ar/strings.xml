@@ -778,6 +778,9 @@
     <string name="do_these_match_your_mosque">هل تطابق هذه الأوقات مسجدك؟</string>
     <string name="show_prayer_times">اعرض أوقات الصلاة</string>
     <string name="enter_your_city">أدخل مدينتك</string>
+    <string name="read_surah">اقرأ السورة</string>
+    <string name="view_reminder">عرض التذكير</string>
+    <string name="why_it_matters">لماذا هو مهم</string>
     <string name="about_this_sunnah">عن هذه السنة</string>
     <string name="show_less">عرض أقل</string>
     <string name="full_article">المقال كاملاً</string>

@@ -19,11 +19,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.getSystemService
-import androidx.core.text.HtmlCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.HabitReading
 import com.thesunnahrevival.sunnahassistant.data.model.entity.DailyHadith
 import com.thesunnahrevival.sunnahassistant.data.repositories.DailyHadithRepository.DailyHadithFetchingStatus
 import com.thesunnahrevival.sunnahassistant.utilities.READING_DAILY_HADITH_ID
@@ -34,6 +34,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
 import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
 import com.thesunnahrevival.sunnahassistant.views.utilities.CancelNotificationEffect
+import com.thesunnahrevival.sunnahassistant.views.utilities.rememberToDoLinkOpener
 import kotlinx.coroutines.launch
 
 /** [notificationId] is the notification that opened the screen, if any. */
@@ -44,7 +45,9 @@ fun DailyHadithRoute(
     viewModel: DailyHadithViewModel,
     notificationId: Int?,
     onTopBarChange: (actions: List<TopBarAction>, overflowItems: List<OverflowItem>) -> Unit,
-    onOpenToDoDetails: () -> Unit
+    onOpenToDoDetails: () -> Unit,
+    onRead: (HabitReading) -> Unit,
+    onOpenWebView: (link: String, predefinedToDoId: Int?) -> Unit
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val isFetching by viewModel.isFetching.collectAsState()
@@ -87,8 +90,38 @@ fun DailyHadithRoute(
         onNoticeAction = { shownNotice ->
             notice = null
             if (shownNotice == DailyHadithNotice.FETCH_FAILED) viewModel.fetchDailyHadith()
-        }
+        },
+        reminderActions = rememberReminderActions(
+            toDoSession, viewModel, onOpenToDoDetails, onRead, onOpenWebView
+        )
     )
+}
+
+@Composable
+private fun rememberReminderActions(
+    toDoSession: ToDoSession,
+    viewModel: DailyHadithViewModel,
+    onOpenToDoDetails: () -> Unit,
+    onRead: (HabitReading) -> Unit,
+    onOpenWebView: (link: String, predefinedToDoId: Int?) -> Unit
+): HadithReminderActions {
+    val scope = rememberCoroutineScope()
+    val currentOnOpenToDoDetails by rememberUpdatedState(onOpenToDoDetails)
+    val currentOnRead by rememberUpdatedState(onRead)
+    val openLink = rememberToDoLinkOpener(onOpenWebView)
+
+    return remember(toDoSession, viewModel, scope, openLink) {
+        HadithReminderActions(
+            isSet = viewModel::isReminderSet,
+            onRead = { reading -> currentOnRead(reading) },
+            onSet = { reminder ->
+                scope.launch {
+                    if (toDoSession.selectToDoFromHadith(reminder)) currentOnOpenToDoDetails()
+                }
+            },
+            onOpenArticle = openLink
+        )
+    }
 }
 
 @Composable
@@ -147,10 +180,8 @@ private fun NetworkEffect(onAvailable: () -> Unit, onLost: () -> Unit) {
 
 private fun shareHadith(context: Context, hadith: DailyHadith) {
     val appLink = getSunnahAssistantAppLink(utmCampaign = "Daily-Hadith")
-    val text = HtmlCompat.fromHtml(
-        "${hadith.title} \n\n${hadith.content}\n\n$appLink",
-        HtmlCompat.FROM_HTML_MODE_LEGACY
-    ).toString()
+    val content = dailyHadithSections(hadith.content, ::htmlToPlainText).joinToString("") { it.html }
+    val text = htmlToPlainText("${hadith.title} \n\n$content\n\n$appLink")
     val intent = Intent(Intent.ACTION_SEND)
         .setType("text/plain")
         .putExtra(Intent.EXTRA_TEXT, text)

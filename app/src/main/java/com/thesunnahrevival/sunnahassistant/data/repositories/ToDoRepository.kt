@@ -40,6 +40,9 @@ interface ToDoRepository {
 
     suspend fun getToDoById(id: Int): ToDo?
 
+    /** Emits null while there is no such to-do. */
+    fun getOneTimeToDoFlow(name: String, date: LocalDate): Flow<ToDo?>
+
     fun getMalformedToDos(): Flow<List<ToDo>>
 
     /** The templates that the user has added, so without the ones that are only suggested. */
@@ -125,6 +128,9 @@ private class DefaultToDoRepository(
     override fun getToDoFlow(id: Int) = mToDoDao.getToDoFlow(id)
 
     override suspend fun getToDoById(id: Int) = mToDoDao.getToDoById(id)
+
+    override fun getOneTimeToDoFlow(name: String, date: LocalDate) =
+        mToDoDao.getOneTimeToDoFlow(name, date.day, date.toDoMonth, date.year)
 
     override fun getMalformedToDos() = mToDoDao.getMalformedToDos()
 

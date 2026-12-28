@@ -60,6 +60,12 @@ interface ToDoDao {
     @Query("SELECT * FROM reminders_table WHERE id = :id")
     suspend fun getToDoById(id: Int): ToDo?
 
+    @Query(
+        "SELECT * FROM reminders_table WHERE reminderName = :name " +
+                "AND day = :day AND month = :month AND year = :year AND isAutomaticToDo = 0 LIMIT 1"
+    )
+    fun getOneTimeToDoFlow(name: String, day: Int, month: Int, year: Int): Flow<ToDo?>
+
     @Query("SELECT * FROM reminders_table WHERE day == 1 AND month == 0 AND year == 1 AND (frequency == 3 OR frequency == 0)")
     fun getMalformedToDos(): Flow<List<ToDo>>
 

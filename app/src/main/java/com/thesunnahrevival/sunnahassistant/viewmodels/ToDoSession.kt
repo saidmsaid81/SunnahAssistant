@@ -1,5 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.viewmodels
 
+import com.thesunnahrevival.sunnahassistant.data.model.dto.HadithReminder
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.repositories.StoredNamesRepository
@@ -10,6 +11,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.today
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
 
@@ -33,6 +35,10 @@ class ToDoSession(
     var selectedToDo: ToDo = createEmptyToDo(today(), storedNamesRepository.uncategorized)
         private set
 
+    /** The day for which [selectedToDo] can be completed or deleted. */
+    var selectedDate: LocalDate = listFilter.value.date
+        private set
+
     /** True when [selectedToDo] is a suggestion or needs fixing, so that saving it always counts. */
     var isTemplate = false
         private set
@@ -45,8 +51,13 @@ class ToDoSession(
     fun translateCategory(language: String) =
         showCategory(storedNamesRepository.translateCategory(listFilter.value.category, language))
 
-    fun selectToDo(toDo: ToDo, isTemplate: Boolean = false) {
+    fun selectToDo(
+        toDo: ToDo,
+        isTemplate: Boolean = false,
+        date: LocalDate = listFilter.value.date
+    ) {
         selectedToDo = toDo
+        selectedDate = date
         this.isTemplate = isTemplate
     }
 
@@ -69,6 +80,20 @@ class ToDoSession(
         val existingToDo = toDoRepository.getToDoById(templateId)?.takeUnless { it.isAutomaticToDo }
             ?: return selectTemplate(templateId)
         selectToDo(existingToDo)
+        return true
+    }
+
+    /** The to-do that was already made from [reminder], or a new one. Returns false if it has none. */
+    suspend fun selectToDoFromHadith(reminder: HadithReminder): Boolean {
+        if (reminder.habitId != null) return selectToDoFromTemplate(reminder.habitId)
+        val date = reminder.date ?: return false
+        val existingToDo = toDoRepository.getOneTimeToDoFlow(reminder.title, date).first()
+        if (existingToDo != null) {
+            selectToDo(existingToDo, date = date)
+        } else {
+            val toDo = createEmptyToDo(date, storedNamesRepository.uncategorized)
+            selectToDo(toDo.copy(name = reminder.title), isTemplate = true, date = date)
+        }
         return true
     }
 

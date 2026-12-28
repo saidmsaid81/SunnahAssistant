@@ -10,6 +10,7 @@ import com.thesunnahrevival.sunnahassistant.di.injectedViewModel
 import com.thesunnahrevival.sunnahassistant.utilities.NOTIFICATION_ID
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarBookmarksViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarChapterListViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.DailyHadithRoute
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.adhkaar.AdhkaarBookmarksRoute
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.adhkaar.AdhkaarChapterListRoute
@@ -67,16 +68,21 @@ internal fun NavGraphBuilder.adhkaarScreens(app: AppState) {
 internal fun NavGraphBuilder.dailyHadithScreen(app: AppState) = screen(app, Screen.DAILY_HADITH) {
     val defaultBars = defaultBars()
     var bars by remember { mutableStateOf(defaultBars) }
+    val settingsViewModel = injectedViewModel<SettingsViewModel>()
     Frame(bars) {
         DailyHadithRoute(
             toDoSession = app.toDoSession,
-            settingsViewModel = injectedViewModel(),
+            settingsViewModel = settingsViewModel,
             viewModel = injectedViewModel(),
             notificationId = getNumber(NOTIFICATION_ID),
             onTopBarChange = { actions, overflowItems ->
                 bars = bars.copy(actions = actions, overflowItems = overflowItems)
             },
-            onOpenToDoDetails = { navigator.open(Screen.TO_DO_DETAILS) }
+            onOpenToDoDetails = { navigator.open(Screen.TO_DO_DETAILS) },
+            onRead = { reading ->
+                navigator.openReading(reading, settingsViewModel.settings.value?.lastReadPage)
+            },
+            onOpenWebView = navigator::openWebView
         )
     }
 }
