@@ -841,7 +841,7 @@
     <string name="audio_next_ayah">Next ayah</string>
     <string name="audio_stop">Stop listening</string>
     <string name="audio_options">Listening options</string>
-    <string name="audio_back_to_ayah">Back to ayah %d</string>
+    <string name="audio_back_to_ayah">Back to %1$s, ayah %2$d</string>
     <string name="audio_offline">No internet connection</string>
     <string name="audio_failed">The audio could not be played</string>
     <string name="audio_finished">Finished</string>

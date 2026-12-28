@@ -838,7 +838,7 @@
     <string name="audio_next_ayah">الآية التالية</string>
     <string name="audio_stop">إنهاء الاستماع</string>
     <string name="audio_options">خيارات الاستماع</string>
-    <string name="audio_back_to_ayah">العودة إلى الآية %d</string>
+    <string name="audio_back_to_ayah">العودة إلى %1$s، الآية %2$d</string>
     <string name="audio_offline">لا يوجد اتصال بالإنترنت</string>
     <string name="audio_failed">تعذّر تشغيل الصوت</string>
     <string name="audio_finished">انتهت</string>

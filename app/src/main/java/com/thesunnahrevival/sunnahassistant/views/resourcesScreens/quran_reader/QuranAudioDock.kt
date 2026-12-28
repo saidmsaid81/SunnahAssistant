@@ -96,7 +96,7 @@ internal fun QuranAudioDock(
                 PlayButton(playback, onPlayOrPauseClick, size = 38.dp)
                 if (isAwayFromAyah) {
                     DockAction(
-                        text = stringResource(R.string.audio_back_to_ayah, playback.position.number),
+                        text = getBackToAyahText(playback.position),
                         onClick = onBackToAyahClick,
                         modifier = Modifier.weight(1f)
                     )
@@ -178,6 +178,14 @@ private fun getPlayingDetails(playback: QuranPlayback): String {
     }
     return listOfNotNull(getAyahName(playback), repetition, playback.source.provider.title).joinToString(" · ")
 }
+
+/** With the surah, because the page that is open can have an ayah with the same number. */
+@Composable
+private fun getBackToAyahText(position: AyahPosition): String = stringResource(
+    if (isNarrowScreen()) R.string.audio_single_ayah else R.string.audio_back_to_ayah,
+    getSurahName(position.surah),
+    position.number
+)
 
 @Composable
 private fun getAyahName(playback: QuranPlayback): String = if (playback.track.isBasmalah) {
@@ -310,9 +318,7 @@ private fun MiniPill(
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 2.dp, end = 4.dp)) {
         PlayButton(playback, onPlayOrPauseClick, size = 36.dp)
         if (isAwayFromAyah) {
-            DockAction(
-                stringResource(R.string.audio_back_to_ayah, playback.position.number), onBackToAyahClick
-            )
+            DockAction(getBackToAyahText(playback.position), onBackToAyahClick)
         } else {
             Column(modifier = Modifier.padding(horizontal = 10.dp)) {
                 Text(
