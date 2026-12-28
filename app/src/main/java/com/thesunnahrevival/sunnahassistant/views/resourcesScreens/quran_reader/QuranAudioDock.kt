@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.audio.AudioTrack
 import com.thesunnahrevival.sunnahassistant.audio.AyahPosition
 import com.thesunnahrevival.sunnahassistant.audio.PlaybackStatus
 import com.thesunnahrevival.sunnahassistant.audio.QuranPlayback
@@ -151,13 +152,15 @@ private fun PlayingAyah(playback: QuranPlayback, onClick: () -> Unit, modifier: 
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        AudioSource()
+        SourceCredit(playback)
     }
 }
 
 @Composable
-private fun AudioSource() = Text(
-    text = stringResource(R.string.audio_source),
+private fun SourceCredit(playback: QuranPlayback) = Text(
+    text = stringResource(
+        if (playback.track.isMeaning) R.string.audio_source_quranenc else R.string.audio_source
+    ),
     color = MaterialTheme.extendedColors.textSecondary,
     fontSize = 10.sp,
     lineHeight = 13.sp,
@@ -168,15 +171,18 @@ private fun AudioSource() = Text(
 @Composable
 private fun getPlayingTitle(playback: QuranPlayback): String {
     val repeats = playback.repeats
-    val repetition = if (repeats.ayahTimes > 1 && !playback.track.isBasmalah) {
+    val repetition = if (repeats.ayahTimes > 1 && playback.track.part == AudioTrack.Part.RECITATION) {
         val times = if (repeats.ayahTimes == RepeatOptions.FOREVER) "∞" else formatNumber(repeats.ayahTimes)
         "${formatNumber(playback.track.repetition + 1)}/$times"
     } else {
         null
     }
-    return listOfNotNull(
-        getAyahName(playback), repetition, playback.reciter.getShortName(isArabic())
-    ).joinToString(" · ")
+    val voice = if (playback.track.isMeaning) {
+        stringResource(R.string.audio_meaning)
+    } else {
+        playback.reciter.getShortName(isArabic())
+    }
+    return listOfNotNull(getAyahName(playback), repetition, voice).joinToString(" · ")
 }
 
 @Composable
@@ -322,7 +328,7 @@ private fun MiniPill(
                     lineHeight = 16.sp,
                     fontWeight = FontWeight.Medium
                 )
-                AudioSource()
+                SourceCredit(playback)
             }
         }
     }

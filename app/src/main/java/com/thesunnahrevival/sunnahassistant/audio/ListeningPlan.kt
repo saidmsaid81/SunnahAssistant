@@ -43,35 +43,48 @@ data class RepeatOptions(val ayahTimes: Int = 1, val selectionTimes: Int = 1) {
 /** One recording. The basmalah before a surah belongs to the first ayah of that surah. */
 data class AudioTrack(
     val ayahId: Int,
-    val isBasmalah: Boolean = false,
+    val part: Part = Part.RECITATION,
     /** Counts from 0, like [round]. */
     val repetition: Int = 0,
     val round: Int = 0
-)
+) {
+    enum class Part { BASMALAH, RECITATION, MEANING }
 
-/** Which recording follows which. */
+    val isBasmalah: Boolean get() = part == Part.BASMALAH
+
+    val isMeaning: Boolean get() = part == Part.MEANING
+}
+
+/** Which recording follows which. The meaning comes after every repetition of the ayah. */
 class TrackSequence(
     private val plan: ListeningPlan,
     private val repeats: RepeatOptions,
+    private val hasMeaning: Boolean,
     private val opensWithBasmalah: (ayahId: Int) -> Boolean
 ) {
     fun startOf(ayahId: Int, round: Int = 0) = AudioTrack(
         ayahId = ayahId,
         // Not when a single ayah is repeated.
-        isBasmalah = plan.ayahCount > 1 && opensWithBasmalah(ayahId),
+        part = if (plan.ayahCount > 1 && opensWithBasmalah(ayahId)) {
+            AudioTrack.Part.BASMALAH
+        } else {
+            AudioTrack.Part.RECITATION
+        },
         round = round
     )
 
     /** Null after the last one. */
     fun after(track: AudioTrack): AudioTrack? = when {
-        track.isBasmalah -> track.copy(isBasmalah = false)
-        track.repetition + 1 < repeats.ayahTimes -> track.copy(repetition = track.repetition + 1)
+        track.isBasmalah -> skipFrom(track)
+        hasMeaning && !track.isMeaning -> track.copy(part = AudioTrack.Part.MEANING)
+        track.repetition + 1 < repeats.ayahTimes ->
+            track.copy(part = AudioTrack.Part.RECITATION, repetition = track.repetition + 1)
         else -> skipFrom(track)
     }
 
-    /** Like [after], without the repetitions that are left. */
+    /** Like [after], without the repetitions and the meaning that are left. */
     fun skipFrom(track: AudioTrack): AudioTrack? {
-        if (track.isBasmalah) return track.copy(isBasmalah = false)
+        if (track.isBasmalah) return track.copy(part = AudioTrack.Part.RECITATION)
         plan.ayahAfter(track.ayahId)?.let { return startOf(it, track.round) }
         return if (track.round + 1 < repeats.selectionTimes) startOf(plan.first, track.round + 1) else null
     }

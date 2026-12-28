@@ -840,12 +840,17 @@
     <string name="audio_options">خيارات الاستماع</string>
     <string name="audio_back_to_ayah">العودة إلى الآية %d</string>
     <string name="audio_offline">لا يوجد اتصال بالإنترنت</string>
-    <string name="audio_failed">تعذّر تشغيل التلاوة</string>
+    <string name="audio_failed">تعذّر تشغيل الصوت</string>
     <string name="audio_finished">انتهت</string>
     <string name="audio_play_again">إعادة التشغيل</string>
     <string name="audio_continue">متابعة</string>
     <string name="audio_play_from_here">التشغيل من هنا</string>
     <string name="audio_repeat_ayah">تكرار الآية</string>
+    <string name="audio_meaning">المعنى</string>
+    <string name="audio_meaning_after_ayah">المعنى بعد كل آية</string>
+    <string name="audio_no_meaning">بدون</string>
+    <string name="audio_meaning_by">المعنى: %s</string>
+    <string name="audio_source_quranenc">المصدر: QuranEnc.com</string>
     <string name="audio_reciter">القارئ</string>
     <string name="audio_what_to_play">ما تريد الاستماع إليه</string>
     <string name="audio_ayah_of_count">الآية %1$d من %2$d</string>
@@ -883,9 +888,9 @@
     <string name="audio_download_waiting">في انتظار التنزيل</string>
     <string name="audio_download_stopped">توقف التنزيل</string>
     <string name="audio_downloaded_size">تم التنزيل · %d م.ب</string>
-    <string name="audio_partly_downloaded">تم تنزيل %1$d من %2$d من الآيات</string>
+    <string name="audio_partly_downloaded">تم تنزيل %d%%</string>
     <string name="audio_total_downloaded">%1$s · %2$d م.ب على هذا الهاتف</string>
     <string name="audio_downloads_note">محفوظة داخل التطبيق فقط. يمكنك حذفها في أي وقت.</string>
     <string name="audio_recited_by">التلاوة: %s</string>
-    <string name="downloading_quran_audio">جارٍ تنزيل تلاوة القرآن</string>
+    <string name="downloading_quran_audio">جارٍ تنزيل صوتيات القرآن</string>
 </resources>

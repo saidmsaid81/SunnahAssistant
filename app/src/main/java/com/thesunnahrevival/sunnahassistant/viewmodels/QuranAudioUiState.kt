@@ -1,29 +1,34 @@
 package com.thesunnahrevival.sunnahassistant.viewmodels
 
 import androidx.compose.runtime.Immutable
+import com.thesunnahrevival.sunnahassistant.audio.AudioSource
 import com.thesunnahrevival.sunnahassistant.audio.AyahPosition
 import com.thesunnahrevival.sunnahassistant.audio.ListeningPlan
 import com.thesunnahrevival.sunnahassistant.audio.ListeningSelection
 import com.thesunnahrevival.sunnahassistant.audio.QuranPlayback
 import com.thesunnahrevival.sunnahassistant.audio.Reciter
 import com.thesunnahrevival.sunnahassistant.audio.RepeatOptions
+import com.thesunnahrevival.sunnahassistant.audio.SpokenTranslation
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Surah
 
-enum class AudioSheet { OPTIONS, RECITERS, SELECTION, DOWNLOADS }
+enum class AudioSheet { OPTIONS, RECITERS, MEANINGS, SELECTION, DOWNLOADS }
 
 @Immutable
 data class ListeningSetup(
     val selection: ListeningSelection,
     val plan: ListeningPlan,
     val reciter: Reciter,
+    /** Null when only the Quran is played. */
+    val meaning: SpokenTranslation?,
     val repeats: RepeatOptions
-)
+) {
+    /** What has to be on the phone to listen without internet. */
+    val sources: List<AudioSource> get() = listOfNotNull(reciter, meaning)
+}
 
 @Immutable
 data class AudioDownloadUiState(
     val status: Status = Status.NOT_SAVED,
-    val ayahCount: Int = 0,
-    val savedAyahCount: Int = 0,
     val megabytes: Int = 0,
     val percentage: Int = 0
 ) {
@@ -38,8 +43,8 @@ data class QuranAudioUiState(
     /** Null until the sheet is opened for the first time. */
     val setup: ListeningSetup? = null,
     val surahs: List<Surah> = emptyList(),
-    /** Only known in [AudioSheet.RECITERS]: who can be played without internet. */
-    val savedReciters: Set<Reciter> = emptySet(),
+    /** What can be played without internet. Only known in [AudioSheet.RECITERS] and [AudioSheet.MEANINGS]. */
+    val savedSources: Set<AudioSource> = emptySet(),
     val selectionDownload: AudioDownloadUiState = AudioDownloadUiState(),
     /** One for each of the [surahs], only in [AudioSheet.DOWNLOADS]. */
     val surahDownloads: List<AudioDownloadUiState> = emptyList(),

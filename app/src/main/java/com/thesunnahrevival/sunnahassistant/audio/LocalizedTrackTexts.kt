@@ -8,20 +8,21 @@ class LocalizedTrackTexts(private val applicationContext: Context) : AudioTrackT
 
     override fun getTitle(position: AyahPosition, track: AudioTrack): String {
         val surahName = position.surah.getLocalizedName(applicationContext.getLocale())
-        val part = if (track.isBasmalah) {
-            applicationContext.getString(R.string.basmalah)
-        } else {
-            applicationContext.getString(R.string.ayah_number, position.number)
-        }
-        return "$surahName · $part"
+        if (track.isBasmalah) return "$surahName · ${applicationContext.getString(R.string.basmalah)}"
+        val ayah = "$surahName · ${applicationContext.getString(R.string.ayah_number, position.number)}"
+        return if (track.isMeaning) "$ayah · ${applicationContext.getString(R.string.audio_meaning)}" else ayah
     }
 
-    override fun getArtist(reciter: Reciter): String {
-        val isArabic = applicationContext.getLocale().language == "ar"
-        return "${reciter.getName(isArabic)} · $QURAN_FOUNDATION"
+    override fun getArtist(source: AudioSource): String = when (source) {
+        is Reciter -> {
+            val isArabic = applicationContext.getLocale().language == "ar"
+            "${source.getName(isArabic)} · $QURAN_FOUNDATION"
+        }
+        is SpokenTranslation -> "${source.credit} · $QURANENC"
     }
 
     private companion object {
         const val QURAN_FOUNDATION = "Quran Foundation"
+        const val QURANENC = "QuranEnc.com"
     }
 }

@@ -63,7 +63,7 @@ class AudioDownloadWorker(context: Context, parameters: WorkerParameters) :
     }
 
     private fun getPercentage(state: AudioDownloadsState, download: AudioDownload): Int {
-        val saved = state.getSaved(download.reciter)
+        val saved = state.getSaved(download.source)
         return 100 * download.ayahIds.count(saved::contains) / download.ayahIds.count()
     }
 
