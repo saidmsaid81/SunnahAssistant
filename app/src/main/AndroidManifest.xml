@@ -22,6 +22,8 @@
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
 
 
   <application
@@ -139,6 +141,17 @@
     <service
         android:name="com.thesunnahrevival.sunnahassistant.widgets.PrayerToDosRemoteViewsService"
         android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+    <receiver android:name=".receivers.AudioDownloadCancelReceiver" android:exported="false" />
+
+    <service
+        android:name=".audio.QuranAudioService"
+        android:exported="false"
+        android:foregroundServiceType="mediaPlayback">
+      <intent-filter>
+        <action android:name="androidx.media3.session.MediaSessionService" />
+      </intent-filter>
+    </service>
 
     <service
         android:name=".firebase.SAFirebaseMessagingService"

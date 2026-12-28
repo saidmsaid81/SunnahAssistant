@@ -2,6 +2,14 @@ package com.thesunnahrevival.sunnahassistant.di
 
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import com.thesunnahrevival.sunnahassistant.audio.DefaultQuranAudioRepository
+import com.thesunnahrevival.sunnahassistant.audio.FileQuranAudioFiles
+import com.thesunnahrevival.sunnahassistant.audio.LocalizedTrackTexts
+import com.thesunnahrevival.sunnahassistant.audio.Media3TrackPlayer
+import com.thesunnahrevival.sunnahassistant.audio.QuranAudioController
+import com.thesunnahrevival.sunnahassistant.audio.QuranAudioDownloads
+import com.thesunnahrevival.sunnahassistant.audio.QuranAudioFiles
+import com.thesunnahrevival.sunnahassistant.audio.QuranAudioRepository
 import com.thesunnahrevival.sunnahassistant.data.remote.GeocodingInterface
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarChapterRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarItemRepository
@@ -36,6 +44,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.NetworkManager
 import com.thesunnahrevival.sunnahassistant.utilities.ReminderScheduler
 import com.thesunnahrevival.sunnahassistant.utilities.getAppLanguages
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
+import com.thesunnahrevival.sunnahassistant.utilities.okHttpClient
 import com.thesunnahrevival.sunnahassistant.utilities.retrofit
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarBookmarksViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarChapterListViewModel
@@ -52,6 +61,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.HabitsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.MalformedToDosViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.PageTranslationViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.PrayerTimeSettingsViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.QuranAudioViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranReaderViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
@@ -65,6 +75,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.WelcomeViewModel
+import com.thesunnahrevival.sunnahassistant.workers.AudioDownloadWorker
 import com.thesunnahrevival.sunnahassistant.workers.QuranDownloader
 import com.thesunnahrevival.sunnahassistant.workers.WorkManagerQuranDownloader
 import kotlinx.coroutines.CoroutineDispatcher
@@ -82,7 +93,7 @@ import org.koin.dsl.module
 private val APPLICATION_SCOPE = named("applicationScope")
 
 fun appModules(applicationContext: Context) =
-    listOf(dataModule(applicationContext), sessionModule, viewModelModule)
+    listOf(dataModule(applicationContext), audioModule(applicationContext), sessionModule, viewModelModule)
 
 /**
  * Receivers, workers and widgets call `getInstance` themselves, so Koin must hand out those same
@@ -129,6 +140,31 @@ private fun dataModule(applicationContext: Context) = module {
     single { TrainingInfoRepository.getInstance(applicationContext) }
 }
 
+private fun audioModule(applicationContext: Context) = module {
+    single<QuranAudioFiles> { FileQuranAudioFiles(applicationContext, okHttpClient, get()) }
+    single<QuranAudioRepository> {
+        DefaultQuranAudioRepository(applicationContext, get<ResourcesRepository>()::isQuranDataPrepopulatedFlow)
+    }
+    single {
+        QuranAudioDownloads(
+            audioFiles = get(),
+            quranAudioRepository = get(),
+            startInBackground = { AudioDownloadWorker.start(applicationContext) },
+            isOffline = get<NetworkManager>()::isOffline,
+            scope = get(APPLICATION_SCOPE)
+        )
+    }
+    single { Media3TrackPlayer(applicationContext) }
+    single {
+        QuranAudioController(
+            player = get<Media3TrackPlayer>(),
+            audioFiles = get(),
+            texts = LocalizedTrackTexts(applicationContext),
+            isOffline = get<NetworkManager>()::isOffline
+        )
+    }
+}
+
 /** The caller keeps the sessions. The Quran session ends with the scope that it is given. */
 private val sessionModule = module {
     factoryOf(::ToDoSession)
@@ -172,6 +208,7 @@ private val viewModelModule = module {
             get(), get(), get(), get(), get(), get(), get(APPLICATION_SCOPE)
         )
     }
+    factoryOf(::QuranAudioViewModel)
     factoryOf(::QuranReaderViewModel)
     factoryOf(::ResourcesNextActionViewModel)
     factoryOf(::ResourcesViewModel)

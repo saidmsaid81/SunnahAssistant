@@ -126,10 +126,18 @@ data class QuranReaderUiState(
     val activeTutorialStep: QuranTutorialStep = QuranTutorialStep.NONE,
     val selectedAyahPage: Int? = null,
     val selectedAyahHighlights: List<HighlightBox> = emptyList(),
+    /** Null when the user is not listening. */
+    val playingAyahPage: Int? = null,
+    val playingAyahHighlights: List<HighlightBox> = emptyList(),
+    /** False after the user has turned to another page. The audio then carries on without the pages. */
+    val isFollowingAudio: Boolean = false,
     val coachHighlightPage: Int? = null,
     val coachHighlights: List<HighlightBox> = emptyList(),
     val pageJumpRequest: PageJumpRequest? = null,
     val profileRevision: Int = 0,
     val nextActionRevision: Int = 0,
     val pageReloadRevisions: Map<Int, Int> = emptyMap()
-)
+) {
+    val isAwayFromPlayingAyah: Boolean
+        get() = playingAyahPage != null && playingAyahPage != currentPage && !isFollowingAudio
+}

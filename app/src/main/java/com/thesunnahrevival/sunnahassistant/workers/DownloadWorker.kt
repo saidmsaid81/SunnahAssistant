@@ -478,15 +478,8 @@ class DownloadWorker(context: Context, parameters: WorkerParameters) :
     }
 
     private fun createNotificationChannel() {
+        createDownloadsNotificationChannel(applicationContext)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val downloadsChannel = NotificationChannel(
-                DOWNLOADS_NOTIFICATION_CHANNEL_ID,
-                applicationContext.getString(R.string.file_downloads_notification_channel),
-                NotificationManager.IMPORTANCE_LOW
-            )
-            downloadsChannel.description =
-                applicationContext.getString(R.string.used_in_showing_download_progress_when_downloading_files_in_sunnah_assistant)
-
             val downloadCompleteChannel = NotificationChannel(
                 DOWNLOAD_COMPLETE_NOTIFICATION_CHANNEL_ID,
                 applicationContext.getString(R.string.download_complete),
@@ -497,7 +490,6 @@ class DownloadWorker(context: Context, parameters: WorkerParameters) :
 
             val notificationManager =
                 applicationContext.getSystemService(NotificationManager::class.java)
-            notificationManager.createNotificationChannel(downloadsChannel)
             notificationManager.createNotificationChannel(downloadCompleteChannel)
         }
     }
@@ -544,4 +536,17 @@ class DownloadWorker(context: Context, parameters: WorkerParameters) :
     )
 
 
+}
+
+/** For the progress of any download. */
+internal fun createDownloadsNotificationChannel(context: Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    val channel = NotificationChannel(
+        DOWNLOADS_NOTIFICATION_CHANNEL_ID,
+        context.getString(R.string.file_downloads_notification_channel),
+        NotificationManager.IMPORTANCE_LOW
+    )
+    channel.description =
+        context.getString(R.string.used_in_showing_download_progress_when_downloading_files_in_sunnah_assistant)
+    context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
 }

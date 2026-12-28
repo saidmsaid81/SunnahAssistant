@@ -44,7 +44,11 @@ class QuranReaderState(
         get() = session.currentPage.coerceIn(1, TOTAL_QURAN_PAGES)
 
     private var readerState by mutableStateOf(
-        QuranReaderUiState(initialPage = sharedPage, currentPage = sharedPage)
+        QuranReaderUiState(
+            initialPage = sharedPage,
+            currentPage = sharedPage,
+            isFollowingAudio = session.followedAudioPage == sharedPage
+        )
     )
     private val loadedPages = mutableSetOf<Int>()
     private val tutorial = QuranReaderTutorial(
@@ -125,6 +129,8 @@ class QuranReaderState(
         val ayahPage = readerState.selectedAyahPage
         val isJumpingToAyah = readerState.pageJumpRequest?.pageNumber == ayahPage
         readerState = readerState.copy(currentPage = newPage)
+        // Not known yet when the reader has just been opened again.
+        readerState.playingAyahPage?.let { page -> setFollowingAudio(newPage == page) }
         if (ayahPage != null && ayahPage != newPage && !isJumpingToAyah) clearHighlight()
 
         scope.launch { updateBookmark(newPage) }
@@ -285,6 +291,41 @@ class QuranReaderState(
         }
         ayahTranslationViewModel.loadAyah(ayahId)
     }
+
+    /** Turns to the page of the ayah, unless the user has turned to another one. */
+    suspend fun showPlayingAyah(ayahId: Int, isHighlighted: Boolean) {
+        val lines = withContext(Dispatchers.IO) { viewModel.getLinesByAyahId(ayahId) }
+        val page = lines.firstOrNull()?.pageNumber ?: return
+        val isOnPage = page == readerState.currentPage
+        val isFollowing = readerState.isFollowingAudio || isOnPage
+        readerState = readerState.copy(
+            playingAyahPage = page,
+            playingAyahHighlights = if (isHighlighted) lines.map { it.toHighlightBox() } else emptyList()
+        )
+        setFollowingAudio(isFollowing)
+        if (isFollowing && !isOnPage) turnToPlayingAyah(page)
+    }
+
+    fun clearPlayingAyah() {
+        readerState = readerState.copy(playingAyahPage = null, playingAyahHighlights = emptyList())
+    }
+
+    /** The pages turn with what is played from now on. */
+    fun followAudio() = setFollowingAudio(true)
+
+    private fun setFollowingAudio(isFollowing: Boolean) {
+        readerState = readerState.copy(isFollowingAudio = isFollowing)
+        session.followedAudioPage = if (isFollowing) sharedPage else null
+    }
+
+    fun returnToPlayingAyah() {
+        followAudio()
+        val page = readerState.playingAyahPage
+        if (page != null && page != readerState.currentPage) turnToPlayingAyah(page)
+    }
+
+    private fun turnToPlayingAyah(page: Int) =
+        requestPageJump(page, animate = abs(readerState.currentPage - page) <= 1)
 
     private fun clearHighlight() {
         readerState = readerState.copy(selectedAyahPage = null, selectedAyahHighlights = emptyList())

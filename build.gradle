@@ -63,5 +63,6 @@ ext {
     paging_version = "3.2.0"
     work_version = "2.10.5"
     activity_version = "1.9.3"
+    media3_version = "1.8.0"
     rss_parser_version = "6.0.6"
 }

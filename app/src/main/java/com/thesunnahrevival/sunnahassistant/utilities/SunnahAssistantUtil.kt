@@ -242,7 +242,7 @@ fun shareText(
     context.startActivity(Intent.createChooser(shareIntent, title))
 }
 
-private val okHttpClient = OkHttpClient.Builder()
+val okHttpClient: OkHttpClient = OkHttpClient.Builder()
     .addInterceptor(UserAgentInterceptor(BuildConfig.VERSION_CODE.toString()))
     .build()
 

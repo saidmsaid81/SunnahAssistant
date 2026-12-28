@@ -90,11 +90,14 @@ fun QuranReaderScreen(
     onDownloadAllPagesClick: () -> Unit,
     onBackClick: () -> Unit,
     onTranslationsClick: () -> Unit,
+    onListenClick: () -> Unit,
     onBookmarkClick: () -> Unit,
     onSurahsClick: () -> Unit,
     onNextActionClick: (NextAction) -> Unit,
     onAllActionsClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Takes the place of the dock and the footer while the user listens. */
+    audioDock: (@Composable (Modifier) -> Unit)? = null
 ) {
     val extendedColors = MaterialTheme.extendedColors
     val density = LocalDensity.current
@@ -178,6 +181,11 @@ fun QuranReaderScreen(
                     } else {
                         emptyList()
                     }
+                    val playingHighlights = if (uiState.playingAyahPage == pageNumber) {
+                        uiState.playingAyahHighlights
+                    } else {
+                        emptyList()
+                    }
                     val coachHighlights = if (uiState.coachHighlightPage == pageNumber) {
                         uiState.coachHighlights
                     } else {
@@ -187,7 +195,7 @@ fun QuranReaderScreen(
                     QuranPageItem(
                         pageNumber = pageNumber,
                         isLandscape = isLandscape,
-                        isImmersive = uiState.isImmersive,
+                        isFooterVisible = uiState.isImmersive && audioDock == null,
                         isDarkMode = isDarkMode,
                         topInsetDp = topInsetDp,
                         appLayoutDirection = appLayoutDirection,
@@ -195,6 +203,7 @@ fun QuranReaderScreen(
                         nextActionRevision = uiState.nextActionRevision,
                         pageReloadRevision = pageReloadRevision,
                         selectedHighlights = selectedHighlights,
+                        playingHighlights = playingHighlights,
                         coachHighlights = coachHighlights,
                         isCurrentPage = isSelectedPage,
                         rootPositionInRoot = rootPositionInRoot,
@@ -232,19 +241,24 @@ fun QuranReaderScreen(
         }
 
         // Floating dock sits directly over the fixed-height footer so toggling immersive mode never shifts the page.
-        QuranReaderDock(
-            visible = !uiState.isImmersive,
-            currentPage = uiState.currentPage,
-            isBookmarked = uiState.isCurrentPageBookmarked,
-            nextAction = uiState.currentPageNextAction,
-            onBackClick = onBackClick,
-            onTranslationsClick = onTranslationsClick,
-            onBookmarkClick = onBookmarkClick,
-            onSurahsClick = onSurahsClick,
-            onNextActionClick = onNextActionClick,
-            onAllActionsClick = onAllActionsClick,
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
+        if (audioDock != null) {
+            audioDock(Modifier.align(Alignment.BottomCenter))
+        } else {
+            QuranReaderDock(
+                visible = !uiState.isImmersive,
+                currentPage = uiState.currentPage,
+                isBookmarked = uiState.isCurrentPageBookmarked,
+                nextAction = uiState.currentPageNextAction,
+                onBackClick = onBackClick,
+                onTranslationsClick = onTranslationsClick,
+                onListenClick = onListenClick,
+                onBookmarkClick = onBookmarkClick,
+                onSurahsClick = onSurahsClick,
+                onNextActionClick = onNextActionClick,
+                onAllActionsClick = onAllActionsClick,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
     }
 }
 
@@ -271,7 +285,7 @@ private fun QuranDataPreparingView(modifier: Modifier = Modifier) {
 private fun QuranPageItem(
     pageNumber: Int,
     isLandscape: Boolean,
-    isImmersive: Boolean,
+    isFooterVisible: Boolean,
     isDarkMode: Boolean,
     topInsetDp: Dp,
     appLayoutDirection: LayoutDirection,
@@ -279,6 +293,7 @@ private fun QuranPageItem(
     nextActionRevision: Int,
     pageReloadRevision: Int,
     selectedHighlights: List<HighlightBox>,
+    playingHighlights: List<HighlightBox>,
     coachHighlights: List<HighlightBox>,
     isCurrentPage: Boolean,
     rootPositionInRoot: Offset,
@@ -344,6 +359,7 @@ private fun QuranPageItem(
             isDarkMode = isDarkMode,
             appLayoutDirection = appLayoutDirection,
             selectedHighlights = selectedHighlights,
+            playingHighlights = playingHighlights,
             coachHighlights = coachHighlights,
             isCurrentPage = isCurrentPage,
             rootPositionInRoot = rootPositionInRoot,
@@ -362,11 +378,12 @@ private fun QuranPageItem(
             pageMeta = pageMeta,
             isLoading = isLoading,
             hasTimedOut = hasTimedOut,
-            isImmersive = isImmersive,
+            isFooterVisible = isFooterVisible,
             isDarkMode = isDarkMode,
             topInsetDp = topInsetDp,
             appLayoutDirection = appLayoutDirection,
             selectedHighlights = selectedHighlights,
+            playingHighlights = playingHighlights,
             coachHighlights = coachHighlights,
             isCurrentPage = isCurrentPage,
             rootPositionInRoot = rootPositionInRoot,
@@ -388,11 +405,12 @@ private fun PortraitQuranPageLayout(
     pageMeta: QuranPageMeta,
     isLoading: Boolean,
     hasTimedOut: Boolean,
-    isImmersive: Boolean,
+    isFooterVisible: Boolean,
     isDarkMode: Boolean,
     topInsetDp: Dp,
     appLayoutDirection: LayoutDirection,
     selectedHighlights: List<HighlightBox>,
+    playingHighlights: List<HighlightBox>,
     coachHighlights: List<HighlightBox>,
     isCurrentPage: Boolean,
     rootPositionInRoot: Offset,
@@ -439,6 +457,7 @@ private fun PortraitQuranPageLayout(
             isDarkMode = isDarkMode,
             appLayoutDirection = appLayoutDirection,
             selectedHighlights = selectedHighlights,
+            playingHighlights = playingHighlights,
             coachHighlights = coachHighlights,
             isCurrentPage = isCurrentPage,
             rootPositionInRoot = rootPositionInRoot,
@@ -458,7 +477,7 @@ private fun PortraitQuranPageLayout(
                 .height(QuranDockHeight)
                 .padding(horizontal = 16.dp)
         ) {
-            if (isImmersive) {
+            if (isFooterVisible) {
                 val nextAction = pageMeta.nextAction
                 if (nextAction != null) {
                     Row(
@@ -508,6 +527,7 @@ private fun LandscapeQuranPageLayout(
     isDarkMode: Boolean,
     appLayoutDirection: LayoutDirection,
     selectedHighlights: List<HighlightBox>,
+    playingHighlights: List<HighlightBox>,
     coachHighlights: List<HighlightBox>,
     isCurrentPage: Boolean,
     rootPositionInRoot: Offset,
@@ -547,6 +567,7 @@ private fun LandscapeQuranPageLayout(
                 isDarkMode = isDarkMode,
                 appLayoutDirection = appLayoutDirection,
                 selectedHighlights = selectedHighlights,
+                playingHighlights = playingHighlights,
                 coachHighlights = coachHighlights,
                 isCurrentPage = isCurrentPage,
                 rootPositionInRoot = rootPositionInRoot,
@@ -595,6 +616,7 @@ private fun MushafImageSurface(
     isDarkMode: Boolean,
     appLayoutDirection: LayoutDirection,
     selectedHighlights: List<HighlightBox>,
+    playingHighlights: List<HighlightBox>,
     coachHighlights: List<HighlightBox>,
     isCurrentPage: Boolean,
     rootPositionInRoot: Offset,
@@ -723,7 +745,12 @@ private fun MushafImageSurface(
 
         QuranHighlightCanvas(
             transform = transform,
-            selectedHighlights = selectedHighlights,
+            selectedHighlights = selectedHighlights.ifEmpty { playingHighlights },
+            selectedHighlightColor = if (selectedHighlights.isEmpty()) {
+                extendedColors.quranPlayingAyahHighlight
+            } else {
+                extendedColors.quranAyahHighlight
+            },
             coachHighlights = coachHighlights,
             modifier = Modifier.fillMaxSize()
         )

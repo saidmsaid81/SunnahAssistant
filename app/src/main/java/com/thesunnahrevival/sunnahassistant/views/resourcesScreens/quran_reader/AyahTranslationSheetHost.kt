@@ -18,6 +18,8 @@ fun AyahTranslationSheetHost(
     session: QuranSession,
     viewModel: AyahTranslationViewModel,
     onFontSettingsClick: () -> Unit,
+    onPlayFromHereClick: (ayahId: Int) -> Unit,
+    onRepeatAyahClick: (ayahId: Int) -> Unit,
     onDismiss: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -54,6 +56,8 @@ fun AyahTranslationSheetHost(
         onNextClick = session::selectNextAyah,
         onFontSettingsClick = onFontSettingsClick,
         onPreviousClick = session::selectPreviousAyah,
+        onPlayFromHereClick = { onPlayFromHereClick(ayah.ayah.id) },
+        onRepeatAyahClick = { onRepeatAyahClick(ayah.ayah.id) },
         onDismiss = onDismiss
     )
 }

@@ -158,6 +158,10 @@ dependencies {
     //In app updates
     implementation("com.google.android.play:app-update:2.1.0")
 
+    //Audio of the Quran
+    implementation "androidx.media3:media3-exoplayer:$media3_version"
+    implementation "androidx.media3:media3-session:$media3_version"
+
     //Data Store
     implementation "androidx.datastore:datastore-preferences:1.0.0"
 

@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -126,6 +127,7 @@ internal fun computeCoachUnionRect(rects: List<Rect>): Rect? {
 internal fun QuranHighlightCanvas(
     transform: QuranImageTransform?,
     selectedHighlights: List<HighlightBox>,
+    selectedHighlightColor: Color,
     coachHighlights: List<HighlightBox>,
     modifier: Modifier = Modifier
 ) {
@@ -202,7 +204,6 @@ internal fun QuranHighlightCanvas(
     }
 
     val brandColor = extendedColors.brand
-    val ayahHighlightColor = extendedColors.quranAyahHighlight
 
     Canvas(modifier = modifier) {
         if (coachRects.isNotEmpty()) {
@@ -239,7 +240,7 @@ internal fun QuranHighlightCanvas(
 
         connectedSelectedRects.forEach { rect ->
             drawRect(
-                color = ayahHighlightColor,
+                color = selectedHighlightColor,
                 topLeft = Offset(rect.left, rect.top),
                 size = Size(
                     width = (rect.right - rect.left).coerceAtLeast(0f),
@@ -651,6 +652,10 @@ private fun AllActionsArrow(onClick: () -> Unit) {
     }
 }
 
+/** The buttons in the dock are then smaller, to leave enough room for the text. */
+@Composable
+internal fun isNarrowScreen(): Boolean = LocalConfiguration.current.screenWidthDp < 360
+
 @Composable
 internal fun QuranReaderDock(
     visible: Boolean,
@@ -659,6 +664,7 @@ internal fun QuranReaderDock(
     nextAction: QuranNextAction?,
     onBackClick: () -> Unit,
     onTranslationsClick: () -> Unit,
+    onListenClick: () -> Unit,
     onBookmarkClick: () -> Unit,
     onSurahsClick: () -> Unit,
     onNextActionClick: (NextAction) -> Unit,
@@ -666,6 +672,7 @@ internal fun QuranReaderDock(
     modifier: Modifier = Modifier
 ) {
     val extendedColors = MaterialTheme.extendedColors
+    val buttonModifier = Modifier.size(if (isNarrowScreen()) 36.dp else 44.dp)
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tween(DOCK_FADE_MS)),
@@ -689,7 +696,7 @@ internal fun QuranReaderDock(
             ) {
                 IconButton(
                     onClick = onBackClick,
-                    modifier = Modifier.size(44.dp)
+                    modifier = buttonModifier
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_arrow_back),
@@ -701,11 +708,23 @@ internal fun QuranReaderDock(
 
                 IconButton(
                     onClick = onTranslationsClick,
-                    modifier = Modifier.size(44.dp)
+                    modifier = buttonModifier
                 ) {
                     Image(
                         painter = painterResource(R.drawable.ic_translation),
                         contentDescription = stringResource(R.string.translations),
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
+                IconButton(
+                    onClick = onListenClick,
+                    modifier = buttonModifier
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_headphones),
+                        contentDescription = stringResource(R.string.listen_to_quran),
+                        tint = extendedColors.brand,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -740,7 +759,7 @@ internal fun QuranReaderDock(
 
                 IconButton(
                     onClick = onBookmarkClick,
-                    modifier = Modifier.size(44.dp)
+                    modifier = buttonModifier
                 ) {
                     Icon(
                         painter = painterResource(
@@ -754,7 +773,7 @@ internal fun QuranReaderDock(
 
                 IconButton(
                     onClick = onSurahsClick,
-                    modifier = Modifier.size(44.dp)
+                    modifier = buttonModifier
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_surah_list),
