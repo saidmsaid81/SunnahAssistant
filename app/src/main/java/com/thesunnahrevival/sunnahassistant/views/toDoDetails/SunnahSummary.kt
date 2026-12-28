@@ -18,7 +18,8 @@ enum class SunnahSummary(
     @StringRes val text: Int,
     @StringRes val source: Int,
     @StringRes val link: Int,
-    val facts: List<SunnahFact> = emptyList()
+    val facts: List<SunnahFact> = emptyList(),
+    val isVerse: Boolean = false
 ) {
     DHUHA(
         text = R.string.dhuha_summary,
@@ -39,7 +40,8 @@ enum class SunnahSummary(
             SunnahFact(R.string.fact_best_time, R.string.tahajjud_best_time),
             SunnahFact(R.string.fact_rakahs, R.string.tahajjud_rakahs),
             SunnahFact(R.string.fact_tip, R.string.tahajjud_tip)
-        )
+        ),
+        isVerse = true
     ),
     FASTING(
         text = R.string.fasting_summary,
@@ -59,14 +61,19 @@ enum class SunnahSummary(
             SunnahFact(R.string.fact_before_sleep, R.string.mulk_before_sleep)
         )
     ),
-    ADHKAR(
-        text = R.string.adhkar_summary,
+    MORNING_ADHKAR(
+        text = R.string.morning_adhkar_summary,
         source = R.string.adhkar_source,
         link = R.string.adhkar_link,
-        facts = listOf(
-            SunnahFact(R.string.fact_morning, R.string.adhkar_morning),
-            SunnahFact(R.string.fact_evening, R.string.adhkar_evening)
-        )
+        facts = listOf(SunnahFact(R.string.fact_when, R.string.morning_adhkar_when)),
+        isVerse = true
+    ),
+    EVENING_ADHKAR(
+        text = R.string.evening_adhkar_summary,
+        source = R.string.adhkar_source,
+        link = R.string.adhkar_link,
+        facts = listOf(SunnahFact(R.string.fact_when, R.string.evening_adhkar_when)),
+        isVerse = true
     ),
     KAHF(R.string.kahf_summary, R.string.kahf_source, R.string.kahf_link),
     QURAN(R.string.quran_summary, R.string.quran_source, R.string.quran_link);
@@ -79,7 +86,8 @@ enum class SunnahSummary(
             TAHAJJUD_ID -> TAHAJJUD
             FASTING_MONDAYS_THURSDAYS_ID -> FASTING
             READING_SURATUL_MULK_ID -> MULK
-            READING_MORNING_ADHKAAR_ID, READING_EVENING_ADHKAAR_ID -> ADHKAR
+            READING_MORNING_ADHKAAR_ID -> MORNING_ADHKAR
+            READING_EVENING_ADHKAAR_ID -> EVENING_ADHKAR
             READING_SURATUL_KAHF_ID -> KAHF
             READING_QURAN_ID -> QURAN
             else -> null

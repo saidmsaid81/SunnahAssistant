@@ -30,15 +30,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.views.utilities.FontLoader
 
 @Composable
 fun SunnahSummaryCard(
@@ -57,13 +60,7 @@ fun SunnahSummaryCard(
     ) {
         Column(modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp)) {
             SummaryTitle()
-            Text(
-                text = stringResource(summary.text),
-                color = extendedColors.textPrimary,
-                fontSize = 15.sp,
-                lineHeight = 22.sp,
-                modifier = Modifier.padding(top = 8.dp)
-            )
+            SummaryText(summary)
             Text(
                 text = stringResource(summary.source),
                 color = extendedColors.textSecondary,
@@ -101,6 +98,20 @@ private fun SummaryTitle() {
             modifier = Modifier.semantics { heading() }
         )
     }
+}
+
+/** A verse in Arabic has the font of the Quran, which needs a larger size. */
+@Composable
+private fun SummaryText(summary: SunnahSummary) {
+    val isArabicVerse = summary.isVerse && LocalLayoutDirection.current == LayoutDirection.Rtl
+    Text(
+        text = stringResource(summary.text),
+        color = MaterialTheme.extendedColors.textPrimary,
+        fontFamily = if (isArabicVerse) FontLoader.loadUthmaniFont() else null,
+        fontSize = if (isArabicVerse) 20.sp else 15.sp,
+        lineHeight = if (isArabicVerse) 34.sp else 22.sp,
+        modifier = Modifier.padding(top = 8.dp)
+    )
 }
 
 @Composable
