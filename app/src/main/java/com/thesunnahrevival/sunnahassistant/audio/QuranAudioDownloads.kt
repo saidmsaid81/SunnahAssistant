@@ -9,9 +9,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** The [ayahIds] are all in the surah. */
 data class AudioDownload(
@@ -29,6 +32,11 @@ data class AudioDownloadsState(
     val pending: List<AudioDownload> = emptyList(),
     val savedFiles: Map<AudioSource, Set<Int>> = emptyMap()
 ) {
+    /** Everyone with recordings that are on the phone or will be. */
+    val sources: Set<AudioSource>
+        get() = savedFiles.filterValues { files -> files.any { it != QuranAudioFiles.BASMALAH } }.keys +
+            pending.map { it.source }
+
     fun getSaved(source: AudioSource): Set<Int> = savedFiles[source].orEmpty()
 
     fun getPending(source: AudioSource, surahId: Int): AudioDownload? =
@@ -46,6 +54,9 @@ class QuranAudioDownloads(
 ) {
     private val _state = MutableStateFlow(AudioDownloadsState())
     val state: StateFlow<AudioDownloadsState> = _state.asStateFlow()
+
+    /** So that files are not deleted while they are added to the [state]. */
+    private val filesMutex = Mutex()
 
     private val loading = scope.launch {
         val savedFiles = AudioSource.entries.associateWith { audioFiles.getSavedFileNumbers(it) }
@@ -77,18 +88,18 @@ class QuranAudioDownloads(
 
     suspend fun delete(source: AudioSource, ayahIds: IntRange) {
         loading.join()
-        val pending = state.value.pending.filterNot { it.source == source && it.ayahIds.first in ayahIds }
-        val left = state.value.getSaved(source) - ayahIds.toSet()
+        filesMutex.withLock {
+            val before = _state.getAndUpdate { it.without(source, ayahIds) }
+            audioFiles.delete(source, before.getSaved(source) - state.value.getSaved(source))
+        }
+    }
+
+    private fun AudioDownloadsState.without(source: AudioSource, ayahIds: IntRange): AudioDownloadsState {
+        val pending = pending.filterNot { it.source == source && it.ayahIds.first in ayahIds }
+        val left = getSaved(source) - ayahIds.toSet()
         // The Basmalah is of no use without any ayah.
         val isLast = left == setOf(QuranAudioFiles.BASMALAH) && pending.none { it.source == source }
-        val fileNumbers = if (isLast) ayahIds + left else ayahIds.toList()
-        _state.update { state ->
-            state.copy(
-                pending = pending,
-                savedFiles = state.savedFiles + (source to state.getSaved(source) - fileNumbers.toSet())
-            )
-        }
-        audioFiles.delete(source, fileNumbers)
+        return copy(pending = pending, savedFiles = savedFiles + (source to if (isLast) emptySet() else left))
     }
 
     /**
@@ -124,21 +135,29 @@ class QuranAudioDownloads(
         missing.chunked(PARALLEL_DOWNLOADS).forEach { fileNumbers ->
             if (state.value.pending.none(download::isSameSurah)) return true
             val areSaved = coroutineScope {
-                fileNumbers.map { async { fetchFile(download.source, it, index) } }.awaitAll()
+                fileNumbers.map { async { fetchFile(download, it, index) } }.awaitAll()
             }
             if (areSaved.contains(false)) return false
         }
         return true
     }
 
-    private suspend fun fetchFile(source: AudioSource, fileNumber: Int, index: QuranIndex): Boolean {
-        val isSaved = audioFiles.download(source, fileNumber, audioFiles.getUrl(source, fileNumber, index))
-        if (isSaved) {
-            _state.update { state ->
-                state.copy(savedFiles = state.savedFiles + (source to state.getSaved(source) + fileNumber))
+    private suspend fun fetchFile(download: AudioDownload, fileNumber: Int, index: QuranIndex): Boolean {
+        val source = download.source
+        val url = audioFiles.getUrl(source, fileNumber, index)
+        if (!audioFiles.download(source, fileNumber, url)) return false
+
+        // The surah can be cancelled, deleted and asked for again in the meantime.
+        filesMutex.withLock {
+            if (state.value.pending.none(download::isSameSurah)) {
+                audioFiles.delete(source, listOf(fileNumber))
+            } else if (audioFiles.getSavedFile(source, fileNumber) != null) {
+                _state.update { state ->
+                    state.copy(savedFiles = state.savedFiles + (source to state.getSaved(source) + fileNumber))
+                }
             }
         }
-        return isSaved
+        return true
     }
 
     /** Unless more ayahs of the surah were asked for in the meantime. */

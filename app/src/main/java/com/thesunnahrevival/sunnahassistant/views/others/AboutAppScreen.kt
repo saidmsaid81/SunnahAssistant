@@ -58,7 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
-import com.thesunnahrevival.sunnahassistant.utilities.QURAN_FOUNDATION_LINK
+import com.thesunnahrevival.sunnahassistant.audio.AudioProvider
 import com.thesunnahrevival.sunnahassistant.views.utilities.FontLoader
 import com.thesunnahrevival.sunnahassistant.views.utilities.isArabic
 
@@ -236,7 +236,10 @@ fun AboutAppScreen(
     val contentCredits = listOf(
         CreditEntry(R.string.about_credit_quran_pages, "quran.com-images", "https://github.com/quran/quran.com-images"),
         CreditEntry(R.string.about_credit_quran_translations, "Quranenc.com", "https://quranenc.com"),
-        CreditEntry(R.string.about_credit_quran_audio, "Quran Foundation", QURAN_FOUNDATION_LINK),
+        CreditEntry(
+            R.string.about_credit_quran_audio, AudioProvider.QURAN_FOUNDATION.title, AudioProvider.QURAN_FOUNDATION.link
+        ),
+        CreditEntry(R.string.about_credit_quran_audio, AudioProvider.EVERY_AYAH.title, AudioProvider.EVERY_AYAH.link),
         CreditEntry(R.string.about_credit_adhkaar, "muslim-data-android", "https://github.com/my-prayers/muslim-data-android"),
         CreditEntry(R.string.about_credit_adhan_audio, "Internet Archive (Public Domain)", "https://archive.org/details/azaan-of-world-mosques-english")
     )

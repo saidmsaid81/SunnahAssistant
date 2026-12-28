@@ -39,16 +39,7 @@ internal fun DownloadRow(
     onDelete: (() -> Unit)?
 ) = SheetRow {
     val extendedColors = MaterialTheme.extendedColors
-    Column(
-        modifier = Modifier
-            .weight(1f)
-            .heightIn(min = 56.dp)
-            .wrapContentHeight()
-            .padding(vertical = 6.dp)
-    ) {
-        Text(text = title, color = extendedColors.textPrimary, fontSize = 16.sp)
-        Text(text = getDescription(download), color = extendedColors.textSecondary, fontSize = 13.sp)
-    }
+    DownloadTexts(title, getDescription(download), Modifier.weight(1f))
     val canDelete = download.status in setOf(Status.SAVED, Status.PARTLY_SAVED, Status.STOPPED)
     if (canDelete && onDelete != null) {
         ActionIcon(Icons.Outlined.Delete, stringResource(R.string.delete), onDelete)
@@ -69,6 +60,17 @@ internal fun DownloadRow(
             )
         }
     }
+}
+
+@Composable
+internal fun DownloadTexts(title: String, description: String, modifier: Modifier) = Column(
+    modifier = modifier
+        .heightIn(min = 56.dp)
+        .wrapContentHeight()
+        .padding(vertical = 6.dp)
+) {
+    Text(text = title, color = MaterialTheme.extendedColors.textPrimary, fontSize = 16.sp)
+    Text(text = description, color = MaterialTheme.extendedColors.textSecondary, fontSize = 13.sp)
 }
 
 @Composable
@@ -95,7 +97,7 @@ private fun CancelButton(download: AudioDownloadUiState, onClick: () -> Unit) =
     }
 
 @Composable
-private fun ActionIcon(
+internal fun ActionIcon(
     icon: ImageVector,
     label: String,
     onClick: () -> Unit,

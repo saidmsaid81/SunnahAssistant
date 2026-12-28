@@ -16,13 +16,8 @@ class LocalizedTrackTexts(private val applicationContext: Context) : AudioTrackT
     override fun getArtist(source: AudioSource): String = when (source) {
         is Reciter -> {
             val isArabic = applicationContext.getLocale().language == "ar"
-            "${source.getName(isArabic)} · $QURAN_FOUNDATION"
+            "${source.getName(isArabic)} · ${source.provider.title}"
         }
-        is SpokenTranslation -> "${source.credit} · $QURANENC"
-    }
-
-    private companion object {
-        const val QURAN_FOUNDATION = "Quran Foundation"
-        const val QURANENC = "QuranEnc.com"
+        is SpokenTranslation -> "${source.credit} · ${source.provider.title}"
     }
 }

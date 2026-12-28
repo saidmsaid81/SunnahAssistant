@@ -2,6 +2,7 @@ package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,7 +57,6 @@ import com.thesunnahrevival.sunnahassistant.audio.QuranPlayback
 import com.thesunnahrevival.sunnahassistant.audio.RepeatOptions
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
-import com.thesunnahrevival.sunnahassistant.views.utilities.isArabic
 
 private val MiniPillHeight = 40.dp
 
@@ -144,23 +144,22 @@ private fun PlayingAyah(playback: QuranPlayback, onClick: () -> Unit, modifier: 
             .padding(horizontal = 8.dp)
     ) {
         Text(
-            text = getPlayingTitle(playback),
+            text = getVoiceName(playback.source),
             color = MaterialTheme.extendedColors.textPrimary,
             fontSize = 13.sp,
             lineHeight = 16.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            // A long name moves, so that all of it can be read.
+            modifier = Modifier.basicMarquee()
         )
-        SourceCredit(playback)
+        DockDetails(getPlayingDetails(playback))
     }
 }
 
 @Composable
-private fun SourceCredit(playback: QuranPlayback) = Text(
-    text = stringResource(
-        if (playback.track.isMeaning) R.string.audio_source_quranenc else R.string.audio_source
-    ),
+private fun DockDetails(text: String) = Text(
+    text = text,
     color = MaterialTheme.extendedColors.textSecondary,
     fontSize = 10.sp,
     lineHeight = 13.sp,
@@ -169,7 +168,7 @@ private fun SourceCredit(playback: QuranPlayback) = Text(
 )
 
 @Composable
-private fun getPlayingTitle(playback: QuranPlayback): String {
+private fun getPlayingDetails(playback: QuranPlayback): String {
     val repeats = playback.repeats
     val repetition = if (repeats.ayahTimes > 1 && playback.track.part == AudioTrack.Part.RECITATION) {
         val times = if (repeats.ayahTimes == RepeatOptions.FOREVER) "∞" else formatNumber(repeats.ayahTimes)
@@ -177,12 +176,7 @@ private fun getPlayingTitle(playback: QuranPlayback): String {
     } else {
         null
     }
-    val voice = if (playback.track.isMeaning) {
-        stringResource(R.string.audio_meaning)
-    } else {
-        playback.reciter.getShortName(isArabic())
-    }
-    return listOfNotNull(getAyahName(playback), repetition, voice).joinToString(" · ")
+    return listOfNotNull(getAyahName(playback), repetition, playback.source.provider.title).joinToString(" · ")
 }
 
 @Composable
@@ -328,7 +322,7 @@ private fun MiniPill(
                     lineHeight = 16.sp,
                     fontWeight = FontWeight.Medium
                 )
-                SourceCredit(playback)
+                DockDetails(stringResource(R.string.audio_source, playback.source.provider.title))
             }
         }
     }
