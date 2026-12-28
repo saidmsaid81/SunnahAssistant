@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -26,6 +27,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.utilities.EXPECTED_USER_AGENT
 import java.io.File
+import java.io.IOException
 import kotlin.time.Duration.Companion.days
 
 /** The only place, with [QuranAudioService], that uses Media3. */
@@ -64,7 +66,6 @@ class Media3TrackPlayer(private val applicationContext: Context) : TrackPlayer {
         get() = exoPlayer.currentPosition
 
     override fun play(tracks: List<QueuedTrack>, startsPaused: Boolean) {
-        streamCache.deleteOldFiles()
         connectService()
         exoPlayer.setMediaItems(tracks.map(::toMediaItem))
         exoPlayer.playWhenReady = !startsPaused
@@ -169,30 +170,41 @@ class Media3TrackPlayer(private val applicationContext: Context) : TrackPlayer {
 @OptIn(UnstableApi::class)
 private class StreamCache(context: Context) {
 
-    private val cache = SimpleCache(
-        File(context.cacheDir, "quran_audio"),
-        LeastRecentlyUsedCacheEvictor(MAX_BYTES),
-        StandaloneDatabaseProvider(context)
-    )
+    private val directory = File(context.cacheDir, "quran_audio")
+    private val database = StandaloneDatabaseProvider(context)
 
     /** Changed whenever the cache starts empty. */
     private val startedFile = File(context.cacheDir, "quran_audio_started")
+
+    private val cache: SimpleCache
+
+    init {
+        deleteOldFiles()
+        cache = SimpleCache(directory, LeastRecentlyUsedCacheEvictor(MAX_BYTES), database)
+    }
 
     val dataSourceFactory: CacheDataSource.Factory = CacheDataSource.Factory()
         .setCache(cache)
         .setUpstreamDataSourceFactory(DefaultHttpDataSource.Factory().setUserAgent(EXPECTED_USER_AGENT))
         .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
-    fun deleteOldFiles() {
+    private fun deleteOldFiles() {
         val age = System.currentTimeMillis() - startedFile.lastModified()
         if (age in 0..MAX_AGE_MS) return
-        cache.keys.toList().forEach(cache::removeResource)
+        SimpleCache.delete(directory, database)
         startedFile.delete()
-        startedFile.createNewFile()
+        try {
+            startedFile.createNewFile()
+        } catch (exception: IOException) {
+            // The cache then starts empty again next time.
+            Log.w("StreamCache", "Could not save when the cache started", exception)
+        }
     }
 
     private companion object {
         const val MAX_BYTES = 64L * 1024 * 1024
-        val MAX_AGE_MS = 6.days.inWholeMilliseconds
+
+        /** Well under a week, because it is only checked when the app starts to play. */
+        val MAX_AGE_MS = 3.days.inWholeMilliseconds
     }
 }

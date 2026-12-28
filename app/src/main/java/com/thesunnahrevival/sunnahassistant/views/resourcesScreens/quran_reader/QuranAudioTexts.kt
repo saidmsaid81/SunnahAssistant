@@ -1,7 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -25,10 +24,7 @@ internal fun getVoiceName(source: AudioSource): String = when (source) {
 
 /** With the digits of the app's language, like the numbers in the strings. */
 @Composable
-internal fun formatNumber(number: Int): String {
-    LocalConfiguration.current
-    return String.format(LocalContext.current.getLocale(), "%d", number)
-}
+internal fun formatNumber(number: Int): String = String.format(LocalContext.current.getLocale(), "%d", number)
 
 @Composable
 internal fun getSurahCount(count: Int): String = pluralStringResource(R.plurals.audio_surah_count, count, count)

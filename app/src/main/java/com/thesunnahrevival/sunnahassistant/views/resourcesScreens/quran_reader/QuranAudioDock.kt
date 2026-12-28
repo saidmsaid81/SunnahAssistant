@@ -169,7 +169,7 @@ private fun DockDetails(text: String) = Text(
 
 @Composable
 private fun getPlayingDetails(playback: QuranPlayback): String {
-    val repeats = playback.repeats
+    val repeats = playback.setup.repeats
     val repetition = if (repeats.ayahTimes > 1 && playback.track.part == AudioTrack.Part.RECITATION) {
         val times = if (repeats.ayahTimes == RepeatOptions.FOREVER) "∞" else formatNumber(repeats.ayahTimes)
         "${formatNumber(playback.track.repetition + 1)}/$times"
@@ -339,7 +339,7 @@ private fun MiniPill(
 internal fun PlayButton(playback: QuranPlayback?, onClick: () -> Unit, size: Dp, modifier: Modifier = Modifier) {
     val extendedColors = MaterialTheme.extendedColors
     val isLoading = playback?.status == PlaybackStatus.LOADING
-    val isPlaying = isLoading || playback?.status == PlaybackStatus.PLAYING
+    val isPlaying = playback?.isPlaying == true
     Box(contentAlignment = Alignment.Center, modifier = modifier.size(size)) {
         if (playback != null) {
             CircularProgressIndicator(
