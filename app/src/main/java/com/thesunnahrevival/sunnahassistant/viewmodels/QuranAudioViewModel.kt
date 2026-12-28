@@ -246,7 +246,8 @@ class QuranAudioViewModel(
         val withSizes = uiState.copy(
             selectionDownload = DownloadCalculator(setup.sources, state.sizes, downloads)
                 .getDownload(index.splitBySurah(setup.plan)),
-            savedMegabytes = DownloadCalculator(knownSources, state.sizes, downloads).savedMegabytes
+            savedMegabytes = DownloadCalculator(downloads.sources.intersect(knownSources), state.sizes, downloads)
+                .savedMegabytes
         )
         val openSource = state.openSource?.takeIf { it in knownSources }
         return when {
@@ -274,10 +275,12 @@ class QuranAudioViewModel(
         index: QuranIndex
     ): SourceDownloadsUiState {
         val saved = downloads.getSaved(source)
+        val surahCount = index.surahs.count { surah -> index.getAyahIds(surah.id).any(saved::contains) }
         return SourceDownloadsUiState(
             source = source,
-            surahCount = index.surahs.count { surah -> index.getAyahIds(surah.id).any(saved::contains) },
-            megabytes = DownloadCalculator(setOf(source), sizes, downloads).savedMegabytes,
+            surahCount = surahCount,
+            // Without a surah there is at most the basmalah.
+            megabytes = if (surahCount == 0) 0 else DownloadCalculator(setOf(source), sizes, downloads).savedMegabytes,
             isDownloading = downloads.pending.any {
                 it.source == source && it.status != AudioDownload.Status.STOPPED
             }

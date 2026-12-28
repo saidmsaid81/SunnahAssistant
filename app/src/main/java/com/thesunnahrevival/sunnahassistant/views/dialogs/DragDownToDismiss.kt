@@ -20,6 +20,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
@@ -49,6 +53,8 @@ internal fun Modifier.dragDownToDismiss(onDismiss: () -> Unit): Modifier {
         if (state.settledValue == SheetPosition.CLOSED) currentOnDismiss()
     }
 
+    val connection = remember(state) { SheetNestedScrollConnection(state) }
+
     return this
         .onSizeChanged { size ->
             state.updateAnchors(
@@ -59,7 +65,14 @@ internal fun Modifier.dragDownToDismiss(onDismiss: () -> Unit): Modifier {
             )
         }
         .graphicsLayer { translationY = state.draggedBy }
-        .nestedScroll(remember(state) { SheetNestedScrollConnection(state) })
+        .pointerInput(connection) {
+            awaitPointerEventScope {
+                while (true) {
+                    connection.onPointerEvent(awaitPointerEvent(PointerEventPass.Initial))
+                }
+            }
+        }
+        .nestedScroll(connection)
         .anchoredDraggable(state = state, reverseDirection = false, orientation = Orientation.Vertical)
 }
 
@@ -71,6 +84,14 @@ private class SheetNestedScrollConnection(
     private val state: AnchoredDraggableState<SheetPosition>
 ) : NestedScrollConnection {
 
+    /** TalkBack and a mouse wheel scroll too, but never let go, which would leave the sheet half open. */
+    private var isTouched = false
+
+    /** The last movements only arrive after the release, so that ends with [onPreFling]. */
+    fun onPointerEvent(event: PointerEvent) {
+        if (event.type != PointerEventType.Release) isTouched = event.changes.any { it.pressed }
+    }
+
     /** Moves the sheet back up before the list scrolls. */
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
         if (available.y < 0 && state.draggedBy > 0) drag(available, source) else Offset.Zero
@@ -81,6 +102,7 @@ private class SheetNestedScrollConnection(
 
     /** The finger is lifted while the sheet is between its two positions. */
     override suspend fun onPreFling(available: Velocity): Velocity {
+        isTouched = false
         if (state.draggedBy == 0f) return Velocity.Zero
         state.settle(available.y)
         return available
@@ -88,5 +110,9 @@ private class SheetNestedScrollConnection(
 
     /** Not for a fling, so that scrolling fast to the top does not close the sheet. */
     private fun drag(available: Offset, source: NestedScrollSource): Offset =
-        if (source == NestedScrollSource.UserInput) Offset(0f, state.dispatchRawDelta(available.y)) else Offset.Zero
+        if (isTouched && source == NestedScrollSource.UserInput) {
+            Offset(0f, state.dispatchRawDelta(available.y))
+        } else {
+            Offset.Zero
+        }
 }
