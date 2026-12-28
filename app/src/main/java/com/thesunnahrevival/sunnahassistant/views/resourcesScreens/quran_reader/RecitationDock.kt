@@ -10,7 +10,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationMode
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.viewmodels.DepartureToCheck
 import com.thesunnahrevival.sunnahassistant.viewmodels.LostPlace
 import com.thesunnahrevival.sunnahassistant.viewmodels.OngoingRecitation
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationStatus
@@ -67,6 +70,7 @@ internal fun RecitationDock(
     onPauseOrResumeClick: () -> Unit,
     onStopAudioClick: () -> Unit,
     onGoElsewhereClick: () -> Unit,
+    onMeantToGoBackClick: () -> Unit,
     onHintClick: () -> Unit,
     onOptionsClick: () -> Unit,
     onFinishClick: () -> Unit,
@@ -75,7 +79,12 @@ internal fun RecitationDock(
     val status = recitation.status
     val onMicrophoneClick = if (status.isPlaying) onStopAudioClick else onPauseOrResumeClick
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
-        if (recitation.lostPlace != null && !status.isPlaying) LostPlaceCard(recitation.lostPlace)
+        if (!status.isPlaying) {
+            when {
+                recitation.lostPlace != null -> LostPlaceCard(recitation.lostPlace)
+                recitation.wentBack != null -> WentBackCard(recitation.wentBack, onMeantToGoBackClick)
+            }
+        }
         if (isMini && !status.isPaused) {
             MiniPill(recitation, audioProvider, onMicrophoneClick, onGoElsewhereClick)
         } else {
@@ -95,7 +104,33 @@ internal fun RecitationDock(
 
 /** The user has to find the way back without help, so it only says where they are. */
 @Composable
-private fun LostPlaceCard(lostPlace: LostPlace) = Surface(
+private fun LostPlaceCard(lostPlace: LostPlace) {
+    val (place, lastAyah, start) = lostPlace
+    PlaceCard(
+        title = stringResource(R.string.recite_sounds_like_place, getSurahName(place.surah), place.ayahNumber),
+        details = if (lastAyah != null) {
+            stringResource(R.string.recite_you_were_at, lastAyah)
+        } else {
+            stringResource(R.string.recite_start_from, getSurahName(start.surah), start.ayahNumber)
+        }
+    )
+}
+
+/** Goes away by itself when the user goes on from where they were. */
+@Composable
+private fun WentBackCard(departure: DepartureToCheck, onMeantToClick: () -> Unit) = PlaceCard(
+    title = stringResource(R.string.recite_went_back, departure.place.ayahNumber),
+    details = stringResource(R.string.recite_you_were_at, departure.lastAyah)
+) {
+    LinkButton(stringResource(R.string.recite_meant_to), onMeantToClick, Modifier.align(Alignment.End))
+}
+
+@Composable
+private fun PlaceCard(
+    title: String,
+    details: String,
+    button: (@Composable ColumnScope.() -> Unit)? = null
+) = Surface(
     shape = RoundedCornerShape(14.dp),
     color = MaterialTheme.extendedColors.quranDockBackground,
     elevation = 3.dp,
@@ -104,21 +139,15 @@ private fun LostPlaceCard(lostPlace: LostPlace) = Surface(
         .padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
         .semantics { liveRegion = LiveRegionMode.Polite }
 ) {
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-        val (place, lastAyah, start) = lostPlace
+    Column(modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp)) {
         Text(
-            text = stringResource(R.string.recite_sounds_like_place, getSurahName(place.surah), place.ayahNumber),
+            text = title,
             color = MaterialTheme.extendedColors.textPrimary,
             fontSize = 15.sp,
             fontWeight = FontWeight.Medium
         )
-        BodyText(
-            if (lastAyah != null) {
-                stringResource(R.string.recite_you_were_at, lastAyah)
-            } else {
-                stringResource(R.string.recite_start_from, getSurahName(start.surah), start.ayahNumber)
-            }
-        )
+        BodyText(details)
+        if (button != null) button() else Spacer(Modifier.height(12.dp))
     }
 }
 
@@ -203,7 +232,8 @@ private fun StatusTexts(recitation: OngoingRecitation, audioProvider: String, mo
             if (recitation.status.isPlaying) {
                 stringResource(R.string.recite_microphone_off, audioProvider)
             } else {
-                stringResource(recitation.mode.title)
+                val mode = stringResource(recitation.mode.title)
+                recitation.round?.let { "$mode · ${stringResource(R.string.recite_round, it)}" } ?: mode
             }
         )
     }

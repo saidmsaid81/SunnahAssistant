@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.thesunnahrevival.sunnahassistant.audio.ListeningSelection
 import com.thesunnahrevival.sunnahassistant.audio.Reciter
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Surah
+import com.thesunnahrevival.sunnahassistant.recitation.Departure
 import com.thesunnahrevival.sunnahassistant.recitation.DoubtKind
 import com.thesunnahrevival.sunnahassistant.recitation.EngineState
 import com.thesunnahrevival.sunnahassistant.recitation.PageWord
@@ -69,7 +70,11 @@ data class OngoingRecitation(
     /** Where the user seems to recite instead, and can go to. */
     val elsewhere: RecitedPlace? = null,
     /** Only in [RecitationMode.HIFDH]. */
-    val lostPlace: LostPlace? = null
+    val lostPlace: LostPlace? = null,
+    /** Only in [RecitationMode.HIFDH]. */
+    val wentBack: DepartureToCheck? = null,
+    /** Null when everything is recited once. */
+    val round: Int? = null
 )
 
 /** The user confuses what they recite with something else. */
@@ -94,7 +99,9 @@ data class WordToCheck(
     val sound: SoundDifference?,
     /** Empty until it is loaded. */
     val text: String,
-    val skipped: SkippedPart?
+    val skipped: SkippedPart?,
+    /** For each round in which the user came that far, whether it was a word to check. */
+    val rounds: List<Boolean> = emptyList()
 )
 
 /** When more than one word may have been left out. */
@@ -120,7 +127,14 @@ data class AyahWord(val text: String, val isMarked: Boolean)
 
 /** The user went from one place to another that they confuse it with. */
 @Immutable
-data class DepartureToCheck(val lastAyah: Int, val place: RecitedPlace)
+data class DepartureToCheck(val departure: Departure, val place: RecitedPlace) {
+    val lastAyah: Int get() = departure.from.ayahNumber
+
+    val isSameSurah: Boolean get() = departure.from.surahId == departure.to.surahId
+
+    /** It may have been on purpose. */
+    val isBack: Boolean get() = isSameSurah && departure.to < departure.from
+}
 
 /** What the recitation changes on the pages. */
 @Immutable
@@ -151,6 +165,8 @@ data class RecitationUiState(
     /** What is recited in [RecitationMode.HIFDH]. */
     val selection: ListeningSelection? = null,
     val selectedAyahCount: Int = 0,
+    /** The words are hidden again after the last ayah, until the user stops. */
+    val isRepeating: Boolean = false,
     /** Null when the user is not reciting. */
     val ongoing: OngoingRecitation? = null,
     val pages: RecitedPages? = null,
@@ -160,6 +176,8 @@ data class RecitationUiState(
     val isFinished: Boolean = false,
     val ayahsToCheck: List<AyahToCheck> = emptyList(),
     val departures: List<DepartureToCheck> = emptyList(),
+    /** 0 when everything was recited once. */
+    val roundCount: Int = 0,
     /** What the user recited again by themselves. */
     val correctedWords: List<WordToCheck> = emptyList(),
     /** The one of [ayahsToCheck] that is played now. */

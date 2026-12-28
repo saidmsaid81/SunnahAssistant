@@ -3,6 +3,13 @@ package com.thesunnahrevival.sunnahassistant.recitation
 /** One letter that was heard. [chances] says how surely it was that letter, or another one. */
 data class HeardLetter(val letter: Char, val chances: Map<Char, Float>)
 
+private val SIMILAR_LETTERS = listOf(
+    "قك", "كط", "قط", "صس", "شس", "ثس", "ضد", "ضظ", "ظذ", "ظز", "ذز", "طت", "دت", "هح", "هخ", "هء", "حخ", "حء", "خء",
+    "خغ", "عء"
+)
+
+internal fun soundsLike(first: Char, second: Char): Boolean = SIMILAR_LETTERS.any { first in it && second in it }
+
 /** The letters of each word, as they are pronounced. Each line of [text] is an ayah, such as "112:1 قل هو له ءحد". */
 class QuranLetters(text: String) {
 
@@ -16,9 +23,12 @@ class QuranLetters(text: String) {
     /** The word before in the same ayah. In the first one, the last word of the ayah before. */
     fun getPrevious(word: QuranWord): QuranWord? {
         if (word.number > 1) return word.copy(number = word.number - 1)
-        val line = lines["${word.surahId}:${word.ayahNumber - 1}"] ?: return null
-        return QuranWord(word.surahId, word.ayahNumber - 1, line.count { it == ' ' } + 1)
+        return getLastWord(word.surahId, word.ayahNumber - 1)
     }
+
+    /** Null when there is no such ayah. */
+    fun getLastWord(surahId: Int, ayahNumber: Int): QuranWord? =
+        lines["$surahId:$ayahNumber"]?.let { line -> QuranWord(surahId, ayahNumber, line.count { it == ' ' } + 1) }
 
     /** The last one of the words that start with [first], and that have [letterCount] letters together. */
     fun findLastWord(first: QuranWord, letterCount: Int): QuranWord {
@@ -131,15 +141,7 @@ class LetterCheck(private val quran: QuranLetters) {
         else -> 1.3f
     }
 
-    private fun soundsLike(first: Char, second: Char): Boolean =
-        SIMILAR_LETTERS.any { first in it && second in it }
-
     private companion object {
-        val SIMILAR_LETTERS = listOf(
-            "قك", "كط", "قط", "صس", "شس", "ثس", "ضد", "ضظ", "ظذ", "ظز", "ذز", "طت", "دت", "هح", "هخ", "هء", "حخ", "حء",
-            "خء", "خغ", "عء"
-        )
-
         /** Limits that separated the letters that were swapped on purpose from those that were right. */
         const val HARDLY_HEARD = 0.2f
         const val CLEARLY_HEARD = 0.5f

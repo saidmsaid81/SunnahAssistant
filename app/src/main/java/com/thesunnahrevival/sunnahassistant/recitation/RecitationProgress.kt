@@ -27,6 +27,9 @@ data class WordMark(
 /** The user went on with something else after [from], and it started with [to]. */
 data class Departure(val from: QuranWord, val to: QuranWord)
 
+/** The user recited all passages once. */
+data class RecitationRound(val recitedWords: Set<QuranWord>, val marks: List<WordMark>, val correctedMarks: List<WordMark>)
+
 /** The user seems to have gone back, from [leftAt] to [start]. */
 data class Repetition(val start: QuranWord, val leftAt: QuranWord, val wordCount: Int = 1)
 
@@ -35,6 +38,9 @@ private const val WORDS_TO_BE_SURE = 3
 
 /** The engine has never heard more words than this, when it notices that the user has gone back. */
 private const val MAX_FIRST_WORDS = 8
+
+/** Going back this many ayahs or fewer is only a run-up. */
+private const val RUN_UP_AYAHS = 2
 
 /** What was heard so far. Each event gives a new one. */
 data class RecitationProgress(
@@ -60,7 +66,17 @@ data class RecitationProgress(
     /** Recited again, or correct according to the user. */
     private val closedDoubts: Set<String> = emptySet(),
     private val corrections: List<WordMark> = emptyList(),
-    val departures: List<Departure> = emptyList()
+    val departures: List<Departure> = emptyList(),
+    /** The user went back far, and is not yet where they were before. */
+    val wentBack: Departure? = null,
+    /** The first words of the ayahs that the user goes back to on purpose. */
+    private val chosenStarts: Set<QuranWord> = emptySet(),
+    /** Words of [revealedWords] that are tested once more, because the user went back on purpose. */
+    private val hiddenAgain: Set<QuranWord> = emptySet(),
+    /** The furthest place that the user has gone back from. */
+    val leftAt: QuranWord? = null,
+    /** Those before this one. */
+    val rounds: List<RecitationRound> = emptyList()
 ) {
     /** In the order of the Quran. */
     val marks: List<WordMark> by lazy { sort(doubts.values) }
@@ -71,6 +87,14 @@ data class RecitationProgress(
         sort(corrections.filterNot { it.word in markedWords })
     }
 
+    fun isRevealed(word: QuranWord): Boolean = word in revealedWords && word !in hiddenAgain
+
+    /** When the user goes back and then on again, what is in between is not left out. */
+    fun isRecitedBefore(word: QuranWord): Boolean = leftAt != null && word <= leftAt && word !in hiddenAgain
+
+    /** The engine starts again, and does not know what was recited before. */
+    fun keepPlace(): RecitationProgress = copy(leftAt = listOfNotNull(leftAt, word).maxOrNull())
+
     /** One for each word. The one that says what was heard comes first, and one for more words before all. */
     private fun sort(marks: Collection<WordMark>): List<WordMark> {
         val (skips, others) = marks.partition { it.word != it.lastWord }
@@ -79,7 +103,13 @@ data class RecitationProgress(
             .sortedBy { it.word }
     }
 
-    fun hear(event: EngineEvent.Heard, words: QuranPageWords): RecitationProgress {
+    /** In a [round], going back to its start is the next one. When [isClear], the words are certainly recited. */
+    fun hear(
+        event: EngineEvent.Heard,
+        words: QuranPageWords,
+        isClear: Boolean = false,
+        round: ClosedRange<QuranWord>? = null
+    ): RecitationProgress {
         val here = withoutGuess().copy(hasPlace = true, elsewhere = null, firstWord = event.firstWord)
         val previous = word ?: return here.goOn(event.firstWord, event.word, words)
         val isSameRun = event.firstWord == firstWord
@@ -89,6 +119,7 @@ data class RecitationProgress(
             event.word == previous -> here
             // Only a second guess of the engine. The user did not recite anything again.
             isSameRun && words.getNext(event.word) == previous -> here
+            event.word < previous && isClear -> here.goBackSurely(event, isSameRun, words, round)
             event.word < previous -> here.goBack(event, words)
             repetition == null -> here.goOn(event.firstWord.orAfter(previous, words), event.word, words)
             // It was a wrong guess.
@@ -113,8 +144,91 @@ data class RecitationProgress(
             word = last,
             revealedWords = revealedWords + words.getRange(first, last),
             retryWord = null,
-            repetition = null
+            repetition = null,
+            hiddenAgain = getStillHidden(first, last, words),
+            wentBack = wentBack?.takeIf { isFarBack(last, it.from, words) }
         )
+
+    private fun goBackSurely(
+        event: EngineEvent.Heard,
+        isSameRun: Boolean,
+        words: QuranPageWords,
+        round: ClosedRange<QuranWord>?
+    ): RecitationProgress {
+        val previous = word ?: event.word
+        val start = findStart(event, isSameRun, words)
+        // The app itself has sent them back.
+        if (retryWord != null) return keepPlace().goOn(start, event.word, words)
+        if (round != null && isRoundStart(start, previous, round)) {
+            return startRound().copy(hasPlace = true, firstWord = event.firstWord).goOn(start, event.word, words)
+        }
+        val back = keepPlace().goOn(start, event.word, words)
+        val startOfAyah = start.copy(number = 1)
+        return when {
+            startOfAyah in chosenStarts && !previous.isInSameAyahAs(start) -> back.copy(wentBack = null).hideAgain(words)
+            wentBack != null && wentBack.to <= startOfAyah -> back
+            wentBack == null && !isFarBack(start, previous, words) -> back
+            else -> {
+                val departure = Departure(from = wentBack?.from ?: previous.copy(number = 1), to = startOfAyah)
+                back.copy(wentBack = departure, departures = departures.filterNot { it == wentBack } + departure)
+            }
+        }
+    }
+
+    private fun findStart(event: EngineEvent.Heard, isSameRun: Boolean, words: QuranPageWords): QuranWord {
+        // Then the engine only says where the user is by now.
+        if (isSameRun) {
+            return generateSequence(event.word, words::getPrevious).take(WORDS_TO_BE_SURE).last()
+                .coerceAtLeast(event.firstWord)
+        }
+        // It can count the last word of the ayah before to it, when that sounds alike.
+        return words.getNext(event.firstWord)
+            ?.takeIf { event.firstWord.number > 1 && it.number == 1 && it <= event.word } ?: event.firstWord
+    }
+
+    /** A user who is still in the first ayah only recites a part of it again. */
+    private fun isRoundStart(start: QuranWord, previous: QuranWord, round: ClosedRange<QuranWord>): Boolean = when {
+        !start.isInSameAyahAs(round.start) -> false
+        !previous.isInSameAyahAs(round.start) -> true
+        else -> previous == round.endInclusive && start.number <= WORDS_TO_BE_SURE
+    }
+
+    private fun isFarBack(word: QuranWord, leftAt: QuranWord, words: QuranPageWords): Boolean =
+        words.getRange(word, leftAt).distinctBy { it.copy(number = 1) }.size > RUN_UP_AYAHS + 1
+
+    /** What comes next is hidden, until the place that the user has gone back from. */
+    private fun hideAgain(words: QuranPageWords): RecitationProgress {
+        val next = word?.let(words::getNext) ?: return this
+        return copy(hiddenAgain = hiddenAgain + words.getRange(next, leftAt ?: return this))
+    }
+
+    /** When the user is again in the last ayah that is hidden, they do not recite those before it anymore. */
+    private fun getStillHidden(first: QuranWord, last: QuranWord, words: QuranPageWords): Set<QuranWord> {
+        val lastHidden = hiddenAgain.maxOrNull() ?: return emptySet()
+        val isThere = last >= lastHidden.copy(number = 1)
+        return if (isThere) hiddenAgain.filter { it > last }.toSet() else hiddenAgain - words.getRange(first, last).toSet()
+    }
+
+    /** The user went back on purpose, and can do that again without being told. */
+    fun acceptGoingBack(words: QuranPageWords): RecitationProgress {
+        val departure = wentBack ?: return this
+        return copy(
+            wentBack = null,
+            departures = departures.filterNot { it == departure },
+            chosenStarts = chosenStarts + departure.to
+        ).hideAgain(words)
+    }
+
+    /** All words are hidden again, without marks. */
+    fun startRound(): RecitationProgress = RecitationProgress(
+        departures = departures,
+        chosenStarts = chosenStarts,
+        // The engine can still say something about them.
+        closedDoubts = closedDoubts + doubts.keys,
+        rounds = rounds + toRound()
+    )
+
+    fun toRound() = RecitationRound(revealedWords, marks, correctedMarks)
 
     /** The last word of all. It can already have a mark, which stays. */
     fun endWith(word: QuranWord, recitedWords: List<QuranWord>): RecitationProgress {
@@ -199,7 +313,8 @@ data class RecitationProgress(
 
     fun retry(word: QuranWord): RecitationProgress = withoutGuess().copy(retryWord = word)
 
-    fun reveal(words: List<QuranWord>): RecitationProgress = copy(revealedWords = revealedWords + words)
+    fun reveal(words: List<QuranWord>): RecitationProgress =
+        copy(revealedWords = revealedWords + words, hiddenAgain = hiddenAgain - words.toSet())
 
     private fun closeRecited(first: QuranWord, last: QuranWord, words: QuranPageWords): RecitationProgress {
         val open = doubts.mapValues { (_, mark) -> mark.withoutRecited(first, last, words) }

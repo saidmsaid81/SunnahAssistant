@@ -84,7 +84,11 @@ class TilawaRecitationEngine(
         }
     }
 
-    override suspend fun start(passage: RecitationPassage, checks: RecitationChecks): EngineSession = mutex.withLock {
+    override suspend fun start(
+        passage: RecitationPassage,
+        checks: RecitationChecks,
+        checksStarts: Boolean
+    ): EngineSession = mutex.withLock {
         val tilawa = checkNotNull(tilawa) { "The engine is not loaded" }
         val policy = SessionPolicy(
             // Sooner than Tilawa does by itself.
@@ -98,7 +102,13 @@ class TilawaRecitationEngine(
             }
         }
         val letters = checkNotNull(letters) { "The letters are not loaded" }
-        TilawaEngineSession(session, letters, if (checks.hasSimilarLetters) LetterCheck(letters) else null)
+        val lastWord = letters.getLastWord(passage.surahId, passage.ayahs.last)
+        TilawaEngineSession(
+            session = session,
+            letters = letters,
+            letterCheck = if (checks.hasSimilarLetters) LetterCheck(letters) else null,
+            startCheck = if (checksStarts && lastWord != null) AyahStartCheck(letters, end = lastWord) else null
+        )
     }
 
     private fun readLetters() =
@@ -163,29 +173,46 @@ private class TilawaEngineSession(
     private val session: TilawaSession,
     private val letters: QuranLetters,
     /** Null when similar letters are not checked. */
-    private val letterCheck: LetterCheck?
+    private val letterCheck: LetterCheck?,
+    private val startCheck: AyahStartCheck?
 ) : EngineSession {
 
     private var startedAt: TimeSource.Monotonic.ValueTimeMark? = null
     private var sampleCount = 0
     private var hasFoundPlace = false
+    private var lastHeard: EngineEvent.Heard? = null
     private var wrongLetterCount = 0
 
     override val events: Flow<EngineEvent> = session.events.transform { event ->
         when {
             event is TilawaEvent.Position -> event.toEngineEvent()?.let { engineEvent ->
                 if (engineEvent is EngineEvent.Heard) {
-                    logFirstPlace()
-                    letterCheck?.moveTo(engineEvent.firstWord, engineEvent.word)
+                    emit(hearWords(engineEvent))
+                } else {
+                    startCheck?.losePlace()
+                    emit(engineEvent)
                 }
-                emit(engineEvent)
             }
             event is TilawaEvent.Checker && event.errorClass == HEARD_LETTERS ->
-                event.findWrongLetters().forEach { emit(it) }
+                hearLetters(event.getLetters(), isEnded = event.state == "confirmed").forEach { emit(it) }
             event is TilawaEvent.Checker -> event.toEngineEvent()?.let { emit(it) }
         }
     }.catch { exception ->
         throw if (exception is TilawaException) RecitationException(exception) else exception
+    }
+
+    private fun hearWords(event: EngineEvent.Heard): EngineEvent.Heard {
+        logFirstPlace()
+        lastHeard = event
+        letterCheck?.moveTo(event.firstWord, event.word)
+        startCheck?.moveTo(event.firstWord, event.word)
+        return event.copy(unclearFrom = startCheck?.unclearFrom)
+    }
+
+    private fun hearLetters(letters: List<HeardLetter>, isEnded: Boolean): List<EngineEvent> {
+        val clearWords = if (startCheck?.hear(letters) == true) lastHeard else null
+        val wrongLetters = letterCheck?.hear(letters, isEnded).orEmpty().map { it.toDoubt() }
+        return listOfNotNull(clearWords) + wrongLetters
     }
 
     override suspend fun listenTo(samples: FloatArray) {
@@ -218,26 +245,24 @@ private class TilawaEngineSession(
         }
     }
 
-    private fun TilawaEvent.Checker.findWrongLetters(): List<EngineEvent.Doubt> {
-        val check = letterCheck ?: return emptyList()
+    private fun TilawaEvent.Checker.getLetters(): List<HeardLetter> {
+        if (letterCheck == null && startCheck == null) return emptyList()
         val sounds = JSONArray(observed ?: return emptyList())
-        val heardLetters = List(sounds.length()) { index ->
+        return List(sounds.length()) { index ->
             val sound = sounds.getJSONObject(index)
             val chances = sound.keys().asSequence().groupBy({ it.first().toPlainLetter() }, { sound.getDouble(it).toFloat() })
             // The first one is what the engine decided.
             HeardLetter(sound.keys().next().first().toPlainLetter(), chances.mapValues { it.value.max() })
         }
-        return check.hear(heardLetters, isEnded = state == "confirmed").map { wrong ->
-            EngineEvent.Doubt(
-                id = "letter-${++wrongLetterCount}",
-                word = wrong.word,
-                kind = DoubtKind.DIFFERENT,
-                status = DoubtStatus.OPEN,
-                sound = wrong.heard?.let { SoundDifference.Letter(wrong.expected, it) }
-                    ?: SoundDifference.UnclearLetter(wrong.expected)
-            )
-        }
     }
+
+    private fun WrongLetter.toDoubt() = EngineEvent.Doubt(
+        id = "letter-${++wrongLetterCount}",
+        word = word,
+        kind = DoubtKind.DIFFERENT,
+        status = DoubtStatus.OPEN,
+        sound = heard?.let { SoundDifference.Letter(expected, it) } ?: SoundDifference.UnclearLetter(expected)
+    )
 
     private fun Char.toPlainLetter(): Char = SAME_LETTERS[this] ?: this
 

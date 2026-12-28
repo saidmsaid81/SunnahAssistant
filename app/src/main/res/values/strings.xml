@@ -1007,6 +1007,18 @@
     <string name="recite_you_were_at">You were at ayah %d</string>
     <string name="recite_start_from">You\'re testing %1$s. Start from ayah %2$d.</string>
     <string name="recite_departure">After ayah %1$d you went to %2$s · Ayah %3$d</string>
+    <string name="recite_went_back">You went back to ayah %d</string>
+    <string name="recite_meant_to">I meant to</string>
+    <string name="recite_departure_back">After ayah %1$d you went back to ayah %2$d</string>
+    <string name="recite_repeat_until_stopped">Repeat until I stop</string>
+    <string name="recite_repeat_until_stopped_details">The words hide again after each round.</string>
+    <string name="recite_round_dots">The dots show each round in which you reached the word.</string>
+    <string name="recite_round">Round %d</string>
+    <string name="recite_in_rounds">In %1$d of %2$d rounds</string>
+    <plurals name="recite_rounds">
+        <item quantity="one">You recited %d round.</item>
+        <item quantity="other">You recited %d rounds.</item>
+    </plurals>
     <plurals name="recite_skipped_words">
         <item quantity="one">You may have skipped %d word</item>
         <item quantity="other">You may have skipped %d words</item>

@@ -1,10 +1,15 @@
 package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -42,6 +47,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -53,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.audio.Reciter
+import com.thesunnahrevival.sunnahassistant.recitation.Departure
 import com.thesunnahrevival.sunnahassistant.recitation.QuranWord
 import com.thesunnahrevival.sunnahassistant.recitation.ShortVowel
 import com.thesunnahrevival.sunnahassistant.recitation.SoundDifference
@@ -61,6 +69,7 @@ import com.thesunnahrevival.sunnahassistant.recitation.isMissing
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.viewmodels.AyahToCheck
 import com.thesunnahrevival.sunnahassistant.viewmodels.AyahWord
+import com.thesunnahrevival.sunnahassistant.viewmodels.DepartureToCheck
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationStatus
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationUiState
 import com.thesunnahrevival.sunnahassistant.viewmodels.SkippedPart
@@ -143,6 +152,7 @@ private fun HearButton(label: Int, isPlaying: Boolean, onHear: () -> Unit, onSto
 internal fun RecitationResultSheet(uiState: RecitationUiState, actions: RecitationSheetActions) = ScrollingColumn {
     val ayahs = uiState.ayahsToCheck
     val hasWords = ayahs.isNotEmpty()
+    val roundCount = uiState.roundCount
     when {
         hasWords -> {
             AudioSheetHeader(stringResource(R.string.recite_words_to_check))
@@ -154,19 +164,15 @@ internal fun RecitationResultSheet(uiState: RecitationUiState, actions: Recitati
             BodyText(stringResource(R.string.recite_none_noticed_details), Modifier.padding(bottom = 4.dp))
         }
     }
-    ayahs.forEach { AyahToCheck(it, uiState.playedWord, actions) }
-    uiState.departures.forEach { departure ->
-        SheetRow {
-            Text(
-                text = stringResource(
-                    R.string.recite_departure,
-                    departure.lastAyah, getSurahName(departure.place.surah), departure.place.ayahNumber
-                ),
-                color = MaterialTheme.extendedColors.textPrimary,
-                fontSize = 15.sp
-            )
-        }
+    if (roundCount > 0) {
+        val rounds = pluralStringResource(R.plurals.recite_rounds, roundCount, roundCount)
+        BodyText(
+            text = if (hasWords) "$rounds ${stringResource(R.string.recite_round_dots)}" else rounds,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
     }
+    ayahs.forEach { AyahToCheck(it, uiState.playedWord, actions) }
+    uiState.departures.forEach { DepartureRow(it, actions.onAcceptDeparture) }
     CorrectedWords(uiState.correctedWords)
     if (hasWords) {
         ListCredits(uiState, actions.onLinkClick)
@@ -179,6 +185,22 @@ internal fun RecitationResultSheet(uiState: RecitationUiState, actions: Recitati
     } else {
         PrimaryButton(stringResource(R.string.audio_done), actions.onClose, Modifier.padding(top = 12.dp))
     }
+}
+
+@Composable
+private fun DepartureRow(departure: DepartureToCheck, onAccept: (Departure) -> Unit) = SheetRow {
+    val place = departure.place
+    Text(
+        text = if (departure.isBack) {
+            stringResource(R.string.recite_departure_back, departure.lastAyah, place.ayahNumber)
+        } else {
+            stringResource(R.string.recite_departure, departure.lastAyah, getSurahName(place.surah), place.ayahNumber)
+        },
+        color = MaterialTheme.extendedColors.textPrimary,
+        fontSize = 15.sp,
+        modifier = Modifier.weight(1f)
+    )
+    if (departure.isBack) LinkButton(stringResource(R.string.recite_meant_to), { onAccept(departure.departure) })
 }
 
 /** Only those that the speaker buttons in the list play. */
@@ -352,8 +374,40 @@ private fun WordRow(word: WordToCheck, isPlaying: Boolean, onHear: () -> Unit, m
                 .size(22.dp)
         )
     }
-    BodyText(getProblemText(word), Modifier.weight(1f).padding(start = 8.dp))
+    Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
+        BodyText(getProblemText(word))
+        if (word.rounds.isNotEmpty()) RoundDots(word.rounds)
+    }
     MarkedText(word, extendedColors.textPrimary)
+}
+
+/** One for each round, filled in the color of the mark when it was a word to check. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RoundDots(rounds: List<Boolean>) {
+    val extendedColors = MaterialTheme.extendedColors
+    val description = stringResource(R.string.recite_in_rounds, rounds.count { it }, rounds.size)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+        modifier = Modifier
+            .padding(top = 5.dp, bottom = 3.dp)
+            .clearAndSetSemantics { contentDescription = description }
+    ) {
+        rounds.forEach { isMarked ->
+            Spacer(
+                Modifier
+                    .size(9.dp)
+                    .then(
+                        if (isMarked) {
+                            Modifier.background(extendedColors.quranWordToCheck, CircleShape)
+                        } else {
+                            Modifier.border(1.5.dp, extendedColors.textSecondary, CircleShape)
+                        }
+                    )
+            )
+        }
+    }
 }
 
 /** A skipped ayah can be long, and then only its start is shown. */

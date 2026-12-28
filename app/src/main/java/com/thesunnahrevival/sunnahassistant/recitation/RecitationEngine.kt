@@ -13,9 +13,10 @@ interface RecitationEngine {
 
     /**
      * Only when [state] is [EngineState.Ready]. It also notices when something else than [passage] is
-     * recited. This and the session throw [RecitationException] when something goes wrong.
+     * recited. When [checksStarts], it says from which word on it is not clear that the user recites them. This
+     * and the session throw [RecitationException] when something goes wrong.
      */
-    suspend fun start(passage: RecitationPassage, checks: RecitationChecks): EngineSession
+    suspend fun start(passage: RecitationPassage, checks: RecitationChecks, checksStarts: Boolean): EngineSession
 
     /** Frees the memory. */
     fun release()
@@ -58,8 +59,11 @@ interface EngineSession {
 
 sealed interface EngineEvent {
 
-    /** The words up to [word] were heard, and they started at [firstWord]. */
-    data class Heard(val firstWord: QuranWord, val word: QuranWord) : EngineEvent
+    /**
+     * The words up to [word] were heard, and they started at [firstWord]. From [unclearFrom] on, the user may
+     * recite something else. The same words come again as soon as they are clear.
+     */
+    data class Heard(val firstWord: QuranWord, val word: QuranWord, val unclearFrom: QuranWord? = null) : EngineEvent
 
     /**
      * It does not know the place for sure yet. The user recites one of [words], which can be all over

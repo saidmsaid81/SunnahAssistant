@@ -160,6 +160,7 @@ fun QuranReaderRoute(
                     onPauseOrResumeClick = recitationViewModel::pauseOrResume,
                     onStopAudioClick = recitationViewModel::stopClip,
                     onGoElsewhereClick = recitationViewModel::goElsewhere,
+                    onMeantToGoBackClick = recitationViewModel::acceptGoingBack,
                     onHintClick = recitationViewModel::showHint,
                     onOptionsClick = { recitationViewModel.showSheet(RecitationSheet.OPTIONS) },
                     onFinishClick = recitationViewModel::finish,

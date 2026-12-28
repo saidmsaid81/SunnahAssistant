@@ -1006,6 +1006,22 @@
     <string name="recite_you_were_at">كنت عند الآية %d</string>
     <string name="recite_start_from">أنت تختبر حفظك في %1$s. ابدأ من الآية %2$d.</string>
     <string name="recite_departure">بعد الآية %1$d انتقلت إلى %2$s · الآية %3$d</string>
+    <string name="recite_went_back">رجعت إلى الآية %d</string>
+    <string name="recite_meant_to">قصدت ذلك</string>
+    <string name="recite_departure_back">بعد الآية %1$d رجعت إلى الآية %2$d</string>
+    <string name="recite_repeat_until_stopped">التكرار حتى أتوقف</string>
+    <string name="recite_repeat_until_stopped_details">تُخفى الكلمات من جديد بعد كل جولة.</string>
+    <string name="recite_round_dots">تُظهر النقاط كل جولة وصلت فيها إلى الكلمة.</string>
+    <string name="recite_round">الجولة %d</string>
+    <string name="recite_in_rounds">في %1$d من %2$d من الجولات</string>
+    <plurals name="recite_rounds">
+        <item quantity="zero">قرأت %d جولة.</item>
+        <item quantity="one">قرأت جولة واحدة.</item>
+        <item quantity="two">قرأت جولتين.</item>
+        <item quantity="few">قرأت %d جولات.</item>
+        <item quantity="many">قرأت %d جولة.</item>
+        <item quantity="other">قرأت %d جولة.</item>
+    </plurals>
     <plurals name="recite_skipped_words">
         <item quantity="zero">ربما تخطيت %d كلمة</item>
         <item quantity="one">ربما تخطيت كلمة واحدة</item>

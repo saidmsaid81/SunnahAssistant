@@ -12,6 +12,7 @@ import com.thesunnahrevival.sunnahassistant.audio.QuranAudioRepository
 import com.thesunnahrevival.sunnahassistant.audio.QuranIndex
 import com.thesunnahrevival.sunnahassistant.audio.Reciter
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
+import com.thesunnahrevival.sunnahassistant.recitation.Departure
 import com.thesunnahrevival.sunnahassistant.recitation.EngineState
 import com.thesunnahrevival.sunnahassistant.recitation.Microphone
 import com.thesunnahrevival.sunnahassistant.recitation.QuranPageWords
@@ -34,6 +35,7 @@ import com.thesunnahrevival.sunnahassistant.recitation.WordRecordings
 import com.thesunnahrevival.sunnahassistant.recitation.WordSource
 import com.thesunnahrevival.sunnahassistant.recitation.findWordAt
 import com.thesunnahrevival.sunnahassistant.recitation.getPassagesToRepeat
+import com.thesunnahrevival.sunnahassistant.recitation.toResult
 import com.thesunnahrevival.sunnahassistant.utilities.QuranPageProfile
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -82,6 +84,7 @@ class RecitationViewModel(
         val index: QuranIndex? = null,
         val selection: ListeningSelection? = null,
         val plan: ListeningPlan? = null,
+        val isRepeating: Boolean = false,
         val reciter: Reciter = Reciter.DEFAULT,
         val recitation: Recitation? = null,
         val words: QuranPageWords? = null,
@@ -276,6 +279,8 @@ class RecitationViewModel(
         }
     }
 
+    fun setRepeating(isRepeating: Boolean) = state.update { it.copy(isRepeating = isRepeating) }
+
     fun startReading() = start { words ->
         val firstWord = words.getWords(visiblePage).first().word
         val start = words.getRestOfSurah(firstWord.surahId, firstWord.ayahNumber)
@@ -288,7 +293,8 @@ class RecitationViewModel(
         val passages = index.splitBySurah(plan).map { (surahId, ayahIds) ->
             RecitationPassage(surahId, index.getPosition(ayahIds.first).number..index.getPosition(ayahIds.last).number)
         }
-        start { RecitationSetup(RecitationMode.HIFDH, passages) }
+        val isRepeating = state.value.isRepeating
+        start { RecitationSetup(RecitationMode.HIFDH, passages, isRepeating = isRepeating) }
     }
 
     /**
@@ -351,13 +357,13 @@ class RecitationViewModel(
     private fun showResult() {
         val progress = state.value.recitation?.progress?.value
         val previousResult = state.value.result
-        val isAnythingHeard = progress?.word != null
+        val isAnythingHeard = progress != null && (progress.word != null || progress.rounds.isNotEmpty())
         if (progress == null || !isAnythingHeard && previousResult == null || !state.value.pointsOutWords) {
             close()
             return
         }
         clipJob?.cancel()
-        val result = previousResult?.repeat(progress) ?: RecitationResult(progress)
+        val result = previousResult?.repeat(progress) ?: progress.toResult()
         state.update { it.copy(isFinished = true, result = result, clip = null) }
         showSheet(RecitationSheet.RESULT)
         viewModelScope.launch { loadWordTexts(result.marks + result.correctedMarks) }
@@ -395,6 +401,14 @@ class RecitationViewModel(
     fun goElsewhere() {
         state.value.recitation?.goElsewhere()
     }
+
+    /** The user went back on purpose. */
+    fun acceptGoingBack() {
+        state.value.recitation?.acceptGoingBack()
+    }
+
+    /** The same, afterwards. */
+    fun acceptDeparture(departure: Departure) = state.update { it.copy(result = it.result?.accept(departure)) }
 
     fun showHint() {
         state.value.recitation?.showHint()
@@ -519,6 +533,7 @@ class RecitationViewModel(
             surahs = state.index?.surahs.orEmpty(),
             selection = state.selection,
             selectedAyahCount = state.plan?.ayahCount ?: 0,
+            isRepeating = state.isRepeating,
             reciter = state.reciter
         )
         val recitation = state.recitation ?: return uiState
@@ -540,7 +555,9 @@ class RecitationViewModel(
                         ?.let { start -> LostPlace(elsewhere, progress.word?.ayahNumber, start) }
                 } else {
                     null
-                }
+                },
+                wentBack = progress.wentBack?.let { state.getDepartureToCheck(it) },
+                round = if (recitation.setup.isRepeating) progress.rounds.size + 1 else null
             ),
             pages = getPages(state, state.words, recitation.setup, progress, nextStart, marks),
             pageToShow = if (state.isFinished) null else (nextWord ?: progress.word)?.let(state.words::getPage),
@@ -554,9 +571,8 @@ class RecitationViewModel(
         return copy(
             ayahsToCheck = result.marks.groupBy { it.word.surahId to it.word.ayahNumber }.values
                 .mapNotNull { state.getAyahToCheck(it, words) },
-            departures = result.departures.mapNotNull { departure ->
-                state.getPlace(departure.to)?.let { DepartureToCheck(departure.from.ayahNumber, it) }
-            },
+            departures = result.departures.mapNotNull { state.getDepartureToCheck(it) },
+            roundCount = result.rounds.size,
             correctedWords = result.correctedMarks.mapNotNull { state.getWordToCheck(it, words) },
             playedWord = state.clip?.mark?.word
         )
@@ -608,6 +624,9 @@ class RecitationViewModel(
     private fun State.getPlace(word: QuranWord): RecitedPlace? =
         index?.let { RecitedPlace(it.getSurah(word.surahId), word.ayahNumber) }
 
+    private fun State.getDepartureToCheck(departure: Departure): DepartureToCheck? =
+        getPlace(departure.to)?.let { DepartureToCheck(departure, it) }
+
     private fun State.getAyahToCheck(marks: List<WordMark>, words: QuranPageWords): AyahToCheck? {
         val word = marks.first().word
         val isSkipped = marks.any { it.isWholeAyahs(words) }
@@ -639,7 +658,8 @@ class RecitationViewModel(
                 mark.isWholeAyahs(words) -> SkippedPart.Ayahs(mark.word.ayahNumber..mark.lastWord.ayahNumber)
                 markedWords.size > 1 -> SkippedPart.Words(markedWords.size)
                 else -> null
-            }
+            },
+            rounds = if (isFinished) result?.getRounds(mark).orEmpty() else emptyList()
         )
     }
 

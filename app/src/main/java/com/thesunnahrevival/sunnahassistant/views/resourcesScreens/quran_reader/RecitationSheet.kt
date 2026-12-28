@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.audio.ListeningSelection
+import com.thesunnahrevival.sunnahassistant.recitation.Departure
 import com.thesunnahrevival.sunnahassistant.recitation.EngineState
 import com.thesunnahrevival.sunnahassistant.recitation.QuranWord
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlert
@@ -81,11 +82,14 @@ internal class RecitationSheetActions(
     val onOpenSettings: () -> Unit,
     val onRead: () -> Unit,
     val onSelectionChange: (ListeningSelection) -> Unit,
+    val onRepeatingChange: (Boolean) -> Unit,
     val onStartHifdh: () -> Unit,
     val onOptionsChange: (RecitationOptions) -> Unit,
     val onHear: (word: QuranWord, isWholeAyah: Boolean) -> Unit,
     val onStopAudio: () -> Unit,
     val onAcceptWord: () -> Unit,
+    /** The user went back on purpose. */
+    val onAcceptDeparture: (Departure) -> Unit,
     val onWordClick: (QuranWord) -> Unit,
     /** The ayah of one word to check, or all when it is null. */
     val onRepeatAyahs: (word: QuranWord?) -> Unit,
@@ -281,8 +285,14 @@ private fun HifdhSetupSheet(uiState: RecitationUiState, actions: RecitationSheet
         fontSize = 18.sp,
         fontWeight = FontWeight.Medium
     )
-    BodyText(getAyahCount(uiState.selectedAyahCount), Modifier.padding(bottom = 16.dp))
-    PrimaryButton(stringResource(R.string.recite_hide_and_start), actions.onStartHifdh)
+    BodyText(getAyahCount(uiState.selectedAyahCount), Modifier.padding(bottom = 8.dp))
+    SettingsSwitchRow(
+        title = stringResource(R.string.recite_repeat_until_stopped),
+        subtitle = stringResource(R.string.recite_repeat_until_stopped_details),
+        checked = uiState.isRepeating,
+        onCheckedChange = actions.onRepeatingChange
+    )
+    PrimaryButton(stringResource(R.string.recite_hide_and_start), actions.onStartHifdh, Modifier.padding(top = 8.dp))
 }
 
 @Composable
