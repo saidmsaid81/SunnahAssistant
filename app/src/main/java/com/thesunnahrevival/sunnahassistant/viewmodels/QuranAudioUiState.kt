@@ -29,8 +29,6 @@ data class ListeningSetup(
 @Immutable
 data class AudioDownloadUiState(
     val status: Status = Status.NOT_SAVED,
-    val ayahCount: Int = 0,
-    val savedAyahCount: Int = 0,
     val megabytes: Int = 0,
     val percentage: Int = 0
 ) {

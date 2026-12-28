@@ -164,7 +164,7 @@ class Media3TrackPlayer(private val applicationContext: Context) : TrackPlayer {
 
 /**
  * What was streamed lately, so that repeating an ayah does not download it again. Quran Foundation
- * allows this for a week.
+ * allows this for a week. QuranEnc.com sets no limit.
  */
 @OptIn(UnstableApi::class)
 private class StreamCache(context: Context) {

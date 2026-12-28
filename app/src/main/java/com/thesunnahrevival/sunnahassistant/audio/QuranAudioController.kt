@@ -134,7 +134,7 @@ class QuranAudioController(
         when {
             !playback.track.isMeaning || playback.status == PlaybackStatus.FINISHED -> changeWhatFollows(changed)
             meaning != null -> startAt(changed)
-            else -> changed.sequence().after(changed.track)?.let { startAt(changed, it) } ?: finish()
+            else -> skipMeaning(changed)
         }
     }
 
@@ -191,8 +191,23 @@ class QuranAudioController(
             startAt(playback)
             return
         }
+        if (entry.track.isMeaning) {
+            skipMeaning(playback)
+            return
+        }
         val status = if (isOffline()) PlaybackStatus.OFFLINE else PlaybackStatus.FAILED
         _playback.value = playback.copy(status = status)
+    }
+
+    /** Without the meaning the user can still listen to the Quran, such as when only that is downloaded. */
+    private fun skipMeaning(playback: QuranPlayback) {
+        val track = playback.sequence().after(playback.track)
+        if (track != null) {
+            startAt(playback, track)
+        } else {
+            _playback.value = playback
+            finish()
+        }
     }
 
     private fun finish() {

@@ -697,6 +697,7 @@ internal fun QuranReaderDock(
             ) {
                 // The page number is in the middle. The next action takes all the room that is left.
                 val sideModifier = if (nextAction == null) Modifier.weight(1f) else Modifier
+                val centerModifier = if (nextAction == null) Modifier else Modifier.weight(1f)
                 Row(modifier = sideModifier, horizontalArrangement = Arrangement.SpaceEvenly) {
                     IconButton(
                         onClick = onBackClick,
@@ -736,9 +737,7 @@ internal fun QuranReaderDock(
 
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .then(if (nextAction != null) Modifier.weight(1f) else Modifier)
-                        .fillMaxHeight()
+                    modifier = centerModifier.fillMaxHeight()
                 ) {
                     if (nextAction != null) {
                         QuranNextActionPill(

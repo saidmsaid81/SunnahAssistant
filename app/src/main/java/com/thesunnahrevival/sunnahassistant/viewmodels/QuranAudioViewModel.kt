@@ -274,7 +274,7 @@ class QuranAudioViewModel(
 
 private const val KB_IN_MB = 1024
 
-/** Counts an ayah only once it is there from all the [sources]. */
+/** For the recordings of all the [sources] together. */
 private class DownloadCalculator(
     private val sources: List<AudioSource>,
     /** In KB, by the number of the file. */
@@ -285,15 +285,13 @@ private class DownloadCalculator(
 
     fun getDownload(ayahIdsBySurah: Map<Int, IntRange>): AudioDownloadUiState {
         val ayahIds = ayahIdsBySurah.values.flatten()
-        val savedCount = ayahIds.count { ayahId -> sources.all { ayahId in downloads.getSaved(it) } }
+        val isAllSaved = sources.all { downloads.getSaved(it).containsAll(ayahIds) }
         val size = sources.sumOf { getSize(it, ayahIds) }
         val savedSize = sources.sumOf { source ->
             getSize(source, ayahIds.filter(downloads.getSaved(source)::contains))
         }
         return AudioDownloadUiState(
-            status = getStatus(ayahIdsBySurah.keys, isAllSaved = savedCount == ayahIds.size, hasFiles = savedSize > 0),
-            ayahCount = ayahIds.size,
-            savedAyahCount = savedCount,
+            status = getStatus(ayahIdsBySurah.keys, isAllSaved, hasFiles = savedSize > 0),
             megabytes = toMegabytes(size),
             percentage = (100L * savedSize / size.coerceAtLeast(1)).toInt()
         )

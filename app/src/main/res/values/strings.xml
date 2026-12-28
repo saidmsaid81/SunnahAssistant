@@ -843,7 +843,7 @@
     <string name="audio_options">Listening options</string>
     <string name="audio_back_to_ayah">Back to ayah %d</string>
     <string name="audio_offline">No internet connection</string>
-    <string name="audio_failed">The recitation could not be played</string>
+    <string name="audio_failed">The audio could not be played</string>
     <string name="audio_finished">Finished</string>
     <string name="audio_play_again">Play again</string>
     <string name="audio_continue">Continue</string>
@@ -893,9 +893,9 @@
     <string name="audio_download_waiting">Waiting to download</string>
     <string name="audio_download_stopped">Download stopped</string>
     <string name="audio_downloaded_size">Downloaded · %d MB</string>
-    <string name="audio_partly_downloaded">%1$d of %2$d ayahs downloaded</string>
+    <string name="audio_partly_downloaded">%d%% downloaded</string>
     <string name="audio_total_downloaded">%1$s · %2$d MB on this phone</string>
     <string name="audio_downloads_note">Kept only inside the app. Delete them any time.</string>
     <string name="audio_recited_by">Recitation: %s</string>
-    <string name="downloading_quran_audio">Downloading Quran recitation</string>
+    <string name="downloading_quran_audio">Downloading Quran audio</string>
 </resources>

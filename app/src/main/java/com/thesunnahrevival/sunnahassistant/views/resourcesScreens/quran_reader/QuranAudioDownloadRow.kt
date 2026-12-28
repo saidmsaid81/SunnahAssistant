@@ -74,8 +74,7 @@ internal fun DownloadRow(
 @Composable
 private fun getDescription(download: AudioDownloadUiState): String = when (download.status) {
     Status.NOT_SAVED -> stringResource(R.string.audio_megabytes, download.megabytes)
-    Status.PARTLY_SAVED ->
-        stringResource(R.string.audio_partly_downloaded, download.savedAyahCount, download.ayahCount)
+    Status.PARTLY_SAVED -> stringResource(R.string.audio_partly_downloaded, download.percentage)
     Status.WAITING -> stringResource(R.string.audio_download_waiting)
     Status.RUNNING -> stringResource(R.string.audio_downloading_percent, download.percentage)
     Status.STOPPED -> stringResource(R.string.audio_download_stopped)

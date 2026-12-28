@@ -55,7 +55,7 @@ data class AudioTrack(
     val isMeaning: Boolean get() = part == Part.MEANING
 }
 
-/** Which recording follows which. The meaning comes once, after the repetitions of the ayah. */
+/** Which recording follows which. The meaning comes after every repetition of the ayah. */
 class TrackSequence(
     private val plan: ListeningPlan,
     private val repeats: RepeatOptions,
@@ -75,9 +75,10 @@ class TrackSequence(
 
     /** Null after the last one. */
     fun after(track: AudioTrack): AudioTrack? = when {
-        track.isBasmalah || track.isMeaning -> skipFrom(track)
-        track.repetition + 1 < repeats.ayahTimes -> track.copy(repetition = track.repetition + 1)
-        hasMeaning -> track.copy(part = AudioTrack.Part.MEANING)
+        track.isBasmalah -> skipFrom(track)
+        hasMeaning && !track.isMeaning -> track.copy(part = AudioTrack.Part.MEANING)
+        track.repetition + 1 < repeats.ayahTimes ->
+            track.copy(part = AudioTrack.Part.RECITATION, repetition = track.repetition + 1)
         else -> skipFrom(track)
     }
 
