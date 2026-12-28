@@ -100,8 +100,8 @@ fun SunnahAssistantAlertDialog(
 }
 
 /**
- * A sheet in its own window at the bottom of the screen, above the app bars. It cannot be dragged.
- * With [isCancelable] false, Back and taps outside do nothing.
+ * A sheet in its own window at the bottom of the screen, above the app bars. It closes when it is dragged
+ * down. With [isCancelable] false, dragging, Back and taps outside do nothing.
  */
 @Composable
 fun SunnahAssistantBottomSheet(
@@ -128,6 +128,7 @@ fun SunnahAssistantBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = hostWindow?.heightBelowStatusBar ?: Dp.Unspecified)
+                .then(if (isCancelable) Modifier.dragDownToDismiss(onDismissRequest) else Modifier)
                 .drawBehind {
                     // A dialog is as wide as the screen in whole dp, so this covers what is left.
                     val overhang = 1.dp.toPx()

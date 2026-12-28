@@ -831,7 +831,7 @@
     <string name="about_credit_quran_audio">تلاوات القرآن الكريم</string>
     <string name="listen_to_quran">استماع</string>
     <string name="basmalah">البسملة</string>
-    <string name="audio_source">المصدر: Quran Foundation</string>
+    <string name="audio_source">المصدر: %s</string>
     <string name="audio_play">تشغيل</string>
     <string name="audio_pause">إيقاف مؤقت</string>
     <string name="audio_previous_ayah">الآية السابقة</string>
@@ -850,7 +850,6 @@
     <string name="audio_meaning_after_ayah">المعنى بعد كل آية</string>
     <string name="audio_no_meaning">بدون</string>
     <string name="audio_meaning_by">المعنى: %s</string>
-    <string name="audio_source_quranenc">المصدر: QuranEnc.com</string>
     <string name="audio_reciter">القارئ</string>
     <string name="audio_what_to_play">ما تريد الاستماع إليه</string>
     <string name="audio_ayah_of_count">الآية %1$d من %2$d</string>
@@ -889,7 +888,13 @@
     <string name="audio_download_stopped">توقف التنزيل</string>
     <string name="audio_downloaded_size">تم التنزيل · %d م.ب</string>
     <string name="audio_partly_downloaded">تم تنزيل %d%%</string>
-    <string name="audio_total_downloaded">%1$s · %2$d م.ب على هذا الهاتف</string>
+    <string name="audio_total_downloaded">%d م.ب على هذا الهاتف</string>
+    <string name="audio_downloading">جارٍ التنزيل</string>
+    <string name="audio_nothing_downloaded">لم يتم تنزيل شيء بعد</string>
+    <string name="audio_on_this_phone">على هذا الهاتف</string>
+    <string name="audio_other_surahs">سور أخرى</string>
+    <string name="audio_delete_title">حذف التنزيلات؟</string>
+    <string name="audio_delete_message">%1$s · %2$d م.ب. يمكنك تنزيلها مرة أخرى في أي وقت.</string>
     <string name="audio_downloads_note">محفوظة داخل التطبيق فقط. يمكنك حذفها في أي وقت.</string>
     <string name="audio_recited_by">التلاوة: %s</string>
     <string name="downloading_quran_audio">جارٍ تنزيل صوتيات القرآن</string>

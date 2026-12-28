@@ -6,12 +6,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.audio.AudioSource
 import com.thesunnahrevival.sunnahassistant.audio.ListeningSelection
+import com.thesunnahrevival.sunnahassistant.audio.Reciter
+import com.thesunnahrevival.sunnahassistant.audio.SpokenTranslation
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Surah
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
+import com.thesunnahrevival.sunnahassistant.views.utilities.isArabic
 
 @Composable
 internal fun getSurahName(surah: Surah): String = surah.getLocalizedName(LocalContext.current.getLocale())
+
+@Composable
+internal fun getVoiceName(source: AudioSource): String = when (source) {
+    is Reciter -> source.getName(isArabic())
+    is SpokenTranslation -> stringResource(R.string.audio_meaning_by, source.languageName)
+}
 
 /** With the digits of the app's language, like the numbers in the strings. */
 @Composable

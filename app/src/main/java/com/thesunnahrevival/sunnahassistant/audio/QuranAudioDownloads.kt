@@ -29,6 +29,10 @@ data class AudioDownloadsState(
     val pending: List<AudioDownload> = emptyList(),
     val savedFiles: Map<AudioSource, Set<Int>> = emptyMap()
 ) {
+    /** Everyone with recordings that are on the phone or will be. */
+    val sources: Set<AudioSource>
+        get() = savedFiles.filterValues { it.isNotEmpty() }.keys + pending.map { it.source }
+
     fun getSaved(source: AudioSource): Set<Int> = savedFiles[source].orEmpty()
 
     fun getPending(source: AudioSource, surahId: Int): AudioDownload? =
@@ -124,16 +128,20 @@ class QuranAudioDownloads(
         missing.chunked(PARALLEL_DOWNLOADS).forEach { fileNumbers ->
             if (state.value.pending.none(download::isSameSurah)) return true
             val areSaved = coroutineScope {
-                fileNumbers.map { async { fetchFile(download.source, it, index) } }.awaitAll()
+                fileNumbers.map { async { fetchFile(download, it, index) } }.awaitAll()
             }
             if (areSaved.contains(false)) return false
         }
         return true
     }
 
-    private suspend fun fetchFile(source: AudioSource, fileNumber: Int, index: QuranIndex): Boolean {
+    private suspend fun fetchFile(download: AudioDownload, fileNumber: Int, index: QuranIndex): Boolean {
+        val source = download.source
         val isSaved = audioFiles.download(source, fileNumber, audioFiles.getUrl(source, fileNumber, index))
-        if (isSaved) {
+        if (isSaved && state.value.pending.none(download::isSameSurah)) {
+            // Cancelled or deleted in the meantime.
+            audioFiles.delete(source, listOf(fileNumber))
+        } else if (isSaved) {
             _state.update { state ->
                 state.copy(savedFiles = state.savedFiles + (source to state.getSaved(source) + fileNumber))
             }

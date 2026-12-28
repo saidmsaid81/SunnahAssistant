@@ -40,7 +40,9 @@ class QuranAudioViewModel(
         /** What will be played. Not used while the user listens. */
         val setup: ListeningSetup? = null,
         val index: QuranIndex? = null,
-        val sizes: Map<AudioSource, List<Int>> = emptyMap()
+        val sizes: Map<AudioSource, List<Int>> = emptyMap(),
+        /** Whose downloads are shown in [AudioSheet.SOURCE_DOWNLOADS]. */
+        val openSource: AudioSource? = null
     )
 
     private val sheetState = MutableStateFlow(SheetState())
@@ -84,7 +86,7 @@ class QuranAudioViewModel(
     private fun loadSizes() {
         val sources = setup?.sources ?: return
         viewModelScope.launch {
-            sources.filterNot { it in sheetState.value.sizes }.forEach { source ->
+            (sources + downloads.state.value.sources).filterNot { it in sheetState.value.sizes }.forEach { source ->
                 val sizes = audioFiles.getSizes(source)
                 sheetState.update { it.copy(sizes = it.sizes + (source to sizes)) }
             }
@@ -169,16 +171,26 @@ class QuranAudioViewModel(
         downloads.cancel(sources, ayahIdsBySurah.keys)
     }
 
-    fun downloadSurah(surahId: Int) = withSourcesAndIndex { sources, index ->
-        downloads.download(sources, mapOf(surahId to index.getAyahIds(surahId)))
+    fun openSourceDownloads(source: AudioSource) {
+        sheetState.update { it.copy(openSource = source) }
+        showSheet(AudioSheet.SOURCE_DOWNLOADS)
     }
 
-    fun cancelSurahDownload(surahId: Int) = withSourcesAndIndex { sources, _ ->
-        downloads.cancel(sources, setOf(surahId))
+    fun deleteSource(source: AudioSource) {
+        val index = sheetState.value.index ?: return
+        viewModelScope.launch { downloads.delete(source, 1..index.lastAyahId) }
     }
 
-    fun deleteSurah(surahId: Int) = withSourcesAndIndex { sources, index ->
-        viewModelScope.launch { sources.forEach { downloads.delete(it, index.getAyahIds(surahId)) } }
+    fun downloadSurah(surahId: Int) = withOpenSourceAndIndex { source, index ->
+        downloads.download(listOf(source), mapOf(surahId to index.getAyahIds(surahId)))
+    }
+
+    fun cancelSurahDownload(surahId: Int) = withOpenSourceAndIndex { source, _ ->
+        downloads.cancel(listOf(source), setOf(surahId))
+    }
+
+    fun deleteSurah(surahId: Int) = withOpenSourceAndIndex { source, index ->
+        viewModelScope.launch { downloads.delete(source, index.getAyahIds(surahId)) }
     }
 
     private fun withSelectedSurahs(action: (List<AudioSource>, Map<Int, IntRange>) -> Unit) {
@@ -187,10 +199,10 @@ class QuranAudioViewModel(
         action(setup.sources, index.splitBySurah(setup.plan))
     }
 
-    private fun withSourcesAndIndex(action: (List<AudioSource>, QuranIndex) -> Unit) {
-        val setup = setup ?: return
+    private fun withOpenSourceAndIndex(action: (AudioSource, QuranIndex) -> Unit) {
+        val source = sheetState.value.openSource ?: return
         val index = sheetState.value.index ?: return
-        action(setup.sources, index)
+        action(source, index)
     }
 
     /** A whole surah if [ayahId] is its first ayah. */
@@ -230,15 +242,45 @@ class QuranAudioViewModel(
         val index = state.index ?: return uiState
         if (state.sheet == null || setup == null || !state.sizes.keys.containsAll(setup.sources)) return uiState
 
-        val calculator = DownloadCalculator(setup.sources, state.sizes, downloads)
-        return uiState.copy(
-            selectionDownload = calculator.getDownload(index.splitBySurah(setup.plan)),
-            surahDownloads = if (state.sheet == AudioSheet.DOWNLOADS) {
-                index.surahs.map { calculator.getDownload(mapOf(it.id to index.getAyahIds(it.id))) }
-            } else {
-                emptyList()
-            },
-            savedMegabytes = calculator.savedMegabytes
+        val knownSources = state.sizes.keys
+        val withSizes = uiState.copy(
+            selectionDownload = DownloadCalculator(setup.sources, state.sizes, downloads)
+                .getDownload(index.splitBySurah(setup.plan)),
+            savedMegabytes = DownloadCalculator(knownSources, state.sizes, downloads).savedMegabytes
+        )
+        val openSource = state.openSource?.takeIf { it in knownSources }
+        return when {
+            state.sheet == AudioSheet.DOWNLOADS -> withSizes.copy(
+                sourceDownloads = (setup.sources + downloads.sources).distinct().filter { it in knownSources }
+                    .map { getSourceDownloads(it, state.sizes, downloads, index) }
+            )
+            state.sheet == AudioSheet.SOURCE_DOWNLOADS && openSource != null -> {
+                val calculator = DownloadCalculator(setOf(openSource), state.sizes, downloads)
+                withSizes.copy(
+                    openSource = getSourceDownloads(openSource, state.sizes, downloads, index),
+                    surahDownloads = index.surahs.map {
+                        calculator.getDownload(mapOf(it.id to index.getAyahIds(it.id)))
+                    }
+                )
+            }
+            else -> withSizes
+        }
+    }
+
+    private fun getSourceDownloads(
+        source: AudioSource,
+        sizes: Map<AudioSource, List<Int>>,
+        downloads: AudioDownloadsState,
+        index: QuranIndex
+    ): SourceDownloadsUiState {
+        val saved = downloads.getSaved(source)
+        return SourceDownloadsUiState(
+            source = source,
+            surahCount = index.surahs.count { surah -> index.getAyahIds(surah.id).any(saved::contains) },
+            megabytes = DownloadCalculator(setOf(source), sizes, downloads).savedMegabytes,
+            isDownloading = downloads.pending.any {
+                it.source == source && it.status != AudioDownload.Status.STOPPED
+            }
         )
     }
 
@@ -276,7 +318,7 @@ private const val KB_IN_MB = 1024
 
 /** For the recordings of all the [sources] together. */
 private class DownloadCalculator(
-    private val sources: List<AudioSource>,
+    private val sources: Collection<AudioSource>,
     /** In KB, by the number of the file. */
     private val sizes: Map<AudioSource, List<Int>>,
     private val downloads: AudioDownloadsState

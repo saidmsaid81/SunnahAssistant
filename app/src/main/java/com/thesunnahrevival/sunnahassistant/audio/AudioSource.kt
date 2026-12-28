@@ -1,5 +1,12 @@
 package com.thesunnahrevival.sunnahassistant.audio
 
+/** Who offers the recordings, to credit them. */
+enum class AudioProvider(val title: String, val link: String) {
+    QURAN_FOUNDATION("Quran Foundation", "https://quran.foundation"),
+    EVERY_AYAH("EveryAyah.com", "https://everyayah.com"),
+    QURANENC("QuranEnc.com", "https://quranenc.com")
+}
+
 /** Where recordings come from, with one file for each ayah. */
 sealed interface AudioSource {
 
@@ -7,6 +14,11 @@ sealed interface AudioSource {
     val code: Int
 
     val folder: String
+
+    val provider: AudioProvider
+
+    /** The page to credit. */
+    val link: String get() = provider.link
 
     /** Whether the basmalah is played before a surah. */
     val hasBasmalah: Boolean

@@ -11,7 +11,15 @@ import com.thesunnahrevival.sunnahassistant.audio.RepeatOptions
 import com.thesunnahrevival.sunnahassistant.audio.SpokenTranslation
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Surah
 
-enum class AudioSheet { OPTIONS, RECITERS, MEANINGS, SELECTION, DOWNLOADS }
+enum class AudioSheet {
+    OPTIONS, RECITERS, MEANINGS, SELECTION,
+
+    /** Everyone whose recordings are on the phone. */
+    DOWNLOADS,
+
+    /** The surahs of one of them. */
+    SOURCE_DOWNLOADS
+}
 
 @Immutable
 data class ListeningSetup(
@@ -35,6 +43,16 @@ data class AudioDownloadUiState(
     enum class Status { NOT_SAVED, PARTLY_SAVED, WAITING, RUNNING, STOPPED, SAVED }
 }
 
+/** All that is on the phone from one [source]. */
+@Immutable
+data class SourceDownloadsUiState(
+    val source: AudioSource,
+    /** Also counts the surahs that are only partly on the phone. */
+    val surahCount: Int,
+    val megabytes: Int,
+    val isDownloading: Boolean
+)
+
 @Immutable
 data class QuranAudioUiState(
     /** Null when the user is not listening. */
@@ -46,8 +64,13 @@ data class QuranAudioUiState(
     /** What can be played without internet. Only known in [AudioSheet.RECITERS] and [AudioSheet.MEANINGS]. */
     val savedSources: Set<AudioSource> = emptySet(),
     val selectionDownload: AudioDownloadUiState = AudioDownloadUiState(),
-    /** One for each of the [surahs], only in [AudioSheet.DOWNLOADS]. */
+    /** Only in [AudioSheet.DOWNLOADS]. The ones that are selected are always there. */
+    val sourceDownloads: List<SourceDownloadsUiState> = emptyList(),
+    /** Whose surahs are shown in [AudioSheet.SOURCE_DOWNLOADS]. */
+    val openSource: SourceDownloadsUiState? = null,
+    /** One for each of the [surahs], only in [AudioSheet.SOURCE_DOWNLOADS]. */
     val surahDownloads: List<AudioDownloadUiState> = emptyList(),
+    /** From everyone. */
     val savedMegabytes: Int = 0,
     /** What can be played after everything has been played. Null at the end of the Quran. */
     val whatFollows: AyahPosition? = null

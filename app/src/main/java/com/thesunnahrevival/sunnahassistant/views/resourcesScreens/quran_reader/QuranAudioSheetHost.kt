@@ -34,6 +34,8 @@ fun QuranAudioSheetHost(
             onSelectionChange = viewModel::setSelection,
             onDownloadSelection = viewModel::downloadSelection,
             onCancelSelectionDownload = viewModel::cancelSelectionDownload,
+            onOpenSourceDownloads = viewModel::openSourceDownloads,
+            onDeleteSource = viewModel::deleteSource,
             onDownloadSurah = viewModel::downloadSurah,
             onCancelSurahDownload = viewModel::cancelSurahDownload,
             onDeleteSurah = viewModel::deleteSurah,

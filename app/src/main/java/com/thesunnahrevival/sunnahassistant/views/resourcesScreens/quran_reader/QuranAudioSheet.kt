@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Divider
@@ -29,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -43,13 +42,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.audio.AudioProvider
 import com.thesunnahrevival.sunnahassistant.audio.AudioSource
 import com.thesunnahrevival.sunnahassistant.audio.ListeningSelection
 import com.thesunnahrevival.sunnahassistant.audio.Reciter
 import com.thesunnahrevival.sunnahassistant.audio.RepeatOptions
 import com.thesunnahrevival.sunnahassistant.audio.SpokenTranslation
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
-import com.thesunnahrevival.sunnahassistant.utilities.QURAN_FOUNDATION_LINK
 import com.thesunnahrevival.sunnahassistant.viewmodels.AudioSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.ListeningSetup
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranAudioUiState
@@ -73,6 +72,8 @@ internal class QuranAudioSheetActions(
     val onSelectionChange: (ListeningSelection) -> Unit,
     val onDownloadSelection: () -> Unit,
     val onCancelSelectionDownload: () -> Unit,
+    val onOpenSourceDownloads: (AudioSource) -> Unit,
+    val onDeleteSource: (AudioSource) -> Unit,
     val onDownloadSurah: (surahId: Int) -> Unit,
     val onCancelSurahDownload: (surahId: Int) -> Unit,
     val onDeleteSurah: (surahId: Int) -> Unit,
@@ -88,7 +89,11 @@ internal fun QuranAudioSheet(uiState: QuranAudioUiState, currentPage: Int, actio
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     SunnahAssistantBottomSheet(onDismissRequest = { actions.onSheetChange(null) }) {
         val showOptions = { actions.onSheetChange(AudioSheet.OPTIONS) }
-        BackHandler(enabled = sheet != AudioSheet.OPTIONS, onBack = showOptions)
+        val showDownloads = { actions.onSheetChange(AudioSheet.DOWNLOADS) }
+        BackHandler(
+            enabled = sheet != AudioSheet.OPTIONS,
+            onBack = if (sheet == AudioSheet.SOURCE_DOWNLOADS) showDownloads else showOptions
+        )
         val listModifier = Modifier.fillMaxHeight(if (isLandscape) 1f else LIST_HEIGHT_FRACTION)
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -102,7 +107,9 @@ internal fun QuranAudioSheet(uiState: QuranAudioUiState, currentPage: Int, actio
                 AudioSheet.OPTIONS -> OptionsSheet(uiState, setup, actions)
                 AudioSheet.RECITERS -> RecitersSheet(setup, uiState.savedSources, showOptions, actions)
                 AudioSheet.MEANINGS -> MeaningsSheet(setup, uiState.savedSources, showOptions, actions)
-                AudioSheet.DOWNLOADS -> DownloadsSheet(uiState, setup, showOptions, actions, listModifier)
+                AudioSheet.DOWNLOADS -> DownloadsSheet(uiState, showOptions, actions)
+                AudioSheet.SOURCE_DOWNLOADS ->
+                    SourceDownloadsSheet(uiState, showDownloads, actions, listModifier)
                 AudioSheet.SELECTION -> QuranAudioSelectionSheet(
                     selection = setup.selection,
                     surahs = uiState.surahs,
@@ -188,9 +195,11 @@ private fun RecitersSheet(
     AudioSheetHeader(stringResource(R.string.audio_reciter), onBackClick = onBackClick)
     val downloaded = stringResource(R.string.audio_downloaded)
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-        Reciter.entries.forEach { reciter ->
+        val isArabic = isArabic()
+        val reciters = remember(isArabic) { Reciter.entries.sortedBy { it.getName(isArabic) } }
+        reciters.forEach { reciter ->
             SettingsRadioOptionRow(
-                label = reciter.getName(isArabic()),
+                label = reciter.getName(isArabic),
                 description = if (reciter in savedSources) downloaded else null,
                 selected = reciter == setup.reciter,
                 onClick = { actions.onReciterSelected(reciter) }
@@ -208,7 +217,7 @@ private fun MeaningsSheet(
 ) {
     AudioSheetHeader(
         title = stringResource(R.string.audio_meaning_after_ayah),
-        subtitle = stringResource(R.string.audio_source_quranenc),
+        subtitle = stringResource(R.string.audio_source, AudioProvider.QURANENC.title),
         onBackClick = onBackClick
     )
     val downloaded = stringResource(R.string.audio_downloaded)
@@ -227,41 +236,6 @@ private fun MeaningsSheet(
             )
         }
     }
-}
-
-@Composable
-private fun DownloadsSheet(
-    uiState: QuranAudioUiState,
-    setup: ListeningSetup,
-    onBackClick: () -> Unit,
-    actions: QuranAudioSheetActions,
-    modifier: Modifier
-) = Column(modifier = modifier) {
-    AudioSheetHeader(
-        title = stringResource(R.string.audio_downloads),
-        subtitle = stringResource(
-            R.string.audio_total_downloaded, getSourceNames(setup), uiState.savedMegabytes
-        ),
-        onBackClick = onBackClick
-    )
-    LazyColumn(modifier = Modifier.weight(1f)) {
-        items(uiState.surahs.zip(uiState.surahDownloads), key = { (surah, _) -> surah.id }) { (surah, download) ->
-            DownloadRow(
-                title = "${formatNumber(surah.id)}. ${getSurahName(surah)}",
-                download = download,
-                onDownload = { actions.onDownloadSurah(surah.id) },
-                onCancel = { actions.onCancelSurahDownload(surah.id) },
-                onDelete = { actions.onDeleteSurah(surah.id) }
-            )
-        }
-    }
-    Text(
-        text = stringResource(R.string.audio_downloads_note),
-        color = MaterialTheme.extendedColors.textSecondary,
-        fontSize = 12.sp,
-        modifier = Modifier.padding(top = 10.dp)
-    )
-    SourceCredits(setup, actions.onLinkClick)
 }
 
 @Composable
@@ -372,20 +346,16 @@ internal fun StepButton(icon: ImageVector, label: Int, enabled: Boolean, onClick
 }
 
 @Composable
-private fun getSourceNames(setup: ListeningSetup): String =
-    listOfNotNull(setup.reciter.getName(isArabic()), setup.meaning?.languageName).joinToString(" + ")
-
-@Composable
 private fun SourceCredits(setup: ListeningSetup, onLinkClick: (String) -> Unit) = Column {
     Credit(
         text = stringResource(R.string.audio_recited_by, setup.reciter.getName(isArabic())),
-        source = stringResource(R.string.audio_source),
-        onClick = { onLinkClick(QURAN_FOUNDATION_LINK) }
+        source = stringResource(R.string.audio_source, setup.reciter.provider.title),
+        onClick = { onLinkClick(setup.reciter.link) }
     )
     setup.meaning?.let { meaning ->
         Credit(
             text = stringResource(R.string.audio_meaning_by, meaning.credit),
-            source = stringResource(R.string.audio_source_quranenc),
+            source = stringResource(R.string.audio_source, meaning.provider.title),
             onClick = { onLinkClick(meaning.link) }
         )
     }

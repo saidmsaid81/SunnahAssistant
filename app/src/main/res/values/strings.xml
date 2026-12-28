@@ -834,7 +834,7 @@
     <string name="about_credit_quran_audio">Quran Recitations</string>
     <string name="listen_to_quran">Listen</string>
     <string name="basmalah">Basmalah</string>
-    <string name="audio_source">Source: Quran Foundation</string>
+    <string name="audio_source">Source: %s</string>
     <string name="audio_play">Play</string>
     <string name="audio_pause">Pause</string>
     <string name="audio_previous_ayah">Previous ayah</string>
@@ -853,7 +853,6 @@
     <string name="audio_meaning_after_ayah">Meaning after each ayah</string>
     <string name="audio_no_meaning">Off</string>
     <string name="audio_meaning_by">Meaning: %s</string>
-    <string name="audio_source_quranenc">Source: QuranEnc.com</string>
     <string name="audio_reciter">Reciter</string>
     <string name="audio_what_to_play">What to play</string>
     <string name="audio_ayah_of_count">Ayah %1$d of %2$d</string>
@@ -894,7 +893,13 @@
     <string name="audio_download_stopped">Download stopped</string>
     <string name="audio_downloaded_size">Downloaded · %d MB</string>
     <string name="audio_partly_downloaded">%d%% downloaded</string>
-    <string name="audio_total_downloaded">%1$s · %2$d MB on this phone</string>
+    <string name="audio_total_downloaded">%d MB on this phone</string>
+    <string name="audio_downloading">Downloading</string>
+    <string name="audio_nothing_downloaded">Nothing downloaded yet</string>
+    <string name="audio_on_this_phone">On this phone</string>
+    <string name="audio_other_surahs">Other surahs</string>
+    <string name="audio_delete_title">Delete downloads?</string>
+    <string name="audio_delete_message">%1$s · %2$d MB. You can download them again any time.</string>
     <string name="audio_downloads_note">Kept only inside the app. Delete them any time.</string>
     <string name="audio_recited_by">Recitation: %s</string>
     <string name="downloading_quran_audio">Downloading Quran audio</string>

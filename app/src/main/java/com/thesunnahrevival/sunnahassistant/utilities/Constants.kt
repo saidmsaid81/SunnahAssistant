@@ -45,7 +45,6 @@ const val LOW_PRIORITY_MAINTENANCE_NOTIFICATION_CHANNEL_ID = "Low Priority Maint
 
 const val TEXT_COLOR = "text_color"
 
-const val QURAN_FOUNDATION_LINK = "https://quran.foundation"
 
 const val THE_SUNNAH_REVIVAL_RSS_FEED = "https://thesunnahrevival.com/category/daily-hadith/feed"
 

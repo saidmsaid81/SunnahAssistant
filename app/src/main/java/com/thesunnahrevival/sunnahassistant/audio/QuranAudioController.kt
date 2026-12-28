@@ -17,6 +17,10 @@ data class QuranPlayback(
     val position: AyahPosition,
     val status: PlaybackStatus
 ) {
+    /** Who is heard now. */
+    val source: AudioSource
+        get() = meaning?.takeIf { track.isMeaning } ?: reciter
+
     /** Also while it loads. */
     val isPlaying: Boolean
         get() = status == PlaybackStatus.LOADING || status == PlaybackStatus.PLAYING
