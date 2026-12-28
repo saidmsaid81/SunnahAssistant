@@ -18,6 +18,9 @@ interface RecitationEngine {
      */
     suspend fun start(passage: RecitationPassage, checks: RecitationChecks, checksStarts: Boolean): EngineSession
 
+    /** The same for finding out where in the Quran someone recites. It has no [EngineEvent.Doubt]. */
+    suspend fun startSearch(): EngineSession
+
     /** Frees the memory. */
     fun release()
 }

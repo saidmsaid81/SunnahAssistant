@@ -81,7 +81,9 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
                 quranSession = app.quranSession,
                 viewModel = injectedViewModel(),
                 downloadFileViewModel = injectedViewModel(),
+                findAyahViewModel = injectedViewModel(),
                 onNavigate = navigator::open,
+                onOpenWebView = { link -> navigator.openWebView(link) },
                 onOpenAdhkaarChapter = { chapterId -> navigator.openAdhkaarReader(chapterId) }
             )
         }

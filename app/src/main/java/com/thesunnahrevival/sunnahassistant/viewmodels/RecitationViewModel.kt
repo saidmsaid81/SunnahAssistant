@@ -71,7 +71,7 @@ class RecitationViewModel(
     private val audioFiles: QuranAudioFiles,
     private val audioController: QuranAudioController,
     private val flagRepository: FlagRepository
-) : ViewModel() {
+) : ViewModel(), RecitationSetupHandler {
 
     private data class Clip(val mark: WordMark, val isWholeAyah: Boolean)
 
@@ -228,18 +228,17 @@ class RecitationViewModel(
 
     fun goBack() = showSheet(state.value.previousSheet)
 
-    fun closeSheet() {
+    override fun closeSheet() {
         pendingStart = null
         if (state.value.isFinished) close() else showSheet(null)
     }
 
-    /** Downloads what is missing, and then loads it. */
-    fun prepare() {
+    override fun prepare() {
         showSheet(RecitationSheet.PREPARING)
         viewModelScope.launch { if (download.isDone()) engine.prepare() else download.start() }
     }
 
-    fun cancelDownload() {
+    override fun cancelDownload() {
         download.cancel()
         closeSheet()
     }
@@ -261,13 +260,12 @@ class RecitationViewModel(
         if (start != null) start() else showSheet(getSheetWhenReady())
     }
 
-    fun onMicrophoneAnswer(isBlocked: Boolean) {
+    override fun onMicrophoneAnswer(isBlocked: Boolean) {
         state.update { it.copy(isMicrophoneBlocked = isBlocked && !microphone.isAllowed) }
         checkMicrophone()
     }
 
-    /** The user may have allowed it in the settings of Android. */
-    fun checkMicrophone() {
+    override fun checkMicrophone() {
         if (state.value.sheet == RecitationSheet.MICROPHONE && microphone.isAllowed) showSheet(RecitationSheet.MODES)
     }
 
@@ -376,8 +374,7 @@ class RecitationViewModel(
         state.update { if (it.isReciting) it.copy(isPaused = true, clip = null) else it.copy(clip = null) }
     }
 
-    /** The microphone is never on when the app is not visible. */
-    fun setVisible(isVisible: Boolean) {
+    override fun setVisible(isVisible: Boolean) {
         if (!isVisible) pause()
         state.update { it.copy(isVisible = isVisible) }
     }
@@ -483,9 +480,7 @@ class RecitationViewModel(
 
     private suspend fun getAyahSource(surahId: Int, ayahNumber: Int): String {
         val index = audioRepository.getIndex()
-        val ayahId = index.getAyahId(surahId, ayahNumber)
-        val reciter = state.value.reciter
-        return audioFiles.getSavedFile(reciter, ayahId) ?: audioFiles.getUrl(reciter, ayahId, index)
+        return audioFiles.getSource(state.value.reciter, index.getAyahId(surahId, ayahNumber), index)
     }
 
     fun setOptions(options: RecitationOptions) {

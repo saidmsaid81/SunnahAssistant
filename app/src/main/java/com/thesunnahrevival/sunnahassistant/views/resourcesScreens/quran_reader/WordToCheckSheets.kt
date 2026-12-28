@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -122,7 +123,7 @@ internal fun WordToCheckSheet(uiState: RecitationUiState, actions: RecitationShe
             onHear = { actions.onHear(word.word, false) },
             onStop = actions.onStopAudio
         )
-        WordCredit(actions.onLinkClick)
+        WordCredit(actions.setup.onLinkClick)
     }
     HearButton(
         label = if (isManyAyahs) R.string.recite_hear_ayahs else R.string.recite_hear_ayah,
@@ -130,7 +131,7 @@ internal fun WordToCheckSheet(uiState: RecitationUiState, actions: RecitationShe
         onHear = { actions.onHear(word.word, true) },
         onStop = actions.onStopAudio
     )
-    AyahCredit(uiState.reciter, actions.onLinkClick)
+    AyahCredit(uiState.reciter, actions.setup.onLinkClick)
     LinkButton(
         text = stringResource(if (word.skipped == null) R.string.recite_was_correct else R.string.recite_was_recited),
         onClick = actions.onAcceptWord,
@@ -175,7 +176,7 @@ internal fun RecitationResultSheet(uiState: RecitationUiState, actions: Recitati
     uiState.departures.forEach { DepartureRow(it, actions.onAcceptDeparture) }
     CorrectedWords(uiState.correctedWords)
     if (hasWords) {
-        ListCredits(uiState, actions.onLinkClick)
+        ListCredits(uiState, actions.setup.onLinkClick)
         PrimaryButton(
             text = stringResource(R.string.recite_repeat_all),
             onClick = { actions.onRepeatAyahs(null) },
@@ -219,7 +220,7 @@ private fun WordCredit(onLinkClick: (String) -> Unit) = Credit(
 )
 
 @Composable
-private fun AyahCredit(reciter: Reciter, onLinkClick: (String) -> Unit) = Credit(
+internal fun AyahCredit(reciter: Reciter, onLinkClick: (String) -> Unit) = Credit(
     text = stringResource(R.string.audio_recited_by, reciter.getName(isArabic())),
     source = stringResource(R.string.audio_source, reciter.provider.title),
     onClick = { onLinkClick(reciter.link) }
@@ -253,13 +254,17 @@ private fun AyahToCheck(ayah: AyahToCheck, playedWord: QuranWord?, actions: Reci
 }
 
 @Composable
-private fun RepeatButton(onClick: () -> Unit) = TextButton(
+private fun RepeatButton(onClick: () -> Unit) = HeaderButton(R.string.recite_repeat, Icons.Filled.Replay, onClick)
+
+/** Next to the title of what it is for. */
+@Composable
+internal fun HeaderButton(label: Int, icon: ImageVector, onClick: () -> Unit) = TextButton(
     onClick = onClick,
     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.extendedColors.brand),
     modifier = Modifier.heightIn(min = 48.dp)
 ) {
-    Icon(Icons.Filled.Replay, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp))
-    Text(stringResource(R.string.recite_repeat), fontWeight = FontWeight.Medium)
+    Icon(icon, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp))
+    Text(stringResource(label), fontWeight = FontWeight.Medium)
 }
 
 /** The words to check have the same dots below them as on the page. */
@@ -470,7 +475,7 @@ private val ShortVowel.title: Int
     }
 
 @Composable
-private fun QuranText(
+internal fun QuranText(
     text: String,
     fontSize: TextUnit,
     textAlign: TextAlign,

@@ -111,6 +111,12 @@ class TilawaRecitationEngine(
         )
     }
 
+    override suspend fun startSearch(): EngineSession = mutex.withLock {
+        val tilawa = checkNotNull(tilawa) { "The engine is not loaded" }
+        val session = withContext(NonCancellable) { runTilawa { tilawa.startFreeRecitation() } }
+        TilawaEngineSession(session, checkNotNull(letters) { "The letters are not loaded" })
+    }
+
     private fun readLetters() =
         QuranLetters(applicationContext.assets.open(LETTERS_ASSET).use { it.readBytes() }.decodeToString())
 
@@ -173,8 +179,8 @@ private class TilawaEngineSession(
     private val session: TilawaSession,
     private val letters: QuranLetters,
     /** Null when similar letters are not checked. */
-    private val letterCheck: LetterCheck?,
-    private val startCheck: AyahStartCheck?
+    private val letterCheck: LetterCheck? = null,
+    private val startCheck: AyahStartCheck? = null
 ) : EngineSession {
 
     private var startedAt: TimeSource.Monotonic.ValueTimeMark? = null

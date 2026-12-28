@@ -1023,6 +1023,27 @@
         <item quantity="one">You may have skipped %d word</item>
         <item quantity="other">You may have skipped %d words</item>
     </plurals>
+    <string name="find_ayah">Find an ayah</string>
+    <string name="find_ayah_details">Recite or play a few words, and see where they are.</string>
+    <string name="find_ayah_limits">It can find the wrong ayah, above all when others are talking. It only finds the place, and does not say if the recitation was correct.</string>
+    <string name="find_ayah_listening">Listening…</string>
+    <string name="find_ayah_listening_details">Recite a few words, or hold the phone near the recitation.</string>
+    <string name="find_ayah_likely">It may be this one</string>
+    <string name="find_ayah_possible">It could be one of these</string>
+    <string name="find_ayah_possible_details">Go on, or tap the right one.</string>
+    <string name="find_ayah_same_text">This ayah is in several places</string>
+    <string name="find_ayah_same_text_details">Recite the next one to find which, or tap the right one.</string>
+    <string name="find_ayah_not_found">Not found yet</string>
+    <string name="find_ayah_not_found_details">Try a few more words, closer to the phone.</string>
+    <string name="find_ayah_failed">It can no longer listen. Please search again.</string>
+    <string name="find_ayah_open_page">Open the page</string>
+    <string name="find_ayah_open_translation">Read the translation</string>
+    <string name="find_ayah_again">Search again</string>
+    <string name="find_ayah_microphone_off">The microphone is off</string>
+    <plurals name="find_ayah_other_places">
+        <item quantity="one">and %d more place</item>
+        <item quantity="other">and %d more places</item>
+    </plurals>
     <string name="recite_engine_credit">Following your recitation, on your phone</string>
     <string name="about_credit_word_recordings">Recording of Each Word</string>
     <string name="about_credit_recited_text">Quran Text to Follow Your Recitation</string>

@@ -1030,6 +1030,31 @@
         <item quantity="many">ربما تخطيت %d كلمة</item>
         <item quantity="other">ربما تخطيت %d كلمة</item>
     </plurals>
+    <string name="find_ayah">ابحث عن آية</string>
+    <string name="find_ayah_details">اقرأ بضع كلمات أو شغّل تلاوة، لتعرف موضعها.</string>
+    <string name="find_ayah_limits">قد يجد آية غير المقصودة، خاصةً إذا كان هناك من يتحدث. يحدد الموضع فقط، ولا يبيّن إن كانت القراءة صحيحة.</string>
+    <string name="find_ayah_listening">جارٍ الاستماع…</string>
+    <string name="find_ayah_listening_details">اقرأ بضع كلمات، أو قرّب الهاتف من التلاوة.</string>
+    <string name="find_ayah_likely">قد تكون هذه الآية</string>
+    <string name="find_ayah_possible">قد تكون إحدى هذه الآيات</string>
+    <string name="find_ayah_possible_details">تابع القراءة، أو اضغط على الآية الصحيحة.</string>
+    <string name="find_ayah_same_text">هذه الآية في عدة مواضع</string>
+    <string name="find_ayah_same_text_details">اقرأ الآية التالية لتحديد الموضع، أو اضغط على الموضع الصحيح.</string>
+    <string name="find_ayah_not_found">لم يُعثر عليها بعد</string>
+    <string name="find_ayah_not_found_details">جرّب بضع كلمات أخرى، أقرب إلى الهاتف.</string>
+    <string name="find_ayah_failed">تعذّرت متابعة الاستماع. يُرجى البحث من جديد.</string>
+    <string name="find_ayah_open_page">فتح الصفحة</string>
+    <string name="find_ayah_open_translation">قراءة الترجمة</string>
+    <string name="find_ayah_again">بحث جديد</string>
+    <string name="find_ayah_microphone_off">الميكروفون مغلق</string>
+    <plurals name="find_ayah_other_places">
+        <item quantity="zero">وفي %d موضع آخر</item>
+        <item quantity="one">وفي موضع آخر</item>
+        <item quantity="two">وفي موضعين آخرين</item>
+        <item quantity="few">وفي %d مواضع أخرى</item>
+        <item quantity="many">وفي %d موضعًا آخر</item>
+        <item quantity="other">وفي %d موضع آخر</item>
+    </plurals>
     <string name="recite_engine_credit">متابعة قراءتك على هاتفك</string>
     <string name="about_credit_word_recordings">تسجيل كل كلمة</string>
     <string name="about_credit_recited_text">نص القرآن لمتابعة قراءتك</string>

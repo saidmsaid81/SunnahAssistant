@@ -38,6 +38,7 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepositor
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoTemplateRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.TrainingInfoRepository
+import com.thesunnahrevival.sunnahassistant.recitation.AyahFinder
 import com.thesunnahrevival.sunnahassistant.recitation.DefaultQuranWordRepository
 import com.thesunnahrevival.sunnahassistant.recitation.Microphone
 import com.thesunnahrevival.sunnahassistant.recitation.PhoneMicrophone
@@ -69,6 +70,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.CategoriesViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DailyHadithViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DefaultQuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.FindAyahViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.HabitsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.MalformedToDosViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.PageTranslationViewModel
@@ -196,6 +198,7 @@ private fun recitationModule(applicationContext: Context) = module {
         )
     }
     single<Microphone> { PhoneMicrophone(applicationContext, get()) }
+    singleOf(::AyahFinder)
     single<RecitationAlerter> { PhoneRecitationAlerter(applicationContext) }
     single<ClipPlayer> { Media3ClipPlayer(applicationContext) }
     single<QuranWordRepository> { DefaultQuranWordRepository(applicationContext, get()) }
@@ -236,6 +239,7 @@ private val viewModelModule = module {
     factoryOf(::CategoriesViewModel)
     factoryOf(::DailyHadithViewModel)
     factoryOf(::DownloadFileViewModel)
+    factoryOf(::FindAyahViewModel)
     factoryOf(::HabitsViewModel)
     factoryOf(::MalformedToDosViewModel)
     factoryOf(::PageTranslationViewModel)
