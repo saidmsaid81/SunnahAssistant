@@ -96,6 +96,7 @@ class TilawaRecitationEngine(
         return TilawaOptions(
             // Tilawa would otherwise count how often it is used.
             telemetry = false,
+            assetBase = DOWNLOAD_URL,
             onProgress = { (file, loaded, total) ->
                 // Tilawa would otherwise finish the file.
                 job.ensureActive()
@@ -157,6 +158,9 @@ class TilawaRecitationEngine(
         const val NAME = "Tilawa"
         const val LINK = "https://tilawa.dev"
 
+        /** Our own copy, because the server of Tilawa is slow. Tilawa checks that each file is the original. */
+        private const val DOWNLOAD_URL =
+            "https://raw.githubusercontent.com/saidmsaid81/Sunnah-Assistant-Resources/main/tilawa/v6/"
         private const val DOWNLOAD_BYTES = 41_700_000L
         private const val HARAKAT = "short_vowel"
         private val SIMILAR_LETTERS = listOf(
