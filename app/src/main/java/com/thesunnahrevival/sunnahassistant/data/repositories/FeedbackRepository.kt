@@ -46,6 +46,9 @@ private const val MAX_ENTRIES_AT_ONCE = 10
 const val MAX_FEEDBACK_LENGTH = 4000
 private const val MAX_PASSAGE_LENGTH = 12000
 
+private const val TYPE_ANSWER = "answer"
+private const val TYPE_VOTE = "vote"
+
 /** The backend will never accept these entries: not valid, or too large. */
 private val REFUSED_FOR_GOOD = setOf(400, 413)
 
@@ -134,7 +137,7 @@ class DefaultFeedbackRepository(
     override fun sendAnswer(question: FeedbackQuestion, isGood: Boolean) = send(
         FeedbackEntry(
             id = createId(),
-            type = "answer",
+            type = TYPE_ANSWER,
             question = question.code,
             answer = if (isGood) "good" else "bad"
         )
@@ -143,7 +146,7 @@ class DefaultFeedbackRepository(
     override fun sendVote(ideas: List<FeedbackIdea>, shownIdeas: List<FeedbackIdea>) = send(
         FeedbackEntry(
             id = createId(),
-            type = "vote",
+            type = TYPE_VOTE,
             source = if (shownIdeas.isEmpty()) "list" else "card",
             ideas = ideas.map { it.code },
             shown = shownIdeas.map { it.code }
@@ -163,20 +166,30 @@ class DefaultFeedbackRepository(
 
     override suspend fun sendUnsentEntries(): Boolean {
         while (true) {
-            val entries = parseEntries(dataStore.data.first()[UNSENT_ENTRIES]).take(MAX_ENTRIES_AT_ONCE)
-            if (entries.isEmpty()) return true
-            if (!trySend(entries)) return false
+            val unsentEntries = parseEntries(dataStore.data.first()[UNSENT_ENTRIES])
+            val type = unsentEntries.firstOrNull()?.type ?: return true
+            // One type at a time, because each comes with different details.
+            val entries = unsentEntries.filter { it.type == type }.take(MAX_ENTRIES_AT_ONCE)
+            if (!trySend(type, entries)) return false
             val sentIds = entries.map { it.id }.toSet()
             updateUnsentEntries { unsent -> unsent.filter { it.id !in sentIds } }
         }
     }
 
     /** Returns true if [entries] do not have to be sent again. */
-    private suspend fun trySend(entries: List<FeedbackEntry>): Boolean = try {
-        val response = api.send(createBatch(getInstallId(), entries))
+    private suspend fun trySend(type: String, entries: List<FeedbackEntry>): Boolean = try {
+        val response = api.send(createBatch(getInstallId(), entries).withDetailsFor(type))
         response.isSuccessful || response.code() in REFUSED_FOR_GOOD
     } catch (_: IOException) {
         false
+    }
+
+    /** A tap on a card only comes with what it needs, because the card does not say what is sent. */
+    private fun FeedbackBatch.withDetailsFor(type: String): FeedbackBatch = when (type) {
+        TYPE_ANSWER -> copy(installId = null, androidVersion = null, device = null)
+        // The code stays, so that a new vote replaces the last one.
+        TYPE_VOTE -> copy(androidVersion = null, device = null)
+        else -> this
     }
 
     override suspend fun refreshIdeas() {

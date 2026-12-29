@@ -76,12 +76,12 @@ data class FeedbackEntry(
     val shown: List<String>? = null
 )
 
-/** Everything that is sent, with what helps to understand it. */
+/** Everything that is sent, with what helps to understand it. What is null is not sent. */
 data class FeedbackBatch(
-    val installId: String,
+    val installId: String?,
     val appVersion: String,
-    val androidVersion: String,
-    val device: String,
+    val androidVersion: String?,
+    val device: String?,
     val language: String,
     val isTest: Boolean,
     val entries: List<FeedbackEntry>
