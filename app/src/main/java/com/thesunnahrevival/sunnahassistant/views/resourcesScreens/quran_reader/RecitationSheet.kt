@@ -1,5 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
 
+import androidx.annotation.StringRes
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -46,10 +47,10 @@ import com.thesunnahrevival.sunnahassistant.recitation.Departure
 import com.thesunnahrevival.sunnahassistant.recitation.QuranWord
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlert
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationChecks
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationOptions
 import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationDebugState
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.viewmodels.AudioSheet
-import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationOptions
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationUiState
 import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
@@ -265,7 +266,7 @@ private fun PillRow(title: String, modifier: Modifier = Modifier, pills: @Compos
 
 /** With a tick, because more than one can be on. */
 @Composable
-private fun CheckPill(label: Int, isChecked: Boolean, onCheckedChange: (Boolean) -> Unit) = Pill(
+private fun CheckPill(@StringRes label: Int, isChecked: Boolean, onCheckedChange: (Boolean) -> Unit) = Pill(
     stringResource(label), isChecked,
     Modifier.toggleable(value = isChecked, role = Role.Checkbox, onValueChange = onCheckedChange),
     hasTick = isChecked

@@ -1,5 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,8 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.recitation.EngineState
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownloadState
-import com.thesunnahrevival.sunnahassistant.recitation.TilawaDownload
-import com.thesunnahrevival.sunnahassistant.recitation.TilawaRecitationEngine
+import com.thesunnahrevival.sunnahassistant.recitation.EngineInfo
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
 import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
@@ -49,15 +49,15 @@ internal class RecitationSetupActions(
 
 @Composable
 internal fun IntroSheet(
-    title: Int,
-    summary: Int,
+    @StringRes title: Int,
+    @StringRes summary: Int,
     actions: RecitationSetupActions,
-    limits: Int = R.string.recite_limits_details
+    @StringRes limits: Int = R.string.recite_limits_details
 ) = ScrollingColumn {
     ExperimentalHeader(stringResource(title), stringResource(summary))
     PrivacyAndLimits(limits)
     PrimaryButton(
-        text = stringResource(R.string.recite_download, TilawaDownload.MEGABYTES),
+        text = stringResource(R.string.recite_download, EngineInfo.DOWNLOAD_MEGABYTES),
         onClick = actions.onDownload,
         modifier = Modifier.padding(top = 8.dp)
     )
@@ -66,7 +66,7 @@ internal fun IntroSheet(
 }
 
 @Composable
-internal fun PrivacyAndLimits(limits: Int = R.string.recite_limits_details) {
+internal fun PrivacyAndLimits(@StringRes limits: Int = R.string.recite_limits_details) {
     IconText(Icons.Outlined.Lock, R.string.recite_private, R.string.recite_private_details)
     IconText(Icons.Outlined.AirplanemodeActive, R.string.recite_offline, R.string.recite_offline_details)
     IconText(Icons.Outlined.School, R.string.recite_limits, limits)
@@ -149,8 +149,8 @@ internal fun MicrophoneSheet(isBlocked: Boolean, actions: RecitationSetupActions
 @Composable
 internal fun EngineCredit(onLinkClick: (String) -> Unit) = Credit(
     text = stringResource(R.string.recite_engine_credit),
-    source = stringResource(R.string.audio_source, TilawaRecitationEngine.NAME),
-    onClick = { onLinkClick(TilawaRecitationEngine.LINK) }
+    source = stringResource(R.string.audio_source, EngineInfo.NAME),
+    onClick = { onLinkClick(EngineInfo.LINK) }
 )
 
 @Composable
@@ -178,7 +178,7 @@ internal fun ExperimentalHeader(title: String, subtitle: String? = null) {
 }
 
 @Composable
-internal fun IconText(icon: ImageVector, title: Int, details: Int, modifier: Modifier = Modifier) = Row(
+internal fun IconText(icon: ImageVector, @StringRes title: Int, @StringRes details: Int, modifier: Modifier = Modifier) = Row(
     modifier = modifier
         .fillMaxWidth()
         .padding(vertical = 8.dp)

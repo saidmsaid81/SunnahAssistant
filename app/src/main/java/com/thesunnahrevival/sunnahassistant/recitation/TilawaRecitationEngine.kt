@@ -149,20 +149,17 @@ class TilawaRecitationEngine(
         return if (classes.isEmpty()) null else SessionPolicy.Pronunciation.Only(classes)
     }
 
-    companion object {
-        const val NAME = "Tilawa"
-        const val LINK = "https://tilawa.dev"
+    private companion object {
+        const val LETTERS_ASSET = "Letters.txt"
 
-        private const val LETTERS_ASSET = "Letters.txt"
-
-        private val options = TilawaOptions(
+        val options = TilawaOptions(
             // Tilawa would otherwise count how often it is used.
             telemetry = false,
             // For our own check of the letters, see raw-sounds.js.
             recordEvidence = true,
             assetBase = TilawaDownload.BASE_URL
         )
-        private val SIMILAR_LETTERS = listOf(
+        val SIMILAR_LETTERS = listOf(
             "consonant_qaf_kaf", "consonant_sad_sin", "consonant_dad_dal", "consonant_ta_ta", "consonant_h_ha",
             "consonant_ain_hamza", "consonant_dhal_zay", "consonant_tha_sin", "consonant_zha_dhal",
             "consonant_kha_ha", "consonant_shin_sin", OTHER_LETTER

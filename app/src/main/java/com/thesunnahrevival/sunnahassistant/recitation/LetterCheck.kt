@@ -35,8 +35,12 @@ class QuranLetters(text: String) {
     /** The word of the same surah that has these [letters], and is the closest to [word]. Short ones say too little. */
     fun findWord(word: QuranWord, letters: String): QuranWord? {
         if (letters.length < MIN_WORD_LETTERS || letters == getLetters(word)) return null
-        return generateSequence(QuranWord(word.surahId, 1, 1), ::getNext)
-            .filter { getLetters(it) == letters }
+        return generateSequence(1) { it + 1 }
+            .map { ayahNumber -> lines["${word.surahId}:$ayahNumber"]?.split(' ')?.indexOf(letters) }
+            .takeWhile { it != null }
+            .mapIndexedNotNull { index, found ->
+                if (found == null || found < 0) null else QuranWord(word.surahId, index + 1, found + 1)
+            }
             .minByOrNull { abs(it.ayahNumber - word.ayahNumber) }
     }
 

@@ -1,5 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,7 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationChecks
-import com.thesunnahrevival.sunnahassistant.recitation.TilawaRecitationEngine
+import com.thesunnahrevival.sunnahassistant.recitation.EngineInfo
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationUiState
@@ -67,7 +68,7 @@ internal fun ModesSheet(uiState: RecitationUiState, actions: RecitationSheetActi
     Divider(color = MaterialTheme.extendedColors.divider)
     PrivacyAndSource(
         onPrivacyClick = { actions.onSheetChange(RecitationSheet.PRIVACY) },
-        onSourceClick = { actions.setup.onLinkClick(TilawaRecitationEngine.LINK) }
+        onSourceClick = { actions.setup.onLinkClick(EngineInfo.LINK) }
     )
 }
 
@@ -93,7 +94,7 @@ private fun RemovedChecksNotice(removed: RecitationChecks) {
 }
 
 @Composable
-private fun ModeTile(icon: ImageVector, title: Int, details: Int, modifier: Modifier, onClick: () -> Unit) {
+private fun ModeTile(icon: ImageVector, @StringRes title: Int, @StringRes details: Int, modifier: Modifier, onClick: () -> Unit) {
     val extendedColors = MaterialTheme.extendedColors
     val shape = RoundedCornerShape(12.dp)
     Column(
@@ -144,7 +145,7 @@ private fun PrivacyAndSource(onPrivacyClick: () -> Unit, onSourceClick: () -> Un
     modifier = Modifier.fillMaxWidth()
 ) {
     SmallLink(stringResource(R.string.recite_private), onPrivacyClick, Icons.Outlined.Lock)
-    SmallLink(stringResource(R.string.audio_source, TilawaRecitationEngine.NAME), onSourceClick)
+    SmallLink(stringResource(R.string.audio_source, EngineInfo.NAME), onSourceClick)
 }
 
 @Composable

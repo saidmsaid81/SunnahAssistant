@@ -237,8 +237,6 @@ class TilawaDownload(
     }
 
     companion object {
-        const val MEGABYTES = 42
-
         /** Our own copy, because the server of Tilawa is slow. */
         const val BASE_URL =
             "https://raw.githubusercontent.com/saidmsaid81/Sunnah-Assistant-Resources/main/tilawa/v6/"

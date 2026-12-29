@@ -99,7 +99,7 @@ class FindAyahViewModel(
     val uiState: StateFlow<FindAyahUiState> =
         combine(state, download.state, engine.state, logs.isSavingSound) { state, downloadState, engineState, isSavingSound ->
             state.copy(downloadState = downloadState, engineState = engineState, isSoundSaved = isSavingSound)
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, FindAyahUiState())
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FindAyahUiState())
 
     private val messageChannel = Channel<RecitationMessage>(Channel.BUFFERED)
     val messages: Flow<RecitationMessage> = messageChannel.receiveAsFlow()

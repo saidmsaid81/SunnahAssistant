@@ -48,6 +48,7 @@ import com.thesunnahrevival.sunnahassistant.recitation.QuranWordRepository
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlerter
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownload
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationEngine
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationOptionsRepository
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationSwitches
 import com.thesunnahrevival.sunnahassistant.recitation.TilawaDownload
 import com.thesunnahrevival.sunnahassistant.recitation.TilawaRecitationEngine
@@ -216,6 +217,7 @@ private fun recitationModule(applicationContext: Context) = module {
             loadFile = { okHttpClient.loadText(RecitationSwitches.URL, get()) }
         )
     }
+    singleOf(::RecitationOptionsRepository)
     single<Microphone> { PhoneMicrophone(applicationContext, get()) }
     singleOf(::AyahFinder)
     single<RecitationAlerter> { PhoneRecitationAlerter(applicationContext) }

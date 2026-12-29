@@ -1,5 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -149,7 +150,7 @@ internal fun WordToCheckSheet(uiState: RecitationUiState, actions: RecitationShe
 }
 
 @Composable
-internal fun HearButton(label: Int, isPlaying: Boolean, onHear: () -> Unit, onStop: () -> Unit) = SecondaryButton(
+internal fun HearButton(@StringRes label: Int, isPlaying: Boolean, onHear: () -> Unit, onStop: () -> Unit) = SecondaryButton(
     text = stringResource(if (isPlaying) R.string.recite_stop_audio else label),
     icon = if (isPlaying) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
     onClick = if (isPlaying) onStop else onHear
@@ -264,7 +265,7 @@ private fun RepeatButton(onClick: () -> Unit) = HeaderButton(R.string.recite_rep
 
 /** Next to the title of what it is for. */
 @Composable
-internal fun HeaderButton(label: Int, icon: ImageVector, onClick: () -> Unit) = TextButton(
+internal fun HeaderButton(@StringRes label: Int, icon: ImageVector, onClick: () -> Unit) = TextButton(
     onClick = onClick,
     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.extendedColors.brand),
     modifier = Modifier.heightIn(min = 48.dp)

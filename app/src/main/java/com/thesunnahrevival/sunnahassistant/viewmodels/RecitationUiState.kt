@@ -10,10 +10,10 @@ import com.thesunnahrevival.sunnahassistant.recitation.EngineState
 import com.thesunnahrevival.sunnahassistant.recitation.PageWord
 import com.thesunnahrevival.sunnahassistant.recitation.QuranPageWords
 import com.thesunnahrevival.sunnahassistant.recitation.QuranWord
-import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlert
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationChecks
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownloadState
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationMode
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationOptions
 import com.thesunnahrevival.sunnahassistant.recitation.SoundDifference
 import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationDebugState
 
@@ -43,15 +43,6 @@ enum class RecitationSheet {
     /** At the end, all words to check. */
     RESULT
 }
-
-@Immutable
-data class RecitationOptions(
-    /** In [RecitationMode.READ]. Words are always pointed out in [RecitationMode.HIFDH]. */
-    val pointsOutWords: Boolean = true,
-    val alert: RecitationAlert = RecitationAlert.VIBRATION,
-    val hasSimilarLetters: Boolean = false,
-    val hasHarakat: Boolean = false
-)
 
 enum class RecitationStatus {
     STARTING, FINDING_PLACE, LISTENING,
