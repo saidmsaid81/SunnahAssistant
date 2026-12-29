@@ -295,6 +295,9 @@ data class RecitationProgress(
             event.id in closedDoubts -> this
             event.status == DoubtStatus.OPEN -> show(event)
             mark == null -> this
+            // It is not taken back: the engine now knows that even more was left out.
+            event.status == DoubtStatus.WITHDRAWN && mark.lastWord < event.lastWord ->
+                copy(doubts = doubts + (event.id to mark.copy(lastWord = event.lastWord)))
             else -> copy(
                 doubts = doubts - event.id,
                 corrections = if (event.status == DoubtStatus.CORRECTED) corrections + mark else corrections

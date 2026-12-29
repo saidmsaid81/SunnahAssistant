@@ -127,6 +127,9 @@ class Recitation(
     private val round: ClosedRange<QuranWord>? =
         if (setup.isRepeating) setup.passages.first().firstWord..setup.passages.last().lastWord else null
 
+    /** What seems to be left out, until enough is heard of the ayah after it. */
+    private var possibleSkip: ClosedRange<QuranWord>? = null
+
     /** How many times in a row the user was heard in the passage that comes next. */
     private var nextPassageCount = 0
 
@@ -282,6 +285,7 @@ class Recitation(
         likelyWord = null
         unsureEvent = null
         unsureDoubts.clear()
+        possibleSkip = null
         nextPassageCount = 0
         isBackAtStart = false
         wordsBeforeStart = _progress.value.revealedWords
@@ -378,6 +382,7 @@ class Recitation(
     private fun hear(event: EngineEvent.Heard) {
         // Otherwise the engine keeps looking for the ayahs before, and only points out words at the very end.
         if (isLateStart(event)) startAgainFrom(event.firstWord)
+        val isGoingOn = elsewhereCount == 0 && firstHeardWord != null
         elsewhereCount = 0
         nextPassageCount = 0
         firstHeardWord = minOf(event.firstWord, firstHeardWord ?: event.firstWord)
@@ -394,6 +399,7 @@ class Recitation(
             val isClear = setup.mode == RecitationMode.HIFDH
             _progress.update { it.hear(event.copy(word = sureWord), words, isClear, round) }
             onPlaceChange(previous, _progress.value)
+            checkSkip(event, sureWord, previous.word.takeIf { isGoingOn && previous.retryWord == null })
         }
         if (unsureEvent == null) checkUnsureDoubts()
     }
@@ -411,6 +417,28 @@ class Recitation(
             event.word < retryWord && !event.word.isInSameAyahAs(retryWord) ->
                 words.getRange(event.firstWord, event.word).size < SURE_AFTER_COUNT
             else -> false
+        }
+    }
+
+    /**
+     * The user went on from [previous] with the start of a later ayah. The engine only says so some ayahs later,
+     * and sometimes takes it back.
+     */
+    private fun checkSkip(event: EngineEvent.Heard, sureWord: QuranWord, previous: QuranWord?) {
+        val start = event.firstWord
+        if (previous != null && start > previous && start.number == 1) {
+            val skipped = words.getRange(previous, start).drop(1).dropLast(1)
+            if (skipped.size >= MIN_SKIPPED_WORDS) possibleSkip = skipped.first()..skipped.last()
+        }
+        val skip = possibleSkip ?: return
+        if (words.getNext(skip.endInclusive) != start || sureWord < start) {
+            possibleSkip = null
+        } else if (words.getRange(start, sureWord).size >= SURE_AFTER_COUNT) {
+            possibleSkip = null
+            val id = "skip-${skip.start}"
+            if (pointsOutWords) {
+                showDoubt(EngineEvent.Doubt(id, skip.start, DoubtKind.SKIPPED, DoubtStatus.OPEN, lastWord = skip.endInclusive))
+            }
         }
     }
 
@@ -554,7 +582,10 @@ class Recitation(
         // On a page that is visible, the user can start anywhere. The words before were not left out.
         val isBeforeStart = setup.isOpenEnded && firstHeardWord.let { it == null || event.word < it }
         val isKnown = event.kind.isMissing && event.word in wordsBeforeStart
-        if ((isConfused || isBeforeStart || isKnown) && event.status == DoubtStatus.OPEN) return
+        // Then the user was already told.
+        val isMarked = event.kind.isMissing &&
+            _progress.value.marks.any { it.kind == DoubtKind.SKIPPED && event.word in it.openWords && event.lastWord in it.openWords }
+        if ((isConfused || isBeforeStart || isKnown || isMarked) && event.status == DoubtStatus.OPEN) return
 
         val markCount = _progress.value.marks.size
         _progress.update { it.doubt(event.copy(id = "$startCount/${event.id}")) }
@@ -578,6 +609,9 @@ class Recitation(
 
         /** Of a passage that starts with very short ayahs. */
         const val MAX_START_WORDS = 8
+
+        /** The engine itself is quick enough to point out fewer words. */
+        const val MIN_SKIPPED_WORDS = 3
 
         /** One or two words can sound like another place. */
         const val SURE_AFTER_COUNT = 3
