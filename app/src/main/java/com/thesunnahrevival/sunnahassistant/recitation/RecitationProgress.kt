@@ -36,6 +36,9 @@ data class Repetition(val start: QuranWord, val leftAt: QuranWord, val wordCount
 /** One or two words can be a wrong guess of the engine. */
 private const val WORDS_TO_BE_SURE = 3
 
+/** The engine has followed the next ayah for up to this many words, after the user had gone somewhere else. */
+private const val MAX_GUESSED_WORDS = 4
+
 /** The engine has never heard more words than this, when it notices that the user has gone back. */
 private const val MAX_FIRST_WORDS = 8
 
@@ -279,8 +282,12 @@ data class RecitationProgress(
         retryWord = null,
         firstWord = null,
         repetition = null,
-        doubts = if (word == null) emptyMap() else doubts.filterValues { it.word <= word }
+        doubts = if (word == null) emptyMap() else doubts.filterValues { it.lastWord <= word && !isOnlyGuessed(it.lastWord) }
     )
+
+    /** For its first words, the engine takes the next ayah for granted when the user goes somewhere else. */
+    private fun isOnlyGuessed(word: QuranWord): Boolean =
+        this.word != null && this.word.number <= MAX_GUESSED_WORDS && word.isInSameAyahAs(this.word)
 
     fun doubt(event: EngineEvent.Doubt): RecitationProgress {
         val mark = doubts[event.id]
