@@ -10,8 +10,8 @@ private val SIMILAR_LETTERS = listOf(
 
 internal fun soundsLike(first: Char, second: Char): Boolean = SIMILAR_LETTERS.any { first in it && second in it }
 
-/** After the first letter of a word that is only doubled because it joins the word before, as in "من يعمل". */
-private const val JOINED = 'ّ'
+/** After the first letter of a word with a shadda that the mushaf does not write, as in "من يعمل" and "الم". */
+private const val UNWRITTEN_SHADDA = 'ّ'
 
 /** The letters of each word, as they are pronounced. Each line of [text] is an ayah, such as "112:1 قل هو له ءحد". */
 class QuranLetters(text: String) {
@@ -20,10 +20,10 @@ class QuranLetters(text: String) {
         .filter { it.isNotEmpty() }
         .associate { it.substringBefore(' ') to it.substringAfter(' ') }
 
-    fun getLetters(word: QuranWord): String = getMarkedLetters(word).filter { it != JOINED }
+    fun getLetters(word: QuranWord): String = getMarkedLetters(word).filter { it != UNWRITTEN_SHADDA }
 
-    /** The mushaf does not write this shadda. It belongs to tajweed. */
-    fun isJoinedToPrevious(word: QuranWord): Boolean = JOINED in getMarkedLetters(word)
+    /** It belongs to tajweed. The word can have another one that is written. */
+    fun hasUnwrittenShadda(word: QuranWord): Boolean = UNWRITTEN_SHADDA in getMarkedLetters(word)
 
     private fun getMarkedLetters(word: QuranWord): String =
         lines["${word.surahId}:${word.ayahNumber}"]?.split(' ')?.getOrNull(word.number - 1).orEmpty()
