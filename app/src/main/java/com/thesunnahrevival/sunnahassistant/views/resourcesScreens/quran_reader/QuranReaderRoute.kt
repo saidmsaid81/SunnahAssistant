@@ -22,6 +22,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.AudioSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.AyahTranslationViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadSheet
+import com.thesunnahrevival.sunnahassistant.viewmodels.FindAyahViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranAudioViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranReaderViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
@@ -49,6 +50,7 @@ fun QuranReaderRoute(
     ayahTranslationViewModel: AyahTranslationViewModel,
     audioViewModel: QuranAudioViewModel,
     recitationViewModel: RecitationViewModel,
+    findAyahViewModel: FindAyahViewModel,
     downloadFileViewModel: DownloadFileViewModel,
     nextActionViewModel: ResourcesNextActionViewModel,
     notificationId: Int?,
@@ -180,6 +182,7 @@ fun QuranReaderRoute(
                     },
                     onPauseOrResumeClick = recitationViewModel::pauseOrResume,
                     onStopAudioClick = recitationViewModel::stopClip,
+                    onHearAgainClick = recitationViewModel::hearAgain,
                     onGoElsewhereClick = recitationViewModel::goElsewhere,
                     onMeantToGoBackClick = recitationViewModel::acceptGoingBack,
                     onHintClick = recitationViewModel::showHint,
@@ -230,7 +233,18 @@ fun QuranReaderRoute(
         uiState = recitationUiState,
         currentPage = uiState.currentPage,
         onNotificationRequest = downloadFileViewModel::incrementNotificationRequestCount,
-        onOpenWebView = { link -> nextActionNavigation.onOpenWebView(link, null) }
+        onOpenWebView = { link -> nextActionNavigation.onOpenWebView(link, null) },
+        onFindAyah = {
+            recitationViewModel.closeSheet()
+            findAyahViewModel.open()
+        }
+    )
+    FindAyahSheetHost(
+        viewModel = findAyahViewModel,
+        session = session,
+        onNotificationRequest = downloadFileViewModel::incrementNotificationRequestCount,
+        onOpenWebView = { link -> nextActionNavigation.onOpenWebView(link, null) },
+        onOpenReader = {}
     )
     ResourcesNextActionSheetHost(
         viewModel = nextActionViewModel,
@@ -264,14 +278,18 @@ private fun ReaderStateEffects(state: QuranReaderState, markedAsCompleteCount: I
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { state.observeQuranData() }
     }
     LaunchedEffect(state) { state.observeSelectedAyah() }
+    LaunchedEffect(state) { state.observeFoundAyah() }
     LaunchedEffect(state, markedAsCompleteCount) {
         if (markedAsCompleteCount > 0) state.refreshNextActions()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { state.onResume() }
     DisposableEffect(state) {
         onDispose {
-            // The translation stays open when only the configuration changes.
-            if (!activity.isChangingConfigurations) state.closeAyahTranslation()
+            // Both stay when only the configuration changes.
+            if (!activity.isChangingConfigurations) {
+                state.closeAyahTranslation()
+                state.forgetFoundAyah()
+            }
         }
     }
 }

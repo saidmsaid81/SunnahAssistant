@@ -3,6 +3,9 @@ package com.thesunnahrevival.sunnahassistant.recitation
 /** What was heard instead of what is written, when it can be said in a few words. */
 sealed interface SoundDifference {
 
+    /** The user said another word of the surah. */
+    data class Word(val heard: QuranWord) : SoundDifference
+
     data class Letter(val expected: Char, val heard: Char) : SoundDifference
 
     /** It is not sure what was heard instead. */
@@ -12,8 +15,6 @@ sealed interface SoundDifference {
 
     /** A long vowel was heard as the short one, or the other way round. */
     data class VowelLength(val isLongExpected: Boolean) : SoundDifference
-
-    data object MissingShadda : SoundDifference
 }
 
 enum class ShortVowel { FATHA, KASRA, DAMMA }
@@ -33,8 +34,11 @@ internal val SAME_LETTERS = mapOf(
 private const val SIGNS = "§"
 
 /** How many letters are in [sounds], without the vowels. */
-internal fun countLetters(sounds: String): Int =
-    simplify(sounds).count { it !in SHORT_VOWELS && it !in LONG_VOWELS }
+internal fun countLetters(sounds: String): Int = getLetters(sounds).length
+
+/** Without the vowels, as in [QuranLetters]. */
+internal fun getLetters(sounds: String): String =
+    simplify(sounds).filter { it !in SHORT_VOWELS && it !in LONG_VOWELS }
 
 /** The one sound that was replaced by another. Null when that is not all, or not almost all, that differs. */
 internal fun findSoundDifference(expected: String?, heard: String?, maxDistance: Int): SoundDifference? {

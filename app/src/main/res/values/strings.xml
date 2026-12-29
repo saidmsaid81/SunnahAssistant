@@ -196,7 +196,7 @@
     <string name="by_continuing_to_use_this_app_you_agree_to_this_site_privacy_policy">By continuing to use this app, you agree to this app\'s privacy policy</string>
     <string name="read_privacy_policy">Privacy Policy</string>
     <string name="help_improve_app">Help us improve the app by sending feedback. It would take just a few minutes and will mean a lot to us. Thank you.</string>
-    <string name="help_us_grow">Loved the App? Help us reach more people by sharing the App with family and friends. Thank you.</string>
+    <string name="help_us_grow">Know someone who would benefit from this app? Share it with them.</string>
     <string name="share_app">Share App</string>
     <string name="help_translate_app">Help us reach more people by translating the app to %s. Thank you.</string>
     <string name="unavialable">Default</string>
@@ -487,9 +487,9 @@
     <string name="suratul_kahf_reminder_message">I am reminding you to read Surah Al Kahf its the Sunnah of our beloved Prophet Muhammad ﷺ.\n\nIt was narrated from Abu Sa\'eed al-Khduri that the Prophet (peace and blessings of Allaah be upon him) said:\n\n"Whoever reads Soorat al-Kahf on Friday, he will be illuminated with light between the two Fridays."\n\nNarrated by al-Haakim; classed as saheeh by al-Albaani in Saheeh al-Targheeb, 836</string>
     <string name="suratul_mulk_and_sajdah_reminder_message">I am reminding you to read Surah Al Mulk and Al Sajdah its the Sunnah of our beloved Prophet Muhammad (peace and blessings of Allaah be upon him).\n\nIt was narrated that \'Abd-Allaah ibn Mas\'ood said:\n\nWhoever reads Tabaarak allaahi bi yadihi\'l-mulk [i.e., Soorat al-Mulk] every night, Allaah will protect him from the torment of the grave. At the time of the Messenger of Allaah (peace and blessings of Allaah be upon him) we used to call it al-maani\'ah (that which protects). In the Book of Allaah it is a soorah which, whoever recites it every night has done very well.\n\nNarrated by al-Nasaa\'i, 6/179\n\nIt was narrated from Jaabir, that the Prophet (peace and blessings of Allaah be upon him) never used to sleep until he had recited Alif-laam-meem tanzeel [al-Sajdah] and Tabaarak alladhi bi yadihi\'l-mulk [al-Mulk].\n\nNarrated by al-Tirmidhi, 2892; Ahmad, 14249. Al-Albaani said in Saheeh al-Tirmidhi (3/6) that this hadeeth is saheeh.</string>
     <string name="morning_evening_adhkaar_reminder_message">I am reminding you to recite the morning and evening adhkaar, it is the Sunnah of our beloved Prophet Muhammad ﷺ.\n\nAllah says in Surah Qaf (50:39):\n\nفَٱصْبِرْ عَلَىٰ مَا يَقُولُونَ وَسَبِّحْ بِحَمْدِ رَبِّكَ قَبْلَ طُلُوعِ ٱلشَّمْسِ وَقَبْلَ ٱلْغُرُوبِ\n\n"So be patient, [O Muḥammad], over what they say and exalt [Allāh] with praise of your Lord before the rising of the sun and before its setting."\n\nAnd in Surah Al-Ahzab (33:41):\n\nيَـٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱذْكُرُوا۟ ٱللَّهَ ذِكْرًۭا كَثِيرًۭا\n\n"O you who have believed, remember Allāh with much remembrance"</string>
-    <string name="app_promotional_message">📱 Sent from Sunnah Assistant App:\n\nSunnah Assistant helps you manage your to-dos, receive prayer time alerts, and set Sunnah reminders.\n\nDownload here: %s</string>
+    <string name="app_promotional_message">📱 Sent from Sunnah Assistant\n\nQuran, prayer times, adhkaar, and reminders for Sunnah habits in one app.\n\nDownload here: %s</string>
     <string name="reminder_to_read_suratul_kahf_title">Reminder to Read Suratul Kahf</string>
-    <string name="sunnah_assistant_promo">I invite you to download Sunnah Assistant Android App. The app enables you: \n\n- To manage to-dos\n- An option to receive Salah (prayer) time alerts. \n- An option to add Sunnah reminders such as Reminders to fast on Mondays and Thursdays and reading Suratul Kahf on Friday\n- Many more other features \n\nDownload here for free:- %1$s</string>
+    <string name="sunnah_assistant_promo">Assalamu alaikum! I use Sunnah Assistant and thought you might like it too. It brings these together in one app:\n\n📖 Quran: read with translations, listen, or recite a few words to find an ayah\n🎙️ Recite: test your hifdh as the app follows along (experimental)\n🕌 Prayer times and alerts for your city\n🤲 Daily Hadith, and morning and evening adhkaar\n✅ To-dos and reminders for Sunnah habits, like fasting on Mondays and Thursdays\n\nDownload it free for Android: %1$s</string>
     <string name="read_suratul_sajdah">Read Suratul Sajdah</string>
     <string name="read_suratul_mulk">Read Suratul Mulk</string>
     <string name="recommended_every_night">Recommended every night</string>
@@ -922,17 +922,17 @@
     <string name="recite_microphone_blocked">The microphone is not allowed for this app. You can allow it in the settings of your phone, under Permissions.</string>
     <string name="recite_open_settings">Open settings</string>
     <string name="recite_mode_read">Read with me</string>
-    <string name="recite_mode_read_details">Recite from the page that is open. It follows you word by word.</string>
+    <string name="recite_mode_read_details">Follows you word by word on the page.</string>
     <string name="recite_mode_hifdh">Test my hifdh</string>
-    <string name="recite_mode_hifdh_details">The words are hidden and appear as you recite.</string>
+    <string name="recite_mode_hifdh_details">Hidden words appear as you recite.</string>
     <string name="recite_what">What will you recite?</string>
     <string name="recite_hide_and_start">Hide the words and start</string>
     <string name="recite_options">Options</string>
     <string name="recite_privacy">Privacy and limits</string>
     <string name="recite_point_out">Point out words to check</string>
     <string name="recite_point_out_details">In Read with me. Always on in Test my hifdh. A page with no marks can still have mistakes.</string>
-    <string name="recite_alert">When there is a word to check</string>
-    <string name="recite_alert_details">The word is always marked on the page and listed at the end.</string>
+    <string name="recite_alert">Alert me with</string>
+    <string name="recite_marking_is_off">Marking is off in Read with me.</string>
     <string name="recite_alert_vibration">Vibration</string>
     <string name="recite_alert_knock">Knock</string>
     <string name="recite_alert_none">Only mark</string>
@@ -957,6 +957,7 @@
     <string name="recite_check_word">Check this word</string>
     <string name="recite_maybe_missed">It may have been missed</string>
     <string name="recite_sounded_different">It sounded different</string>
+    <string name="recite_sounded_like_word">It sounded like %s</string>
     <string name="recite_hear_word">Hear the word</string>
     <string name="recite_hear_ayah">Hear the whole ayah</string>
     <string name="recite_word_recordings">Recording of each word</string>
@@ -975,7 +976,6 @@
     <string name="recite_download_failed_connection">The connection broke several times. What is already downloaded is kept.</string>
     <string name="recite_download_failed_space">There is not enough free space on your phone. Free some space and try again.</string>
     <string name="recite_download_failed_other">Something went wrong, and it is not your internet. Please try again later.</string>
-    <string name="recite_shadda">Shadda</string>
     <string name="recite_sounds_like">This sounds like</string>
     <string name="recite_go_there">Go there</string>
     <string name="recite_sounded_like">Sounded like %1$s instead of %2$s</string>
@@ -985,14 +985,20 @@
     <string name="recite_unclear_letter">The letter %s was not clear</string>
     <string name="recite_sounded_short">The long vowel sounded short</string>
     <string name="recite_sounded_long">The short vowel sounded long</string>
-    <string name="recite_missing_shadda">The shadda may be missing</string>
     <plurals name="recite_corrected">
         <item quantity="one">You corrected %d yourself</item>
         <item quantity="other">You corrected %d yourself</item>
     </plurals>
-    <string name="recite_alerts">Alerts</string>
     <string name="recite_also_check">Also check</string>
     <string name="recite_also_check_details">Less certain. Skipped and wrong words are always checked.</string>
+    <string name="recite_agreement">This check can be wrong</string>
+    <string name="recite_agreement_details">It may mark letters or harakat you read correctly, especially if your voice is not clear. If you are not sure about a mark, ask a qualified teacher or turn it off.</string>
+    <string name="recite_agree">I understand, turn it on</string>
+    <string name="recite_similar_letters_is_off">Similar letters is not available for now. Skipped and wrong words are still checked.</string>
+    <string name="recite_harakat_is_off">Harakat is not available for now. Skipped and wrong words are still checked.</string>
+    <string name="recite_checks_are_off">Similar letters and Harakat are not available for now. Skipped and wrong words are still checked.</string>
+    <string name="recite_is_off">Recite is not available for now.</string>
+    <string name="find_ayah_is_off">Find an ayah is not available for now.</string>
     <string name="recite_check_ayah">Check this ayah</string>
     <string name="recite_check_ayahs">Check these ayahs</string>
     <string name="recite_hear_ayahs">Hear the ayahs</string>
@@ -1023,6 +1029,27 @@
         <item quantity="one">You may have skipped %d word</item>
         <item quantity="other">You may have skipped %d words</item>
     </plurals>
+    <string name="find_ayah">Find an ayah</string>
+    <string name="find_ayah_details">Recite or play a few words to find it.</string>
+    <string name="find_ayah_limits">It can find the wrong ayah, above all when others are talking. It only finds the place, and does not say if the recitation was correct.</string>
+    <string name="find_ayah_listening">Listening…</string>
+    <string name="find_ayah_listening_details">Recite a few words, or hold the phone near the recitation.</string>
+    <string name="find_ayah_likely">It may be this one</string>
+    <string name="find_ayah_possible">It could be one of these</string>
+    <string name="find_ayah_possible_details">Go on, or tap the right one.</string>
+    <string name="find_ayah_same_text">This ayah is in several places</string>
+    <string name="find_ayah_same_text_details">Recite the next one to find which, or tap the right one.</string>
+    <string name="find_ayah_not_found">Not found yet</string>
+    <string name="find_ayah_not_found_details">Try a few more words, closer to the phone.</string>
+    <string name="find_ayah_failed">It can no longer listen. Please search again.</string>
+    <string name="find_ayah_open_page">Open the page</string>
+    <string name="find_ayah_open_translation">Read the translation</string>
+    <string name="find_ayah_again">Search again</string>
+    <string name="find_ayah_microphone_off">The microphone is off</string>
+    <plurals name="find_ayah_other_places">
+        <item quantity="one">and %d more place</item>
+        <item quantity="other">and %d more places</item>
+    </plurals>
     <string name="recite_engine_credit">Following your recitation, on your phone</string>
     <string name="about_credit_word_recordings">Recording of Each Word</string>
     <string name="about_credit_recited_text">Quran Text to Follow Your Recitation</string>
@@ -1034,4 +1061,18 @@
     <string name="try_listening">Try listening</string>
     <string name="try_reciting">Try reciting</string>
     <string name="see_everything_new">See everything new</string>
+    <!-- Only in debug builds -->
+    <string name="recite_debug_save_sound" translatable="false">Debug: save my recitations</string>
+    <string name="recite_debug_save_sound_details" translatable="false">Keeps the sound on this phone for 7 days, to find out why something was heard wrong. Also for Find an ayah.</string>
+    <string name="recite_debug_delete_sounds" translatable="false">Delete saved recitations (%1$d)</string>
+    <string name="recite_debug_recordings" translatable="false">Debug: saved recitations</string>
+    <string name="recite_debug_hear_yourself" translatable="false">Debug: hear yourself</string>
+    <string name="recite_debug_listen" translatable="false">Listen</string>
+    <string name="recite_debug_no_sound" translatable="false">There is no sound of this</string>
+    <string name="recite_debug_replay_details" translatable="false">Or replay it: the app listens to the recording instead of you, and you see on the page what it hears and marks. It uses the options that are on now.</string>
+    <string name="recite_debug_replay_read" translatable="false">Replay in Read with me</string>
+    <string name="recite_debug_replay_read_details" translatable="false">With the page visible.</string>
+    <string name="recite_debug_replay_hifdh" translatable="false">Replay in Test my hifdh</string>
+    <string name="recite_debug_replay_hifdh_details" translatable="false">With the words hidden.</string>
+    <string name="recite_debug_sound_saved" translatable="false">Debug: the sound is saved on this phone</string>
 </resources>

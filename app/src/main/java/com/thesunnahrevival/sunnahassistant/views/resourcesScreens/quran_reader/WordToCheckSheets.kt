@@ -1,5 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,12 +44,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -57,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.audio.Reciter
@@ -67,7 +72,9 @@ import com.thesunnahrevival.sunnahassistant.recitation.SoundDifference
 import com.thesunnahrevival.sunnahassistant.recitation.WordRecordings
 import com.thesunnahrevival.sunnahassistant.recitation.isMissing
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.utilities.withAyahMarker
 import com.thesunnahrevival.sunnahassistant.viewmodels.AyahToCheck
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.debug.HearYourselfButton
 import com.thesunnahrevival.sunnahassistant.viewmodels.AyahWord
 import com.thesunnahrevival.sunnahassistant.viewmodels.DepartureToCheck
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationStatus
@@ -122,7 +129,7 @@ internal fun WordToCheckSheet(uiState: RecitationUiState, actions: RecitationShe
             onHear = { actions.onHear(word.word, false) },
             onStop = actions.onStopAudio
         )
-        WordCredit(actions.onLinkClick)
+        WordCredit(actions.setup.onLinkClick)
     }
     HearButton(
         label = if (isManyAyahs) R.string.recite_hear_ayahs else R.string.recite_hear_ayah,
@@ -130,7 +137,8 @@ internal fun WordToCheckSheet(uiState: RecitationUiState, actions: RecitationShe
         onHear = { actions.onHear(word.word, true) },
         onStop = actions.onStopAudio
     )
-    AyahCredit(uiState.reciter, actions.onLinkClick)
+    AyahCredit(uiState.reciter, actions.setup.onLinkClick)
+    uiState.debug?.let { HearYourselfButton(it, actions.debug) }
     LinkButton(
         text = stringResource(if (word.skipped == null) R.string.recite_was_correct else R.string.recite_was_recited),
         onClick = actions.onAcceptWord,
@@ -142,7 +150,7 @@ internal fun WordToCheckSheet(uiState: RecitationUiState, actions: RecitationShe
 }
 
 @Composable
-private fun HearButton(label: Int, isPlaying: Boolean, onHear: () -> Unit, onStop: () -> Unit) = SecondaryButton(
+internal fun HearButton(@StringRes label: Int, isPlaying: Boolean, onHear: () -> Unit, onStop: () -> Unit) = SecondaryButton(
     text = stringResource(if (isPlaying) R.string.recite_stop_audio else label),
     icon = if (isPlaying) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
     onClick = if (isPlaying) onStop else onHear
@@ -175,7 +183,7 @@ internal fun RecitationResultSheet(uiState: RecitationUiState, actions: Recitati
     uiState.departures.forEach { DepartureRow(it, actions.onAcceptDeparture) }
     CorrectedWords(uiState.correctedWords)
     if (hasWords) {
-        ListCredits(uiState, actions.onLinkClick)
+        ListCredits(uiState, actions.setup.onLinkClick)
         PrimaryButton(
             text = stringResource(R.string.recite_repeat_all),
             onClick = { actions.onRepeatAyahs(null) },
@@ -219,7 +227,7 @@ private fun WordCredit(onLinkClick: (String) -> Unit) = Credit(
 )
 
 @Composable
-private fun AyahCredit(reciter: Reciter, onLinkClick: (String) -> Unit) = Credit(
+internal fun AyahCredit(reciter: Reciter, onLinkClick: (String) -> Unit) = Credit(
     text = stringResource(R.string.audio_recited_by, reciter.getName(isArabic())),
     source = stringResource(R.string.audio_source, reciter.provider.title),
     onClick = { onLinkClick(reciter.link) }
@@ -237,7 +245,7 @@ private fun AyahToCheck(ayah: AyahToCheck, playedWord: QuranWord?, actions: Reci
         )
         RepeatButton { actions.onRepeatAyahs(ayah.words.first().word) }
     }
-    if (ayah.text.any { it.text.isNotEmpty() }) AyahWithMarks(ayah.text)
+    if (ayah.text.any { it.text.isNotEmpty() }) AyahWithMarks(ayah.text, ayah.numbers.last)
     ayah.words.forEach { word ->
         val isPlaying = word.word == playedWord
         WordRow(
@@ -253,19 +261,23 @@ private fun AyahToCheck(ayah: AyahToCheck, playedWord: QuranWord?, actions: Reci
 }
 
 @Composable
-private fun RepeatButton(onClick: () -> Unit) = TextButton(
+private fun RepeatButton(onClick: () -> Unit) = HeaderButton(R.string.recite_repeat, Icons.Filled.Replay, onClick)
+
+/** Next to the title of what it is for. */
+@Composable
+internal fun HeaderButton(@StringRes label: Int, icon: ImageVector, onClick: () -> Unit) = TextButton(
     onClick = onClick,
     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.extendedColors.brand),
     modifier = Modifier.heightIn(min = 48.dp)
 ) {
-    Icon(Icons.Filled.Replay, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp))
-    Text(stringResource(R.string.recite_repeat), fontWeight = FontWeight.Medium)
+    Icon(icon, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp))
+    Text(stringResource(label), fontWeight = FontWeight.Medium)
 }
 
 /** The words to check have the same dots below them as on the page. */
 @Composable
-private fun AyahWithMarks(words: List<AyahWord>) {
-    val (text, marks) = remember(words) { joinWords(words) }
+private fun AyahWithMarks(words: List<AyahWord>, ayahNumber: Int) {
+    val (text, marks) = remember(words, ayahNumber) { joinWords(words, ayahNumber) }
     val markColor = MaterialTheme.extendedColors.quranWordToCheck
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     QuranText(
@@ -283,7 +295,7 @@ private fun AyahWithMarks(words: List<AyahWord>) {
 }
 
 /** The text, and where the marked words are in it. */
-private fun joinWords(words: List<AyahWord>): Pair<String, List<IntRange>> {
+private fun joinWords(words: List<AyahWord>, ayahNumber: Int): Pair<String, List<IntRange>> {
     val markedIndices = words.indices.filter { words[it].isMarked }
     val marks = mutableListOf<IntRange>()
     val text = StringBuilder()
@@ -298,7 +310,8 @@ private fun joinWords(words: List<AyahWord>): Pair<String, List<IntRange>> {
         }
         isLeftOut = !isShown
     }
-    return text.toString() to marks
+    // Not when the end of the ayah is left out.
+    return (if (isLeftOut) text.toString() else text.toString().withAyahMarker(ayahNumber)) to marks
 }
 
 private fun DrawScope.drawDotsBelow(mark: IntRange, layout: TextLayoutResult, color: Color) {
@@ -430,7 +443,7 @@ private fun getWordPlace(word: WordToCheck): String {
 }
 
 @Composable
-private fun getAyahNumbers(numbers: IntRange): String =
+internal fun getAyahNumbers(numbers: IntRange): String =
     if (numbers.first == numbers.last) {
         stringResource(R.string.ayah_number, numbers.first)
     } else {
@@ -438,7 +451,20 @@ private fun getAyahNumbers(numbers: IntRange): String =
     }
 
 @Composable
-private fun getProblemText(word: WordToCheck): String = when (val skipped = word.skipped) {
+private fun getProblemText(word: WordToCheck): AnnotatedString =
+    if (word.heardText.isEmpty()) AnnotatedString(getPlainProblemText(word)) else getHeardWordText(word.heardText)
+
+/** The word has the same letters as on the page. */
+@Composable
+private fun getHeardWordText(heardText: String): AnnotatedString {
+    val text = stringResource(R.string.recite_sounded_like_word, heardText)
+    val start = text.indexOf(heardText)
+    val style = SpanStyle(fontFamily = FontLoader.loadUthmaniFont(), fontSize = 1.3.em)
+    return AnnotatedString(text, listOf(AnnotatedString.Range(style, start, start + heardText.length)))
+}
+
+@Composable
+private fun getPlainProblemText(word: WordToCheck): String = when (val skipped = word.skipped) {
     null -> getSoundText(word)
     is SkippedPart.Words -> pluralStringResource(R.plurals.recite_skipped_words, skipped.count, skipped.count)
     is SkippedPart.Ayahs ->
@@ -451,7 +477,8 @@ private fun getProblemText(word: WordToCheck): String = when (val skipped = word
 
 @Composable
 private fun getSoundText(word: WordToCheck): String = when (val sound = word.sound) {
-    null -> stringResource(if (word.kind.isMissing) R.string.recite_maybe_missed else R.string.recite_sounded_different)
+    null, is SoundDifference.Word ->
+        stringResource(if (word.kind.isMissing) R.string.recite_maybe_missed else R.string.recite_sounded_different)
     is SoundDifference.Letter ->
         stringResource(R.string.recite_sounded_like, sound.heard.toString(), sound.expected.toString())
     is SoundDifference.UnclearLetter -> stringResource(R.string.recite_unclear_letter, sound.expected.toString())
@@ -459,7 +486,6 @@ private fun getSoundText(word: WordToCheck): String = when (val sound = word.sou
         stringResource(R.string.recite_sounded_like, stringResource(sound.heard.title), stringResource(sound.expected.title))
     is SoundDifference.VowelLength ->
         stringResource(if (sound.isLongExpected) R.string.recite_sounded_short else R.string.recite_sounded_long)
-    SoundDifference.MissingShadda -> stringResource(R.string.recite_missing_shadda)
 }
 
 private val ShortVowel.title: Int
@@ -470,7 +496,7 @@ private val ShortVowel.title: Int
     }
 
 @Composable
-private fun QuranText(
+internal fun QuranText(
     text: String,
     fontSize: TextUnit,
     textAlign: TextAlign,

@@ -1,5 +1,7 @@
 package com.thesunnahrevival.sunnahassistant.recitation
 
+import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationLog
+import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationLogs
 import android.content.Context
 import android.util.Log
 import dev.tilawa.Passage
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -34,7 +37,6 @@ private const val LOG_TAG = "RecitationEngine"
 private const val OTHER_LETTER = "consonant_other"
 private const val SHORT_VOWEL = "short_vowel"
 private const val LONG_VOWEL = "long_vowel"
-private const val MISSING_SHADDA = "missing_shadda"
 
 /** Comes from our own raw-sounds.js. */
 private const val HEARD_LETTERS = "heard_letters"
@@ -43,7 +45,8 @@ private const val HEARD_LETTERS = "heard_letters"
 class TilawaRecitationEngine(
     private val applicationContext: Context,
     private val scope: CoroutineScope,
-    private val ioDispatcher: CoroutineDispatcher
+    private val ioDispatcher: CoroutineDispatcher,
+    private val logs: RecitationLogs
 ) : RecitationEngine {
 
     private val _state = MutableStateFlow<EngineState>(EngineState.NotLoaded)
@@ -55,11 +58,11 @@ class TilawaRecitationEngine(
     private var letters: QuranLetters? = null
     private var preparing: Job? = null
 
-    /** False when the reader was closed. Then nothing stays in memory. */
-    private var isNeeded = false
+    /** Who needs it. Without them, nothing stays in memory. */
+    private val users = MutableStateFlow(emptySet<Any>())
 
-    override fun prepare() {
-        isNeeded = true
+    override fun prepare(user: Any) {
+        users.update { it + user }
         if (preparing?.isActive == true || _state.value == EngineState.Ready) return
         _state.value = EngineState.Loading
         preparing = scope.launch { mutex.withLock { load() } }
@@ -69,13 +72,7 @@ class TilawaRecitationEngine(
         try {
             if (tilawa == null) tilawa = Tilawa.create(applicationContext, options)
             if (letters == null) letters = withContext(ioDispatcher) { readLetters() }
-            if (isNeeded) {
-                _state.value = EngineState.Ready
-            } else {
-                dispose()
-                // The reader was opened again in the meantime.
-                if (isNeeded) load()
-            }
+            _state.value = EngineState.Ready
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
@@ -107,20 +104,32 @@ class TilawaRecitationEngine(
             session = session,
             letters = letters,
             letterCheck = if (checks.hasSimilarLetters) LetterCheck(letters) else null,
-            startCheck = if (checksStarts && lastWord != null) AyahStartCheck(letters, end = lastWord) else null
+            startCheck = if (checksStarts && lastWord != null) AyahStartCheck(letters, end = lastWord) else null,
+            log = logs.start("Following $passage, $checks")
+        )
+    }
+
+    override suspend fun startSearch(): EngineSession = mutex.withLock {
+        val tilawa = checkNotNull(tilawa) { "The engine is not loaded" }
+        val session = withContext(NonCancellable) { runTilawa { tilawa.startFreeRecitation() } }
+        TilawaEngineSession(
+            session = session,
+            letters = checkNotNull(letters) { "The letters are not loaded" },
+            log = logs.start("Finding an ayah")
         )
     }
 
     private fun readLetters() =
         QuranLetters(applicationContext.assets.open(LETTERS_ASSET).use { it.readBytes() }.decodeToString())
 
-    override fun release() {
-        isNeeded = false
-        if (_state.value != EngineState.Ready) return
+    override fun release(user: Any) {
+        users.update { it - user }
         scope.launch {
             mutex.withLock {
-                // It may have been opened again in the meantime.
-                if (!isNeeded && _state.value == EngineState.Ready) dispose()
+                if (users.value.isNotEmpty() || tilawa == null) return@withLock
+                dispose()
+                // Someone needed it again in the meantime.
+                if (users.value.isNotEmpty()) load()
             }
         }
     }
@@ -136,25 +145,21 @@ class TilawaRecitationEngine(
         val classes = buildList {
             if (hasSimilarLetters) addAll(SIMILAR_LETTERS)
             if (hasHarakat) addAll(listOf(SHORT_VOWEL, LONG_VOWEL))
-            if (hasShadda) add(MISSING_SHADDA)
         }
         return if (classes.isEmpty()) null else SessionPolicy.Pronunciation.Only(classes)
     }
 
-    companion object {
-        const val NAME = "Tilawa"
-        const val LINK = "https://tilawa.dev"
+    private companion object {
+        const val LETTERS_ASSET = "Letters.txt"
 
-        private const val LETTERS_ASSET = "Letters.txt"
-
-        private val options = TilawaOptions(
+        val options = TilawaOptions(
             // Tilawa would otherwise count how often it is used.
             telemetry = false,
             // For our own check of the letters, see raw-sounds.js.
             recordEvidence = true,
             assetBase = TilawaDownload.BASE_URL
         )
-        private val SIMILAR_LETTERS = listOf(
+        val SIMILAR_LETTERS = listOf(
             "consonant_qaf_kaf", "consonant_sad_sin", "consonant_dad_dal", "consonant_ta_ta", "consonant_h_ha",
             "consonant_ain_hamza", "consonant_dhal_zay", "consonant_tha_sin", "consonant_zha_dhal",
             "consonant_kha_ha", "consonant_shin_sin", OTHER_LETTER
@@ -173,8 +178,9 @@ private class TilawaEngineSession(
     private val session: TilawaSession,
     private val letters: QuranLetters,
     /** Null when similar letters are not checked. */
-    private val letterCheck: LetterCheck?,
-    private val startCheck: AyahStartCheck?
+    private val letterCheck: LetterCheck? = null,
+    private val startCheck: AyahStartCheck? = null,
+    private val log: RecitationLog? = null
 ) : EngineSession {
 
     private var startedAt: TimeSource.Monotonic.ValueTimeMark? = null
@@ -184,6 +190,7 @@ private class TilawaEngineSession(
     private var wrongLetterCount = 0
 
     override val events: Flow<EngineEvent> = session.events.transform { event ->
+        log?.add(event.json)
         when {
             event is TilawaEvent.Position -> event.toEngineEvent()?.let { engineEvent ->
                 if (engineEvent is EngineEvent.Heard) {
@@ -204,6 +211,7 @@ private class TilawaEngineSession(
     private fun hearWords(event: EngineEvent.Heard): EngineEvent.Heard {
         logFirstPlace()
         lastHeard = event
+        log?.hear(event.word)
         letterCheck?.moveTo(event.firstWord, event.word)
         startCheck?.moveTo(event.firstWord, event.word)
         return event.copy(unclearFrom = startCheck?.unclearFrom)
@@ -218,6 +226,7 @@ private class TilawaEngineSession(
     override suspend fun listenTo(samples: FloatArray) {
         if (startedAt == null) startedAt = TimeSource.Monotonic.markNow()
         sampleCount += samples.size
+        log?.addSound(samples)
         runTilawa { session.pushAudio(samples, Microphone.SAMPLE_RATE) }
     }
 
@@ -225,7 +234,10 @@ private class TilawaEngineSession(
         if (!session.isEnded) runTilawa { session.end() }
     }
 
-    override fun close() = session.dispose()
+    override fun close() {
+        log?.add("Closed")
+        session.dispose()
+    }
 
     /** When the two are far apart, the phone is too slow. */
     private fun logFirstPlace() {
@@ -282,17 +294,20 @@ private class TilawaEngineSession(
             else -> DoubtKind.DIFFERENT
         }
         val word = location.toWord()
-        // Tilawa gives the first word, and the sounds of all of them.
-        val lastWord = expected?.takeIf { kind == DoubtKind.SKIPPED }?.let { letters.findLastWord(word, countLetters(it)) }
-        return EngineEvent.Doubt(id, word, kind, status, sound, lastWord ?: word)
+        if (!kind.isMissing) return EngineEvent.Doubt(id, word, kind, status, sound)
+        // Tilawa gives the first word, and the sounds of all of them. It also calls two words an omitted word.
+        val lastWord = expected?.let { letters.findLastWord(word, countLetters(it)) } ?: word
+        return EngineEvent.Doubt(id, word, if (lastWord == word) kind else DoubtKind.SKIPPED, status, sound, lastWord)
     }
 
     private fun TilawaEvent.Checker.getSoundDifference(): SoundDifference? = when (errorClass) {
         "omitted_word", "skipped_passage", "added_word" -> null
-        MISSING_SHADDA -> SoundDifference.MissingShadda
-        "wrong_word" -> findSoundDifference(expected, observed, maxDistance = 1)
+        "wrong_word" -> findSoundDifference(expected, observed, maxDistance = 1) ?: findHeardWord()
         else -> findSoundDifference(expected, observed, maxDistance = 2)
     }
+
+    private fun TilawaEvent.Checker.findHeardWord(): SoundDifference? =
+        letters.findWord(location.toWord(), getLetters(observed.orEmpty()))?.let { SoundDifference.Word(it) }
 
     /**
      * In correct recitations, almost all doubts about these came from a sound that was not heard at

@@ -59,7 +59,7 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.audio.AudioProvider
-import com.thesunnahrevival.sunnahassistant.recitation.TilawaRecitationEngine
+import com.thesunnahrevival.sunnahassistant.recitation.EngineInfo
 import com.thesunnahrevival.sunnahassistant.recitation.WordRecordings
 import com.thesunnahrevival.sunnahassistant.views.utilities.FontLoader
 import com.thesunnahrevival.sunnahassistant.views.utilities.isArabic
@@ -251,7 +251,7 @@ fun AboutAppScreen(
     )
 
     val libraryCredits = listOf(
-        CreditEntry(R.string.about_credit_recite, TilawaRecitationEngine.NAME, TilawaRecitationEngine.LINK),
+        CreditEntry(R.string.about_credit_recite, EngineInfo.NAME, EngineInfo.LINK),
         CreditEntry(R.string.about_credit_hijri_calendar, "ummalqura-calendar", "https://github.com/msarhan/ummalqura-calendar"),
         CreditEntry(R.string.about_credit_prayer_times, "adhan-kotlin", "https://github.com/batoulapps/adhan-kotlin")
     )

@@ -191,7 +191,8 @@ class TilawaDownload(
         if (!response.isSuccessful || body == null) {
             // A server that is busy may answer a moment later.
             val message = "Response ${response.code}"
-            throw if (response.code in 400..499) DownloadException(Problem.OTHER, message) else IOException(message)
+            val isFinal = response.code in 400..499 && response.code !in BUSY_CODES
+            throw if (isFinal) DownloadException(Problem.OTHER, message) else IOException(message)
         }
         val isRestOfFile = response.code == HTTP_PARTIAL
         FileOutputStream(unfinished, isRestOfFile).use { output ->
@@ -236,13 +237,15 @@ class TilawaDownload(
     }
 
     companion object {
-        const val MEGABYTES = 42
-
         /** Our own copy, because the server of Tilawa is slow. */
         const val BASE_URL =
             "https://raw.githubusercontent.com/saidmsaid81/Sunnah-Assistant-Resources/main/tilawa/v6/"
 
         private const val HTTP_PARTIAL = 206
+
+        /** The request took too long, or there were too many. */
+        private val BUSY_CODES = setOf(408, 429)
+
         private const val BUFFER_BYTES = 64 * 1024
         private const val MAX_FAILURES = 4
         private const val RETRY_DELAY_MS = 2_000L

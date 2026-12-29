@@ -2,6 +2,7 @@ package com.thesunnahrevival.sunnahassistant.di
 
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import com.thesunnahrevival.sunnahassistant.BuildConfig
 import com.thesunnahrevival.sunnahassistant.audio.ClipPlayer
 import com.thesunnahrevival.sunnahassistant.audio.DefaultQuranAudioRepository
 import com.thesunnahrevival.sunnahassistant.audio.FileQuranAudioFiles
@@ -39,6 +40,7 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepositor
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoTemplateRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.TrainingInfoRepository
+import com.thesunnahrevival.sunnahassistant.recitation.AyahFinder
 import com.thesunnahrevival.sunnahassistant.recitation.DefaultQuranWordRepository
 import com.thesunnahrevival.sunnahassistant.recitation.Microphone
 import com.thesunnahrevival.sunnahassistant.recitation.PhoneMicrophone
@@ -47,8 +49,11 @@ import com.thesunnahrevival.sunnahassistant.recitation.QuranWordRepository
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlerter
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownload
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationEngine
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationOptionsRepository
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationSwitches
 import com.thesunnahrevival.sunnahassistant.recitation.TilawaDownload
 import com.thesunnahrevival.sunnahassistant.recitation.TilawaRecitationEngine
+import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationLogs
 import com.thesunnahrevival.sunnahassistant.utilities.AdhkaarLanguageProvider
 import com.thesunnahrevival.sunnahassistant.utilities.AlarmReminderScheduler
 import com.thesunnahrevival.sunnahassistant.utilities.DefaultNetworkManager
@@ -57,6 +62,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.NetworkManager
 import com.thesunnahrevival.sunnahassistant.utilities.ReminderScheduler
 import com.thesunnahrevival.sunnahassistant.utilities.getAppLanguages
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
+import com.thesunnahrevival.sunnahassistant.utilities.loadText
 import com.thesunnahrevival.sunnahassistant.utilities.okHttpClient
 import com.thesunnahrevival.sunnahassistant.utilities.retrofit
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarBookmarksViewModel
@@ -70,6 +76,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.CategoriesViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DailyHadithViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DefaultQuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.FindAyahViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.HabitsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.MalformedToDosViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.NewFeaturesViewModel
@@ -94,6 +101,8 @@ import com.thesunnahrevival.sunnahassistant.workers.AudioDownloadWorker
 import com.thesunnahrevival.sunnahassistant.workers.RecitationDownloadWorker
 import com.thesunnahrevival.sunnahassistant.workers.QuranDownloader
 import com.thesunnahrevival.sunnahassistant.workers.WorkManagerQuranDownloader
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -186,7 +195,12 @@ private fun audioModule(applicationContext: Context) = module {
 }
 
 private fun recitationModule(applicationContext: Context) = module {
-    single<RecitationEngine> { TilawaRecitationEngine(applicationContext, get(APPLICATION_SCOPE), get()) }
+    single {
+        // Not part of the backup of the phone, and a computer that the user has allowed can copy the files.
+        val folder = if (BuildConfig.DEBUG) applicationContext.externalCacheDir?.resolve("recitation_logs") else null
+        RecitationLogs(folder, get(), get(APPLICATION_SCOPE), get())
+    }
+    single<RecitationEngine> { TilawaRecitationEngine(applicationContext, get(APPLICATION_SCOPE), get(), get()) }
     single<RecitationDownload> {
         TilawaDownload(
             applicationContext = applicationContext,
@@ -198,7 +212,17 @@ private fun recitationModule(applicationContext: Context) = module {
             ioDispatcher = get()
         )
     }
+    single {
+        RecitationSwitches(
+            flagRepository = get(),
+            // Debug builds read it each time, to try the switches.
+            interval = if (BuildConfig.DEBUG) Duration.ZERO else 1.days,
+            loadFile = { okHttpClient.loadText(RecitationSwitches.URL, get()) }
+        )
+    }
+    singleOf(::RecitationOptionsRepository)
     single<Microphone> { PhoneMicrophone(applicationContext, get()) }
+    singleOf(::AyahFinder)
     single<RecitationAlerter> { PhoneRecitationAlerter(applicationContext) }
     single<ClipPlayer> { Media3ClipPlayer(applicationContext) }
     single<QuranWordRepository> { DefaultQuranWordRepository(applicationContext, get()) }
@@ -239,6 +263,7 @@ private val viewModelModule = module {
     factoryOf(::CategoriesViewModel)
     factoryOf(::DailyHadithViewModel)
     factoryOf(::DownloadFileViewModel)
+    factoryOf(::FindAyahViewModel)
     factoryOf(::HabitsViewModel)
     factoryOf(::MalformedToDosViewModel)
     factoryOf(::PageTranslationViewModel)

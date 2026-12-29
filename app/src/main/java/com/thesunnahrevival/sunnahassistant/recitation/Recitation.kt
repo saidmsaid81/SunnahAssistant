@@ -27,10 +27,64 @@ data class RecitationSetup(
     /** True when [passages] is only the start, and the user goes on for as long as they like. */
     val isOpenEnded: Boolean = false,
     /** After the last ayah everything is hidden again, and the user starts over. */
-    val isRepeating: Boolean = false
+    val isRepeating: Boolean = false,
+    /** All that the user is tested on. When [passages] are only the ayahs to repeat, they can go on with the rest of it. */
+    val testedPassages: List<RecitationPassage> = passages,
+    /** The ayahs before those that were skipped. They are visible, because they say where to start. */
+    val leadIns: List<RecitationPassage> = emptyList()
 ) {
     fun isHidden(word: QuranWord, progress: RecitationProgress): Boolean =
-        mode == RecitationMode.HIFDH && !progress.isRevealed(word) && passages.any { word in it }
+        mode == RecitationMode.HIFDH && !progress.isRevealed(word) && isTested(word)
+
+    /** Not one that only comes after the ayahs to repeat. */
+    fun isRepeated(word: QuranWord): Boolean = passages.any { word in it }
+
+    private fun isTested(word: QuranWord): Boolean = when {
+        leadIns.any { word in it } -> false
+        isRepeated(word) -> true
+        else -> word > passages.first().firstWord && testedPassages.any { word in it }
+    }
+
+    /** What the user can go on with after [passage], up to the end of the surah or of the test. */
+    fun getRestAfter(passage: RecitationPassage): RecitationPassage? = testedPassages.firstNotNullOfOrNull { tested ->
+        when {
+            tested.surahId > passage.surahId -> tested
+            tested.surahId < passage.surahId || tested.ayahs.last <= passage.ayahs.last -> null
+            else -> tested.copy(ayahs = maxOf(tested.ayahs.first, passage.ayahs.last + 1)..tested.ayahs.last)
+        }
+    }
+}
+
+/** One time that the engine started, to follow [passage]. The next time, all of this starts again. */
+private class FollowedPassage(
+    val passage: RecitationPassage,
+    /** The first place that was heard since the engine started. */
+    var firstHeardWord: QuranWord? = null,
+    /** The engine hears the last sound a second time. */
+    var isCatchingUp: Boolean = false,
+    /** What was recited before the engine started, which it does not know. */
+    var wordsBeforeStart: Set<QuranWord> = emptySet()
+) {
+    /** The last word that was probably recited, before the engine is sure of the place. */
+    var likelyWord: QuranWord? = null
+
+    /** The engine expects the first word of the next ayah, and is not sure that it was recited. */
+    var unsureEvent: EngineEvent.Heard? = null
+
+    /** What the engine doubts about words that it is not sure of. */
+    val unsureDoubts = mutableListOf<EngineEvent.Doubt>()
+
+    /** What seems to be left out, until enough is heard of the ayah after it. */
+    var possibleSkip: ClosedRange<QuranWord>? = null
+
+    /** Set when the user goes on after the ayahs that are repeated. */
+    var restToFollow: RecitationPassage? = null
+
+    /** How many times in a row the user was heard in the passage that comes next. */
+    var nextPassageCount = 0
+
+    /** The user starts over, before the last passage. */
+    var isBackAtStart = false
 }
 
 /**
@@ -90,47 +144,30 @@ class Recitation(
     private var listening: Job? = null
     private var isFinishing = false
 
-    /** What the engine follows now. */
-    private var passage = setup.passages.first()
+    /** What the engine follows now, and what was heard since it started. */
+    private var following = FollowedPassage(setup.passages.first())
+    private val passage get() = following.passage
 
     /** What the engine follows instead, from the next sound on. */
     private var newPassage: RecitationPassage? = null
 
-    /** The engine still follows the place that the user has left. */
+    /** The engine still follows the place that the user has left. It starts again at the new place. */
     private var isMoving = false
+
+    /** The first word that was heard at the new place. */
+    private var newPlaceStart: QuranWord? = null
 
     /** Each time that the engine starts, it counts its doubts from the start. */
     private var startCount = 0
-
-    /** The first place that was heard since the engine started. */
-    private var firstHeardWord: QuranWord? = null
-
-    /** What was recited before the engine started, which it does not know. */
-    private var wordsBeforeStart = emptySet<QuranWord>()
-
-    /** The last word that was probably recited, before the engine is sure of the place. */
-    private var likelyWord: QuranWord? = null
-
-    /** The engine expects the first word of the next ayah, and is not sure that it was recited. */
-    private var unsureEvent: EngineEvent.Heard? = null
-
-    /** What the engine doubts about words that it is not sure of. */
-    private val unsureDoubts = mutableListOf<EngineEvent.Doubt>()
 
     /** From the first to the last word, when the user recites them again and again. */
     private val round: ClosedRange<QuranWord>? =
         if (setup.isRepeating) setup.passages.first().firstWord..setup.passages.last().lastWord else null
 
-    /** How many times in a row the user was heard in the passage that comes next. */
-    private var nextPassageCount = 0
-
-    /** The user starts over, before the last passage. */
-    private var isBackAtStart = false
-
     /** How many times in a row the user was heard somewhere else. */
     private var elsewhereCount = 0
 
-    private val following: Job = scope.launch {
+    private val job: Job = scope.launch {
         val hasFailed = try {
             followPassages()
             false
@@ -169,7 +206,7 @@ class Recitation(
     /** Stops without a result. */
     fun cancel() {
         setListening(false)
-        following.cancel()
+        job.cancel()
     }
 
     /** The next word, or the rest of the ayah if that word is already shown. */
@@ -196,18 +233,23 @@ class Recitation(
     private fun getPassageFrom(word: QuranWord): RecitationPassage = if (setup.isOpenEnded) {
         words.getRestOfSurah(word.surahId, word.ayahNumber)
     } else {
-        setup.passages.first { word in it }
+        (setup.passages + setup.testedPassages).first { word in it }
     }
 
     /** Follows the user to where they recite now. */
     fun goElsewhere() {
-        _progress.value.elsewhere?.let(::moveTo)
+        _progress.value.elsewhere?.let { moveTo(it, it) }
     }
 
-    private fun moveTo(word: QuranWord) {
+    private fun moveTo(firstWord: QuranWord, word: QuranWord) {
         elsewhereCount = 0
         _progress.update { it.moveTo(word) }
-        newPassage = words.getRestOfSurah(word.surahId, word.ayahNumber)
+        startAgainFrom(firstWord)
+    }
+
+    private fun startAgainFrom(firstWord: QuranWord) {
+        newPassage = words.getRestOfSurah(firstWord.surahId, firstWord.ayahNumber)
+        newPlaceStart = firstWord
         isMoving = true
     }
 
@@ -220,8 +262,12 @@ class Recitation(
 
     private fun getWordAfter(word: QuranWord): QuranWord? {
         val next = words.getNext(word)
-        val isRecited = setup.isOpenEnded || setup.passages.any { next != null && next in it }
-        return if (isRecited) next else setup.passages.map { it.firstWord }.find { it > word }
+        // The user can go on after the ayahs that are repeated.
+        val passages = if (setup.isRepeated(word)) setup.passages else setup.testedPassages
+        val isRecited = setup.isOpenEnded || passages.any { next != null && next in it }
+        if (isRecited) return next
+        return setup.passages.map { it.firstWord }.find { it > word }
+            ?: next?.takeIf { setup.testedPassages.any { tested -> it in tested } }
     }
 
     /** Where the user has to start now, when that does not simply follow on what was heard. */
@@ -234,9 +280,9 @@ class Recitation(
         var next: RecitationPassage? = passage
         var carriedSound = emptyList<FloatArray>()
         while (next != null && !isFinishing) {
-            passage = next
             carriedSound = follow(next, carriedSound)
-            next = newPassage ?: getPassageAfter(next).takeUnless { isBackAtStart } ?: startNextRound()
+            next = newPassage ?: following.restToFollow
+                ?: getPassageAfter(next).takeUnless { following.isBackAtStart } ?: startNextRound()
             newPassage = null
         }
     }
@@ -264,14 +310,14 @@ class Recitation(
      */
     private suspend fun follow(passage: RecitationPassage, carriedSound: List<FloatArray>): List<FloatArray> = coroutineScope {
         startCount++
+        following = FollowedPassage(
+            passage = passage,
+            firstHeardWord = newPlaceStart,
+            isCatchingUp = isMoving,
+            wordsBeforeStart = _progress.value.revealedWords
+        )
         isMoving = false
-        firstHeardWord = null
-        likelyWord = null
-        unsureEvent = null
-        unsureDoubts.clear()
-        nextPassageCount = 0
-        isBackAtStart = false
-        wordsBeforeStart = _progress.value.revealedWords
+        newPlaceStart = null
         if (!setup.isOpenEnded) _progress.update { it.keepPlace() }
         val session = engine.start(passage, checks, checksStarts = setup.mode == RecitationMode.HIFDH)
         try {
@@ -296,29 +342,33 @@ class Recitation(
                     onEvent(event)
                 }
             }
+            // For when the user turns out to be somewhere else.
+            var lastSound = carriedSound
             carriedSound.forEach { session.listenTo(it) }
+            following.isCatchingUp = false
             for (samples in sound) {
                 if (newPassage != null) {
-                    tail = listOf(samples)
+                    tail = if (isMoving) lastSound + samples else listOf(samples)
                     break
                 }
                 session.listenTo(samples)
                 tail = tail + samples
-                val tailSize = tail.sumOf { it.size }
+                lastSound = (lastSound + samples).takeLastSamples(MAX_TAIL_SAMPLES)
                 samplesAtEnd += samples.size
-                if (isLastWordHeard && samplesAtEnd >= TAIL_SAMPLES || nextPassageCount >= SURE_AFTER_COUNT) break
+                if (isLastWordHeard && samplesAtEnd >= getTailSamples(passage)) break
+                if (following.nextPassageCount >= SURE_AFTER_COUNT) break
                 if (isAtEnd && samplesAtEnd >= MAX_TAIL_SAMPLES) {
                     // It never became clear, so the sound may still belong to the last word.
                     tail = emptyList()
                     break
                 }
-                if (tailSize > MAX_TAIL_SAMPLES) tail = tail.drop(1)
+                tail = tail.takeLastSamples(MAX_TAIL_SAMPLES)
             }
             // The place that the user has left does not matter anymore.
             if (isMoving) events.cancel() else session.finish()
             events.join()
             // Nothing comes after it that could make it sure.
-            if (newPassage == null) unsureEvent?.takeIf { it.word == passage.lastWord }?.let {
+            if (newPassage == null) following.unsureEvent?.takeIf { it.word == passage.lastWord }?.let {
                 checkUnsureDoubts()
                 endWith(it)
             }
@@ -329,49 +379,109 @@ class Recitation(
     }
 
     private fun onEvent(event: EngineEvent) {
-        if (isMoving) return
+        if (isMoving || following.isCatchingUp && isKnownAlready(event)) return
         when (event) {
-            is EngineEvent.Heard -> when {
-                isBasmalaOfNextSurah(event.word) -> Unit
-                isExpected(event.word) -> hear(event)
-                isNext(event.word) -> getPassageToFollow()?.let { hearNextPassage(it, event) }
-                isRoundStart(event.word) -> {
-                    hearNextPassage(setup.passages.first(), event)
-                    isBackAtStart = nextPassageCount >= SURE_AFTER_COUNT
-                }
-                setup.isOpenEnded -> hearElsewhere(event.word)
-                else -> leavePlace(event)
-            }
+            is EngineEvent.Heard -> hearSomewhere(event)
             is EngineEvent.Guess -> guess(event)
             EngineEvent.PlaceLost -> _progress.update { it.losePlace() }
             is EngineEvent.Doubt -> doubt(event)
         }
     }
 
+    private fun hearSomewhere(event: EngineEvent.Heard) {
+        val next = findNextPassage(event.word)
+        when {
+            isBasmalaOfNextSurah(event.word) -> Unit
+            isExpected(event.word) -> hear(event)
+            next != null -> hearNextPassage(next, event)
+            isRoundStart(event.word) -> {
+                hearNextPassage(setup.passages.first(), event)
+                following.isBackAtStart = following.nextPassageCount >= SURE_AFTER_COUNT
+            }
+            setup.isOpenEnded -> hearElsewhere(event)
+            else -> leavePlace(event)
+        }
+    }
+
+    /** Of what it hears a second time, only what comes after the word that was already shown is new. */
+    private fun isKnownAlready(event: EngineEvent): Boolean = when (event) {
+        is EngineEvent.Doubt -> false
+        is EngineEvent.Heard -> _progress.value.word?.let { event.word <= it || !it.isShortlyBefore(event.word) } == true
+        else -> true
+    }
+
+    /** The user started further down the page than its first ayah. */
+    private fun isLateStart(event: EngineEvent.Heard): Boolean = setup.isOpenEnded && following.firstHeardWord == null &&
+        event.word in passage && event.firstWord.ayahNumber > passage.ayahs.first
+
     private fun hear(event: EngineEvent.Heard) {
+        // Otherwise the engine keeps looking for the ayahs before, and only points out words at the very end.
+        if (isLateStart(event)) startAgainFrom(event.firstWord)
+        val isGoingOn = elsewhereCount == 0 && following.firstHeardWord != null
         elsewhereCount = 0
-        nextPassageCount = 0
-        firstHeardWord = minOf(event.firstWord, firstHeardWord ?: event.firstWord)
+        following.restToFollow = null
+        following.nextPassageCount = 0
+        following.firstHeardWord = minOf(event.firstWord, following.firstHeardWord ?: event.firstWord)
+        if (isGuessWhileRetrying(event)) return
         val sureWord = getSureWord(event)
         val previous = _progress.value
         if (sureWord != null && previous.word != null && sureWord < previous.word) {
             // These are still about the place that the user has left.
-            unsureEvent = null
+            following.unsureEvent = null
             checkUnsureDoubts()
         }
-        unsureEvent = event.takeIf { it.word != sureWord }
+        following.unsureEvent = event.takeIf { it.word != sureWord }
         if (sureWord != null) {
             val isClear = setup.mode == RecitationMode.HIFDH
             _progress.update { it.hear(event.copy(word = sureWord), words, isClear, round) }
             onPlaceChange(previous, _progress.value)
+            checkSkip(event, sureWord, previous.word.takeIf { isGoingOn && previous.retryWord == null })
         }
-        if (unsureEvent == null) checkUnsureDoubts()
+        if (following.unsureEvent == null) checkUnsureDoubts()
+    }
+
+    /** After a word was played, the user goes back to it or to the start of its ayah. The engine needs a few words for that. */
+    private fun isGuessWhileRetrying(event: EngineEvent.Heard): Boolean {
+        val progress = _progress.value
+        val retryWord = progress.retryWord ?: return false
+        val leftAt = progress.word ?: return false
+        return when {
+            event.word > leftAt ->
+                event.word != passage.lastWord && words.getRange(leftAt, event.word).size <= MAX_WORDS_AHEAD + 1
+            // It only says again where the user was before.
+            event.word == leftAt -> leftAt != retryWord && !event.firstWord.isInSameAyahAs(retryWord)
+            event.word < retryWord && !event.word.isInSameAyahAs(retryWord) ->
+                words.getRange(event.firstWord, event.word).size < SURE_AFTER_COUNT
+            else -> false
+        }
+    }
+
+    /**
+     * The user went on from [previous] with the start of a later ayah. The engine only says so some ayahs later,
+     * and sometimes takes it back.
+     */
+    private fun checkSkip(event: EngineEvent.Heard, sureWord: QuranWord, previous: QuranWord?) {
+        val start = event.firstWord
+        if (previous != null && start > previous && start.number == 1) {
+            val skipped = words.getRange(previous, start).drop(1).dropLast(1)
+            if (skipped.size >= MIN_SKIPPED_WORDS) following.possibleSkip = skipped.first()..skipped.last()
+        }
+        val skip = following.possibleSkip ?: return
+        if (words.getNext(skip.endInclusive) != start || sureWord < start) {
+            following.possibleSkip = null
+        } else if (words.getRange(start, sureWord).size >= SURE_AFTER_COUNT) {
+            following.possibleSkip = null
+            val id = "skip-${skip.start}"
+            if (pointsOutWords) {
+                showDoubt(EngineEvent.Doubt(id, skip.start, DoubtKind.SKIPPED, DoubtStatus.OPEN, lastWord = skip.endInclusive))
+            }
+        }
     }
 
     private fun onPlaceChange(previous: RecitationProgress, current: RecitationProgress) {
         if (previous.wentBack == null && current.wentBack != null && !isFinishing) listener.onPlaceLeft()
         // All words are tested again.
-        if (previous.rounds.size < current.rounds.size) wordsBeforeStart = emptySet()
+        if (previous.rounds.size < current.rounds.size) following.wordsBeforeStart = emptySet()
     }
 
     /**
@@ -390,8 +500,9 @@ class Recitation(
      */
     private fun guess(event: EngineEvent.Guess) {
         val word = event.words.filter(::isLikely).distinct().singleOrNull()
-        val isSure = event.isClose || !setup.isOpenEnded || word != null && likelyWord?.isShortlyBefore(word) == true
-        likelyWord = word
+        val isSure = event.isClose || !setup.isOpenEnded ||
+            word != null && following.likelyWord?.isShortlyBefore(word) == true
+        following.likelyWord = word
         _progress.update { it.guess(event.words, word.takeIf { isSure }) }
     }
 
@@ -414,15 +525,19 @@ class Recitation(
     }
 
     /** The user went on after the last ayah. Its last word may still be in doubt, or was left out. */
-    private fun isNext(word: QuranWord): Boolean {
+    private fun findNextPassage(word: QuranWord): RecitationPassage? {
         val isInLastAyah = _progress.value.word?.isInSameAyahAs(passage.lastWord) == true
-        val next = if (isInLastAyah) getPassageToFollow() else null
-        return next != null && isStartOf(next, word)
+        return if (isInLastAyah) getPassagesToFollow().find { isStartOf(it, word) } else null
     }
 
-    /** After the last one comes the first one, when the user repeats them. */
-    private fun getPassageToFollow(): RecitationPassage? =
-        getPassageAfter(passage) ?: setup.passages.first().takeIf { setup.isRepeating }
+    /**
+     * After the last one comes the first one, when the user repeats them. When only some ayahs are repeated, the user
+     * can also go on with those that follow.
+     */
+    private fun getPassagesToFollow(): List<RecitationPassage> {
+        val next = getPassageAfter(passage) ?: setup.passages.first().takeIf { setup.isRepeating }
+        return listOfNotNull(next, setup.getRestAfter(passage))
+    }
 
     /** The first ayah can be a single word. */
     private fun isStartOf(passage: RecitationPassage, word: QuranWord): Boolean =
@@ -436,9 +551,12 @@ class Recitation(
 
     private fun hearNextPassage(next: RecitationPassage, event: EngineEvent.Heard) {
         if (event.unclearFrom != null) return
-        nextPassageCount++
+        following.restToFollow = next.takeIf { it !in setup.passages }
+        following.nextPassageCount++
         // Then the words are sure, however many events they came with.
-        if (setup.mode == RecitationMode.HIFDH) nextPassageCount = maxOf(nextPassageCount, next.getCountUntil(event.word))
+        if (setup.mode == RecitationMode.HIFDH) {
+            following.nextPassageCount = maxOf(following.nextPassageCount, next.getCountUntil(event.word))
+        }
     }
 
     /** Only used for words outside of [passage]. */
@@ -446,21 +564,23 @@ class Recitation(
         round != null && !isBasmala(word) && isStartOf(setup.passages.first(), word)
 
     /** It does not go there by itself, unless the user has that page open. */
-    private fun hearElsewhere(word: QuranWord) {
-        elsewhereCount++
+    private fun hearElsewhere(event: EngineEvent.Heard) {
+        val word = event.word
         val isOnVisiblePage = words.getPage(word) == visiblePage
+        elsewhereCount++
+        // Then the words are sure, however many events they came with.
+        if (isOnVisiblePage) elsewhereCount = maxOf(elsewhereCount, words.getRange(event.firstWord, word).size)
         // The page that is open can start with another surah than the one that the user recites.
         val isStart = isOnVisiblePage && _progress.value.word == null
         if (elsewhereCount < SURE_AFTER_COUNT && !isStart) return
-        if (isOnVisiblePage) moveTo(word) else _progress.update { it.hearElsewhere(word) }
+        if (isOnVisiblePage) moveTo(event.firstWord, word) else _progress.update { it.hearElsewhere(word) }
     }
 
     /** The user confuses the ayahs with others. It only says so, because they have to find the way back themselves. */
     private fun leavePlace(event: EngineEvent.Heard) {
-        val isGoingOn = words.getNext(passage.lastWord)?.isInSameAyahAs(event.word) == true
-        if (setup.mode != RecitationMode.HIFDH || isBasmala(event.word) || isGoingOn) return
-        unsureEvent = null
-        unsureDoubts.clear()
+        if (setup.mode != RecitationMode.HIFDH || isBasmala(event.word) || isGoingOn(event) || isRunUp(event.word)) return
+        following.unsureEvent = null
+        following.unsureDoubts.clear()
         elsewhereCount++
         val word = getSureWord(event) ?: return
         val isNew = _progress.value.elsewhere == null
@@ -469,25 +589,37 @@ class Recitation(
         if (isNew && !isFinishing) listener.onPlaceLeft()
     }
 
+    /** After the last ayah that the user is tested on. */
+    private fun isGoingOn(event: EngineEvent.Heard): Boolean =
+        words.getNext(passage.lastWord)?.isInSameAyahAs(event.word) == true ||
+            event.word > passage.lastWord && passage.lastWord in event.firstWord..event.word
+
+    /** The user starts one or two ayahs before the first one, to remember how it goes on. */
+    private fun isRunUp(word: QuranWord): Boolean {
+        val start = passage.firstWord
+        val isAtStart = _progress.value.word.let { it == null || it < start || it.isInSameAyahAs(start) }
+        return isAtStart && word < start && word.surahId == start.surahId && start.ayahNumber - word.ayahNumber <= RUN_UP_AYAHS
+    }
+
     /** Recited before a surah, without being a part of it. */
     private fun isBasmala(word: QuranWord): Boolean =
         word.surahId == 1 && word.ayahNumber == 1 || word.surahId == 27 && word.ayahNumber == 30
 
     private fun doubt(event: EngineEvent.Doubt) {
         if (!pointsOutWords || event.word !in passage) return
-        if (isUnsure(event)) unsureDoubts += event else showDoubt(event)
+        if (isUnsure(event)) following.unsureDoubts += event else showDoubt(event)
     }
 
     /** What seems to be left out before an unclear word may only be so because the user is somewhere else. */
     private fun isUnsure(event: EngineEvent.Doubt): Boolean {
-        val unclearFrom = unsureEvent?.unclearFrom ?: return false
+        val unclearFrom = following.unsureEvent?.unclearFrom ?: return false
         val word = _progress.value.word
         return event.lastWord >= unclearFrom || event.kind.isMissing && word != null && event.word > word
     }
 
     private fun checkUnsureDoubts() {
-        unsureDoubts.forEach(::showDoubt)
-        unsureDoubts.clear()
+        following.unsureDoubts.forEach(::showDoubt)
+        following.unsureDoubts.clear()
     }
 
     /** Null when all of it was recited before the user went back. */
@@ -499,30 +631,56 @@ class Recitation(
 
     private fun showDoubt(doubt: EngineEvent.Doubt) {
         val event = (if (doubt.status == DoubtStatus.OPEN) withoutRecitedBefore(doubt) else doubt) ?: return
-        val word = unsureEvent?.word ?: _progress.value.word
+        val word = following.unsureEvent?.word ?: _progress.value.word
         // The engine can be confused for a moment when the user goes somewhere else.
-        val isConfused = elsewhereCount > 0 || word == null || event.word.isInLaterAyahThan(word)
+        val isConfused = elsewhereCount > 0 || word == null || event.lastWord.isInLaterAyahThan(word)
         // On a page that is visible, the user can start anywhere. The words before were not left out.
-        val isBeforeStart = setup.isOpenEnded && firstHeardWord.let { it == null || event.word < it }
-        val isKnown = event.kind.isMissing && event.word in wordsBeforeStart
-        if ((isConfused || isBeforeStart || isKnown) && event.status == DoubtStatus.OPEN) return
+        val isBeforeStart = setup.isOpenEnded && following.firstHeardWord.let { it == null || event.word < it }
+        val isKnown = event.kind.isMissing && event.word in following.wordsBeforeStart
+        // Then the user was already told.
+        val isMarked = event.kind.isMissing &&
+            _progress.value.marks.any { it.kind == DoubtKind.SKIPPED && event.word in it.openWords && event.lastWord in it.openWords }
+        val isIgnored = isConfused || isBeforeStart || isKnown || isMarked || isLeftOutOnPurpose(event)
+        if (isIgnored && event.status == DoubtStatus.OPEN) return
 
         val markCount = _progress.value.marks.size
         _progress.update { it.doubt(event.copy(id = "$startCount/${event.id}")) }
         if (_progress.value.marks.size > markCount && !isFinishing) listener.onNewMark()
     }
 
+    /** When ayahs are repeated, the user can leave out the one before them, and what is between them. */
+    private fun isLeftOutOnPurpose(event: EngineEvent.Doubt): Boolean {
+        if (!event.kind.isMissing) return false
+        val isLeadIn = setup.leadIns.any { event.word in it && event.lastWord in it }
+        val next = words.getNext(event.lastWord)
+        return isLeadIn || !setup.isRepeated(event.word) && setup.passages.any { it.firstWord == next }
+    }
+
+    /** Longer when the user can go on, because they may only take a breath. */
+    private fun getTailSamples(passage: RecitationPassage): Int =
+        if (setup.passages != setup.testedPassages && setup.getRestAfter(passage) != null) LONG_TAIL_SAMPLES else TAIL_SAMPLES
+
+    private fun List<FloatArray>.takeLastSamples(count: Int): List<FloatArray> =
+        if (sumOf { it.size } > count) drop(1) else this
+
     private fun QuranWord.isInLaterAyahThan(other: QuranWord): Boolean = this > other && !isInSameAyahAs(other)
 
     private companion object {
+        /** After a word was played, the engine can take what is recited again for up to this many of the next words. */
+        const val MAX_WORDS_AHEAD = 6
+
         /** Long enough to correct the last word. */
         const val TAIL_SAMPLES = 3 * Microphone.SAMPLE_RATE
+        const val LONG_TAIL_SAMPLES = 5 * Microphone.SAMPLE_RATE
 
         /** Enough for the first words of the next surah. The rest is silence. */
         const val MAX_TAIL_SAMPLES = 10 * Microphone.SAMPLE_RATE
 
         /** Of a passage that starts with very short ayahs. */
         const val MAX_START_WORDS = 8
+
+        /** The engine itself is quick enough to point out fewer words. */
+        const val MIN_SKIPPED_WORDS = 3
 
         /** One or two words can sound like another place. */
         const val SURE_AFTER_COUNT = 3

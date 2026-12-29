@@ -10,10 +10,12 @@ import com.thesunnahrevival.sunnahassistant.recitation.EngineState
 import com.thesunnahrevival.sunnahassistant.recitation.PageWord
 import com.thesunnahrevival.sunnahassistant.recitation.QuranPageWords
 import com.thesunnahrevival.sunnahassistant.recitation.QuranWord
-import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlert
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationChecks
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownloadState
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationMode
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationOptions
 import com.thesunnahrevival.sunnahassistant.recitation.SoundDifference
+import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationDebugState
 
 enum class RecitationSheet {
     /** Before the download. */
@@ -24,10 +26,16 @@ enum class RecitationSheet {
 
     /** Before Android asks for the microphone. */
     MICROPHONE,
-    MODES, HIFDH_SETUP, SURAHS, PAGES, AYAHS, ALERTS, PRIVACY,
+    MODES, HIFDH_SETUP, SURAHS, PAGES, AYAHS, PRIVACY,
+
+    /** The saved recitations, only in debug builds. */
+    DEBUG_RECORDINGS,
 
     /** All options, while the user recites. */
     OPTIONS,
+
+    /** Before the first check that can be wrong is turned on. */
+    AGREEMENT,
 
     /** One word to check. */
     WORD,
@@ -35,16 +43,6 @@ enum class RecitationSheet {
     /** At the end, all words to check. */
     RESULT
 }
-
-@Immutable
-data class RecitationOptions(
-    /** In [RecitationMode.READ]. Words are always pointed out in [RecitationMode.HIFDH]. */
-    val pointsOutWords: Boolean = true,
-    val alert: RecitationAlert = RecitationAlert.VIBRATION,
-    val hasSimilarLetters: Boolean = false,
-    val hasHarakat: Boolean = false,
-    val hasShadda: Boolean = false
-)
 
 enum class RecitationStatus {
     STARTING, FINDING_PLACE, LISTENING,
@@ -99,6 +97,8 @@ data class WordToCheck(
     val sound: SoundDifference?,
     /** Empty until it is loaded. */
     val text: String,
+    /** Of the word that was said instead. Empty when it is not known, or not loaded yet. */
+    val heardText: String,
     val skipped: SkippedPart?,
     /** For each round in which the user came that far, whether it was a word to check. */
     val rounds: List<Boolean> = emptyList()
@@ -161,6 +161,9 @@ data class RecitationUiState(
     /** Android does not ask for the microphone again. */
     val isMicrophoneBlocked: Boolean = false,
     val options: RecitationOptions = RecitationOptions(),
+    val availableChecks: RecitationChecks = RecitationChecks(),
+    /** What the user had turned on, and is no longer available. */
+    val removedChecks: RecitationChecks = RecitationChecks(),
     val surahs: List<Surah> = emptyList(),
     /** What is recited in [RecitationMode.HIFDH]. */
     val selection: ListeningSelection? = null,
@@ -185,7 +188,9 @@ data class RecitationUiState(
     /** Only in [RecitationSheet.WORD]. */
     val openWord: WordToCheck? = null,
     /** Recites the whole ayah. */
-    val reciter: Reciter = Reciter.DEFAULT
+    val reciter: Reciter = Reciter.DEFAULT,
+    /** Null in the version for the public. */
+    val debug: RecitationDebugState? = null
 )
 
-enum class RecitationMessage { AUDIO_FAILED, RECITATION_FAILED }
+enum class RecitationMessage { AUDIO_FAILED, RECITATION_FAILED, RECITE_IS_OFF, FIND_AYAH_IS_OFF }

@@ -13,6 +13,9 @@ data class WordMark(
     /** What is still to check. */
     val openWords: ClosedRange<QuranWord> get() = openFrom..lastWord
 
+    /** Null when it is not another word of the surah. */
+    val heardWord: QuranWord? get() = (sound as? SoundDifference.Word)?.heard
+
     /** Null when all of it is now recited. */
     fun withoutRecited(first: QuranWord, last: QuranWord, words: QuranPageWords): WordMark? = when {
         openFrom !in first..last -> this
@@ -33,14 +36,27 @@ data class RecitationRound(val recitedWords: Set<QuranWord>, val marks: List<Wor
 /** The user seems to have gone back, from [leftAt] to [start]. */
 data class Repetition(val start: QuranWord, val leftAt: QuranWord, val wordCount: Int = 1)
 
+/** The engine suddenly heard the user further on, at [start]. Before that, it had followed them from [firstWord] to [word]. */
+data class Jump(
+    val start: QuranWord,
+    val firstWord: QuranWord,
+    val word: QuranWord,
+    val revealedWords: Set<QuranWord>,
+    /** The ids of those from before. */
+    val doubts: Set<String>
+)
+
 /** One or two words can be a wrong guess of the engine. */
 private const val WORDS_TO_BE_SURE = 3
+
+/** The engine can follow what comes next for up to this many words, after the user has gone somewhere else. */
+private const val MAX_GUESSED_WORDS = 4
 
 /** The engine has never heard more words than this, when it notices that the user has gone back. */
 private const val MAX_FIRST_WORDS = 8
 
 /** Going back this many ayahs or fewer is only a run-up. */
-private const val RUN_UP_AYAHS = 2
+internal const val RUN_UP_AYAHS = 2
 
 /** What was heard so far. Each event gives a new one. */
 data class RecitationProgress(
@@ -61,6 +77,8 @@ data class RecitationProgress(
     /** Where the words that were heard without a gap start. */
     private val firstWord: QuranWord? = null,
     private val repetition: Repetition? = null,
+    /** Until something else is heard than what comes after it. */
+    private val jump: Jump? = null,
     /** By the id of the doubt, because there can be more than one about the same word. */
     private val doubts: Map<String, WordMark> = emptyMap(),
     /** Recited again, or correct according to the user. */
@@ -110,7 +128,9 @@ data class RecitationProgress(
         isClear: Boolean = false,
         round: ClosedRange<QuranWord>? = null
     ): RecitationProgress {
-        val here = withoutGuess().copy(hasPlace = true, elsewhere = null, firstWord = event.firstWord)
+        if (jump != null && isJumpTakenBack(jump, event, words)) return undo(jump, words).hearAfterUndo(event, words, isClear, round)
+        val here = withoutGuess()
+            .copy(hasPlace = true, elsewhere = null, firstWord = event.firstWord, jump = findJump(event))
         val previous = word ?: return here.goOn(event.firstWord, event.word, words)
         val isSameRun = event.firstWord == firstWord
         val retried = retryWord?.takeIf { event.word in it..previous }
@@ -132,6 +152,43 @@ data class RecitationProgress(
             )
             else -> here.goOn(repetition.start, event.word, words)
         }
+    }
+
+    private fun findJump(event: EngineEvent.Heard): Jump? = when {
+        event.firstWord == firstWord -> jump
+        word == null || firstWord == null || retryWord != null || repetition != null || event.firstWord <= word -> null
+        else -> Jump(event.firstWord, firstWord, word, revealedWords, doubts.keys)
+    }
+
+    /**
+     * The same words are often in several ayahs. When the user confuses two of them, the engine can hear them at the
+     * wrong place for a moment, and then follow them again from where they really are.
+     */
+    private fun isJumpTakenBack(jump: Jump, event: EngineEvent.Heard, words: QuranPageWords): Boolean =
+        word != null && event.firstWord == jump.firstWord && event.word < word &&
+            words.getRange(jump.start, word).size <= MAX_GUESSED_WORDS
+
+    /** What is before the wrong place was not skipped. */
+    private fun undo(jump: Jump, words: QuranPageWords): RecitationProgress = copy(
+        word = jump.word,
+        firstWord = jump.firstWord,
+        jump = null,
+        revealedWords = revealedWords.filter { it < jump.start || it in jump.revealedWords }.toSet(),
+        doubts = doubts.filter { (id, mark) ->
+            id in jump.doubts || mark.kind != DoubtKind.SKIPPED || words.getNext(mark.lastWord) != jump.start
+        }
+    )
+
+    /** What the engine did not say in the meantime was recited for the first time, so it corrects no marks. */
+    private fun hearAfterUndo(
+        event: EngineEvent.Heard,
+        words: QuranPageWords,
+        isClear: Boolean,
+        round: ClosedRange<QuranWord>?
+    ): RecitationProgress {
+        val next = word?.let(words::getNext)
+        if (next == null || event.word < next) return hear(event, words, isClear, round)
+        return withoutGuess().copy(hasPlace = true, elsewhere = null).endWith(event.word, words.getRange(next, event.word))
     }
 
     /** This word, or the one after [previous] if that is later. */
@@ -167,7 +224,7 @@ data class RecitationProgress(
         return when {
             startOfAyah in chosenStarts && !previous.isInSameAyahAs(start) -> back.copy(wentBack = null).hideAgain(words)
             wentBack != null && wentBack.to <= startOfAyah -> back
-            wentBack == null && !isFarBack(start, previous, words) -> back
+            wentBack == null && (!isFarBack(start, previous, words) || isBackAtSkip(start, words)) -> back
             else -> {
                 val departure = Departure(from = wentBack?.from ?: previous.copy(number = 1), to = startOfAyah)
                 back.copy(wentBack = departure, departures = departures.filterNot { it == wentBack } + departure)
@@ -191,6 +248,11 @@ data class RecitationProgress(
         !start.isInSameAyahAs(round.start) -> false
         !previous.isInSameAyahAs(round.start) -> true
         else -> previous == round.endInclusive && start.number <= WORDS_TO_BE_SURE
+    }
+
+    /** The user recites what they were told that they have skipped, perhaps with a run-up. */
+    private fun isBackAtSkip(start: QuranWord, words: QuranPageWords): Boolean = marks.any {
+        it.kind.isMissing && start <= it.openWords.endInclusive && !isFarBack(start, it.openWords.start, words)
     }
 
     private fun isFarBack(word: QuranWord, leftAt: QuranWord, words: QuranPageWords): Boolean =
@@ -230,7 +292,7 @@ data class RecitationProgress(
 
     fun toRound() = RecitationRound(revealedWords, marks, correctedMarks)
 
-    /** The last word of all. It can already have a mark, which stays. */
+    /** Goes on until [word]. The [recitedWords] can already have marks, which stay. */
     fun endWith(word: QuranWord, recitedWords: List<QuranWord>): RecitationProgress {
         val missingWords = marks.filter { it.kind.isMissing }.map { it.openWords }
         return copy(
@@ -279,8 +341,12 @@ data class RecitationProgress(
         retryWord = null,
         firstWord = null,
         repetition = null,
-        doubts = if (word == null) emptyMap() else doubts.filterValues { it.word <= word }
+        doubts = if (word == null) emptyMap() else doubts.filterValues { it.lastWord <= word && !isOnlyGuessed(it.lastWord) }
     )
+
+    /** For its first words, the engine takes the next ayah for granted when the user goes somewhere else. */
+    private fun isOnlyGuessed(word: QuranWord): Boolean =
+        this.word != null && this.word.number <= MAX_GUESSED_WORDS && word.isInSameAyahAs(this.word)
 
     fun doubt(event: EngineEvent.Doubt): RecitationProgress {
         val mark = doubts[event.id]
@@ -288,6 +354,9 @@ data class RecitationProgress(
             event.id in closedDoubts -> this
             event.status == DoubtStatus.OPEN -> show(event)
             mark == null -> this
+            // It is not taken back: the engine now knows that even more was left out.
+            event.status == DoubtStatus.WITHDRAWN && mark.lastWord < event.lastWord ->
+                copy(doubts = doubts + (event.id to mark.copy(lastWord = event.lastWord)))
             else -> copy(
                 doubts = doubts - event.id,
                 corrections = if (event.status == DoubtStatus.CORRECTED) corrections + mark else corrections

@@ -23,7 +23,8 @@ data class RecitationResult(
 
     /** The ayahs of [marks] were recited again. What was not reached stays as it was. */
     fun repeat(progress: RecitationProgress): RecitationResult {
-        val lastWord = progress.word ?: return this
+        // The user can have gone back at the end.
+        val lastWord = progress.keepPlace().leftAt ?: return this
         val (repeated, left) = marks.partition { it.lastWord <= lastWord && it.lastWord in progress.revealedWords }
         return createResult(
             marks = progress.marks + left,
@@ -64,6 +65,13 @@ private fun createResult(
         rounds = rounds
     )
 }
+
+/** The ayahs before those that were skipped, unless there is something to check in them too. */
+fun getLeadIns(marks: List<WordMark>, words: QuranPageWords): List<RecitationPassage> = marks
+    .filter { it.isWholeAyahs(words) && it.word.ayahNumber > 1 }
+    .map { it.word.copy(ayahNumber = it.word.ayahNumber - 1) }
+    .filterNot { start -> marks.any { it.word.isInSameAyahAs(start) || it.lastWord.isInSameAyahAs(start) } }
+    .map { RecitationPassage(it.surahId, it.ayahNumber..it.ayahNumber) }
 
 /** The ayahs of [marks]. Before an ayah that was skipped comes another one, to practise how they follow each other. */
 fun getPassagesToRepeat(marks: List<WordMark>, words: QuranPageWords): List<RecitationPassage> {
