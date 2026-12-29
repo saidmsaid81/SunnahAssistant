@@ -58,6 +58,23 @@ internal fun RecitedWordsCanvas(
     }
 }
 
+/** Colors the ayah that is played, like a word that is recited. */
+@Composable
+internal fun PlayingAyahCanvas(
+    words: List<PageWord>,
+    pageImage: QuranPageImage,
+    transform: QuranImageTransform,
+    modifier: Modifier = Modifier
+) {
+    val paperColor = MaterialTheme.extendedColors.screenBackground
+    val textColor = MaterialTheme.extendedColors.brand
+    Canvas(modifier = modifier) {
+        // First all of them, so that none hides the edge of a word that is already colored.
+        words.forEach { hideWord(it, transform, paperColor) }
+        words.forEach { drawWord(it, transform, pageImage, textColor) }
+    }
+}
+
 private fun DrawScope.hideWord(word: PageWord, transform: QuranImageTransform, paperColor: Color) =
     word.getRects(transform).forEach { rect ->
         // The edges of the letters are a little wider when the page is scaled.

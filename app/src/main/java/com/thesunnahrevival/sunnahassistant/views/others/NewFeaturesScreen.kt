@@ -1,7 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.views.others
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -170,10 +169,7 @@ private fun FeaturePicture(feature: QuranFeature) {
             when (feature) {
                 QuranFeature.LISTEN -> Text(
                     text = PLAYED_AYAH,
-                    style = textStyle,
-                    modifier = Modifier
-                        .background(extendedColors.quranPlayingAyahHighlight)
-                        .padding(horizontal = 8.dp)
+                    style = textStyle.copy(color = extendedColors.brand)
                 )
                 QuranFeature.RECITE -> Text(
                     text = buildAnnotatedString {

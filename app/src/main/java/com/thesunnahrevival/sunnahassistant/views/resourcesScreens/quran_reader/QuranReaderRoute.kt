@@ -273,14 +273,15 @@ fun QuranReaderRoute(
     DownloadFileSheetHost(downloadFileViewModel, onDismissOffline = onOpenResources)
 }
 
-/** Keeps the page and the highlight with the audio. */
+/** Keeps the page and the colored ayah with the audio. */
 @Composable
 private fun PlayingAyahEffect(state: QuranReaderState, playback: QuranPlayback?) {
     val ayahId = playback?.track?.ayahId
     val isHighlighted = playback != null && !playback.track.isBasmalah &&
         playback.status != PlaybackStatus.FINISHED
     val isReady = state.uiState.isQuranDataReady
-    LaunchedEffect(state, isReady, ayahId, isHighlighted) {
+    // The words are in other places on another set of pages.
+    LaunchedEffect(state, isReady, ayahId, isHighlighted, state.uiState.profileRevision) {
         when {
             ayahId == null -> state.clearPlayingAyah()
             isReady -> state.showPlayingAyah(ayahId, isHighlighted)

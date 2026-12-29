@@ -3,6 +3,7 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thesunnahrevival.sunnahassistant.audio.QuranAudioRepository
 import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranFeature
 import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranReaderTip
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Line
@@ -16,6 +17,8 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepositor
 import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
 import com.thesunnahrevival.sunnahassistant.utilities.NetworkManager
 import com.thesunnahrevival.sunnahassistant.utilities.QURAN_PAGE_FROM_NOTIFICATION
+import com.thesunnahrevival.sunnahassistant.recitation.PageWord
+import com.thesunnahrevival.sunnahassistant.recitation.QuranWordRepository
 import com.thesunnahrevival.sunnahassistant.utilities.QuranPageProfile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -35,6 +38,8 @@ class QuranReaderViewModel(
     private val resourcesRepository: ResourcesRepository,
     private val resourcesNextActionRepository: ResourcesNextActionRepository,
     private val surahRepository: SurahRepository,
+    private val audioRepository: QuranAudioRepository,
+    private val wordRepository: QuranWordRepository,
     private val networkManager: NetworkManager,
     private val newFeatureGuide: NewFeatureGuide,
     private val ioDispatcher: CoroutineDispatcher
@@ -118,6 +123,13 @@ class QuranReaderViewModel(
     }
 
     suspend fun getLinesByAyahId(ayahId: Int) = quranPageRepository.getLinesByAyahId(ayahId)
+
+    /** Where the words of the ayah are on [page], for the images of [profile]. */
+    suspend fun getAyahWords(ayahId: Int, page: Int, profile: QuranPageProfile): List<PageWord> {
+        val (surah, ayahNumber) = audioRepository.getIndex().getPosition(ayahId)
+        return wordRepository.getPageWords(profile).getWords(page)
+            .filter { it.word.surahId == surah.id && it.word.ayahNumber == ayahNumber }
+    }
 
     /** Returns the profile that the page was saved for, or null if it could not be downloaded. */
     suspend fun downloadQuranPage(pageNumber: Int): QuranPageProfile? =

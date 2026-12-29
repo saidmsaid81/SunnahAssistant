@@ -323,11 +323,16 @@ class QuranReaderState(
     suspend fun showPlayingAyah(ayahId: Int, isHighlighted: Boolean) {
         val lines = withContext(Dispatchers.IO) { viewModel.getLinesByAyahId(ayahId) }
         val page = lines.firstOrNull()?.pageNumber ?: return
+        val words = if (isHighlighted) {
+            withContext(Dispatchers.IO) { viewModel.getAyahWords(ayahId, page, pageProfile) }
+        } else {
+            emptyList()
+        }
         val isOnPage = page == readerState.currentPage
         val isFollowing = readerState.isFollowingAudio || isOnPage
         readerState = readerState.copy(
             playingAyahPage = page,
-            playingAyahHighlights = if (isHighlighted) lines.map { it.toHighlightBox() } else emptyList()
+            playingAyahWords = words
         )
         setFollowingAudio(isFollowing)
         if (isFollowing && !isOnPage) turnTo(page)
@@ -339,7 +344,7 @@ class QuranReaderState(
     }
 
     fun clearPlayingAyah() {
-        readerState = readerState.copy(playingAyahPage = null, playingAyahHighlights = emptyList())
+        readerState = readerState.copy(playingAyahPage = null, playingAyahWords = emptyList())
     }
 
     /** The pages turn with what is played from now on. */
