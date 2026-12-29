@@ -26,7 +26,7 @@ enum class RecitationSheet {
 
     /** Before Android asks for the microphone. */
     MICROPHONE,
-    MODES, HIFDH_SETUP, SURAHS, PAGES, AYAHS, ALERTS, PRIVACY,
+    MODES, HIFDH_SETUP, SURAHS, PAGES, AYAHS, PRIVACY,
 
     /** The saved recitations, only in debug builds. */
     DEBUG_RECORDINGS,

@@ -17,18 +17,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Divider
+import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,15 +56,14 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.AudioSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationOptions
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationUiState
-import com.thesunnahrevival.sunnahassistant.views.utilities.GrayLine
 import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
 import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantBottomSheet
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.debug.RecitationDebugActions
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.debug.RecitationDebugOptions
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.debug.RecordingsSheet
-import com.thesunnahrevival.sunnahassistant.views.settings.SettingsRadioOptionRow
 import com.thesunnahrevival.sunnahassistant.views.settings.SettingsSwitchRow
+import com.thesunnahrevival.sunnahassistant.views.utilities.GrayLine
 
 private const val LIST_HEIGHT_FRACTION = 0.8f
 
@@ -117,7 +118,6 @@ internal fun RecitationSheet(uiState: RecitationUiState, currentPage: Int, actio
                     sheet, uiState, currentPage, actions,
                     Modifier.fillMaxHeight(if (isLandscape) 1f else LIST_HEIGHT_FRACTION)
                 )
-                RecitationSheet.ALERTS -> AlertsSheet(uiState.options, actions)
                 RecitationSheet.PRIVACY -> PrivacySheet(uiState.debug, actions)
                 RecitationSheet.DEBUG_RECORDINGS ->
                     uiState.debug?.let { RecordingsSheet(it, uiState.surahs, actions.debug, actions.onBack) }
@@ -137,21 +137,6 @@ private fun PrivacySheet(debugState: RecitationDebugState?, actions: RecitationS
     if (debugState != null) {
         RecitationDebugOptions(debugState, actions.debug) { actions.onSheetChange(RecitationSheet.DEBUG_RECORDINGS) }
     }
-    EngineCredit(actions.setup.onLinkClick)
-}
-
-@Composable
-private fun ModesSheet(uiState: RecitationUiState, actions: RecitationSheetActions) = ScrollingColumn {
-    ExperimentalHeader(stringResource(R.string.recite))
-    RemovedChecksNotice(uiState.removedChecks)
-    ModeButton(Icons.Outlined.Mic, R.string.recite_mode_read, R.string.recite_mode_read_details, actions.onRead)
-    ModeButton(Icons.Outlined.VisibilityOff, R.string.recite_mode_hifdh, R.string.recite_mode_hifdh_details) {
-        actions.onSheetChange(RecitationSheet.HIFDH_SETUP)
-    }
-    ModeButton(Icons.Outlined.Search, R.string.find_ayah, R.string.find_ayah_details, actions.onFindAyah)
-    ExtraChecks(uiState, actions.onOptionsChange)
-    NavigationRow(stringResource(R.string.recite_alerts), "", { actions.onSheetChange(RecitationSheet.ALERTS) })
-    NavigationRow(stringResource(R.string.recite_privacy), "", { actions.onSheetChange(RecitationSheet.PRIVACY) })
     EngineCredit(actions.setup.onLinkClick)
 }
 
@@ -231,15 +216,15 @@ private fun OptionsSheet(uiState: RecitationUiState, actions: RecitationSheetAct
     AudioSheetHeader(stringResource(R.string.recite_options))
     ExtraChecks(uiState, actions.onOptionsChange)
     AlertOptions(uiState.options, actions.onOptionsChange)
+    SettingsSwitchRow(
+        title = stringResource(R.string.recite_point_out),
+        subtitle = stringResource(R.string.recite_point_out_details),
+        checked = uiState.options.pointsOutWords,
+        onCheckedChange = { actions.onOptionsChange(uiState.options.copy(pointsOutWords = it)) }
+    )
+    Divider(color = MaterialTheme.extendedColors.divider)
     NavigationRow(stringResource(R.string.recite_privacy), "", { actions.onSheetChange(RecitationSheet.PRIVACY) })
     PrimaryButton(stringResource(R.string.audio_done), actions.onClose, Modifier.padding(top = 12.dp))
-}
-
-@Composable
-private fun AlertsSheet(options: RecitationOptions, actions: RecitationSheetActions) = ScrollingColumn {
-    AudioSheetHeader(stringResource(R.string.recite_alerts), onBackClick = actions.onBack)
-    AlertOptions(options, actions.onOptionsChange)
-    PrimaryButton(stringResource(R.string.audio_done), actions.onBack, Modifier.padding(top = 12.dp))
 }
 
 @Composable
@@ -250,97 +235,81 @@ private fun AgreementSheet(actions: RecitationSheetActions) = ScrollingColumn {
     LinkButton(stringResource(R.string.recite_not_now), actions.onBack, Modifier.fillMaxWidth())
 }
 
-@Composable
-private fun RemovedChecksNotice(removed: RecitationChecks) {
-    val text = when {
-        removed.hasSimilarLetters && removed.hasHarakat -> R.string.recite_checks_are_off
-        removed.hasSimilarLetters -> R.string.recite_similar_letters_is_off
-        removed.hasHarakat -> R.string.recite_harakat_is_off
-        else -> return
-    }
-    Text(
-        text = stringResource(text),
-        color = MaterialTheme.extendedColors.textPrimary,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        modifier = Modifier
-            .padding(bottom = 12.dp)
-            .fillMaxWidth()
-            .background(MaterialTheme.extendedColors.brandTint, RoundedCornerShape(12.dp))
-            .padding(horizontal = 14.dp, vertical = 10.dp)
-    )
-}
-
 /** What is checked besides the words themselves. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ExtraChecks(uiState: RecitationUiState, onOptionsChange: (RecitationOptions) -> Unit) = Column {
+internal fun ExtraChecks(uiState: RecitationUiState, onOptionsChange: (RecitationOptions) -> Unit) {
     val options = uiState.options
     val available = uiState.availableChecks
-    if (available == RecitationChecks()) return@Column
+    if (available == RecitationChecks()) return
+    PillRow(stringResource(R.string.recite_also_check)) {
+        if (available.hasSimilarLetters) {
+            CheckPill(R.string.recite_similar_letters, options.hasSimilarLetters) {
+                onOptionsChange(options.copy(hasSimilarLetters = it))
+            }
+        }
+        if (available.hasHarakat) {
+            CheckPill(R.string.recite_harakat, options.hasHarakat) { onOptionsChange(options.copy(hasHarakat = it)) }
+        }
+    }
+    BodyText(stringResource(R.string.recite_also_check_details), Modifier.padding(bottom = 8.dp))
+}
+
+@Composable
+internal fun AlertOptions(options: RecitationOptions, onOptionsChange: (RecitationOptions) -> Unit) {
+    PillRow(stringResource(R.string.recite_alert), Modifier.selectableGroup()) {
+        RecitationAlert.entries.forEach { alert ->
+            val isSelected = alert == options.alert
+            Pill(
+                stringResource(alert.title), isSelected,
+                Modifier.selectable(isSelected, role = Role.RadioButton) { onOptionsChange(options.copy(alert = alert)) }
+            )
+        }
+    }
+    if (!options.pointsOutWords) BodyText(stringResource(R.string.recite_marking_is_off), Modifier.padding(bottom = 8.dp))
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PillRow(title: String, modifier: Modifier = Modifier, pills: @Composable () -> Unit) {
     Text(
-        text = stringResource(R.string.recite_also_check),
+        text = title,
         color = MaterialTheme.extendedColors.textPrimary,
         fontSize = 16.sp,
         fontWeight = FontWeight.Medium,
         modifier = Modifier.padding(top = 4.dp)
     )
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (available.hasSimilarLetters) {
-            CheckChip(R.string.recite_similar_letters, options.hasSimilarLetters) {
-                onOptionsChange(options.copy(hasSimilarLetters = it))
-            }
-        }
-        if (available.hasHarakat) {
-            CheckChip(R.string.recite_harakat, options.hasHarakat) { onOptionsChange(options.copy(hasHarakat = it)) }
-        }
-    }
-    BodyText(stringResource(R.string.recite_also_check_details), Modifier.padding(bottom = 12.dp))
-    Divider(color = MaterialTheme.extendedColors.divider)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) { pills() }
 }
 
+/** With a tick, because more than one can be on. */
 @Composable
-private fun CheckChip(label: Int, isChecked: Boolean, onCheckedChange: (Boolean) -> Unit) = Box(
+private fun CheckPill(label: Int, isChecked: Boolean, onCheckedChange: (Boolean) -> Unit) = Pill(
+    stringResource(label), isChecked,
+    Modifier.toggleable(value = isChecked, role = Role.Checkbox, onValueChange = onCheckedChange),
+    hasTick = isChecked
+)
+
+@Composable
+private fun Pill(label: String, isOn: Boolean, modifier: Modifier, hasTick: Boolean = false) = Box(
     contentAlignment = Alignment.Center,
     modifier = Modifier
         .heightIn(min = 48.dp)
         .clip(CircleShape)
-        .toggleable(value = isChecked, role = Role.Checkbox, onValueChange = onCheckedChange)
+        .then(modifier)
 ) {
     val extendedColors = MaterialTheme.extendedColors
-    Text(
-        text = stringResource(label),
-        color = if (isChecked) Color.White else extendedColors.textPrimary,
-        fontSize = 14.sp,
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier
-            .background(if (isChecked) extendedColors.brand else extendedColors.divider, CircleShape)
+            .background(if (isOn) extendedColors.brand else extendedColors.divider, CircleShape)
             .padding(horizontal = 14.dp, vertical = 8.dp)
-    )
-}
-
-@Composable
-private fun AlertOptions(options: RecitationOptions, onOptionsChange: (RecitationOptions) -> Unit) {
-    SettingsSwitchRow(
-        title = stringResource(R.string.recite_point_out),
-        subtitle = stringResource(R.string.recite_point_out_details),
-        checked = options.pointsOutWords,
-        onCheckedChange = { onOptionsChange(options.copy(pointsOutWords = it)) }
-    )
-    Text(
-        text = stringResource(R.string.recite_alert),
-        color = MaterialTheme.extendedColors.textPrimary,
-        fontSize = 16.sp,
-        modifier = Modifier.padding(top = 8.dp)
-    )
-    BodyText(stringResource(R.string.recite_alert_details))
-    RecitationAlert.entries.forEach { alert ->
-        SettingsRadioOptionRow(
-            label = stringResource(alert.title),
-            selected = alert == options.alert,
-            onClick = { onOptionsChange(options.copy(alert = alert)) }
-        )
+    ) {
+        if (hasTick) {
+            Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+        }
+        Text(text = label, color = if (isOn) Color.White else extendedColors.textPrimary, fontSize = 14.sp)
     }
-    Divider(color = MaterialTheme.extendedColors.divider)
 }
 
 private val RecitationAlert.title: Int

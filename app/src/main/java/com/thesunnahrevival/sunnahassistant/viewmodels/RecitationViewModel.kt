@@ -262,7 +262,7 @@ class RecitationViewModel(
     fun showSheet(sheet: RecitationSheet?) = state.update { state ->
         val previousSheet = when (sheet) {
             RecitationSheet.SURAHS, RecitationSheet.PAGES, RecitationSheet.AYAHS -> RecitationSheet.HIFDH_SETUP
-            RecitationSheet.HIFDH_SETUP, RecitationSheet.ALERTS -> RecitationSheet.MODES
+            RecitationSheet.HIFDH_SETUP -> RecitationSheet.MODES
             RecitationSheet.PRIVACY, RecitationSheet.AGREEMENT -> when (state.sheet) {
                 sheet -> state.previousSheet
                 RecitationSheet.DEBUG_RECORDINGS ->

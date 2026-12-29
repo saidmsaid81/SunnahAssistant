@@ -917,17 +917,17 @@
     <string name="recite_microphone_blocked">الميكروفون غير مسموح به لهذا التطبيق. يمكنك السماح به من إعدادات هاتفك، ضمن الأذونات.</string>
     <string name="recite_open_settings">فتح الإعدادات</string>
     <string name="recite_mode_read">اقرأ معي</string>
-    <string name="recite_mode_read_details">اقرأ من الصفحة المفتوحة، وستتبعك كلمة بكلمة.</string>
+    <string name="recite_mode_read_details">يتبعك كلمة بكلمة في الصفحة.</string>
     <string name="recite_mode_hifdh">اختبر حفظي</string>
-    <string name="recite_mode_hifdh_details">الكلمات مخفية وتظهر أثناء قراءتك.</string>
+    <string name="recite_mode_hifdh_details">تظهر الكلمات المخفية أثناء قراءتك.</string>
     <string name="recite_what">ماذا ستقرأ؟</string>
     <string name="recite_hide_and_start">إخفاء الكلمات والبدء</string>
     <string name="recite_options">الخيارات</string>
     <string name="recite_privacy">الخصوصية والحدود</string>
     <string name="recite_point_out">التنبيه على كلمات للمراجعة</string>
     <string name="recite_point_out_details">في «اقرأ معي». مفعّل دائمًا في «اختبر حفظي». قد توجد أخطاء في صفحة لا علامات فيها.</string>
-    <string name="recite_alert">عند وجود كلمة للمراجعة</string>
-    <string name="recite_alert_details">توضع علامة على الكلمة في الصفحة دائمًا، وتظهر في القائمة في النهاية.</string>
+    <string name="recite_alert">نبّهني بـ</string>
+    <string name="recite_marking_is_off">وضع العلامات متوقف في «اقرأ معي».</string>
     <string name="recite_alert_vibration">اهتزاز</string>
     <string name="recite_alert_knock">طرقة</string>
     <string name="recite_alert_none">علامة فقط</string>
@@ -988,7 +988,6 @@
         <item quantity="many">صححت %d موضعًا بنفسك</item>
         <item quantity="other">صححت %d موضع بنفسك</item>
     </plurals>
-    <string name="recite_alerts">التنبيهات</string>
     <string name="recite_also_check">تحقق أيضًا من</string>
     <string name="recite_also_check_details">أقل دقة. الكلمات المتروكة والخاطئة يُتحقق منها دائمًا.</string>
     <string name="recite_agreement">هذا التحقق قد يخطئ</string>
