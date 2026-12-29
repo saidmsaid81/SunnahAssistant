@@ -161,6 +161,7 @@ fun QuranReaderRoute(
                     },
                     onPauseOrResumeClick = recitationViewModel::pauseOrResume,
                     onStopAudioClick = recitationViewModel::stopClip,
+                    onHearAgainClick = recitationViewModel::hearAgain,
                     onGoElsewhereClick = recitationViewModel::goElsewhere,
                     onMeantToGoBackClick = recitationViewModel::acceptGoingBack,
                     onHintClick = recitationViewModel::showHint,

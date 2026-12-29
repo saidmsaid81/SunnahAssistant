@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.runtime.Composable
@@ -69,6 +70,7 @@ internal fun RecitationDock(
     audioProvider: String,
     onPauseOrResumeClick: () -> Unit,
     onStopAudioClick: () -> Unit,
+    onHearAgainClick: () -> Unit,
     onGoElsewhereClick: () -> Unit,
     onMeantToGoBackClick: () -> Unit,
     onHintClick: () -> Unit,
@@ -86,13 +88,14 @@ internal fun RecitationDock(
             }
         }
         if (isMini && !status.isPaused) {
-            MiniPill(recitation, audioProvider, onMicrophoneClick, onGoElsewhereClick)
+            MiniPill(recitation, audioProvider, onMicrophoneClick, onHearAgainClick, onGoElsewhereClick)
         } else {
             FullDock(
                 recitation = recitation,
                 audioProvider = audioProvider,
                 onMicrophoneClick = onMicrophoneClick,
                 onStopAudioClick = onStopAudioClick,
+                onHearAgainClick = onHearAgainClick,
                 onGoElsewhereClick = onGoElsewhereClick,
                 onHintClick = onHintClick,
                 onOptionsClick = onOptionsClick,
@@ -157,6 +160,7 @@ private fun FullDock(
     audioProvider: String,
     onMicrophoneClick: () -> Unit,
     onStopAudioClick: () -> Unit,
+    onHearAgainClick: () -> Unit,
     onGoElsewhereClick: () -> Unit,
     onHintClick: () -> Unit,
     onOptionsClick: () -> Unit,
@@ -172,7 +176,9 @@ private fun FullDock(
             LinkButton(stringResource(R.string.recite_go_there), onGoElsewhereClick)
             DockButton(Icons.Filled.Close, R.string.recite_finish, onFinishClick)
         } else {
-            if (recitation.mode == RecitationMode.HIFDH) {
+            if (status == RecitationStatus.RETRYING) {
+                HearAgainButton(onHearAgainClick)
+            } else if (recitation.mode == RecitationMode.HIFDH) {
                 DockButton(Icons.Outlined.Visibility, R.string.recite_hint, onHintClick)
             }
             DockButton(Icons.Filled.Tune, R.string.recite_options, onOptionsClick)
@@ -189,6 +195,7 @@ private fun MiniPill(
     recitation: OngoingRecitation,
     audioProvider: String,
     onClick: () -> Unit,
+    onHearAgainClick: () -> Unit,
     onGoElsewhereClick: () -> Unit
 ) = Surface(
     shape = CircleShape,
@@ -201,9 +208,17 @@ private fun MiniPill(
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 2.dp, end = 4.dp)) {
         MicrophoneButton(recitation.status, onClick, size = 36.dp)
         StatusTexts(recitation, audioProvider, Modifier)
-        if (recitation.isElsewhere) LinkButton(stringResource(R.string.recite_go_there), onGoElsewhereClick)
+        if (recitation.isElsewhere) {
+            LinkButton(stringResource(R.string.recite_go_there), onGoElsewhereClick)
+        } else if (recitation.status == RecitationStatus.RETRYING) {
+            HearAgainButton(onHearAgainClick)
+        }
     }
 }
+
+/** Plays the word or the ayah that the user has just listened to. */
+@Composable
+private fun HearAgainButton(onClick: () -> Unit) = DockButton(Icons.Filled.Replay, R.string.audio_play_again, onClick)
 
 @Composable
 private fun StatusTexts(recitation: OngoingRecitation, audioProvider: String, modifier: Modifier) = Column(

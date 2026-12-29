@@ -100,6 +100,7 @@ class RecitationViewModel(
         /** While the ayahs to check are recited again, it is the one from before. */
         val result: RecitationResult? = null,
         val clip: Clip? = null,
+        val lastClip: Clip? = null,
         val openMark: WordMark? = null,
         /** The words of each ayah with a word to check, by the id of the ayah. */
         val wordTexts: Map<Int, List<String>> = emptyMap()
@@ -446,15 +447,25 @@ class RecitationViewModel(
         goBack()
     }
 
-    /** The microphone is off in the meantime. The user then goes on from this word. */
     fun hearWord(word: QuranWord, isWholeAyah: Boolean) {
         val mark = state.value.openMark?.takeIf { it.word == word } ?: findMark(word) ?: return
+        play(Clip(mark, isWholeAyah))
+    }
+
+    fun hearAgain() {
+        state.value.lastClip?.let(::play)
+    }
+
+    /** The microphone is off in the meantime. The user then goes on from this word. */
+    private fun play(clip: Clip) {
+        val (mark, isWholeAyah) = clip
+        val word = mark.word
         val words = state.value.words ?: return
         clipJob?.cancel()
         // Otherwise its dock would hide that the microphone is on afterwards.
         audioController.stop()
         clipJob = viewModelScope.launch {
-            state.update { it.copy(clip = Clip(mark, isWholeAyah), isPaused = false) }
+            state.update { it.copy(clip = clip, lastClip = clip, isPaused = false) }
             if (!state.value.isFinished) showSheet(null)
             val sources = if (isWholeAyah) {
                 (word.ayahNumber..mark.lastWord.ayahNumber).map { getAyahSource(word.surahId, it) }

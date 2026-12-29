@@ -381,6 +381,7 @@ class Recitation(
         elsewhereCount = 0
         nextPassageCount = 0
         firstHeardWord = minOf(event.firstWord, firstHeardWord ?: event.firstWord)
+        if (isGuessWhileRetrying(event)) return
         val sureWord = getSureWord(event)
         val previous = _progress.value
         if (sureWord != null && previous.word != null && sureWord < previous.word) {
@@ -395,6 +396,22 @@ class Recitation(
             onPlaceChange(previous, _progress.value)
         }
         if (unsureEvent == null) checkUnsureDoubts()
+    }
+
+    /** After a word was played, the user goes back to it or to the start of its ayah. The engine needs a few words for that. */
+    private fun isGuessWhileRetrying(event: EngineEvent.Heard): Boolean {
+        val progress = _progress.value
+        val retryWord = progress.retryWord ?: return false
+        val leftAt = progress.word ?: return false
+        return when {
+            event.word > leftAt ->
+                event.word != passage.lastWord && words.getRange(leftAt, event.word).size <= MAX_WORDS_AHEAD + 1
+            // It only says again where the user was before.
+            event.word == leftAt -> leftAt != retryWord && !event.firstWord.isInSameAyahAs(retryWord)
+            event.word < retryWord && !event.word.isInSameAyahAs(retryWord) ->
+                words.getRange(event.firstWord, event.word).size < SURE_AFTER_COUNT
+            else -> false
+        }
     }
 
     private fun onPlaceChange(previous: RecitationProgress, current: RecitationProgress) {
@@ -550,6 +567,9 @@ class Recitation(
     private fun QuranWord.isInLaterAyahThan(other: QuranWord): Boolean = this > other && !isInSameAyahAs(other)
 
     private companion object {
+        /** After a word was played, the engine can take what is recited again for up to this many of the next words. */
+        const val MAX_WORDS_AHEAD = 6
+
         /** Long enough to correct the last word. */
         const val TAIL_SAMPLES = 3 * Microphone.SAMPLE_RATE
 

@@ -36,7 +36,7 @@ data class Repetition(val start: QuranWord, val leftAt: QuranWord, val wordCount
 /** One or two words can be a wrong guess of the engine. */
 private const val WORDS_TO_BE_SURE = 3
 
-/** The engine has followed the next ayah for up to this many words, after the user had gone somewhere else. */
+/** The engine can follow what comes next for up to this many words, after the user has gone somewhere else. */
 private const val MAX_GUESSED_WORDS = 4
 
 /** The engine has never heard more words than this, when it notices that the user has gone back. */
