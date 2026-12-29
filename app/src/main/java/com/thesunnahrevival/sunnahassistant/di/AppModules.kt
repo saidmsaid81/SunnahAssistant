@@ -98,6 +98,8 @@ import com.thesunnahrevival.sunnahassistant.workers.AudioDownloadWorker
 import com.thesunnahrevival.sunnahassistant.workers.RecitationDownloadWorker
 import com.thesunnahrevival.sunnahassistant.workers.QuranDownloader
 import com.thesunnahrevival.sunnahassistant.workers.WorkManagerQuranDownloader
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -207,7 +209,13 @@ private fun recitationModule(applicationContext: Context) = module {
         )
     }
     single {
-        RecitationSwitches(get(), get(), loadFile = { okHttpClient.loadText(RecitationSwitches.URL, get()) })
+        RecitationSwitches(
+            flagRepository = get(),
+            download = get(),
+            // Debug builds read it each time, to try the switches.
+            interval = if (BuildConfig.DEBUG) Duration.ZERO else 1.days,
+            loadFile = { okHttpClient.loadText(RecitationSwitches.URL, get()) }
+        )
     }
     single<Microphone> { PhoneMicrophone(applicationContext, get()) }
     singleOf(::AyahFinder)

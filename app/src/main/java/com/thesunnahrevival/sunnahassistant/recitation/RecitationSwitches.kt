@@ -3,7 +3,6 @@ package com.thesunnahrevival.sunnahassistant.recitation
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
 import kotlin.time.Clock
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -18,6 +17,8 @@ data class RecitationAvailability(val isOn: Boolean, val checks: RecitationCheck
 class RecitationSwitches(
     private val flagRepository: FlagRepository,
     private val download: RecitationDownload,
+    /** How long to wait before the file is read again. */
+    private val interval: Duration,
     /** Gives null when the file cannot be reached. */
     private val loadFile: suspend () -> String?
 ) {
@@ -33,11 +34,11 @@ class RecitationSwitches(
 
     private fun isOn(name: String): Flow<Boolean> = flagRepository.getIntFlagFlow(getFlag(name)).map { it != OFF }
 
-    /** Reads the file at most once a day. What it said before stays when it cannot be read. */
+    /** Reads the file when [interval] has passed. What it said before stays when it cannot be read. */
     suspend fun refresh() {
         val now = Clock.System.now()
         val readAt = flagRepository.getLongFlag(READ_AT_FLAG)?.let(Instant::fromEpochMilliseconds)
-        if (readAt != null && now - readAt in Duration.ZERO..1.days) return
+        if (readAt != null && now - readAt in Duration.ZERO..<interval) return
 
         val lines = loadFile()?.lowercase()?.lines()?.map { it.filterNot(Char::isWhitespace) } ?: return
         for (name in listOf(RECITE, SIMILAR_LETTERS, HARAKAT)) {
