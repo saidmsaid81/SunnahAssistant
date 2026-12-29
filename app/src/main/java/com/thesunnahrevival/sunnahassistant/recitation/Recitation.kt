@@ -36,9 +36,12 @@ data class RecitationSetup(
     fun isHidden(word: QuranWord, progress: RecitationProgress): Boolean =
         mode == RecitationMode.HIFDH && !progress.isRevealed(word) && isTested(word)
 
+    /** Not one that only comes after the ayahs to repeat. */
+    fun isRepeated(word: QuranWord): Boolean = passages.any { word in it }
+
     private fun isTested(word: QuranWord): Boolean = when {
         leadIns.any { word in it } -> false
-        passages.any { word in it } -> true
+        isRepeated(word) -> true
         else -> word > passages.first().firstWord && testedPassages.any { word in it }
     }
 
@@ -256,7 +259,9 @@ class Recitation(
 
     private fun getWordAfter(word: QuranWord): QuranWord? {
         val next = words.getNext(word)
-        val isRecited = setup.isOpenEnded || setup.passages.any { next != null && next in it }
+        // The user can go on after the ayahs that are repeated.
+        val passages = if (setup.isRepeated(word)) setup.passages else setup.testedPassages
+        val isRecited = setup.isOpenEnded || passages.any { next != null && next in it }
         if (isRecited) return next
         return setup.passages.map { it.firstWord }.find { it > word }
             ?: next?.takeIf { setup.testedPassages.any { tested -> it in tested } }
@@ -632,11 +637,20 @@ class Recitation(
         // Then the user was already told.
         val isMarked = event.kind.isMissing &&
             _progress.value.marks.any { it.kind == DoubtKind.SKIPPED && event.word in it.openWords && event.lastWord in it.openWords }
-        if ((isConfused || isBeforeStart || isKnown || isMarked) && event.status == DoubtStatus.OPEN) return
+        val isIgnored = isConfused || isBeforeStart || isKnown || isMarked || isLeftOutOnPurpose(event)
+        if (isIgnored && event.status == DoubtStatus.OPEN) return
 
         val markCount = _progress.value.marks.size
         _progress.update { it.doubt(event.copy(id = "$startCount/${event.id}")) }
         if (_progress.value.marks.size > markCount && !isFinishing) listener.onNewMark()
+    }
+
+    /** When ayahs are repeated, the user can leave out the one before them, and what is between them. */
+    private fun isLeftOutOnPurpose(event: EngineEvent.Doubt): Boolean {
+        if (!event.kind.isMissing) return false
+        val isLeadIn = setup.leadIns.any { event.word in it && event.lastWord in it }
+        val next = words.getNext(event.lastWord)
+        return isLeadIn || !setup.isRepeated(event.word) && setup.passages.any { it.firstWord == next }
     }
 
     /** Longer when the user can go on, because they may only take a breath. */

@@ -15,6 +15,6 @@ interface RecitationSetupHandler {
     /** The user may have allowed it in the settings of Android. */
     fun checkMicrophone()
 
-    /** The microphone is never on when the app is not visible. */
+    /** The microphone is never on when the screen is not visible. */
     fun setVisible(isVisible: Boolean)
 }

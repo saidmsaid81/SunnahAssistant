@@ -559,6 +559,8 @@ class RecitationViewModel(
             for (source in sources) {
                 val result = clipPlayer.play(source)
                 if (result == ClipResult.FAILED) messageChannel.trySend(RecitationMessage.AUDIO_FAILED)
+                // Such as a call. The microphone must not come on then.
+                if (result == ClipResult.INTERRUPTED) pause()
                 if (result != ClipResult.PLAYED) break
             }
             onClipEnd(word)

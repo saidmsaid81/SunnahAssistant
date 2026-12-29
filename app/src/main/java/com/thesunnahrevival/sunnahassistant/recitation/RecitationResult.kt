@@ -23,7 +23,8 @@ data class RecitationResult(
 
     /** The ayahs of [marks] were recited again. What was not reached stays as it was. */
     fun repeat(progress: RecitationProgress): RecitationResult {
-        val lastWord = progress.word ?: return this
+        // The user can have gone back at the end.
+        val lastWord = progress.keepPlace().leftAt ?: return this
         val (repeated, left) = marks.partition { it.lastWord <= lastWord && it.lastWord in progress.revealedWords }
         return createResult(
             marks = progress.marks + left,

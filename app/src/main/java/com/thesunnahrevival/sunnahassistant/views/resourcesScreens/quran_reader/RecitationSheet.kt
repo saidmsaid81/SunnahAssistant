@@ -3,8 +3,6 @@ package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +21,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Divider
 import androidx.compose.material.Icon
@@ -36,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -138,20 +134,6 @@ private fun PrivacySheet(debugState: RecitationDebugState?, actions: RecitationS
         RecitationDebugOptions(debugState, actions.debug) { actions.onSheetChange(RecitationSheet.DEBUG_RECORDINGS) }
     }
     EngineCredit(actions.setup.onLinkClick)
-}
-
-@Composable
-internal fun ModeButton(icon: ImageVector, title: Int, details: Int, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
-    IconText(
-        icon, title, details,
-        Modifier
-            .padding(bottom = 12.dp)
-            .clip(shape)
-            .border(1.dp, MaterialTheme.extendedColors.divider, shape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 6.dp)
-    )
 }
 
 @Composable

@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationSetupHandler
 import com.thesunnahrevival.sunnahassistant.views.utilities.rememberLinkOpener
 
@@ -35,9 +36,10 @@ internal fun rememberRecitationSetupActions(
     val (_, requestNotificationPermission) = rememberNotificationPermission(onNotificationRequest)
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { handler.checkMicrophone() }
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { handler.setVisible(true) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-        if (!activity.isChangingConfigurations) handler.setVisible(false)
+    LifecycleStartEffect(handler) {
+        handler.setVisible(true)
+        // Another screen of the app can also cover this one, which then leaves without being stopped first.
+        onStopOrDispose { if (!activity.isChangingConfigurations) handler.setVisible(false) }
     }
 
     return RecitationSetupActions(

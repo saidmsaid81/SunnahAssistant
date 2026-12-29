@@ -41,7 +41,9 @@ data class Jump(
     val start: QuranWord,
     val firstWord: QuranWord,
     val word: QuranWord,
-    val revealedWords: Set<QuranWord>
+    val revealedWords: Set<QuranWord>,
+    /** The ids of those from before. */
+    val doubts: Set<String>
 )
 
 /** One or two words can be a wrong guess of the engine. */
@@ -126,7 +128,7 @@ data class RecitationProgress(
         isClear: Boolean = false,
         round: ClosedRange<QuranWord>? = null
     ): RecitationProgress {
-        if (jump != null && isJumpTakenBack(jump, event, words)) return undo(jump).hearAfterUndo(event, words, isClear, round)
+        if (jump != null && isJumpTakenBack(jump, event, words)) return undo(jump, words).hearAfterUndo(event, words, isClear, round)
         val here = withoutGuess()
             .copy(hasPlace = true, elsewhere = null, firstWord = event.firstWord, jump = findJump(event))
         val previous = word ?: return here.goOn(event.firstWord, event.word, words)
@@ -155,7 +157,7 @@ data class RecitationProgress(
     private fun findJump(event: EngineEvent.Heard): Jump? = when {
         event.firstWord == firstWord -> jump
         word == null || firstWord == null || retryWord != null || repetition != null || event.firstWord <= word -> null
-        else -> Jump(event.firstWord, firstWord, word, revealedWords)
+        else -> Jump(event.firstWord, firstWord, word, revealedWords, doubts.keys)
     }
 
     /**
@@ -166,11 +168,15 @@ data class RecitationProgress(
         word != null && event.firstWord == jump.firstWord && event.word < word &&
             words.getRange(jump.start, word).size <= MAX_GUESSED_WORDS
 
-    private fun undo(jump: Jump): RecitationProgress = copy(
+    /** What is before the wrong place was not skipped. */
+    private fun undo(jump: Jump, words: QuranPageWords): RecitationProgress = copy(
         word = jump.word,
         firstWord = jump.firstWord,
         jump = null,
-        revealedWords = revealedWords.filter { it < jump.start || it in jump.revealedWords }.toSet()
+        revealedWords = revealedWords.filter { it < jump.start || it in jump.revealedWords }.toSet(),
+        doubts = doubts.filter { (id, mark) ->
+            id in jump.doubts || mark.kind != DoubtKind.SKIPPED || words.getNext(mark.lastWord) != jump.start
+        }
     )
 
     /** What the engine did not say in the meantime was recited for the first time, so it corrects no marks. */

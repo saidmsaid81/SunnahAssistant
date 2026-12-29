@@ -1,10 +1,12 @@
 package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.debug
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Divider
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
@@ -15,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -31,7 +35,7 @@ import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.AudioSheetHeader
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.BodyText
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.HearButton
-import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.ModeButton
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.IconText
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.NavigationRow
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.ScrollingColumn
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.SheetRow
@@ -183,4 +187,18 @@ private fun getTimeText(recording: SavedRecording): String {
     val time = "%d:%02d".format(start.hour, start.minute)
     val length = recording.length.toComponents { minutes, seconds, _ -> "%d:%02d".format(minutes, seconds) }
     return "${start.date.format("d MMM")}, $time · $length min"
+}
+
+@Composable
+private fun ModeButton(icon: ImageVector, title: Int, details: Int, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    IconText(
+        icon, title, details,
+        Modifier
+            .padding(bottom = 12.dp)
+            .clip(shape)
+            .border(1.dp, MaterialTheme.extendedColors.divider, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+    )
 }
