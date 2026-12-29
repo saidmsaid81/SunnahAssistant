@@ -87,7 +87,8 @@ class LetterCheck(private val quran: QuranLetters) {
         checkedWords += newWords
 
         val expected = words.flatMap { word -> quran.getLetters(word).map { ExpectedLetter(word, it) } }
-        val pairs = pair(expected, heardLetters.toList()).groupBy { (letter, _) -> letter.word }
+        val unheardCount = if (isEnded) 0 else quran.getLetters(last).length
+        val pairs = pair(expected, heardLetters.toList(), unheardCount).groupBy { (letter, _) -> letter.word }
         return newWords.flatMap { word -> findWrongLetters(word, pairs[word].orEmpty()) }
     }
 
@@ -101,17 +102,39 @@ class LetterCheck(private val quran: QuranLetters) {
         val isRecognised = pairs.size == quran.getLetters(word).length &&
             pairs.any { (expected, heard) -> expected.letter == heard.letter }
         if (!isRecognised) return emptyList()
-        return pairs.mapNotNull { (expected, heard) ->
-            val expectedChance = heard.chances[expected.letter] ?: 0f
-            val heardChance = heard.chances[heard.letter] ?: 0f
-            val isWrong = soundsLike(expected.letter, heard.letter) &&
-                expectedChance < HARDLY_HEARD && heardChance >= CLEARLY_HEARD
-            if (isWrong) WrongLetter(word, expected.letter, heard.letter.takeIf { heardChance >= SURELY_HEARD }) else null
-        }
+        return pairs.mapNotNull { (expected, heard) -> findWrongLetter(expected, heard) }
     }
 
-    /** Matches the letters in their order. What was heard before the first word does not matter. */
-    private fun pair(expected: List<ExpectedLetter>, heard: List<HeardLetter>): List<Pair<ExpectedLetter, HeardLetter>> {
+    private fun findWrongLetter(expected: ExpectedLetter, heard: HeardLetter): WrongLetter? {
+        val expectedChance = heard.getChance(expected.letter)
+        // Even when the engine takes it for a third letter, such as a hamzah.
+        val swapped = getSwappedLetter(expected.letter)?.takeIf {
+            heard.getChance(it) >= LIKELY_SWAPPED && heard.getChance(it) > SWAPPED_RATIO * expectedChance
+        }
+        val isWrong = soundsLike(expected.letter, heard.letter) &&
+            expectedChance < HARDLY_HEARD && heard.getChance(heard.letter) >= CLEARLY_HEARD
+        val wrongLetter = swapped ?: heard.letter.takeIf { isWrong } ?: return null
+        return WrongLetter(expected.word, expected.letter, wrongLetter.takeIf { heard.getChance(it) >= SURELY_HEARD })
+    }
+
+    /** These two are told apart so well that even a faint sound says which one it was. */
+    private fun getSwappedLetter(letter: Char): Char? = when (letter) {
+        'ق' -> 'ك'
+        'ك' -> 'ق'
+        else -> null
+    }
+
+    private fun HeardLetter.getChance(letter: Char): Float = chances[letter] ?: 0f
+
+    /**
+     * Matches the letters in their order. What was heard before the first word does not matter. Up to [unheardCount] of
+     * the last letters may still have to come.
+     */
+    private fun pair(
+        expected: List<ExpectedLetter>,
+        heard: List<HeardLetter>,
+        unheardCount: Int
+    ): List<Pair<ExpectedLetter, HeardLetter>> {
         val costs = Array(expected.size + 1) { FloatArray(heard.size + 1) }
         for (i in 1..expected.size) costs[i][0] = i.toFloat()
         fun replacing(i: Int, j: Int) = costs[i - 1][j - 1] + getCost(expected[i - 1].letter, heard[j - 1].letter)
@@ -123,7 +146,7 @@ class LetterCheck(private val quran: QuranLetters) {
             }
         }
         val pairs = mutableListOf<Pair<ExpectedLetter, HeardLetter>>()
-        var i = expected.size
+        var i = (expected.size downTo expected.size - unheardCount).minBy { costs[it][heard.size] }
         var j = heard.size
         while (i > 0 && j > 0) {
             when (costs[i][j]) {
@@ -146,6 +169,10 @@ class LetterCheck(private val quran: QuranLetters) {
         const val HARDLY_HEARD = 0.2f
         const val CLEARLY_HEARD = 0.5f
         const val SURELY_HEARD = 0.7f
+
+        /** In 425 of these letters that were recited correctly, also with noise, no other letter came this close. */
+        const val LIKELY_SWAPPED = 0.25f
+        const val SWAPPED_RATIO = 3
 
         const val RECENT_WORDS = 8
         const val KEPT_LETTERS = 60
