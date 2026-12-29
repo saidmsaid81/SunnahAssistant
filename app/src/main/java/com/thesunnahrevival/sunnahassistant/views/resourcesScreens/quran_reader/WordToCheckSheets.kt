@@ -71,6 +71,7 @@ import com.thesunnahrevival.sunnahassistant.recitation.SoundDifference
 import com.thesunnahrevival.sunnahassistant.recitation.WordRecordings
 import com.thesunnahrevival.sunnahassistant.recitation.isMissing
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.utilities.withAyahMarker
 import com.thesunnahrevival.sunnahassistant.viewmodels.AyahToCheck
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.debug.HearYourselfButton
 import com.thesunnahrevival.sunnahassistant.viewmodels.AyahWord
@@ -243,7 +244,7 @@ private fun AyahToCheck(ayah: AyahToCheck, playedWord: QuranWord?, actions: Reci
         )
         RepeatButton { actions.onRepeatAyahs(ayah.words.first().word) }
     }
-    if (ayah.text.any { it.text.isNotEmpty() }) AyahWithMarks(ayah.text)
+    if (ayah.text.any { it.text.isNotEmpty() }) AyahWithMarks(ayah.text, ayah.numbers.last)
     ayah.words.forEach { word ->
         val isPlaying = word.word == playedWord
         WordRow(
@@ -274,8 +275,8 @@ internal fun HeaderButton(label: Int, icon: ImageVector, onClick: () -> Unit) = 
 
 /** The words to check have the same dots below them as on the page. */
 @Composable
-private fun AyahWithMarks(words: List<AyahWord>) {
-    val (text, marks) = remember(words) { joinWords(words) }
+private fun AyahWithMarks(words: List<AyahWord>, ayahNumber: Int) {
+    val (text, marks) = remember(words, ayahNumber) { joinWords(words, ayahNumber) }
     val markColor = MaterialTheme.extendedColors.quranWordToCheck
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     QuranText(
@@ -293,7 +294,7 @@ private fun AyahWithMarks(words: List<AyahWord>) {
 }
 
 /** The text, and where the marked words are in it. */
-private fun joinWords(words: List<AyahWord>): Pair<String, List<IntRange>> {
+private fun joinWords(words: List<AyahWord>, ayahNumber: Int): Pair<String, List<IntRange>> {
     val markedIndices = words.indices.filter { words[it].isMarked }
     val marks = mutableListOf<IntRange>()
     val text = StringBuilder()
@@ -308,7 +309,8 @@ private fun joinWords(words: List<AyahWord>): Pair<String, List<IntRange>> {
         }
         isLeftOut = !isShown
     }
-    return text.toString() to marks
+    // Not when the end of the ayah is left out.
+    return (if (isLeftOut) text.toString() else text.toString().withAyahMarker(ayahNumber)) to marks
 }
 
 private fun DrawScope.drawDotsBelow(mark: IntRange, layout: TextLayoutResult, color: Color) {

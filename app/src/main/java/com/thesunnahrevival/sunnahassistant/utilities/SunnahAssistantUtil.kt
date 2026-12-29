@@ -171,6 +171,9 @@ fun Int.toArabicNumbers(): String {
     }.joinToString("")
 }
 
+/** The Quran font draws a number as the marker at the end of an ayah. It stays on the same line as the last word. */
+fun String.withAyahMarker(ayahNumber: Int): String = "$this\u00A0${ayahNumber.toArabicNumbers()}"
+
 fun Float.roundTo(decimals: Int): Float {
     val multiplier = 10.0.pow(decimals).toFloat()
     return round(this * multiplier) / multiplier

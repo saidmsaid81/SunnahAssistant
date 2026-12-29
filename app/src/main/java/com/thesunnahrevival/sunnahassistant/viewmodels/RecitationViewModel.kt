@@ -41,6 +41,7 @@ import com.thesunnahrevival.sunnahassistant.recitation.findWordAt
 import com.thesunnahrevival.sunnahassistant.recitation.getPassagesToRepeat
 import com.thesunnahrevival.sunnahassistant.recitation.toResult
 import com.thesunnahrevival.sunnahassistant.utilities.QuranPageProfile
+import com.thesunnahrevival.sunnahassistant.utilities.withAyahMarker
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -760,7 +761,7 @@ class RecitationViewModel(
             surah = index?.getSurah(mark.word.surahId) ?: return null,
             kind = mark.kind,
             sound = mark.sound,
-            text = markedWords.distinctBy { it.copy(number = WordSource.AYAH_TEXT.getNumber(it)) }.joinToString(" ") { getText(it) }.trim(),
+            text = if (mark.isWholeAyahs(words)) getTextWithMarkers(markedWords) else getText(markedWords),
             heardText = mark.heardWord?.let { getText(it) }.orEmpty().trim(),
             skipped = when {
                 mark.isWholeAyahs(words) -> SkippedPart.Ayahs(mark.word.ayahNumber..mark.lastWord.ayahNumber)
@@ -770,6 +771,15 @@ class RecitationViewModel(
             rounds = if (isFinished) result?.getRounds(mark).orEmpty() else emptyList()
         )
     }
+
+    private fun State.getTextWithMarkers(words: List<QuranWord>): String =
+        words.groupBy { it.ayahNumber }
+            .map { (ayahNumber, ayahWords) -> getText(ayahWords).let { if (it.isEmpty()) it else it.withAyahMarker(ayahNumber) } }
+            .joinToString(" ").trim()
+
+    /** Two words that are written as one are there once. */
+    private fun State.getText(words: List<QuranWord>): String =
+        words.distinctBy { it.copy(number = WordSource.AYAH_TEXT.getNumber(it)) }.joinToString(" ") { getText(it) }.trim()
 
     /** Empty until it is loaded. */
     private fun State.getText(word: QuranWord): String {
