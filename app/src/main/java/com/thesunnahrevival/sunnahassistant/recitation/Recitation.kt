@@ -105,6 +105,12 @@ class Recitation(
     /** The first place that was heard since the engine started. */
     private var firstHeardWord: QuranWord? = null
 
+    /** The first word that was heard, when the engine starts again from its ayah. */
+    private var lateStart: QuranWord? = null
+
+    /** The engine hears the sound again that it heard before it started again. */
+    private var isCatchingUp = false
+
     /** What was recited before the engine started, which it does not know. */
     private var wordsBeforeStart = emptySet<QuranWord>()
 
@@ -265,7 +271,9 @@ class Recitation(
     private suspend fun follow(passage: RecitationPassage, carriedSound: List<FloatArray>): List<FloatArray> = coroutineScope {
         startCount++
         isMoving = false
-        firstHeardWord = null
+        isCatchingUp = lateStart != null
+        firstHeardWord = lateStart
+        lateStart = null
         likelyWord = null
         unsureEvent = null
         unsureDoubts.clear()
@@ -286,7 +294,7 @@ class Recitation(
                     // Not when the user recites something else, that comes later in the Quran.
                     if (event is EngineEvent.Heard) {
                         val isClear = event.unclearFrom == null
-                        if (event.word in passage && isClear && !isLastWordHeard) tail = emptyList()
+                        if (event.word in passage && isClear && !isLastWordHeard && !isLateStart(event)) tail = emptyList()
                         val wasAtEnd = isAtEnd
                         val wasLastWordHeard = isLastWordHeard
                         isAtEnd = lastWord in event.firstWord..event.word
@@ -297,9 +305,10 @@ class Recitation(
                 }
             }
             carriedSound.forEach { session.listenTo(it) }
+            isCatchingUp = false
             for (samples in sound) {
                 if (newPassage != null) {
-                    tail = listOf(samples)
+                    tail = if (lateStart != null) tail + samples else listOf(samples)
                     break
                 }
                 session.listenTo(samples)
@@ -329,7 +338,7 @@ class Recitation(
     }
 
     private fun onEvent(event: EngineEvent) {
-        if (isMoving) return
+        if (isMoving || isCatchingUp && isKnownAlready(event)) return
         when (event) {
             is EngineEvent.Heard -> when {
                 isBasmalaOfNextSurah(event.word) -> Unit
@@ -348,7 +357,25 @@ class Recitation(
         }
     }
 
+    private fun isKnownAlready(event: EngineEvent): Boolean = when (event) {
+        is EngineEvent.Doubt -> false
+        is EngineEvent.Heard -> _progress.value.word.let { it != null && event.word < it }
+        else -> true
+    }
+
+    /** The user started further down the page than its first ayah. */
+    private fun isLateStart(event: EngineEvent.Heard): Boolean = setup.isOpenEnded && firstHeardWord == null &&
+        event.word in passage && event.firstWord.ayahNumber > passage.ayahs.first
+
+    /** Otherwise the engine keeps looking for the ayahs before, and only points out words at the very end. */
+    private fun startAgainFrom(word: QuranWord) {
+        lateStart = word
+        newPassage = words.getRestOfSurah(word.surahId, word.ayahNumber)
+        isMoving = true
+    }
+
     private fun hear(event: EngineEvent.Heard) {
+        if (isLateStart(event)) startAgainFrom(event.firstWord)
         elsewhereCount = 0
         nextPassageCount = 0
         firstHeardWord = minOf(event.firstWord, firstHeardWord ?: event.firstWord)

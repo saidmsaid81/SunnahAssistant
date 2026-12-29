@@ -300,9 +300,10 @@ private class TilawaEngineSession(
             else -> DoubtKind.DIFFERENT
         }
         val word = location.toWord()
-        // Tilawa gives the first word, and the sounds of all of them.
-        val lastWord = expected?.takeIf { kind == DoubtKind.SKIPPED }?.let { letters.findLastWord(word, countLetters(it)) }
-        return EngineEvent.Doubt(id, word, kind, status, sound, lastWord ?: word)
+        if (!kind.isMissing) return EngineEvent.Doubt(id, word, kind, status, sound)
+        // Tilawa gives the first word, and the sounds of all of them. It also calls two words an omitted word.
+        val lastWord = expected?.let { letters.findLastWord(word, countLetters(it)) } ?: word
+        return EngineEvent.Doubt(id, word, if (lastWord == word) kind else DoubtKind.SKIPPED, status, sound, lastWord)
     }
 
     private fun TilawaEvent.Checker.getSoundDifference(): SoundDifference? = when (errorClass) {

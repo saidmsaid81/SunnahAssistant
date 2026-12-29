@@ -188,7 +188,8 @@ private fun audioModule(applicationContext: Context) = module {
 
 private fun recitationModule(applicationContext: Context) = module {
     single {
-        val folder = if (BuildConfig.DEBUG) applicationContext.noBackupFilesDir.resolve("recitation_logs") else null
+        // Not part of the backup of the phone, and a computer that the user has allowed can copy the files.
+        val folder = if (BuildConfig.DEBUG) applicationContext.externalCacheDir?.resolve("recitation_logs") else null
         RecitationLogs(folder, get(), get(APPLICATION_SCOPE), get())
     }
     single<RecitationEngine> { TilawaRecitationEngine(applicationContext, get(APPLICATION_SCOPE), get(), get()) }
