@@ -157,7 +157,7 @@ class QuranReaderState(
         loadedPages.add(pageNumber)
         if (pageNumber != readerState.currentPage) return
         tutorial.showIfNeeded()
-        scope.launch { viewModel.chooseTip() }
+        scope.launch { viewModel.startTourIfDue() }
     }
 
     fun onPageTap(imageX: Float, imageY: Float) {

@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranFeature
+import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranReaderTip
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitedPages
@@ -80,8 +81,8 @@ private val DarkModeMushafColorFilter: ColorFilter = ColorFilter.colorMatrix(
 @Composable
 fun QuranReaderScreen(
     uiState: QuranReaderUiState,
-    /** The feature that is pointed at in the dock. */
-    tip: QuranFeature?,
+    /** The button of the dock that the tour points at. */
+    tip: QuranReaderTip?,
     insets: ReaderInsets,
     loadPageImage: suspend (Int) -> QuranPageLoadResult,
     loadPageMeta: suspend (Int) -> QuranPageMeta,
@@ -95,7 +96,8 @@ fun QuranReaderScreen(
     onBackClick: () -> Unit,
     onTranslationsClick: () -> Unit,
     onFeatureClick: (QuranFeature) -> Unit,
-    onTipDismiss: (QuranFeature) -> Unit,
+    onTipDone: (QuranReaderTip) -> Unit,
+    onTourClose: () -> Unit,
     onBookmarkClick: () -> Unit,
     onSurahsClick: () -> Unit,
     onNextActionClick: (NextAction) -> Unit,
@@ -269,11 +271,11 @@ fun QuranReaderScreen(
                 onAllActionsClick = onAllActionsClick,
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
-            QuranFeatureTip(
-                feature = tip.takeUnless { uiState.isImmersive },
+            QuranReaderTipBubble(
+                tip = tip.takeUnless { uiState.isImmersive },
                 buttonCenterX = tipButtonCenterInRoot?.minus(rootPositionInRoot.x),
-                onClick = onFeatureClick,
-                onDismiss = onTipDismiss,
+                onDone = onTipDone,
+                onClose = onTourClose,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = QuranDockHeight + 4.dp)

@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranFeature
+import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranReaderTip
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Line
 import com.thesunnahrevival.sunnahassistant.data.repositories.BookmarksRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
@@ -55,36 +56,41 @@ class QuranReaderViewModel(
     /** The user came here to try a feature, so nothing else is offered during this visit. */
     val isOpenedForFeature = requestedFeature != null
 
-    /** The feature that is pointed at. */
-    private val _tip = MutableStateFlow<QuranFeature?>(null)
-    val tip: StateFlow<QuranFeature?> = _tip.asStateFlow()
+    /** The button that the tour points at. Null when there is no tour. */
+    private val _tip = MutableStateFlow<QuranReaderTip?>(null)
+    val tip: StateFlow<QuranReaderTip?> = _tip.asStateFlow()
 
-    private var isTipChosen = isOpenedForFeature
-    private var isTipCounted = false
+    private var isTourChosen = isOpenedForFeature
+    private var isTourCounted = false
 
     /** The feature that the reader was asked to open, only the first time it is called. */
     fun takeRequestedFeature(): QuranFeature? = requestedFeature.also { requestedFeature = null }
 
-    /** One tip at most in each visit, and none while the user still learns the gestures. */
-    suspend fun chooseTip() {
-        if (isTipChosen) return
-        isTipChosen = true
+    /** Starts at most once in each visit, and not while the user still learns the gestures. */
+    suspend fun startTourIfDue() {
+        if (isTourChosen) return
+        isTourChosen = true
         if (!hasSeenTapTutorial() || !hasSeenLongPressTutorial()) return
-        _tip.value = newFeatureGuide.getDueTip()
+        if (newFeatureGuide.isReaderTourDue()) _tip.value = QuranReaderTip.entries.first()
     }
 
-    /** Counts once in each visit, and not while another dock hides the tip. */
-    fun onTipVisible() {
-        val feature = _tip.value ?: return
-        if (isTipCounted) return
-        isTipCounted = true
-        newFeatureGuide.onTipShown(feature)
+    /** Counts once in each visit, and not while another dock hides the tour. */
+    fun onTourVisible() {
+        if (_tip.value == null || isTourCounted) return
+        isTourCounted = true
+        newFeatureGuide.onReaderTourShown()
     }
 
-    /** The user has closed the tip, or has opened [feature]. */
-    fun finishTip(feature: QuranFeature) {
-        if (_tip.value == feature) _tip.value = null
-        newFeatureGuide.finishTip(feature)
+    /** The user has read [tip], or has used its button. Does nothing when the tour is not at it. */
+    fun finishTip(tip: QuranReaderTip) {
+        if (_tip.value != tip) return
+        val next = QuranReaderTip.entries.getOrNull(tip.ordinal + 1)
+        if (next == null) closeTour() else _tip.value = next
+    }
+
+    fun closeTour() {
+        _tip.value = null
+        newFeatureGuide.finishReaderTour()
     }
 
     /** The page that the reader was asked to open, only the first time it is called. */

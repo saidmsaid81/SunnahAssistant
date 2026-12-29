@@ -1,6 +1,5 @@
 package com.thesunnahrevival.sunnahassistant.data.repositories
 
-import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranFeature
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,7 +11,8 @@ import kotlinx.coroutines.sync.withLock
 
 private const val INTRO_KEY = "listen-and-recite-intro"
 private const val SEEN = 1
-private const val MAX_TIP_VIEWS = 3
+private const val READER_TOUR_KEY = "quran-reader-tour-views"
+private const val MAX_TOUR_VIEWS = 3
 
 /**
  * Remembers which new features the user has been told about. It works in [applicationScope], because
@@ -25,7 +25,7 @@ class NewFeatureGuide(
     /** Known before the flag has been saved. */
     private val isIntroSeen = MutableStateFlow(false)
 
-    private val tipMutex = Mutex()
+    private val tourMutex = Mutex()
 
     /** True for everyone who has not seen the intro, so also before the first setup. */
     val isIntroDue: Flow<Boolean> = combine(
@@ -38,33 +38,21 @@ class NewFeatureGuide(
         applicationScope.launch { flagRepository.setFlag(INTRO_KEY, SEEN) }
     }
 
-    /** The next feature to point at in the reader. One that is ignored a few times is left out. */
-    suspend fun getDueTip(): QuranFeature? =
-        QuranFeature.entries.firstOrNull { getTipViews(it) < MAX_TIP_VIEWS }
+    /** A tour that is ignored a few times is not offered again. */
+    suspend fun isReaderTourDue(): Boolean = getReaderTourViews() < MAX_TOUR_VIEWS
 
-    fun onTipShown(feature: QuranFeature) {
-        updateTipViews(feature) { it + 1 }
-    }
+    fun onReaderTourShown() = updateReaderTourViews { it + 1 }
 
-    /** The user has closed the tip, or has opened the feature. */
-    fun finishTip(feature: QuranFeature) {
-        updateTipViews(feature) { MAX_TIP_VIEWS }
-    }
+    /** The user has seen all of the tour, or has closed it. */
+    fun finishReaderTour() = updateReaderTourViews { MAX_TOUR_VIEWS }
 
-    private fun updateTipViews(feature: QuranFeature, getNewViews: (views: Int) -> Int) {
+    private fun updateReaderTourViews(getNewViews: (views: Int) -> Int) {
         applicationScope.launch {
-            tipMutex.withLock {
-                flagRepository.setFlag(feature.tipKey, getNewViews(getTipViews(feature)))
+            tourMutex.withLock {
+                flagRepository.setFlag(READER_TOUR_KEY, getNewViews(getReaderTourViews()))
             }
         }
     }
 
-    private suspend fun getTipViews(feature: QuranFeature) =
-        flagRepository.getIntFlag(feature.tipKey) ?: 0
-
-    private val QuranFeature.tipKey: String
-        get() = when (this) {
-            QuranFeature.LISTEN -> "listen-tip-views"
-            QuranFeature.RECITE -> "recite-tip-views"
-        }
+    private suspend fun getReaderTourViews() = flagRepository.getIntFlag(READER_TOUR_KEY) ?: 0
 }

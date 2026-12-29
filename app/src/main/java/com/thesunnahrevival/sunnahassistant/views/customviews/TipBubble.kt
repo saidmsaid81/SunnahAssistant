@@ -35,6 +35,7 @@ private val POINTER_HEIGHT = 8.dp
 /**
  * [getPointerCenter] gives where the pointer is, from the left of a bubble of this width. It is near the
  * start at the top, and near the end at the bottom, if this is null.
+ * [footer] is below the text, for example for buttons.
  */
 @Composable
 fun TipBubble(
@@ -46,7 +47,8 @@ fun TipBubble(
     isPointerAtTop: Boolean,
     modifier: Modifier = Modifier,
     getPointerCenter: ((width: Float) -> Float)? = null,
-    onDismiss: (() -> Unit)? = null
+    onDismiss: (() -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null
 ) {
     val density = LocalDensity.current
     val shape = remember(density, isPointerAtTop, getPointerCenter) {
@@ -67,17 +69,19 @@ fun TipBubble(
                     start = 16.dp,
                     end = if (onDismiss == null) 16.dp else 0.dp,
                     top = 12.dp,
-                    bottom = 12.dp
+                    bottom = if (footer == null) 12.dp else 0.dp
                 )
-                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.body1,
-                fontWeight = FontWeight.Bold,
-                color = titleColor
-            )
-            Text(text = text, style = MaterialTheme.typography.body2, color = textColor)
+            Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.body1,
+                    fontWeight = FontWeight.Bold,
+                    color = titleColor
+                )
+                Text(text = text, style = MaterialTheme.typography.body2, color = textColor)
+            }
+            footer?.invoke()
         }
         if (onDismiss != null) {
             IconButton(onClick = onDismiss) {

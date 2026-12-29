@@ -1061,6 +1061,11 @@
     <string name="try_listening">Try listening</string>
     <string name="try_reciting">Try reciting</string>
     <string name="see_everything_new">See everything new</string>
+    <string name="tour_translations_title">Read the meaning</string>
+    <string name="tour_translations_text">See the translation of every ayah on this page, in your language.</string>
+    <string name="tour_bookmark_title">Save your place</string>
+    <string name="tour_bookmark_text">Bookmark this page, and find it again in your bookmarks.</string>
+    <string name="tour_step_of_count">%1$d of %2$d</string>
     <!-- Only in debug builds -->
     <string name="recite_debug_save_sound" translatable="false">Debug: save my recitations</string>
     <string name="recite_debug_save_sound_details" translatable="false">Keeps the sound on this phone for 7 days, to find out why something was heard wrong. Also for Find an ayah.</string>

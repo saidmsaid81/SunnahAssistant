@@ -17,6 +17,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.thesunnahrevival.sunnahassistant.audio.PlaybackStatus
 import com.thesunnahrevival.sunnahassistant.audio.QuranPlayback
 import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranFeature
+import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranReaderTip
 import com.thesunnahrevival.sunnahassistant.recitation.WordRecordings
 import com.thesunnahrevival.sunnahassistant.viewmodels.AudioSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.AyahTranslationViewModel
@@ -90,21 +91,26 @@ fun QuranReaderRoute(
 
     fun openFeature(feature: QuranFeature) {
         if (!uiState.isQuranDataReady) return
-        viewModel.finishTip(feature)
         when (feature) {
-            QuranFeature.LISTEN -> audioViewModel.openSheet(uiState.currentPage)
-            QuranFeature.RECITE -> recitationViewModel.openSheet(uiState.currentPage)
+            QuranFeature.LISTEN -> {
+                viewModel.finishTip(QuranReaderTip.LISTEN)
+                audioViewModel.openSheet(uiState.currentPage)
+            }
+            QuranFeature.RECITE -> {
+                viewModel.finishTip(QuranReaderTip.RECITE)
+                recitationViewModel.openSheet(uiState.currentPage)
+            }
         }
     }
 
     val tip by viewModel.tip.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel, uiState.isQuranDataReady) {
-        if (uiState.isQuranDataReady) viewModel.takeRequestedFeature()?.let(::openFeature)
+        if (uiState.isQuranDataReady) viewModel.takeRequestedFeature()?.let { openFeature(it) }
     }
 
     val isTipVisible = tip != null && playback == null && recitation == null && !uiState.isImmersive
     LaunchedEffect(viewModel, isTipVisible) {
-        if (isTipVisible) viewModel.onTipVisible()
+        if (isTipVisible) viewModel.onTourVisible()
     }
 
     CancelNotificationEffect(notificationId)
@@ -140,10 +146,23 @@ fun QuranReaderRoute(
         onPageLongPress = state::onPageLongPress,
         onDownloadAllPagesClick = { downloadFileViewModel.openSheet(DownloadSheet.START_AT_ONCE) },
         onBackClick = { backDispatcher?.onBackPressed() },
-        onFeatureClick = ::openFeature,
-        onTipDismiss = viewModel::finishTip,
-        onTranslationsClick = { if (uiState.isQuranDataReady) onOpenPageTranslation() },
-        onBookmarkClick = { if (uiState.isQuranDataReady) state.togglePageBookmark() },
+        // Not ::openFeature. References to a local function are equal even when they hold another uiState,
+        // so the dock would keep the first one, from before the Quran data was ready.
+        onFeatureClick = { feature -> openFeature(feature) },
+        onTipDone = viewModel::finishTip,
+        onTourClose = viewModel::closeTour,
+        onTranslationsClick = {
+            if (uiState.isQuranDataReady) {
+                viewModel.finishTip(QuranReaderTip.TRANSLATIONS)
+                onOpenPageTranslation()
+            }
+        },
+        onBookmarkClick = {
+            if (uiState.isQuranDataReady) {
+                viewModel.finishTip(QuranReaderTip.BOOKMARK)
+                state.togglePageBookmark()
+            }
+        },
         onSurahsClick = onOpenSurahList,
         onNextActionClick = nextActionHandler::onActionClick,
         onAllActionsClick = { nextActionViewModel.openForQuranPage(uiState.currentPage) },
@@ -196,7 +215,7 @@ fun QuranReaderRoute(
     )
 
     fun closeTranslationToListen() {
-        viewModel.finishTip(QuranFeature.LISTEN)
+        viewModel.finishTip(QuranReaderTip.LISTEN)
         state.closeAyahTranslation()
         state.leaveImmersiveMode()
         state.followAudio()

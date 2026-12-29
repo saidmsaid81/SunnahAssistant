@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranFeature
+import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranReaderTip
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import kotlin.math.roundToInt
@@ -683,7 +684,7 @@ internal fun QuranReaderDock(
     onBackClick: () -> Unit,
     onTranslationsClick: () -> Unit,
     onFeatureClick: (QuranFeature) -> Unit,
-    tip: QuranFeature?,
+    tip: QuranReaderTip?,
     /** Tells where the button of [tip] is, from the left of the root. */
     onTipButtonMove: (centerX: Float) -> Unit,
     onBookmarkClick: () -> Unit,
@@ -694,7 +695,7 @@ internal fun QuranReaderDock(
 ) {
     val extendedColors = MaterialTheme.extendedColors
     val buttonModifier = Modifier.size(getReaderDockButtonSize(hasNextAction = nextAction != null))
-    fun Modifier.trackFeature(feature: QuranFeature) = if (feature == tip) {
+    fun Modifier.trackTip(buttonTip: QuranReaderTip) = if (buttonTip == tip) {
         onGloballyPositioned { onTipButtonMove(it.boundsInRoot().center.x) }
     } else {
         this
@@ -738,7 +739,7 @@ internal fun QuranReaderDock(
 
                     IconButton(
                         onClick = onTranslationsClick,
-                        modifier = buttonModifier
+                        modifier = buttonModifier.trackTip(QuranReaderTip.TRANSLATIONS)
                     ) {
                         Image(
                             painter = painterResource(R.drawable.ic_translation),
@@ -749,7 +750,7 @@ internal fun QuranReaderDock(
 
                     IconButton(
                         onClick = { onFeatureClick(QuranFeature.LISTEN) },
-                        modifier = buttonModifier.trackFeature(QuranFeature.LISTEN)
+                        modifier = buttonModifier.trackTip(QuranReaderTip.LISTEN)
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_headphones),
@@ -789,7 +790,7 @@ internal fun QuranReaderDock(
                 Row(modifier = sideModifier, horizontalArrangement = Arrangement.SpaceEvenly) {
                     IconButton(
                         onClick = { onFeatureClick(QuranFeature.RECITE) },
-                        modifier = buttonModifier.trackFeature(QuranFeature.RECITE)
+                        modifier = buttonModifier.trackTip(QuranReaderTip.RECITE)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Mic,
@@ -801,7 +802,7 @@ internal fun QuranReaderDock(
 
                     IconButton(
                         onClick = onBookmarkClick,
-                        modifier = buttonModifier
+                        modifier = buttonModifier.trackTip(QuranReaderTip.BOOKMARK)
                     ) {
                         Icon(
                             painter = painterResource(
