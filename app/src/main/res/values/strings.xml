@@ -994,11 +994,11 @@
     <string name="recite_agreement">This check can be wrong</string>
     <string name="recite_agreement_details">It may mark letters or harakat you read correctly, especially if your voice is not clear. If you are not sure about a mark, ask a qualified teacher or turn it off.</string>
     <string name="recite_agree">I understand, turn it on</string>
-    <string name="recite_similar_letters_is_off">Similar letters is off for now. It was marking words that were read correctly.</string>
-    <string name="recite_harakat_is_off">Harakat is off for now. It was marking words that were read correctly.</string>
-    <string name="recite_checks_are_off">Similar letters and Harakat are off for now. They were marking words that were read correctly.</string>
-    <string name="recite_is_off">Recite is not available for now. We are working on it.</string>
-    <string name="find_ayah_is_off">Find an ayah is not available for now. We are working on it.</string>
+    <string name="recite_similar_letters_is_off">Similar letters is not available for now. Skipped and wrong words are still checked.</string>
+    <string name="recite_harakat_is_off">Harakat is not available for now. Skipped and wrong words are still checked.</string>
+    <string name="recite_checks_are_off">Similar letters and Harakat are not available for now. Skipped and wrong words are still checked.</string>
+    <string name="recite_is_off">Recite is not available for now.</string>
+    <string name="find_ayah_is_off">Find an ayah is not available for now.</string>
     <string name="recite_check_ayah">Check this ayah</string>
     <string name="recite_check_ayahs">Check these ayahs</string>
     <string name="recite_hear_ayahs">Hear the ayahs</string>

@@ -11,8 +11,8 @@ import kotlinx.coroutines.flow.map
 data class RecitationAvailability(val isOn: Boolean, val checks: RecitationChecks)
 
 /**
- * A small file on our server can turn off Recite or one of its checks, when it makes too many mistakes. It has a
- * line for each, such as "harakat=off". Until it is read for the first time, everything is on.
+ * A small file on our server can turn off Recite or one of its checks. It has a line for each, such as
+ * "harakat=off". Until it is read for the first time, everything is on.
  */
 class RecitationSwitches(
     private val flagRepository: FlagRepository,

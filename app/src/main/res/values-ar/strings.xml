@@ -993,11 +993,11 @@
     <string name="recite_agreement">هذا التحقق قد يخطئ</string>
     <string name="recite_agreement_details">قد يضع علامة على حروف قرأتها قراءة صحيحة، خاصةً إذا لم يكن صوتك واضحًا. إذا لم تكن متأكدًا من إحدى العلامات، فاسأل معلمًا متقنًا.</string>
     <string name="recite_agree">فهمت، فعّله</string>
-    <string name="recite_similar_letters_is_off">التحقق من الحروف المتقاربة متوقف حاليًا، لأنه كان يضع علامات على كلمات قُرئت قراءة صحيحة.</string>
-    <string name="recite_harakat_is_off">التحقق من الحركات متوقف حاليًا، لأنه كان يضع علامات على كلمات قُرئت قراءة صحيحة.</string>
-    <string name="recite_checks_are_off">التحقق من الحروف المتقاربة والحركات متوقف حاليًا، لأنه كان يضع علامات على كلمات قُرئت قراءة صحيحة.</string>
-    <string name="recite_is_off">التسميع غير متاح حاليًا، ونعمل على إصلاحه.</string>
-    <string name="find_ayah_is_off">البحث عن آية غير متاح حاليًا، ونعمل على إصلاحه.</string>
+    <string name="recite_similar_letters_is_off">التحقق من الحروف المتقاربة غير متاح حاليًا. ما زال التحقق من الكلمات المتروكة والخاطئة يعمل.</string>
+    <string name="recite_harakat_is_off">التحقق من الحركات غير متاح حاليًا. ما زال التحقق من الكلمات المتروكة والخاطئة يعمل.</string>
+    <string name="recite_checks_are_off">التحقق من الحروف المتقاربة والحركات غير متاح حاليًا. ما زال التحقق من الكلمات المتروكة والخاطئة يعمل.</string>
+    <string name="recite_is_off">التسميع غير متاح حاليًا.</string>
+    <string name="find_ayah_is_off">البحث عن آية غير متاح حاليًا.</string>
     <string name="recite_check_ayah">راجع هذه الآية</string>
     <string name="recite_check_ayahs">راجع هذه الآيات</string>
     <string name="recite_hear_ayahs">استمع إلى الآيات</string>
