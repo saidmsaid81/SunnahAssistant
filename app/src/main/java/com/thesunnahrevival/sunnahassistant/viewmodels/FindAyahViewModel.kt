@@ -20,6 +20,7 @@ import com.thesunnahrevival.sunnahassistant.recitation.QuranWordRepository
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownload
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownloadState
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationEngine
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationLogs
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -71,7 +72,8 @@ data class FindAyahUiState(
     val foundPlace: AyahPlace? = null,
     val isPlaying: Boolean = false,
     /** Recites the ayah that was found. */
-    val reciter: Reciter = Reciter.DEFAULT
+    val reciter: Reciter = Reciter.DEFAULT,
+    val isSoundSaved: Boolean = false
 )
 
 /** Finds the ayah that is recited near the phone. */
@@ -85,14 +87,15 @@ class FindAyahViewModel(
     private val audioRepository: QuranAudioRepository,
     private val audioFiles: QuranAudioFiles,
     private val audioController: QuranAudioController,
-    private val flagRepository: FlagRepository
+    private val flagRepository: FlagRepository,
+    logs: RecitationLogs
 ) : ViewModel(), RecitationSetupHandler {
 
     private val state = MutableStateFlow(FindAyahUiState())
 
     val uiState: StateFlow<FindAyahUiState> =
-        combine(state, download.state, engine.state) { state, downloadState, engineState ->
-            state.copy(downloadState = downloadState, engineState = engineState)
+        combine(state, download.state, engine.state, logs.soundSaving) { state, downloadState, engineState, soundSaving ->
+            state.copy(downloadState = downloadState, engineState = engineState, isSoundSaved = soundSaving?.isOn == true)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, FindAyahUiState())
 
     private val messageChannel = Channel<RecitationMessage>(Channel.BUFFERED)

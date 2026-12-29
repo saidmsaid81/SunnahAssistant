@@ -25,11 +25,13 @@ import com.thesunnahrevival.sunnahassistant.recitation.RecitationChecks
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownload
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownloadState
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationEngine
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationLogs
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationMode
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationPassage
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationProgress
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationResult
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationSetup
+import com.thesunnahrevival.sunnahassistant.recitation.SoundSaving
 import com.thesunnahrevival.sunnahassistant.recitation.WordMark
 import com.thesunnahrevival.sunnahassistant.recitation.WordRecordings
 import com.thesunnahrevival.sunnahassistant.recitation.WordSource
@@ -70,7 +72,8 @@ class RecitationViewModel(
     private val audioRepository: QuranAudioRepository,
     private val audioFiles: QuranAudioFiles,
     private val audioController: QuranAudioController,
-    private val flagRepository: FlagRepository
+    private val flagRepository: FlagRepository,
+    private val logs: RecitationLogs
 ) : ViewModel(), RecitationSetupHandler {
 
     private data class Clip(val mark: WordMark, val isWholeAyah: Boolean)
@@ -123,7 +126,7 @@ class RecitationViewModel(
     private val progress: Flow<RecitationProgress?> =
         state.map { it.recitation }.distinctUntilChanged().flatMapLatest { it?.progress ?: flowOf(null) }
 
-    val uiState: StateFlow<RecitationUiState> = combine(state, progress, download.state, engine.state, ::createUiState)
+    val uiState: StateFlow<RecitationUiState> = combine(state, progress, download.state, engine.state, logs.soundSaving, ::createUiState)
         .stateIn(viewModelScope, SharingStarted.Eagerly, RecitationUiState())
 
     private val messageChannel = Channel<RecitationMessage>(Channel.BUFFERED)
@@ -501,6 +504,10 @@ class RecitationViewModel(
         }
     }
 
+    fun setSoundSaving(isOn: Boolean) = logs.setSoundSaving(isOn)
+
+    fun deleteSounds() = logs.deleteSounds()
+
     private suspend fun loadWordTexts(marks: List<WordMark>) {
         val index = audioRepository.getIndex()
         marks.flatMap { index.getAyahId(it.word) .. index.getAyahId(it.lastWord) }
@@ -516,7 +523,8 @@ class RecitationViewModel(
         state: State,
         progress: RecitationProgress?,
         downloadState: RecitationDownloadState,
-        engineState: EngineState
+        engineState: EngineState,
+        soundSaving: SoundSaving?
     ): RecitationUiState {
         val uiState = RecitationUiState(
             sheet = state.sheet,
@@ -529,7 +537,8 @@ class RecitationViewModel(
             selection = state.selection,
             selectedAyahCount = state.plan?.ayahCount ?: 0,
             isRepeating = state.isRepeating,
-            reciter = state.reciter
+            reciter = state.reciter,
+            soundSaving = soundSaving
         )
         val recitation = state.recitation ?: return uiState
         if (progress == null || state.words == null) return uiState

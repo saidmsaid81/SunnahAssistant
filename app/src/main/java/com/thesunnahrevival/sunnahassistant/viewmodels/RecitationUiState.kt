@@ -14,6 +14,7 @@ import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlert
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownloadState
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationMode
 import com.thesunnahrevival.sunnahassistant.recitation.SoundDifference
+import com.thesunnahrevival.sunnahassistant.recitation.SoundSaving
 
 enum class RecitationSheet {
     /** Before the download. */
@@ -185,7 +186,9 @@ data class RecitationUiState(
     /** Only in [RecitationSheet.WORD]. */
     val openWord: WordToCheck? = null,
     /** Recites the whole ayah. */
-    val reciter: Reciter = Reciter.DEFAULT
+    val reciter: Reciter = Reciter.DEFAULT,
+    /** Null when it cannot be chosen. */
+    val soundSaving: SoundSaving? = null
 )
 
 enum class RecitationMessage { AUDIO_FAILED, RECITATION_FAILED }

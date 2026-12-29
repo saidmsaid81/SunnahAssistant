@@ -1048,4 +1048,9 @@
     <string name="about_credit_word_recordings">Recording of Each Word</string>
     <string name="about_credit_recited_text">Quran Text to Follow Your Recitation</string>
     <string name="about_credit_recite">Following Your Recitation</string>
+    <!-- Only in debug builds -->
+    <string name="recite_debug_save_sound" translatable="false">Debug: save my recitations</string>
+    <string name="recite_debug_save_sound_details" translatable="false">Keeps the sound on this phone for 7 days, to find out why something was heard wrong. Also for Find an ayah.</string>
+    <string name="recite_debug_delete_sounds" translatable="false">Delete saved recitations (%1$d)</string>
+    <string name="recite_debug_sound_saved" translatable="false">Debug: the sound is saved on this phone</string>
 </resources>

@@ -44,8 +44,7 @@ class TilawaRecitationEngine(
     private val applicationContext: Context,
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
-    /** Null when nothing is logged. */
-    private val logs: RecitationLogs?
+    private val logs: RecitationLogs
 ) : RecitationEngine {
 
     private val _state = MutableStateFlow<EngineState>(EngineState.NotLoaded)
@@ -110,7 +109,7 @@ class TilawaRecitationEngine(
             letters = letters,
             letterCheck = if (checks.hasSimilarLetters) LetterCheck(letters) else null,
             startCheck = if (checksStarts && lastWord != null) AyahStartCheck(letters, end = lastWord) else null,
-            log = logs?.start("Following $passage, $checks")
+            log = logs.start("Following $passage, $checks")
         )
     }
 
@@ -120,7 +119,7 @@ class TilawaRecitationEngine(
         TilawaEngineSession(
             session = session,
             letters = checkNotNull(letters) { "The letters are not loaded" },
-            log = logs?.start("Finding an ayah")
+            log = logs.start("Finding an ayah")
         )
     }
 

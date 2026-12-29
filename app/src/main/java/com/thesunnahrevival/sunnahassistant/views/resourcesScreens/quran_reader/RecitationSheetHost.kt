@@ -46,7 +46,9 @@ internal fun RecitationSheetHost(
             onAcceptWord = viewModel::acceptWord,
             onAcceptDeparture = viewModel::acceptDeparture,
             onWordClick = viewModel::openWord,
-            onRepeatAyahs = viewModel::repeatAyahs
+            onRepeatAyahs = viewModel::repeatAyahs,
+            onSoundSavingChange = viewModel::setSoundSaving,
+            onDeleteSounds = viewModel::deleteSounds
         )
     )
 }

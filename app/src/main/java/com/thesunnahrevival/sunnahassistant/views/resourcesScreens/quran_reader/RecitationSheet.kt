@@ -46,12 +46,14 @@ import com.thesunnahrevival.sunnahassistant.audio.ListeningSelection
 import com.thesunnahrevival.sunnahassistant.recitation.Departure
 import com.thesunnahrevival.sunnahassistant.recitation.QuranWord
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlert
+import com.thesunnahrevival.sunnahassistant.recitation.SoundSaving
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.viewmodels.AudioSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationOptions
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationUiState
 import com.thesunnahrevival.sunnahassistant.views.utilities.GrayLine
+import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
 import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantBottomSheet
 import com.thesunnahrevival.sunnahassistant.views.settings.SettingsRadioOptionRow
@@ -78,7 +80,9 @@ internal class RecitationSheetActions(
     val onAcceptDeparture: (Departure) -> Unit,
     val onWordClick: (QuranWord) -> Unit,
     /** The ayah of one word to check, or all when it is null. */
-    val onRepeatAyahs: (word: QuranWord?) -> Unit
+    val onRepeatAyahs: (word: QuranWord?) -> Unit,
+    val onSoundSavingChange: (Boolean) -> Unit,
+    val onDeleteSounds: () -> Unit
 )
 
 @Composable
@@ -108,7 +112,7 @@ internal fun RecitationSheet(uiState: RecitationUiState, currentPage: Int, actio
                     Modifier.fillMaxHeight(if (isLandscape) 1f else LIST_HEIGHT_FRACTION)
                 )
                 RecitationSheet.ALERTS -> AlertsSheet(uiState.options, actions)
-                RecitationSheet.PRIVACY -> PrivacySheet(actions)
+                RecitationSheet.PRIVACY -> PrivacySheet(uiState.soundSaving, actions)
                 RecitationSheet.OPTIONS -> OptionsSheet(uiState.options, actions)
                 RecitationSheet.WORD -> WordToCheckSheet(uiState, actions)
                 RecitationSheet.RESULT -> RecitationResultSheet(uiState, actions)
@@ -118,10 +122,30 @@ internal fun RecitationSheet(uiState: RecitationUiState, currentPage: Int, actio
 }
 
 @Composable
-private fun PrivacySheet(actions: RecitationSheetActions) = ScrollingColumn {
+private fun PrivacySheet(soundSaving: SoundSaving?, actions: RecitationSheetActions) = ScrollingColumn {
     AudioSheetHeader(stringResource(R.string.recite_privacy), onBackClick = actions.onBack)
     PrivacyAndLimits()
+    if (soundSaving != null) SoundSavingOptions(soundSaving, actions)
     EngineCredit(actions.setup.onLinkClick)
+}
+
+/** Only in debug builds. */
+@Composable
+private fun SoundSavingOptions(soundSaving: SoundSaving, actions: RecitationSheetActions) {
+    Divider(color = MaterialTheme.extendedColors.divider)
+    SettingsSwitchRow(
+        title = stringResource(R.string.recite_debug_save_sound),
+        subtitle = stringResource(R.string.recite_debug_save_sound_details),
+        checked = soundSaving.isOn,
+        onCheckedChange = actions.onSoundSavingChange
+    )
+    if (soundSaving.savedCount > 0) {
+        LinkButton(
+            stringResource(R.string.recite_debug_delete_sounds, soundSaving.savedCount),
+            actions.onDeleteSounds,
+            Modifier.fillMaxWidth()
+        )
+    }
 }
 
 @Composable

@@ -187,14 +187,11 @@ private fun audioModule(applicationContext: Context) = module {
 }
 
 private fun recitationModule(applicationContext: Context) = module {
-    single<RecitationEngine> {
-        val logs = if (BuildConfig.DEBUG) {
-            RecitationLogs(applicationContext.noBackupFilesDir.resolve("recitation_logs"), get(APPLICATION_SCOPE), get())
-        } else {
-            null
-        }
-        TilawaRecitationEngine(applicationContext, get(APPLICATION_SCOPE), get(), logs)
+    single {
+        val folder = if (BuildConfig.DEBUG) applicationContext.noBackupFilesDir.resolve("recitation_logs") else null
+        RecitationLogs(folder, get(), get(APPLICATION_SCOPE), get())
     }
+    single<RecitationEngine> { TilawaRecitationEngine(applicationContext, get(APPLICATION_SCOPE), get(), get()) }
     single<RecitationDownload> {
         TilawaDownload(
             applicationContext = applicationContext,

@@ -98,6 +98,7 @@ private fun ListeningSheet(uiState: FindAyahUiState, actions: FindAyahActions) =
     }
     LinkButton(stringResource(R.string.cancel), actions.setup.onClose, Modifier.fillMaxWidth())
     CenteredText(stringResource(R.string.recite_private))
+    if (uiState.isSoundSaved) CenteredText(stringResource(R.string.recite_debug_sound_saved))
     EngineCredit(actions.setup.onLinkClick)
 }
 
