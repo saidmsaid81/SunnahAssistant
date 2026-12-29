@@ -2,6 +2,7 @@ package com.thesunnahrevival.sunnahassistant.di
 
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import com.thesunnahrevival.sunnahassistant.BuildConfig
 import com.thesunnahrevival.sunnahassistant.audio.ClipPlayer
 import com.thesunnahrevival.sunnahassistant.audio.DefaultQuranAudioRepository
 import com.thesunnahrevival.sunnahassistant.audio.FileQuranAudioFiles
@@ -47,6 +48,7 @@ import com.thesunnahrevival.sunnahassistant.recitation.QuranWordRepository
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlerter
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownload
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationEngine
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationLogs
 import com.thesunnahrevival.sunnahassistant.recitation.TilawaDownload
 import com.thesunnahrevival.sunnahassistant.recitation.TilawaRecitationEngine
 import com.thesunnahrevival.sunnahassistant.utilities.AdhkaarLanguageProvider
@@ -185,7 +187,14 @@ private fun audioModule(applicationContext: Context) = module {
 }
 
 private fun recitationModule(applicationContext: Context) = module {
-    single<RecitationEngine> { TilawaRecitationEngine(applicationContext, get(APPLICATION_SCOPE), get()) }
+    single<RecitationEngine> {
+        val logs = if (BuildConfig.DEBUG) {
+            RecitationLogs(applicationContext.noBackupFilesDir.resolve("recitation_logs"), get(APPLICATION_SCOPE), get())
+        } else {
+            null
+        }
+        TilawaRecitationEngine(applicationContext, get(APPLICATION_SCOPE), get(), logs)
+    }
     single<RecitationDownload> {
         TilawaDownload(
             applicationContext = applicationContext,

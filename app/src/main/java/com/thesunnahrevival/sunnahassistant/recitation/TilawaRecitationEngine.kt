@@ -43,7 +43,9 @@ private const val HEARD_LETTERS = "heard_letters"
 class TilawaRecitationEngine(
     private val applicationContext: Context,
     private val scope: CoroutineScope,
-    private val ioDispatcher: CoroutineDispatcher
+    private val ioDispatcher: CoroutineDispatcher,
+    /** Null when nothing is logged. */
+    private val logs: RecitationLogs?
 ) : RecitationEngine {
 
     private val _state = MutableStateFlow<EngineState>(EngineState.NotLoaded)
@@ -107,14 +109,19 @@ class TilawaRecitationEngine(
             session = session,
             letters = letters,
             letterCheck = if (checks.hasSimilarLetters) LetterCheck(letters) else null,
-            startCheck = if (checksStarts && lastWord != null) AyahStartCheck(letters, end = lastWord) else null
+            startCheck = if (checksStarts && lastWord != null) AyahStartCheck(letters, end = lastWord) else null,
+            log = logs?.start("Following $passage, $checks")
         )
     }
 
     override suspend fun startSearch(): EngineSession = mutex.withLock {
         val tilawa = checkNotNull(tilawa) { "The engine is not loaded" }
         val session = withContext(NonCancellable) { runTilawa { tilawa.startFreeRecitation() } }
-        TilawaEngineSession(session, checkNotNull(letters) { "The letters are not loaded" })
+        TilawaEngineSession(
+            session = session,
+            letters = checkNotNull(letters) { "The letters are not loaded" },
+            log = logs?.start("Finding an ayah")
+        )
     }
 
     private fun readLetters() =
@@ -180,7 +187,8 @@ private class TilawaEngineSession(
     private val letters: QuranLetters,
     /** Null when similar letters are not checked. */
     private val letterCheck: LetterCheck? = null,
-    private val startCheck: AyahStartCheck? = null
+    private val startCheck: AyahStartCheck? = null,
+    private val log: RecitationLog? = null
 ) : EngineSession {
 
     private var startedAt: TimeSource.Monotonic.ValueTimeMark? = null
@@ -190,6 +198,7 @@ private class TilawaEngineSession(
     private var wrongLetterCount = 0
 
     override val events: Flow<EngineEvent> = session.events.transform { event ->
+        log?.add(event.json)
         when {
             event is TilawaEvent.Position -> event.toEngineEvent()?.let { engineEvent ->
                 if (engineEvent is EngineEvent.Heard) {
@@ -224,6 +233,7 @@ private class TilawaEngineSession(
     override suspend fun listenTo(samples: FloatArray) {
         if (startedAt == null) startedAt = TimeSource.Monotonic.markNow()
         sampleCount += samples.size
+        log?.addSound(samples)
         runTilawa { session.pushAudio(samples, Microphone.SAMPLE_RATE) }
     }
 
@@ -231,7 +241,10 @@ private class TilawaEngineSession(
         if (!session.isEnded) runTilawa { session.end() }
     }
 
-    override fun close() = session.dispose()
+    override fun close() {
+        log?.add("Closed")
+        session.dispose()
+    }
 
     /** When the two are far apart, the phone is too slow. */
     private fun logFirstPlace() {

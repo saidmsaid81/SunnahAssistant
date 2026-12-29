@@ -66,6 +66,7 @@ Tilawa = ((engine) => {
     if (!options.recordEvidence) return tilawa;
     return Object.create(tilawa, {
       startMemorization: { value: (passage, policy) => withLetters(tilawa.startMemorization(passage, policy)) },
+      startFreeRecitation: { value: (policy) => withLetters(tilawa.startFreeRecitation(policy)) },
     });
   };
   return Object.create(engine, { create: { value: create } });
