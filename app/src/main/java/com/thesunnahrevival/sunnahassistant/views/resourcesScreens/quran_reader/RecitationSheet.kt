@@ -47,9 +47,7 @@ import com.thesunnahrevival.sunnahassistant.recitation.Departure
 import com.thesunnahrevival.sunnahassistant.recitation.QuranWord
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlert
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationChecks
-import com.thesunnahrevival.sunnahassistant.recitation.RecitationMode
-import com.thesunnahrevival.sunnahassistant.recitation.SavedRecording
-import com.thesunnahrevival.sunnahassistant.recitation.SoundSaving
+import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationDebugState
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.viewmodels.AudioSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationOptions
@@ -59,6 +57,9 @@ import com.thesunnahrevival.sunnahassistant.views.utilities.GrayLine
 import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
 import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
 import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantBottomSheet
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.debug.RecitationDebugActions
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.debug.RecitationDebugOptions
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.debug.RecordingsSheet
 import com.thesunnahrevival.sunnahassistant.views.settings.SettingsRadioOptionRow
 import com.thesunnahrevival.sunnahassistant.views.settings.SettingsSwitchRow
 
@@ -86,13 +87,7 @@ internal class RecitationSheetActions(
     val onWordClick: (QuranWord) -> Unit,
     /** The ayah of one word to check, or all when it is null. */
     val onRepeatAyahs: (word: QuranWord?) -> Unit,
-    val onSoundSavingChange: (Boolean) -> Unit,
-    val onDeleteSounds: () -> Unit,
-    val onHearOwnWord: () -> Unit,
-    val onRecordingClick: (SavedRecording) -> Unit,
-    val onHearRecording: () -> Unit,
-    val onReplayRecording: (RecitationMode) -> Unit,
-    val onStopOwnSound: () -> Unit
+    val debug: RecitationDebugActions
 )
 
 @Composable
@@ -122,9 +117,9 @@ internal fun RecitationSheet(uiState: RecitationUiState, currentPage: Int, actio
                     Modifier.fillMaxHeight(if (isLandscape) 1f else LIST_HEIGHT_FRACTION)
                 )
                 RecitationSheet.ALERTS -> AlertsSheet(uiState.options, actions)
-                RecitationSheet.PRIVACY -> PrivacySheet(uiState.soundSaving, actions)
-                RecitationSheet.RECORDINGS -> RecordingsSheet(uiState, actions)
-                RecitationSheet.RECORDING -> RecordingSheet(uiState, actions)
+                RecitationSheet.PRIVACY -> PrivacySheet(uiState.debug, actions)
+                RecitationSheet.DEBUG_RECORDINGS ->
+                    uiState.debug?.let { RecordingsSheet(it, uiState.surahs, actions.debug, actions.onBack) }
                 RecitationSheet.OPTIONS -> OptionsSheet(uiState, actions)
                 RecitationSheet.AGREEMENT -> AgreementSheet(actions)
                 RecitationSheet.WORD -> WordToCheckSheet(uiState, actions)
@@ -135,34 +130,13 @@ internal fun RecitationSheet(uiState: RecitationUiState, currentPage: Int, actio
 }
 
 @Composable
-private fun PrivacySheet(soundSaving: SoundSaving?, actions: RecitationSheetActions) = ScrollingColumn {
+private fun PrivacySheet(debugState: RecitationDebugState?, actions: RecitationSheetActions) = ScrollingColumn {
     AudioSheetHeader(stringResource(R.string.recite_privacy), onBackClick = actions.onBack)
     PrivacyAndLimits()
-    if (soundSaving != null) SoundSavingOptions(soundSaving, actions)
-    EngineCredit(actions.setup.onLinkClick)
-}
-
-/** Only in debug builds. */
-@Composable
-private fun SoundSavingOptions(soundSaving: SoundSaving, actions: RecitationSheetActions) {
-    Divider(color = MaterialTheme.extendedColors.divider)
-    SettingsSwitchRow(
-        title = stringResource(R.string.recite_debug_save_sound),
-        subtitle = stringResource(R.string.recite_debug_save_sound_details),
-        checked = soundSaving.isOn,
-        onCheckedChange = actions.onSoundSavingChange
-    )
-    val count = soundSaving.recordings.size
-    if (count > 0) {
-        NavigationRow(
-            title = stringResource(R.string.recite_debug_recordings),
-            value = formatNumber(count),
-            onClick = { actions.onSheetChange(RecitationSheet.RECORDINGS) }
-        )
-        LinkButton(
-            stringResource(R.string.recite_debug_delete_sounds, count), actions.onDeleteSounds, Modifier.fillMaxWidth()
-        )
+    if (debugState != null) {
+        RecitationDebugOptions(debugState, actions.debug) { actions.onSheetChange(RecitationSheet.DEBUG_RECORDINGS) }
     }
+    EngineCredit(actions.setup.onLinkClick)
 }
 
 @Composable

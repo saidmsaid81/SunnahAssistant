@@ -9,6 +9,7 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationMessage
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationUiState
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationViewModel
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.debug.getRecitationDebugActions
 
 @Composable
 internal fun RecitationSheetHost(
@@ -48,13 +49,7 @@ internal fun RecitationSheetHost(
             onAcceptDeparture = viewModel::acceptDeparture,
             onWordClick = viewModel::openWord,
             onRepeatAyahs = viewModel::repeatAyahs,
-            onSoundSavingChange = viewModel::setSoundSaving,
-            onDeleteSounds = viewModel::deleteSounds,
-            onHearOwnWord = viewModel::hearOwnWord,
-            onRecordingClick = viewModel::openRecording,
-            onHearRecording = viewModel::hearRecording,
-            onReplayRecording = viewModel::replayRecording,
-            onStopOwnSound = viewModel::stopOwnSound
+            debug = getRecitationDebugActions(viewModel)
         )
     )
 }
@@ -63,7 +58,6 @@ internal val RecitationMessage.text: Int
     get() = when (this) {
         RecitationMessage.AUDIO_FAILED -> R.string.audio_failed
         RecitationMessage.RECITATION_FAILED -> R.string.recite_failed
-        RecitationMessage.OWN_SOUND_MISSING -> R.string.recite_debug_no_sound
         RecitationMessage.RECITE_IS_OFF -> R.string.recite_is_off
         RecitationMessage.FIND_AYAH_IS_OFF -> R.string.find_ayah_is_off
     }

@@ -1,5 +1,7 @@
 package com.thesunnahrevival.sunnahassistant.recitation
 
+import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationLog
+import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationLogs
 import android.content.Context
 import android.util.Log
 import dev.tilawa.Passage

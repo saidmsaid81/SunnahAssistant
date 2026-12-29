@@ -1,13 +1,14 @@
-package com.thesunnahrevival.sunnahassistant.recitation
+package com.thesunnahrevival.sunnahassistant.recitation.debug
 
 import android.util.Log
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
+import com.thesunnahrevival.sunnahassistant.recitation.Microphone
+import com.thesunnahrevival.sunnahassistant.recitation.QuranWord
 import java.io.File
 import java.io.IOException
 import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
@@ -15,13 +16,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-
-/** Whether the sound of each recitation is saved, and what is on the phone. The newest one comes first. */
-data class SoundSaving(val isOn: Boolean, val recordings: List<SavedRecording>)
 
 /**
  * Writes down everything that the engine reports, to find out why it heard something wrong. Only for debug builds:
@@ -38,21 +35,21 @@ class RecitationLogs(
     /** One line after the other, in the right order. */
     private val dispatcher = ioDispatcher.limitedParallelism(1)
 
-    private val recordings = MutableStateFlow(emptyList<SavedRecording>())
+    /** Null when nothing is logged. */
+    val recordings: SavedRecordings? = folder?.let { SavedRecordings(it, dispatcher) }
 
-    /** Those with sound since the app was opened. The last one is the newest. */
+    /** Whether the sound is saved too. */
+    val isSavingSound: StateFlow<Boolean> = if (folder == null) {
+        MutableStateFlow(false)
+    } else {
+        flagRepository.getIntFlagFlow(SAVES_SOUND_FLAG).map { it == 1 }.stateIn(scope, SharingStarted.Eagerly, false)
+    }
+
+    /** Since the app was opened. The last one is the newest. */
     private val logs = mutableListOf<RecitationLog>()
 
     /** The sound comes from a recording. It is not listed a second time. */
     var isReplay = false
-
-    /** Null when it cannot be chosen. */
-    val soundSaving: StateFlow<SoundSaving?> = if (folder == null) {
-        MutableStateFlow(null)
-    } else {
-        combine(flagRepository.getIntFlagFlow(SAVES_SOUND_FLAG), recordings) { flag, saved -> SoundSaving(flag == 1, saved) }
-            .stateIn(scope, SharingStarted.Eagerly, null)
-    }
 
     init {
         if (folder != null) onFiles { deleteOldFiles(folder) }
@@ -72,7 +69,7 @@ class RecitationLogs(
             name = name,
             writeLine = { line -> onFiles { textFile.appendText("$line\n") } },
             writeSound = { samples ->
-                if (soundSaving.value?.isOn == true) onFiles { appendSound(soundFile, samples) }
+                if (isSavingSound.value) onFiles { appendSound(soundFile, samples) }
             }
         )
         log.add(title)
@@ -80,64 +77,13 @@ class RecitationLogs(
         return log
     }
 
+    /** Where the user themselves said something instead of the words from [first] to [last]. */
+    fun findSound(first: QuranWord, last: QuranWord): SoundPart? = logs.asReversed().firstNotNullOfOrNull { log ->
+        log.findSound(first, last)?.let { SoundPart(log.name, it) }
+    }
+
     fun setSoundSaving(isOn: Boolean) {
         scope.launch { flagRepository.setFlag(SAVES_SOUND_FLAG, if (isOn) 1 else 0) }
-    }
-
-    fun deleteSounds() = onFiles {
-        folder?.getSounds()?.forEach { it.delete() }
-        folder?.resolve(CLIP_FILE)?.delete()
-        recordings.value = emptyList()
-    }
-
-    /** Reads again what is on the phone. */
-    fun updateRecordings() = onFiles {
-        recordings.value = folder?.getSounds().orEmpty().filterNot { REPLAY_SUFFIX in it.name }
-            .sortedByDescending { it.name }.mapNotNull(::readRecording)
-    }
-
-    private fun readRecording(sound: File): SavedRecording? {
-        val name = sound.name.removeSuffix(SOUND_EXTENSION)
-        val textFile = File(folder, "$name.txt")
-        if (!textFile.exists()) return null
-        val lines = textFile.readLines()
-        val passage = lines.firstOrNull()?.let(PASSAGE::find)?.destructured
-            ?.let { (surahId, first, last) -> RecitationPassage(surahId.toInt(), first.toInt()..last.toInt()) }
-        val heardAyahs = lines.mapNotNull(HEARD_AYAH::find)
-            .filter { it.groupValues[1].toInt() == passage?.surahId }.map { it.groupValues[2].toInt() }
-        val (date, time) = name.split('T')
-        return SavedRecording(
-            name = name,
-            startedAt = Instant.parse("${date}T${time.replace('-', ':')}"),
-            length = (sound.length() / 2 * 1000 / Microphone.SAMPLE_RATE).milliseconds,
-            passage = passage,
-            heardAyahs = if (heardAyahs.isEmpty()) null else heardAyahs.min()..heardAyahs.max()
-        )
-    }
-
-    suspend fun readSound(recording: SavedRecording): FloatArray? = readFiles { getSound(recording.name)?.readSamples() }
-
-    /** Null when there is no sound. Otherwise a file, which is only there until the next one. */
-    suspend fun saveClip(recordingName: String, samples: LongRange): String? = readFiles {
-        val target = File(folder, CLIP_FILE)
-        getSound(recordingName)?.copyToWav(target, samples)?.let { target.path }
-    }
-
-    /** What the user themselves said instead of the words from [first] to [last]. */
-    suspend fun saveOwnClip(first: QuranWord, last: QuranWord): String? {
-        for (log in logs.reversed()) return saveClip(log.name, log.findSound(first, last) ?: continue)
-        return null
-    }
-
-    private fun getSound(name: String): File? = File(folder, name + SOUND_EXTENSION).takeIf { it.exists() }
-
-    private suspend fun <T> readFiles(action: () -> T?): T? = withContext(dispatcher) {
-        try {
-            action()
-        } catch (exception: IOException) {
-            Log.w(LOG_TAG, "Could not read the logs", exception)
-            null
-        }
     }
 
     private fun onFiles(action: () -> Unit) {
@@ -170,21 +116,9 @@ class RecitationLogs(
         }
     }
 
-    private fun File.getSounds(): List<File> = listFiles()?.filter { it.name.endsWith(SOUND_EXTENSION) }.orEmpty()
-
     private companion object {
         const val LOG_TAG = "RecitationLogs"
         const val SAVES_SOUND_FLAG = "recite_saves_sound"
-
-        /** One channel of 16 bits, with [Microphone.SAMPLE_RATE]. */
-        const val SOUND_EXTENSION = ".pcm"
-        const val REPLAY_SUFFIX = "-replay"
-        const val CLIP_FILE = "clip.wav"
-
-        /** What the engine writes when it starts. */
-        val PASSAGE = Regex("surahId=(\\d+), ayahs=(\\d+)\\.\\.(\\d+)")
-        val HEARD_AYAH = Regex("\"type\":\"position\".*\"observed\":\\[\\{\"word\":\\{\"surah\":(\\d+),\"ayah\":(\\d+).*\"state\":\"locked\"")
-
         /** More than four hours. */
         const val MAX_SOUND_BYTES = 500_000_000L
         val KEPT_TIME = 7.days

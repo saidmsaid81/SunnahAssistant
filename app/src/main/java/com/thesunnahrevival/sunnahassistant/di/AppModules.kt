@@ -48,10 +48,10 @@ import com.thesunnahrevival.sunnahassistant.recitation.QuranWordRepository
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlerter
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownload
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationEngine
-import com.thesunnahrevival.sunnahassistant.recitation.RecitationLogs
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationSwitches
 import com.thesunnahrevival.sunnahassistant.recitation.TilawaDownload
 import com.thesunnahrevival.sunnahassistant.recitation.TilawaRecitationEngine
+import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationLogs
 import com.thesunnahrevival.sunnahassistant.utilities.AdhkaarLanguageProvider
 import com.thesunnahrevival.sunnahassistant.utilities.AlarmReminderScheduler
 import com.thesunnahrevival.sunnahassistant.utilities.DefaultNetworkManager

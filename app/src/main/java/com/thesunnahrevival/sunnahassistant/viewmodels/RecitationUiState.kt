@@ -14,9 +14,8 @@ import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlert
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationChecks
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownloadState
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationMode
-import com.thesunnahrevival.sunnahassistant.recitation.SavedRecording
 import com.thesunnahrevival.sunnahassistant.recitation.SoundDifference
-import com.thesunnahrevival.sunnahassistant.recitation.SoundSaving
+import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationDebugState
 
 enum class RecitationSheet {
     /** Before the download. */
@@ -29,8 +28,8 @@ enum class RecitationSheet {
     MICROPHONE,
     MODES, HIFDH_SETUP, SURAHS, PAGES, AYAHS, ALERTS, PRIVACY,
 
-    /** What was saved in debug builds, and one of them. */
-    RECORDINGS, RECORDING,
+    /** The saved recitations, only in debug builds. */
+    DEBUG_RECORDINGS,
 
     /** All options, while the user recites. */
     OPTIONS,
@@ -197,12 +196,8 @@ data class RecitationUiState(
     val openWord: WordToCheck? = null,
     /** Recites the whole ayah. */
     val reciter: Reciter = Reciter.DEFAULT,
-    /** Null when it cannot be chosen. */
-    val soundSaving: SoundSaving? = null,
-    /** Only in [RecitationSheet.RECORDING]. */
-    val openRecording: SavedRecording? = null,
-    /** What the user themselves recited. */
-    val isOwnSoundPlaying: Boolean = false
+    /** Null in the version for the public. */
+    val debug: RecitationDebugState? = null
 )
 
-enum class RecitationMessage { AUDIO_FAILED, RECITATION_FAILED, OWN_SOUND_MISSING, RECITE_IS_OFF, FIND_AYAH_IS_OFF }
+enum class RecitationMessage { AUDIO_FAILED, RECITATION_FAILED, RECITE_IS_OFF, FIND_AYAH_IS_OFF }

@@ -69,6 +69,7 @@ import com.thesunnahrevival.sunnahassistant.recitation.WordRecordings
 import com.thesunnahrevival.sunnahassistant.recitation.isMissing
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.viewmodels.AyahToCheck
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.debug.HearYourselfButton
 import com.thesunnahrevival.sunnahassistant.viewmodels.AyahWord
 import com.thesunnahrevival.sunnahassistant.viewmodels.DepartureToCheck
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationStatus
@@ -132,14 +133,7 @@ internal fun WordToCheckSheet(uiState: RecitationUiState, actions: RecitationShe
         onStop = actions.onStopAudio
     )
     AyahCredit(uiState.reciter, actions.setup.onLinkClick)
-    if (uiState.soundSaving?.isOn == true) {
-        HearButton(
-            label = R.string.recite_debug_hear_yourself,
-            isPlaying = uiState.isOwnSoundPlaying,
-            onHear = actions.onHearOwnWord,
-            onStop = actions.onStopOwnSound
-        )
-    }
+    uiState.debug?.let { HearYourselfButton(it, actions.debug) }
     LinkButton(
         text = stringResource(if (word.skipped == null) R.string.recite_was_correct else R.string.recite_was_recited),
         onClick = actions.onAcceptWord,

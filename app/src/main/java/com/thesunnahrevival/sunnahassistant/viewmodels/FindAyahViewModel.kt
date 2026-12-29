@@ -21,8 +21,8 @@ import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownload
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownloadState
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationEngine
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationException
-import com.thesunnahrevival.sunnahassistant.recitation.RecitationLogs
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationSwitches
+import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationLogs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -97,8 +97,8 @@ class FindAyahViewModel(
     private val state = MutableStateFlow(FindAyahUiState())
 
     val uiState: StateFlow<FindAyahUiState> =
-        combine(state, download.state, engine.state, logs.soundSaving) { state, downloadState, engineState, soundSaving ->
-            state.copy(downloadState = downloadState, engineState = engineState, isSoundSaved = soundSaving?.isOn == true)
+        combine(state, download.state, engine.state, logs.isSavingSound) { state, downloadState, engineState, isSavingSound ->
+            state.copy(downloadState = downloadState, engineState = engineState, isSoundSaved = isSavingSound)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, FindAyahUiState())
 
     val isShown: StateFlow<Boolean> = switches.isShown.stateIn(viewModelScope, SharingStarted.Eagerly, true)

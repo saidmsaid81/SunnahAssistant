@@ -1061,9 +1061,11 @@
     <string name="recite_debug_recordings" translatable="false">Debug: saved recitations</string>
     <string name="recite_debug_hear_yourself" translatable="false">Debug: hear yourself</string>
     <string name="recite_debug_listen" translatable="false">Listen</string>
-    <string name="recite_debug_no_sound" translatable="false">Debug: there is no sound of this</string>
-    <string name="recite_debug_replay_details" translatable="false">Or let the app hear it again, as if you recite it now. It uses the options that are on now, so the result can be different.</string>
-    <string name="recite_debug_replay_read" translatable="false">Follow the recording with the page visible.</string>
-    <string name="recite_debug_replay_hifdh" translatable="false">Follow the recording with the words hidden.</string>
+    <string name="recite_debug_no_sound" translatable="false">There is no sound of this</string>
+    <string name="recite_debug_replay_details" translatable="false">Or replay it: the app listens to the recording instead of you, and you see on the page what it hears and marks. It uses the options that are on now.</string>
+    <string name="recite_debug_replay_read" translatable="false">Replay in Read with me</string>
+    <string name="recite_debug_replay_read_details" translatable="false">With the page visible.</string>
+    <string name="recite_debug_replay_hifdh" translatable="false">Replay in Test my hifdh</string>
+    <string name="recite_debug_replay_hifdh_details" translatable="false">With the words hidden.</string>
     <string name="recite_debug_sound_saved" translatable="false">Debug: the sound is saved on this phone</string>
 </resources>
