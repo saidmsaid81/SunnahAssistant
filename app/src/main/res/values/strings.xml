@@ -957,6 +957,7 @@
     <string name="recite_check_word">Check this word</string>
     <string name="recite_maybe_missed">It may have been missed</string>
     <string name="recite_sounded_different">It sounded different</string>
+    <string name="recite_sounded_like_word">It sounded like %s</string>
     <string name="recite_hear_word">Hear the word</string>
     <string name="recite_hear_ayah">Hear the whole ayah</string>
     <string name="recite_word_recordings">Recording of each word</string>

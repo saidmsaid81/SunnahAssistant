@@ -50,6 +50,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -58,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.audio.Reciter
@@ -445,7 +448,20 @@ internal fun getAyahNumbers(numbers: IntRange): String =
     }
 
 @Composable
-private fun getProblemText(word: WordToCheck): String = when (val skipped = word.skipped) {
+private fun getProblemText(word: WordToCheck): AnnotatedString =
+    if (word.heardText.isEmpty()) AnnotatedString(getPlainProblemText(word)) else getHeardWordText(word.heardText)
+
+/** The word has the same letters as on the page. */
+@Composable
+private fun getHeardWordText(heardText: String): AnnotatedString {
+    val text = stringResource(R.string.recite_sounded_like_word, heardText)
+    val start = text.indexOf(heardText)
+    val style = SpanStyle(fontFamily = FontLoader.loadUthmaniFont(), fontSize = 1.3.em)
+    return AnnotatedString(text, listOf(AnnotatedString.Range(style, start, start + heardText.length)))
+}
+
+@Composable
+private fun getPlainProblemText(word: WordToCheck): String = when (val skipped = word.skipped) {
     null -> getSoundText(word)
     is SkippedPart.Words -> pluralStringResource(R.plurals.recite_skipped_words, skipped.count, skipped.count)
     is SkippedPart.Ayahs ->
@@ -458,7 +474,8 @@ private fun getProblemText(word: WordToCheck): String = when (val skipped = word
 
 @Composable
 private fun getSoundText(word: WordToCheck): String = when (val sound = word.sound) {
-    null -> stringResource(if (word.kind.isMissing) R.string.recite_maybe_missed else R.string.recite_sounded_different)
+    null, is SoundDifference.Word ->
+        stringResource(if (word.kind.isMissing) R.string.recite_maybe_missed else R.string.recite_sounded_different)
     is SoundDifference.Letter ->
         stringResource(R.string.recite_sounded_like, sound.heard.toString(), sound.expected.toString())
     is SoundDifference.UnclearLetter -> stringResource(R.string.recite_unclear_letter, sound.expected.toString())

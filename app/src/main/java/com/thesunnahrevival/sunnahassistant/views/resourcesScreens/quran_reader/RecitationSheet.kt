@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -350,7 +351,10 @@ private val RecitationAlert.title: Int
     }
 
 @Composable
-internal fun BodyText(text: String, modifier: Modifier = Modifier) = Text(
+internal fun BodyText(text: String, modifier: Modifier = Modifier) = BodyText(AnnotatedString(text), modifier)
+
+@Composable
+internal fun BodyText(text: AnnotatedString, modifier: Modifier = Modifier) = Text(
     text = text,
     color = MaterialTheme.extendedColors.textSecondary,
     fontSize = 14.sp,

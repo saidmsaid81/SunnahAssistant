@@ -952,6 +952,7 @@
     <string name="recite_check_word">راجع هذه الكلمة</string>
     <string name="recite_maybe_missed">ربما لم تُقرأ</string>
     <string name="recite_sounded_different">بدت مختلفة</string>
+    <string name="recite_sounded_like_word">بدت مثل %s</string>
     <string name="recite_hear_word">استمع إلى الكلمة</string>
     <string name="recite_hear_ayah">استمع إلى الآية كاملة</string>
     <string name="recite_word_recordings">تسجيل كل كلمة</string>

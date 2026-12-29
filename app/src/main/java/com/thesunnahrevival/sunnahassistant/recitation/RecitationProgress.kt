@@ -13,6 +13,9 @@ data class WordMark(
     /** What is still to check. */
     val openWords: ClosedRange<QuranWord> get() = openFrom..lastWord
 
+    /** Null when it is not another word of the surah. */
+    val heardWord: QuranWord? get() = (sound as? SoundDifference.Word)?.heard
+
     /** Null when all of it is now recited. */
     fun withoutRecited(first: QuranWord, last: QuranWord, words: QuranPageWords): WordMark? = when {
         openFrom !in first..last -> this

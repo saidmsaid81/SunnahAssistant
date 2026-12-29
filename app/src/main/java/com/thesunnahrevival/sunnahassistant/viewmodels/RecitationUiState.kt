@@ -106,6 +106,8 @@ data class WordToCheck(
     val sound: SoundDifference?,
     /** Empty until it is loaded. */
     val text: String,
+    /** Of the word that was said instead. Empty when it is not known, or not loaded yet. */
+    val heardText: String,
     val skipped: SkippedPart?,
     /** For each round in which the user came that far, whether it was a word to check. */
     val rounds: List<Boolean> = emptyList()

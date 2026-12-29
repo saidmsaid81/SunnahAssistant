@@ -309,9 +309,12 @@ private class TilawaEngineSession(
 
     private fun TilawaEvent.Checker.getSoundDifference(): SoundDifference? = when (errorClass) {
         "omitted_word", "skipped_passage", "added_word" -> null
-        "wrong_word" -> findSoundDifference(expected, observed, maxDistance = 1)
+        "wrong_word" -> findSoundDifference(expected, observed, maxDistance = 1) ?: findHeardWord()
         else -> findSoundDifference(expected, observed, maxDistance = 2)
     }
+
+    private fun TilawaEvent.Checker.findHeardWord(): SoundDifference? =
+        letters.findWord(location.toWord(), getLetters(observed.orEmpty()))?.let { SoundDifference.Word(it) }
 
     /**
      * In correct recitations, almost all doubts about these came from a sound that was not heard at

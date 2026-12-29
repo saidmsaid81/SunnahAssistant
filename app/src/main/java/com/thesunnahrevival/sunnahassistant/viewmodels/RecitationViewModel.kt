@@ -610,7 +610,8 @@ class RecitationViewModel(
 
     private suspend fun loadWordTexts(marks: List<WordMark>) {
         val index = audioRepository.getIndex()
-        marks.flatMap { index.getAyahId(it.word) .. index.getAyahId(it.lastWord) }
+        val heardAyahIds = marks.mapNotNull { mark -> mark.heardWord?.let { index.getAyahId(it) } }
+        (marks.flatMap { index.getAyahId(it.word)..index.getAyahId(it.lastWord) } + heardAyahIds)
             .distinct()
             .filterNot { it in state.value.wordTexts }
             .forEach { ayahId ->
@@ -760,6 +761,7 @@ class RecitationViewModel(
             kind = mark.kind,
             sound = mark.sound,
             text = markedWords.distinctBy { it.copy(number = WordSource.AYAH_TEXT.getNumber(it)) }.joinToString(" ") { getText(it) }.trim(),
+            heardText = mark.heardWord?.let { getText(it) }.orEmpty().trim(),
             skipped = when {
                 mark.isWholeAyahs(words) -> SkippedPart.Ayahs(mark.word.ayahNumber..mark.lastWord.ayahNumber)
                 markedWords.size > 1 -> SkippedPart.Words(markedWords.size)

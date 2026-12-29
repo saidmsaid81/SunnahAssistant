@@ -1,5 +1,7 @@
 package com.thesunnahrevival.sunnahassistant.recitation
 
+import kotlin.math.abs
+
 /** One letter that was heard. [chances] says how surely it was that letter, or another one. */
 data class HeardLetter(val letter: Char, val chances: Map<Char, Float>)
 
@@ -30,6 +32,14 @@ class QuranLetters(text: String) {
     fun getLastWord(surahId: Int, ayahNumber: Int): QuranWord? =
         lines["$surahId:$ayahNumber"]?.let { line -> QuranWord(surahId, ayahNumber, line.count { it == ' ' } + 1) }
 
+    /** The word of the same surah that has these [letters], and is the closest to [word]. Short ones say too little. */
+    fun findWord(word: QuranWord, letters: String): QuranWord? {
+        if (letters.length < MIN_WORD_LETTERS || letters == getLetters(word)) return null
+        return generateSequence(QuranWord(word.surahId, 1, 1), ::getNext)
+            .filter { getLetters(it) == letters }
+            .minByOrNull { abs(it.ayahNumber - word.ayahNumber) }
+    }
+
     /** The last one of the words that start with [first], and that have [letterCount] letters together. */
     fun findLastWord(first: QuranWord, letterCount: Int): QuranWord {
         var countBefore = 0
@@ -51,6 +61,10 @@ class QuranLetters(text: String) {
     private fun getNext(word: QuranWord): QuranWord? =
         listOf(word.copy(number = word.number + 1), QuranWord(word.surahId, word.ayahNumber + 1, 1))
             .find { getLetters(it).isNotEmpty() }
+
+    private companion object {
+        const val MIN_WORD_LETTERS = 3
+    }
 }
 
 /** A letter of [word] that was hardly heard. [heard] is null when it is not sure what was said instead. */
