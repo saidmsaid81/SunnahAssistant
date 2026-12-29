@@ -137,7 +137,8 @@ fun ToDoListHost(
         onNudgeClick = onNudgeClick,
         onNudgeDismiss = onNudgeDismiss,
         onToDoClick = ::openToDoDetails,
-        onToDoToggleComplete = ::setComplete,
+        // Not ::setComplete, which can keep an old selectedDate. References to a local function are always equal.
+        onToDoToggleComplete = { toDo, isComplete -> setComplete(toDo, isComplete) },
         onToDoSwipeComplete = { toDo -> setComplete(toDo, !toDo.isComplete(selectedDate)) },
         onToDoSwipeDelete = ::delete,
         onToDoReadClick = { toDo -> HabitReading.of(toDo.id)?.let(onRead) },

@@ -66,6 +66,8 @@ fun TodayRoute(
 
     val includeHijriDate = settings?.isDisplayHijriDate ?: true
     val today = remember(currentTimeMillis) { today() }
+    // Also when the app stays open past midnight.
+    LaunchedEffect(toDoListViewModel, today) { toDoListViewModel.showDate(today) }
     val dateText = remember(includeHijriDate, today) {
         generateDateText(includeHijriDate = includeHijriDate)
     }
