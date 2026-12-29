@@ -65,6 +65,13 @@ private fun createResult(
     )
 }
 
+/** The ayahs before those that were skipped, unless there is something to check in them too. */
+fun getLeadIns(marks: List<WordMark>, words: QuranPageWords): List<RecitationPassage> = marks
+    .filter { it.isWholeAyahs(words) && it.word.ayahNumber > 1 }
+    .map { it.word.copy(ayahNumber = it.word.ayahNumber - 1) }
+    .filterNot { start -> marks.any { it.word.isInSameAyahAs(start) || it.lastWord.isInSameAyahAs(start) } }
+    .map { RecitationPassage(it.surahId, it.ayahNumber..it.ayahNumber) }
+
 /** The ayahs of [marks]. Before an ayah that was skipped comes another one, to practise how they follow each other. */
 fun getPassagesToRepeat(marks: List<WordMark>, words: QuranPageWords): List<RecitationPassage> {
     val passages = mutableListOf<RecitationPassage>()

@@ -54,7 +54,7 @@ private const val MAX_GUESSED_WORDS = 4
 private const val MAX_FIRST_WORDS = 8
 
 /** Going back this many ayahs or fewer is only a run-up. */
-private const val RUN_UP_AYAHS = 2
+internal const val RUN_UP_AYAHS = 2
 
 /** What was heard so far. Each event gives a new one. */
 data class RecitationProgress(

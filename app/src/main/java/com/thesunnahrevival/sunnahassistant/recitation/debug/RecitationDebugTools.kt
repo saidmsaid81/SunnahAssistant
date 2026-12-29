@@ -110,7 +110,10 @@ class RecitationDebugTools(
                     val rest = words.getRestOfSurah(passage.surahId, passage.ayahs.first)
                     RecitationSetup(mode, listOf(rest), isOpenEnded = true)
                 }
-                RecitationMode.HIFDH -> RecitationSetup(mode, listOf(passage))
+                // The recording does not say what was tested, when only some ayahs of it were repeated.
+                RecitationMode.HIFDH -> RecitationSetup(
+                    mode, listOf(passage), testedPassages = listOf(words.getRestOfSurah(passage.surahId, passage.ayahs.first))
+                )
             }
         }
     }

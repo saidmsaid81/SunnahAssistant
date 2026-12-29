@@ -38,6 +38,7 @@ import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationDebugStat
 import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationDebugTools
 import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationLogs
 import com.thesunnahrevival.sunnahassistant.recitation.findWordAt
+import com.thesunnahrevival.sunnahassistant.recitation.getLeadIns
 import com.thesunnahrevival.sunnahassistant.recitation.getPassagesToRepeat
 import com.thesunnahrevival.sunnahassistant.recitation.toResult
 import com.thesunnahrevival.sunnahassistant.utilities.QuranPageProfile
@@ -346,14 +347,25 @@ class RecitationViewModel(
 
     /**
      * Only the ayah of [word], or all that have a word to check. They stay visible if they were visible
-     * before. The list with what is left to check comes back afterwards.
+     * before. Otherwise the ayahs after them are hidden too, and the user can go on with those. The list with what is left to check comes back afterwards.
      */
     fun repeatAyahs(word: QuranWord?) {
         val result = state.value.result ?: return
-        val mode = state.value.recitation?.setup?.mode ?: return
+        val setup = state.value.recitation?.setup ?: return
         val marks = result.marks.filter { word == null || it.word.isInSameAyahAs(word) }
         if (marks.isEmpty()) return
-        start(result) { words -> RecitationSetup(mode, getPassagesToRepeat(marks, words)) }
+        start(result) { words ->
+            val passages = getPassagesToRepeat(marks, words)
+            when (setup.mode) {
+                RecitationMode.READ -> RecitationSetup(setup.mode, passages)
+                RecitationMode.HIFDH -> RecitationSetup(
+                    mode = setup.mode,
+                    passages = passages,
+                    testedPassages = setup.testedPassages,
+                    leadIns = getLeadIns(marks, words)
+                )
+            }
+        }
     }
 
     /** Only in debug builds: a recording takes the place of the user. */
