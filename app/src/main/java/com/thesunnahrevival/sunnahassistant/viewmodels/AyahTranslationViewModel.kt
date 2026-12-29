@@ -3,6 +3,8 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.lifecycle.viewModelScope
+import com.thesunnahrevival.sunnahassistant.analytics.AppFeature
+import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FullAyahDetails
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Footnote
 import com.thesunnahrevival.sunnahassistant.data.repositories.QuranTranslationRepository
@@ -15,6 +17,7 @@ import kotlinx.coroutines.withContext
 
 open class AyahTranslationViewModel(
     quranTranslationRepository: QuranTranslationRepository,
+    private val usageAnalytics: UsageAnalytics,
     ioDispatcher: CoroutineDispatcher
 ) : TranslationViewModel(quranTranslationRepository, ioDispatcher) {
 
@@ -36,6 +39,7 @@ open class AyahTranslationViewModel(
             } ?: return@launch
             if (_selectedAyah.value == null) refreshInstalledTranslationUpdates()
             _selectedAyah.value = ayah
+            usageAnalytics.countUsed(AppFeature.AYAH_TRANSLATION)
         }
     }
 
@@ -44,8 +48,9 @@ open class AyahTranslationViewModel(
         requestedAyahId?.let(::loadAyah)
     }
 
-    suspend fun toggleAyahBookmark(ayahId: Int) = withContext(ioDispatcher) {
-        quranTranslationRepository.toggleAyahBookmarkStatus(ayahId)
+    suspend fun toggleAyahBookmark(ayahId: Int) {
+        withContext(ioDispatcher) { quranTranslationRepository.toggleAyahBookmarkStatus(ayahId) }
+        usageAnalytics.countUsed(AppFeature.QURAN_BOOKMARK)
     }
 
     fun clearSelectedAyah() {

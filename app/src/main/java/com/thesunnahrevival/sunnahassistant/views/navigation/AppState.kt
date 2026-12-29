@@ -20,7 +20,6 @@ import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
 /** What the screens need from the activity. */
 interface AppActions {
     fun exit()
-    fun logScreenView(screenName: String)
     fun requestNotificationPermission()
     fun showAlarmPermissionDialogIfNeeded()
 

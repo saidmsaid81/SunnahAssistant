@@ -3,6 +3,8 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thesunnahrevival.sunnahassistant.analytics.AppFeature
+import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.audio.ClipPlayer
 import com.thesunnahrevival.sunnahassistant.audio.ClipResult
 import com.thesunnahrevival.sunnahassistant.audio.QuranAudioController
@@ -91,6 +93,7 @@ class FindAyahViewModel(
     private val audioController: QuranAudioController,
     private val flagRepository: FlagRepository,
     private val switches: RecitationSwitches,
+    private val usageAnalytics: UsageAnalytics,
     logs: RecitationLogs
 ) : ViewModel(), RecitationSetupHandler {
 
@@ -120,8 +123,12 @@ class FindAyahViewModel(
 
     fun open() {
         viewModelScope.launch {
+            if (!switches.availability.first().isOn) {
+                messageChannel.trySend(RecitationMessage.FIND_AYAH_IS_OFF)
+                return@launch
+            }
+            usageAnalytics.countOpened(AppFeature.FIND_AYAH)
             when {
-                !switches.availability.first().isOn -> messageChannel.trySend(RecitationMessage.FIND_AYAH_IS_OFF)
                 download.isDone() || download.isStarted() -> prepare()
                 else -> showSheet(FindAyahSheet.INTRO)
             }
@@ -229,8 +236,10 @@ class FindAyahViewModel(
         showFoundPlace(place)
     }
 
-    private fun showFoundPlace(place: AyahPlace) =
+    private fun showFoundPlace(place: AyahPlace) {
+        usageAnalytics.countUsed(AppFeature.FIND_AYAH)
         state.update { it.copy(sheet = FindAyahSheet.FOUND, foundPlace = place) }
+    }
 
     private suspend fun getPlace(ayahId: Int): AyahPlace? {
         val position = audioRepository.getIndex().getPosition(ayahId)

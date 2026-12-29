@@ -71,15 +71,27 @@ fun cancelNotificationIfCompletedToday(context: Context, toDo: ToDo) {
 }
 
 /**
- * Opens the app like its icon does: on the screen that was open, or on Today. A widget and a
- * reminder can share it, because the icon's action keeps it apart from the intents with extras.
+ * Opens the app like its icon does: on the screen that was open, or on Today. The widgets can share
+ * it, because the icon's action keeps it apart from the intents with extras.
  */
-fun getMainActivityPendingIntent(context: Context): PendingIntent {
-    val intent = Intent.makeMainActivity(ComponentName(context, MainActivity::class.java))
+fun getMainActivityPendingIntent(context: Context): PendingIntent =
+    PendingIntent.getActivity(context, 0, createMainActivityIntent(context), PendingIntent.FLAG_IMMUTABLE)
+
+/** The same for the reminder of a to-do, which [getOpenedReminder] then recognizes. */
+fun getReminderPendingIntent(context: Context, toDoId: Int): PendingIntent = PendingIntent.getActivity(
+    context,
+    toDoId,
+    createMainActivityIntent(context).putExtra(NOTIFICATION_ID, toDoId),
+    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+)
+
+private fun createMainActivityIntent(context: Context): Intent =
+    Intent.makeMainActivity(ComponentName(context, MainActivity::class.java))
         // Reuses the open app; MainActivity closes itself if Android still adds a second one.
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-    return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
-}
+
+/** The to-do whose reminder opened the app with [intent], also if it opened a reader. */
+fun getOpenedReminder(intent: Intent): Int? = intent.getIntExtra(NOTIFICATION_ID, 0).takeIf { it != 0 }
 
 fun getPrayerNotificationChannel(
     context: Context,

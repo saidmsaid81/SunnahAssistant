@@ -3,6 +3,8 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thesunnahrevival.sunnahassistant.analytics.AppFeature
+import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.data.model.dto.HABIT_TEMPLATE_IDS
 import com.thesunnahrevival.sunnahassistant.data.model.dto.getSuggestedHabitTimes
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
@@ -47,7 +49,8 @@ class HabitsViewModel(
     private val prayerTimesRepository: PrayerTimesRepository,
     private val templateRepository: ToDoTemplateRepository,
     private val toDoRepository: ToDoRepository,
-    private val toDoEditor: ToDoEditor
+    private val toDoEditor: ToDoEditor,
+    private val usageAnalytics: UsageAnalytics
 ) : ViewModel() {
 
     private val changedSelections = savedState.getStateFlow(SELECTIONS_KEY, emptyMap<Int, Boolean>())
@@ -94,6 +97,7 @@ class HabitsViewModel(
             )
         }
         toDoEditor.saveAll(toDos)
+        if (toDos.isNotEmpty()) usageAnalytics.countUsed(AppFeature.ADD_HABIT)
         return toDos
     }
 

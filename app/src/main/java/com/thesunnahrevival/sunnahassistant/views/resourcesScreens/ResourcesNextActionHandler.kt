@@ -27,9 +27,11 @@ class ResourcesNextActionHandler(
     private val quranSession: QuranSession,
     private val navigation: NextActionNavigation,
     private val onMarkAsComplete: (toDoId: Int, date: LocalDate) -> Unit,
+    private val onActionTapped: (NextAction) -> Unit,
     private val onLeave: () -> Unit = {}
 ) {
     fun onActionClick(action: NextAction) {
+        onActionTapped(action)
         when (val actionType = action.actionType) {
             ActionType.NavigateToTodo -> openToDoTemplate(action.toDoId)
             ActionType.ShareText -> action.shareTextResId?.let { shareText(it, action.titleResId) }

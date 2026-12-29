@@ -40,7 +40,7 @@ internal fun LogScreenViews(app: AppState) {
                 .filter { it.destination !is FloatingWindow }
                 .distinctUntilChangedBy { it.id }
                 .collect { entry ->
-                    entry.destination.screen?.let { app.actions.logScreenView(it.analyticsName) }
+                    entry.destination.screen?.let { app.appViewModel.onScreenOpened(it.analyticsName) }
                 }
         }
     }

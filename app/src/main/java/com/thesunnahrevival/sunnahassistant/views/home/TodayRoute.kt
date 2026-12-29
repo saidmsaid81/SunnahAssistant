@@ -83,6 +83,7 @@ fun TodayRoute(
         onNavigate = onNavigate,
         onRead = onRead,
         onNudgeClick = {
+            nudge?.let(viewModel::onNudgeTapped)
             when (nudge?.actionType) {
                 NudgeActionType.NavigateToPrayerSetup -> onNavigate(AppDestination.PRAYER_SETUP)
                 NudgeActionType.NavigateToToDoDetails ->
@@ -92,7 +93,7 @@ fun TodayRoute(
                 null -> Unit
             }
         },
-        onNudgeDismiss = viewModel::dismissNudgesForToday,
+        onNudgeDismiss = { nudge?.let(viewModel::closeNudge) },
         onPracticeStepDone = viewModel::onPracticeStepDone,
         onPrayerCardDismiss = viewModel::dismissPrayerCard,
         onResourcesTipDismiss = viewModel::dismissResourcesTip

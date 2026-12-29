@@ -3,6 +3,7 @@ package com.thesunnahrevival.sunnahassistant.di
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import com.thesunnahrevival.sunnahassistant.BuildConfig
+import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.audio.ClipPlayer
 import com.thesunnahrevival.sunnahassistant.audio.DefaultQuranAudioRepository
 import com.thesunnahrevival.sunnahassistant.audio.FileQuranAudioFiles
@@ -167,6 +168,7 @@ private fun dataModule(applicationContext: Context) = module {
     single { ToDoRepository.getInstance(applicationContext) }
     single<ToDoTemplateRepository> { DefaultToDoTemplateRepository(applicationContext) }
     single { TrainingInfoRepository.getInstance(applicationContext) }
+    single { UsageAnalytics.getInstance(applicationContext) }
 }
 
 private fun audioModule(applicationContext: Context) = module {
@@ -251,6 +253,7 @@ private val viewModelModule = module {
             toDoRepository = get(),
             storedNamesRepository = get(),
             reminderScheduler = get(),
+            usageAnalytics = get(),
             toDoSession = get(),
             createQuranSession = { scope -> get { parametersOf(scope) } },
             ioDispatcher = get(),
@@ -282,9 +285,9 @@ private val viewModelModule = module {
     factoryOf(::SettingsViewModel)
     factoryOf(::SurahListViewModel)
     factory { (savedState: SavedStateHandle, session: ToDoSession) ->
-        ToDoDetailsViewModel(savedState, session, get(), get())
+        ToDoDetailsViewModel(savedState, session, get(), get(), get())
     }
-    factory { (session: ToDoSession) -> ToDoListViewModel(session, get(), get(), get(), get()) }
+    factory { (session: ToDoSession) -> ToDoListViewModel(session, get(), get(), get(), get(), get()) }
     factoryOf(::TipsViewModel)
     factoryOf(::TodayViewModel)
     factoryOf(::WelcomeViewModel)

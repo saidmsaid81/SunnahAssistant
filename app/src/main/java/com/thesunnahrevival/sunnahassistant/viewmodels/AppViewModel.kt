@@ -2,6 +2,8 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thesunnahrevival.sunnahassistant.analytics.ReminderAction
+import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.repositories.BackupRepository
@@ -43,6 +45,7 @@ class AppViewModel(
     private val toDoRepository: ToDoRepository,
     private val storedNamesRepository: StoredNamesRepository,
     private val reminderScheduler: ReminderScheduler,
+    private val usageAnalytics: UsageAnalytics,
     val toDoSession: ToDoSession,
     createQuranSession: (CoroutineScope) -> QuranSession,
     private val ioDispatcher: CoroutineDispatcher,
@@ -97,6 +100,7 @@ class AppViewModel(
             )
         }
         if (isLanguageChanged) refreshReminders()
+        settings?.let(usageAnalytics::onAppOpened)
         settings
     }
 
@@ -116,9 +120,15 @@ class AppViewModel(
 
     fun snoozeNotification(toDoId: Int, minutes: Int) {
         applicationScope.launch {
-            if (reminderScheduler.snooze(toDoId, minutes)) _snoozedNotifications.send(Unit)
+            if (!reminderScheduler.snooze(toDoId, minutes)) return@launch
+            usageAnalytics.countReminder(toDoId, ReminderAction.SNOOZED)
+            _snoozedNotifications.send(Unit)
         }
     }
+
+    fun onReminderOpened(toDoId: Int) = usageAnalytics.countReminder(toDoId, ReminderAction.OPENED)
+
+    fun onScreenOpened(name: String) = usageAnalytics.onScreenOpened(name)
 
     fun showBanner(type: AppBannerType) {
         _banner.value = type

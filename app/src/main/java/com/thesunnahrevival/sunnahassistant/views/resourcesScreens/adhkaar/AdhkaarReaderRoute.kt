@@ -73,7 +73,8 @@ fun AdhkaarReaderRoute(
             toDoSession = toDoSession,
             quranSession = quranSession,
             navigation = nextActionNavigation,
-            onMarkAsComplete = { toDoId, date -> viewModel.setToDoComplete(toDoId, date, isComplete = true) }
+            onMarkAsComplete = { toDoId, date -> viewModel.setToDoComplete(toDoId, date, isComplete = true) },
+            onActionTapped = viewModel::onNextActionTapped
         )
     }
     AdhkaarReaderScreen(
@@ -83,6 +84,7 @@ fun AdhkaarReaderRoute(
         AdhkaarChapterPage(
             viewModel = viewModel,
             chapterId = chapterId,
+            isOpen = pagerState.settledPage == chapterId - 1,
             scrollToItemId = scrollToItemId.takeIf { chapterId == initialChapterId },
             settings = settings,
             onNextActionClick = nextActionHandler::onActionClick
@@ -94,6 +96,8 @@ fun AdhkaarReaderRoute(
 private fun AdhkaarChapterPage(
     viewModel: AdhkaarViewModel,
     chapterId: Int,
+    /** False for a page that is only loaded in advance. */
+    isOpen: Boolean,
     scrollToItemId: Int?,
     settings: AppSettings?,
     onNextActionClick: (NextAction) -> Unit
@@ -105,6 +109,13 @@ private fun AdhkaarChapterPage(
 
     LaunchedEffect(viewModel, chapterId) { chapterName = viewModel.readChapterName(chapterId) }
     ScrollToItemEffect(scrollToItemId, uiState, listState)
+    val nextActions = uiState.nextActions.actions
+    LaunchedEffect(viewModel, isOpen, nextActions) {
+        if (!isOpen || nextActions.isEmpty()) return@LaunchedEffect
+        // They are below the adhkaar.
+        snapshotFlow { listState.isLastItemVisible() }.first { it }
+        viewModel.onNextActionsShown(nextActions)
+    }
 
     AdhkaarReaderPage(
         chapterName = chapterName,
@@ -118,6 +129,10 @@ private fun AdhkaarChapterPage(
         onUndoClick = { viewModel.setToDoComplete(it.toDoId, it.date, isComplete = false) }
     )
 }
+
+private fun LazyListState.isLastItemVisible(): Boolean =
+    layoutInfo.totalItemsCount > 0 &&
+        layoutInfo.visibleItemsInfo.lastOrNull()?.index == layoutInfo.totalItemsCount - 1
 
 /** Scrolls once, and not again after a rotation or a visit to another screen. */
 @Composable
