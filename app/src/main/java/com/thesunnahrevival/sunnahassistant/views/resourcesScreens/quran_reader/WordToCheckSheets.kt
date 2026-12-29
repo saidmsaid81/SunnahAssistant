@@ -132,6 +132,14 @@ internal fun WordToCheckSheet(uiState: RecitationUiState, actions: RecitationShe
         onStop = actions.onStopAudio
     )
     AyahCredit(uiState.reciter, actions.setup.onLinkClick)
+    if (uiState.soundSaving?.isOn == true) {
+        HearButton(
+            label = R.string.recite_debug_hear_yourself,
+            isPlaying = uiState.isOwnSoundPlaying,
+            onHear = actions.onHearOwnWord,
+            onStop = actions.onStopOwnSound
+        )
+    }
     LinkButton(
         text = stringResource(if (word.skipped == null) R.string.recite_was_correct else R.string.recite_was_recited),
         onClick = actions.onAcceptWord,
@@ -143,7 +151,7 @@ internal fun WordToCheckSheet(uiState: RecitationUiState, actions: RecitationShe
 }
 
 @Composable
-private fun HearButton(label: Int, isPlaying: Boolean, onHear: () -> Unit, onStop: () -> Unit) = SecondaryButton(
+internal fun HearButton(label: Int, isPlaying: Boolean, onHear: () -> Unit, onStop: () -> Unit) = SecondaryButton(
     text = stringResource(if (isPlaying) R.string.recite_stop_audio else label),
     icon = if (isPlaying) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
     onClick = if (isPlaying) onStop else onHear
@@ -435,7 +443,7 @@ private fun getWordPlace(word: WordToCheck): String {
 }
 
 @Composable
-private fun getAyahNumbers(numbers: IntRange): String =
+internal fun getAyahNumbers(numbers: IntRange): String =
     if (numbers.first == numbers.last) {
         stringResource(R.string.ayah_number, numbers.first)
     } else {

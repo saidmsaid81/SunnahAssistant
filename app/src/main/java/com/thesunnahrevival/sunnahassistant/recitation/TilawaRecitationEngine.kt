@@ -216,6 +216,7 @@ private class TilawaEngineSession(
     private fun hearWords(event: EngineEvent.Heard): EngineEvent.Heard {
         logFirstPlace()
         lastHeard = event
+        log?.hear(event.word)
         letterCheck?.moveTo(event.firstWord, event.word)
         startCheck?.moveTo(event.firstWord, event.word)
         return event.copy(unclearFrom = startCheck?.unclearFrom)

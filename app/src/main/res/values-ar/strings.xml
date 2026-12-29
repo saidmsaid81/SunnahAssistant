@@ -980,12 +980,12 @@
     <string name="recite_sounded_short">بدا حرف المدّ قصيرًا</string>
     <string name="recite_sounded_long">بدت الحركة القصيرة ممدودة</string>
     <plurals name="recite_corrected">
-        <item quantity="zero">لم تصحح أي كلمة بنفسك</item>
-        <item quantity="one">صححت كلمة واحدة بنفسك</item>
-        <item quantity="two">صححت كلمتين بنفسك</item>
-        <item quantity="few">صححت %d كلمات بنفسك</item>
-        <item quantity="many">صححت %d كلمة بنفسك</item>
-        <item quantity="other">صححت %d كلمة بنفسك</item>
+        <item quantity="zero">لم تصحح أي موضع بنفسك</item>
+        <item quantity="one">صححت موضعًا واحدًا بنفسك</item>
+        <item quantity="two">صححت موضعين بنفسك</item>
+        <item quantity="few">صححت %d مواضع بنفسك</item>
+        <item quantity="many">صححت %d موضعًا بنفسك</item>
+        <item quantity="other">صححت %d موضع بنفسك</item>
     </plurals>
     <string name="recite_alerts">التنبيهات</string>
     <string name="recite_also_check">تحقق أيضًا من</string>

@@ -49,7 +49,12 @@ internal fun RecitationSheetHost(
             onWordClick = viewModel::openWord,
             onRepeatAyahs = viewModel::repeatAyahs,
             onSoundSavingChange = viewModel::setSoundSaving,
-            onDeleteSounds = viewModel::deleteSounds
+            onDeleteSounds = viewModel::deleteSounds,
+            onHearOwnWord = viewModel::hearOwnWord,
+            onRecordingClick = viewModel::openRecording,
+            onHearRecording = viewModel::hearRecording,
+            onReplayRecording = viewModel::replayRecording,
+            onStopOwnSound = viewModel::stopOwnSound
         )
     )
 }
@@ -58,6 +63,7 @@ internal val RecitationMessage.text: Int
     get() = when (this) {
         RecitationMessage.AUDIO_FAILED -> R.string.audio_failed
         RecitationMessage.RECITATION_FAILED -> R.string.recite_failed
+        RecitationMessage.OWN_SOUND_MISSING -> R.string.recite_debug_no_sound
         RecitationMessage.RECITE_IS_OFF -> R.string.recite_is_off
         RecitationMessage.FIND_AYAH_IS_OFF -> R.string.find_ayah_is_off
     }

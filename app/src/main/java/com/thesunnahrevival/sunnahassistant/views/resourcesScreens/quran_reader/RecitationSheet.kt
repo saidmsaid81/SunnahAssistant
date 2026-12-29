@@ -47,6 +47,8 @@ import com.thesunnahrevival.sunnahassistant.recitation.Departure
 import com.thesunnahrevival.sunnahassistant.recitation.QuranWord
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlert
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationChecks
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationMode
+import com.thesunnahrevival.sunnahassistant.recitation.SavedRecording
 import com.thesunnahrevival.sunnahassistant.recitation.SoundSaving
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.viewmodels.AudioSheet
@@ -85,7 +87,12 @@ internal class RecitationSheetActions(
     /** The ayah of one word to check, or all when it is null. */
     val onRepeatAyahs: (word: QuranWord?) -> Unit,
     val onSoundSavingChange: (Boolean) -> Unit,
-    val onDeleteSounds: () -> Unit
+    val onDeleteSounds: () -> Unit,
+    val onHearOwnWord: () -> Unit,
+    val onRecordingClick: (SavedRecording) -> Unit,
+    val onHearRecording: () -> Unit,
+    val onReplayRecording: (RecitationMode) -> Unit,
+    val onStopOwnSound: () -> Unit
 )
 
 @Composable
@@ -116,6 +123,8 @@ internal fun RecitationSheet(uiState: RecitationUiState, currentPage: Int, actio
                 )
                 RecitationSheet.ALERTS -> AlertsSheet(uiState.options, actions)
                 RecitationSheet.PRIVACY -> PrivacySheet(uiState.soundSaving, actions)
+                RecitationSheet.RECORDINGS -> RecordingsSheet(uiState, actions)
+                RecitationSheet.RECORDING -> RecordingSheet(uiState, actions)
                 RecitationSheet.OPTIONS -> OptionsSheet(uiState, actions)
                 RecitationSheet.AGREEMENT -> AgreementSheet(actions)
                 RecitationSheet.WORD -> WordToCheckSheet(uiState, actions)
@@ -143,11 +152,15 @@ private fun SoundSavingOptions(soundSaving: SoundSaving, actions: RecitationShee
         checked = soundSaving.isOn,
         onCheckedChange = actions.onSoundSavingChange
     )
-    if (soundSaving.savedCount > 0) {
+    val count = soundSaving.recordings.size
+    if (count > 0) {
+        NavigationRow(
+            title = stringResource(R.string.recite_debug_recordings),
+            value = formatNumber(count),
+            onClick = { actions.onSheetChange(RecitationSheet.RECORDINGS) }
+        )
         LinkButton(
-            stringResource(R.string.recite_debug_delete_sounds, soundSaving.savedCount),
-            actions.onDeleteSounds,
-            Modifier.fillMaxWidth()
+            stringResource(R.string.recite_debug_delete_sounds, count), actions.onDeleteSounds, Modifier.fillMaxWidth()
         )
     }
 }
@@ -168,7 +181,7 @@ private fun ModesSheet(uiState: RecitationUiState, actions: RecitationSheetActio
 }
 
 @Composable
-private fun ModeButton(icon: ImageVector, title: Int, details: Int, onClick: () -> Unit) {
+internal fun ModeButton(icon: ImageVector, title: Int, details: Int, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     IconText(
         icon, title, details,

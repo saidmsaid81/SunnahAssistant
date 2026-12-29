@@ -32,6 +32,8 @@ import com.thesunnahrevival.sunnahassistant.recitation.RecitationProgress
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationResult
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationSetup
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationSwitches
+import com.thesunnahrevival.sunnahassistant.recitation.RecordingMicrophone
+import com.thesunnahrevival.sunnahassistant.recitation.SavedRecording
 import com.thesunnahrevival.sunnahassistant.recitation.SoundSaving
 import com.thesunnahrevival.sunnahassistant.recitation.WordMark
 import com.thesunnahrevival.sunnahassistant.recitation.WordRecordings
@@ -111,6 +113,10 @@ class RecitationViewModel(
         val clip: Clip? = null,
         val lastClip: Clip? = null,
         val openMark: WordMark? = null,
+        val openRecording: SavedRecording? = null,
+        val isOwnSoundPlaying: Boolean = false,
+        /** Where a recording starts, until the first word is heard. */
+        val startPage: Int? = null,
         /** The words of each ayah with a word to check, by the id of the ayah. */
         val wordTexts: Map<Int, List<String>> = emptyMap()
     ) {
@@ -147,6 +153,7 @@ class RecitationViewModel(
     private var pageProfile: QuranPageProfile? = null
     private var visiblePage = 1
     private var clipJob: Job? = null
+    private var ownSoundJob: Job? = null
 
     /** What starts as soon as the engine is ready. */
     private var pendingStart: (() -> Unit)? = null
@@ -252,16 +259,27 @@ class RecitationViewModel(
     private fun getSheetWhenReady() =
         if (microphone.isAllowed) RecitationSheet.MODES else RecitationSheet.MICROPHONE
 
-    fun showSheet(sheet: RecitationSheet?) = state.update { state ->
-        val previousSheet = when (sheet) {
+    fun showSheet(sheet: RecitationSheet?) {
+        stopOwnSound()
+        if (sheet == RecitationSheet.PRIVACY || sheet == RecitationSheet.RECORDINGS) logs.updateRecordings()
+        state.update { it.withSheet(sheet) }
+    }
+
+    private fun State.withSheet(newSheet: RecitationSheet?): State {
+        val previousSheet = when (newSheet) {
             RecitationSheet.SURAHS, RecitationSheet.PAGES, RecitationSheet.AYAHS -> RecitationSheet.HIFDH_SETUP
             RecitationSheet.HIFDH_SETUP, RecitationSheet.ALERTS -> RecitationSheet.MODES
-            RecitationSheet.PRIVACY, RecitationSheet.AGREEMENT ->
-                if (state.sheet == sheet) state.previousSheet else state.sheet
-            RecitationSheet.WORD -> if (state.isFinished) RecitationSheet.RESULT else null
+            RecitationSheet.RECORDINGS -> RecitationSheet.PRIVACY
+            RecitationSheet.RECORDING -> RecitationSheet.RECORDINGS
+            RecitationSheet.PRIVACY, RecitationSheet.AGREEMENT -> when (sheet) {
+                newSheet -> previousSheet
+                RecitationSheet.RECORDINGS -> if (recitation == null) RecitationSheet.MODES else RecitationSheet.OPTIONS
+                else -> sheet
+            }
+            RecitationSheet.WORD -> if (isFinished) RecitationSheet.RESULT else null
             else -> null
         }
-        state.copy(sheet = sheet, previousSheet = previousSheet)
+        return copy(sheet = newSheet, previousSheet = previousSheet)
     }
 
     fun goBack() = showSheet(state.value.previousSheet)
@@ -345,15 +363,42 @@ class RecitationViewModel(
         start(result) { words -> RecitationSetup(mode, getPassagesToRepeat(marks, words)) }
     }
 
-    /** With the [result] of a recitation before, when its ayahs are repeated. */
-    private fun start(result: RecitationResult? = null, getSetup: (QuranPageWords) -> RecitationSetup) {
+    fun openRecording(recording: SavedRecording) {
+        state.update { it.copy(openRecording = recording) }
+        showSheet(RecitationSheet.RECORDING)
+    }
+
+    /** The app hears the open recording as if the user recites it now. */
+    fun replayRecording(mode: RecitationMode) {
+        val recording = state.value.openRecording ?: return
+        val passage = recording.passage ?: return
+        start(microphone = RecordingMicrophone(recording, logs, clipPlayer, onEnd = ::finish)) { words ->
+            when (mode) {
+                RecitationMode.READ -> {
+                    val rest = words.getRestOfSurah(passage.surahId, passage.ayahs.first)
+                    RecitationSetup(mode, listOf(rest), isOpenEnded = true)
+                }
+                RecitationMode.HIFDH -> RecitationSetup(mode, listOf(passage))
+            }
+        }
+    }
+
+    /**
+     * With the [result] of a recitation before, when its ayahs are repeated. Another [microphone] than the one of
+     * the phone plays a recording.
+     */
+    private fun start(
+        result: RecitationResult? = null,
+        microphone: Microphone = this.microphone,
+        getSetup: (QuranPageWords) -> RecitationSetup
+    ) {
         if (!microphone.isAllowed) {
             showSheet(RecitationSheet.MICROPHONE)
             return
         }
         val profile = pageProfile ?: return
         if (engine.state.value != EngineState.Ready) {
-            pendingStart = { start(result, getSetup) }
+            pendingStart = { start(result, microphone, getSetup) }
             prepare()
             return
         }
@@ -362,13 +407,24 @@ class RecitationViewModel(
             val reciter = Reciter.ofCode(flagRepository.getIntFlag(Reciter.FLAG))
             audioController.stop()
             close()
-            val recitation = createRecitation(getSetup(words), words)
-            state.update { it.copy(recitation = recitation, words = words, reciter = reciter, result = result) }
+            val setup = getSetup(words)
+            val isReplay = microphone != this@RecitationViewModel.microphone
+            val startPage = if (isReplay) words.getPage(setup.passages.first().firstWord) else null
+            logs.isReplay = isReplay
+            val recitation = createRecitation(setup, words, microphone, startPage ?: visiblePage)
+            state.update {
+                it.copy(recitation = recitation, words = words, reciter = reciter, result = result, startPage = startPage)
+            }
             recitation.pointsOutWords = state.value.pointsOutWords
         }
     }
 
-    private fun createRecitation(setup: RecitationSetup, words: QuranPageWords) = Recitation(
+    private fun createRecitation(
+        setup: RecitationSetup,
+        words: QuranPageWords,
+        microphone: Microphone,
+        visiblePage: Int
+    ) = Recitation(
         setup = setup,
         checks = state.value.checks,
         visiblePage = visiblePage,
@@ -424,11 +480,14 @@ class RecitationViewModel(
     /** Leaves no marks on the page. */
     private fun close() {
         clipJob?.cancel()
+        stopOwnSound()
+        logs.isReplay = false
         state.value.recitation?.cancel()
         state.update {
             it.copy(
                 sheet = null, previousSheet = null, recitation = null, words = null, isPaused = false,
-                isMicrophoneBusy = false, isFinished = false, result = null, clip = null, openMark = null, wordTexts = emptyMap()
+                isMicrophoneBusy = false, isFinished = false, result = null, clip = null, openMark = null, startPage = null,
+                wordTexts = emptyMap()
             )
         }
     }
@@ -496,6 +555,7 @@ class RecitationViewModel(
         val word = mark.word
         val words = state.value.words ?: return
         clipJob?.cancel()
+        stopOwnSound()
         // Otherwise its dock would hide that the microphone is on afterwards.
         audioController.stop()
         clipJob = viewModelScope.launch {
@@ -513,6 +573,36 @@ class RecitationViewModel(
             }
             onClipEnd(word)
         }
+    }
+
+    /** What the user recited instead of the open word to check. */
+    fun hearOwnWord() {
+        val mark = state.value.openMark ?: return
+        playOwnSound { logs.saveOwnClip(mark.word, mark.lastWord) }
+    }
+
+    fun hearRecording() {
+        val name = state.value.openRecording?.name ?: return
+        playOwnSound { logs.saveClip(name, 0..Long.MAX_VALUE / 2) }
+    }
+
+    /** The sheet stays open, so the microphone is off. */
+    private fun playOwnSound(getSource: suspend () -> String?) {
+        stopClip()
+        stopOwnSound()
+        audioController.stop()
+        ownSoundJob = viewModelScope.launch {
+            state.update { it.copy(isOwnSoundPlaying = true) }
+            val source = getSource()
+            val result = source?.let { clipPlayer.play(it) }
+            if (result == null || result == ClipResult.FAILED) messageChannel.trySend(RecitationMessage.OWN_SOUND_MISSING)
+            state.update { it.copy(isOwnSoundPlaying = false) }
+        }
+    }
+
+    fun stopOwnSound() {
+        ownSoundJob?.cancel()
+        state.update { it.copy(isOwnSoundPlaying = false) }
     }
 
     fun stopClip() {
@@ -600,7 +690,9 @@ class RecitationViewModel(
             selectedAyahCount = state.plan?.ayahCount ?: 0,
             isRepeating = state.isRepeating,
             reciter = state.reciter,
-            soundSaving = soundSaving
+            soundSaving = soundSaving,
+            openRecording = state.openRecording,
+            isOwnSoundPlaying = state.isOwnSoundPlaying
         )
         val recitation = state.recitation ?: return uiState
         if (progress == null || state.words == null) return uiState
@@ -626,7 +718,7 @@ class RecitationViewModel(
                 round = if (recitation.setup.isRepeating) progress.rounds.size + 1 else null
             ),
             pages = getPages(state, state.words, recitation.setup, progress, nextStart, marks),
-            pageToShow = if (state.isFinished) null else (nextWord ?: progress.word)?.let(state.words::getPage),
+            pageToShow = if (state.isFinished) null else (nextWord ?: progress.word)?.let(state.words::getPage) ?: state.startPage,
             isFinished = state.isFinished,
             openWord = state.openMark?.let { state.getWordToCheck(it, state.words) }
         ).withResult(state, state.words)

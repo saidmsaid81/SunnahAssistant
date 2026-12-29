@@ -1058,5 +1058,12 @@
     <string name="recite_debug_save_sound" translatable="false">Debug: save my recitations</string>
     <string name="recite_debug_save_sound_details" translatable="false">Keeps the sound on this phone for 7 days, to find out why something was heard wrong. Also for Find an ayah.</string>
     <string name="recite_debug_delete_sounds" translatable="false">Delete saved recitations (%1$d)</string>
+    <string name="recite_debug_recordings" translatable="false">Debug: saved recitations</string>
+    <string name="recite_debug_hear_yourself" translatable="false">Debug: hear yourself</string>
+    <string name="recite_debug_listen" translatable="false">Listen</string>
+    <string name="recite_debug_no_sound" translatable="false">Debug: there is no sound of this</string>
+    <string name="recite_debug_replay_details" translatable="false">Or let the app hear it again, as if you recite it now. It uses the options that are on now, so the result can be different.</string>
+    <string name="recite_debug_replay_read" translatable="false">Follow the recording with the page visible.</string>
+    <string name="recite_debug_replay_hifdh" translatable="false">Follow the recording with the words hidden.</string>
     <string name="recite_debug_sound_saved" translatable="false">Debug: the sound is saved on this phone</string>
 </resources>
