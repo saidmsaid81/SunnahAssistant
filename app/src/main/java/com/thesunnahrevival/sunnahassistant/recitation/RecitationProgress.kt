@@ -170,7 +170,7 @@ data class RecitationProgress(
         return when {
             startOfAyah in chosenStarts && !previous.isInSameAyahAs(start) -> back.copy(wentBack = null).hideAgain(words)
             wentBack != null && wentBack.to <= startOfAyah -> back
-            wentBack == null && !isFarBack(start, previous, words) -> back
+            wentBack == null && (!isFarBack(start, previous, words) || isBackAtSkip(start, words)) -> back
             else -> {
                 val departure = Departure(from = wentBack?.from ?: previous.copy(number = 1), to = startOfAyah)
                 back.copy(wentBack = departure, departures = departures.filterNot { it == wentBack } + departure)
@@ -194,6 +194,11 @@ data class RecitationProgress(
         !start.isInSameAyahAs(round.start) -> false
         !previous.isInSameAyahAs(round.start) -> true
         else -> previous == round.endInclusive && start.number <= WORDS_TO_BE_SURE
+    }
+
+    /** The user recites what they were told that they have skipped, perhaps with a run-up. */
+    private fun isBackAtSkip(start: QuranWord, words: QuranPageWords): Boolean = marks.any {
+        it.kind.isMissing && start <= it.openWords.endInclusive && !isFarBack(start, it.openWords.start, words)
     }
 
     private fun isFarBack(word: QuranWord, leftAt: QuranWord, words: QuranPageWords): Boolean =
