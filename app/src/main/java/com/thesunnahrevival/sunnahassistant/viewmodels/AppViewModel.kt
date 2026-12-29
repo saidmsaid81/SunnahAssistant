@@ -2,6 +2,7 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thesunnahrevival.sunnahassistant.analytics.AppFeature
 import com.thesunnahrevival.sunnahassistant.analytics.ReminderAction
 import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
@@ -79,7 +80,7 @@ class AppViewModel(
     }
 
     /** Brings what is stored in line with the app's language, and counts the launch if it is one. */
-    suspend fun onAppOpened(isNewLaunch: Boolean): AppSettings? = backupRepository.withRestoresPaused {
+    suspend fun onAppOpened(isNewLaunch: Boolean, isDataRestored: Boolean): AppSettings? = backupRepository.withRestoresPaused {
         val savedSettings = settingsRepository.getSettings() ?: return@withRestoresPaused null
         val language = storedNamesRepository.currentLanguage
         val isLanguageChanged = storedNamesRepository.isStoredInOtherLanguage(savedSettings, language)
@@ -100,7 +101,9 @@ class AppViewModel(
             )
         }
         if (isLanguageChanged) refreshReminders()
-        settings?.let(usageAnalytics::onAppOpened)
+        settings?.let(usageAnalytics::applyChoice)
+        // Only now, because sharing is still off during a restore from the Welcome screen.
+        if (isDataRestored) usageAnalytics.countUsed(AppFeature.RESTORE)
         settings
     }
 

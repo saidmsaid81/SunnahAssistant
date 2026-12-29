@@ -30,7 +30,7 @@ fun canSuggestSharingUsageData(context: Context): Boolean {
 
 /** The [languageRegion] is not enough on its own: many phones say US wherever they are. */
 internal fun canSuggestSharingUsageData(countries: List<String?>, languageRegion: String): Boolean {
-    val knownCountries = countries.filterNot { it.isNullOrBlank() }.map { it.orEmpty().uppercase(Locale.ROOT) }
+    val knownCountries = countries.filterNot { it.isNullOrBlank() }.map { it.orEmpty().uppercase() }
     return knownCountries.isNotEmpty() &&
         (knownCountries + languageRegion).none { it in CONSENT_COUNTRIES }
 }

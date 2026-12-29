@@ -49,8 +49,9 @@ open class AyahTranslationViewModel(
     }
 
     suspend fun toggleAyahBookmark(ayahId: Int) {
-        withContext(ioDispatcher) { quranTranslationRepository.toggleAyahBookmarkStatus(ayahId) }
-        usageAnalytics.countUsed(AppFeature.QURAN_BOOKMARK)
+        val isBookmarked =
+            withContext(ioDispatcher) { quranTranslationRepository.toggleAyahBookmarkStatus(ayahId) }
+        if (isBookmarked) usageAnalytics.countUsed(AppFeature.QURAN_BOOKMARK)
     }
 
     fun clearSelectedAyah() {

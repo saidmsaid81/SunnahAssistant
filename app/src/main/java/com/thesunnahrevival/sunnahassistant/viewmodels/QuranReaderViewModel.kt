@@ -156,8 +156,8 @@ class QuranReaderViewModel(
     suspend fun isPageBookmarked(pageNumber: Int) = bookmarksRepository.isPageBookmarked(pageNumber)
 
     suspend fun togglePageBookmark(pageNumber: Int) {
-        bookmarksRepository.togglePageBookmark(pageNumber)
-        usageAnalytics.countUsed(AppFeature.QURAN_BOOKMARK)
+        val isBookmarked = bookmarksRepository.togglePageBookmark(pageNumber)
+        if (isBookmarked) usageAnalytics.countUsed(AppFeature.QURAN_BOOKMARK)
     }
 
     suspend fun hasSeenTapTutorial(): Boolean {
@@ -215,7 +215,7 @@ class QuranReaderViewModel(
     }
 
     suspend fun onPageRead(page: Int) {
-        // Opening the reader is not reading yet. Turning a page is.
+        // Opening the reader is not reading yet. Turning a page is, also while listening or reciting.
         val firstPage = firstReadPage ?: page.also { firstReadPage = it }
         if (page != firstPage) usageAnalytics.countUsed(AppFeature.READ_QURAN)
         resourcesNextActionRepository.onPageRead(page)

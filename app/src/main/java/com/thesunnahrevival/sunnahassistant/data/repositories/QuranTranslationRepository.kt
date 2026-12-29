@@ -38,7 +38,8 @@ interface QuranTranslationRepository {
 
     fun getTranslations(): Flow<List<Translation>>
 
-    suspend fun toggleAyahBookmarkStatus(ayahId: Int)
+    /** Returns whether the ayah is bookmarked now. */
+    suspend fun toggleAyahBookmarkStatus(ayahId: Int): Boolean
 
     /** Also downloads the text of a translation that is selected for the first time. */
     suspend fun updateTranslation(translation: Translation): Boolean
@@ -115,7 +116,7 @@ private class DefaultQuranTranslationRepository(
 
     override fun getTranslations() = translationDao.getTranslations()
 
-    override suspend fun toggleAyahBookmarkStatus(ayahId: Int) {
+    override suspend fun toggleAyahBookmarkStatus(ayahId: Int): Boolean {
         val ayahBookmark = ayahBookmarkDao.getAyahBookmark(ayahId)
         when {
             ayahBookmark != null -> {
@@ -125,6 +126,7 @@ private class DefaultQuranTranslationRepository(
                 ayahBookmarkDao.insert(AyahBookmark(ayahId = ayahId))
             }
         }
+        return ayahBookmark == null
     }
 
     override suspend fun updateTranslation(translation: Translation): Boolean {

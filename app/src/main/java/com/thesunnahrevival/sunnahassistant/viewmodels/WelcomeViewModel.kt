@@ -29,7 +29,7 @@ class WelcomeViewModel(
                 isFirstLaunch = false,
                 shareAnonymousUsageData = shareUsageData
             )
-        }?.let(usageAnalytics::onAppOpened)
+        }?.let(usageAnalytics::applyChoice)
     }
 
     /** A backup can only turn sharing off, so the choice made here has to be known before a restore. */

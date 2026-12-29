@@ -99,10 +99,7 @@ class BackupRestoreViewModel(
             }
             when (result) {
                 RestoreResult.PasswordNeeded -> savedState[STATE_ENCRYPTED_BACKUP_URI] = uri
-                RestoreResult.Restored -> {
-                    usageAnalytics.countUsed(AppFeature.RESTORE)
-                    endOperation(BackupRestoreProgress.Restored)
-                }
+                RestoreResult.Restored -> endOperation(BackupRestoreProgress.Restored)
                 is RestoreResult.Failure -> endOperation(BackupRestoreProgress.RestoreFailed(result))
             }
         }

@@ -6,6 +6,7 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
 import com.thesunnahrevival.sunnahassistant.utilities.today
 import com.thesunnahrevival.sunnahassistant.widgets.hasWidgets
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,14 +27,14 @@ class UsageAnalytics(
     private val countLock = Mutex()
 
     /** Call it whenever the app opens, because a restored backup can bring other settings. */
-    fun onAppOpened(settings: AppSettings) {
+    fun applyChoice(settings: AppSettings) {
         sender.setOn(settings.isUsageShared)
         if (settings.isUsageShared) sender.setLabels(getLabels(settings))
     }
 
     /** The user has changed their choice. */
     fun onSharingChanged(settings: AppSettings) {
-        onAppOpened(settings)
+        applyChoice(settings)
         if (settings.isUsageShared) return
         sender.resetId()
         scope.launch { countLock.withLock { flagRepository.clearFlagsMatching(Regex("$FLAG_PREFIX.*")) } }
@@ -91,7 +92,8 @@ class UsageAnalytics(
             settingsRepository = SettingsRepository.getInstance(applicationContext),
             flagRepository = FlagRepository.getInstance(applicationContext),
             getWidgetLabel = { if (hasWidgets(applicationContext)) "on" else "off" },
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            // Counting must never close the app, for example when the phone has no space left.
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> })
         )
     }
 }

@@ -92,7 +92,7 @@ private val ActionType.key: String
     get() = when (this) {
         ActionType.NavigateToTodo -> "set_reminder"
         ActionType.ShareText -> "share"
-        ActionType.NavigateToSurah -> "open_surah"
-        ActionType.NavigateToAdhkaar -> "open_adhkaar"
+        // One value for both, because each follows only a few readings and would tell which one it was.
+        ActionType.NavigateToSurah, ActionType.NavigateToAdhkaar -> "read_next"
         is ActionType.MarkAsComplete -> "mark_as_complete"
     }
