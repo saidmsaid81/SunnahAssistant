@@ -1065,4 +1065,16 @@
     <string name="about_credit_word_recordings">تسجيل كل كلمة</string>
     <string name="about_credit_recited_text">نص القرآن لمتابعة قراءتك</string>
     <string name="about_credit_recite">متابعة قراءتك</string>
+    <string name="new_listen_title">استمع إلى القرآن</string>
+    <string name="new_listen_text">اختر من بين %d قارئًا، وكرّر الآيات، واستمع إلى معنى كل آية بعدها.</string>
+    <string name="new_recite_title">اقرأ والصفحة تتابعك</string>
+    <string name="new_recite_text">كلمة بكلمة أثناء قراءتك، أو مع إخفاء الكلمات لاختبار حفظك.</string>
+    <string name="try_listening">جرّب الاستماع</string>
+    <string name="try_reciting">جرّب التسميع</string>
+    <string name="see_everything_new">عرض كل الجديد</string>
+    <string name="tour_translations_title">اقرأ المعنى</string>
+    <string name="tour_translations_text">اطّلع على ترجمة كل آية في هذه الصفحة بلغتك.</string>
+    <string name="tour_bookmark_title">احفظ موضعك</string>
+    <string name="tour_bookmark_text">أضف إشارة مرجعية لهذه الصفحة لتجدها لاحقًا في العلامات المرجعية.</string>
+    <string name="tour_step_of_count">%1$d من %2$d</string>
 </resources>

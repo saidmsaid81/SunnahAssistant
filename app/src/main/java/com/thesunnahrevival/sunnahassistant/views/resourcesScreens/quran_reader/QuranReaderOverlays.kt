@@ -62,6 +62,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -76,6 +78,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranFeature
+import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranReaderTip
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import kotlin.math.roundToInt
@@ -127,16 +131,12 @@ internal fun computeCoachUnionRect(rects: List<Rect>): Rect? {
 }
 
 @Composable
-internal fun QuranHighlightCanvas(
+internal fun QuranCoachHighlightCanvas(
     transform: QuranImageTransform?,
-    selectedHighlights: List<HighlightBox>,
-    selectedHighlightColor: Color,
     coachHighlights: List<HighlightBox>,
     modifier: Modifier = Modifier
 ) {
-    if (transform == null || (selectedHighlights.isEmpty() && coachHighlights.isEmpty())) {
-        return
-    }
+    if (transform == null || coachHighlights.isEmpty()) return
 
     val extendedColors = MaterialTheme.extendedColors
     val density = LocalDensity.current
@@ -152,40 +152,6 @@ internal fun QuranHighlightCanvas(
             horizontalPadPx = coachHorizontalPadPx,
             verticalPadPx = coachVerticalPadPx
         )
-    }
-
-    val connectedSelectedRects = remember(selectedHighlights, transform) {
-        if (selectedHighlights.isEmpty()) {
-            emptyList()
-        } else {
-            val lefts = FloatArray(selectedHighlights.size)
-            val tops = FloatArray(selectedHighlights.size)
-            val rights = FloatArray(selectedHighlights.size)
-            val bottoms = FloatArray(selectedHighlights.size)
-
-            selectedHighlights.forEachIndexed { index, box ->
-                val scaled = transform.imageToViewRect(box)
-                lefts[index] = scaled.left
-                tops[index] = scaled.top
-                rights[index] = scaled.right
-                bottoms[index] = scaled.bottom
-
-                if (index > 0) {
-                    val midY = (bottoms[index - 1] + tops[index]) / 2f
-                    bottoms[index - 1] = midY
-                    tops[index] = midY
-                }
-            }
-
-            List(selectedHighlights.size) { index ->
-                Rect(
-                    left = lefts[index],
-                    top = tops[index],
-                    right = rights[index],
-                    bottom = bottoms[index]
-                )
-            }
-        }
     }
 
     val breathProgressState = if (coachRects.isNotEmpty()) {
@@ -239,17 +205,6 @@ internal fun QuranHighlightCanvas(
                     style = stroke
                 )
             }
-        }
-
-        connectedSelectedRects.forEach { rect ->
-            drawRect(
-                color = selectedHighlightColor,
-                topLeft = Offset(rect.left, rect.top),
-                size = Size(
-                    width = (rect.right - rect.left).coerceAtLeast(0f),
-                    height = (rect.bottom - rect.top).coerceAtLeast(0f)
-                )
-            )
         }
     }
 }
@@ -679,8 +634,10 @@ internal fun QuranReaderDock(
     nextAction: QuranNextAction?,
     onBackClick: () -> Unit,
     onTranslationsClick: () -> Unit,
-    onListenClick: () -> Unit,
-    onReciteClick: () -> Unit,
+    onFeatureClick: (QuranFeature) -> Unit,
+    tip: QuranReaderTip?,
+    /** Tells where the button of [tip] is, from the left of the root. */
+    onTipButtonMove: (centerX: Float) -> Unit,
     onBookmarkClick: () -> Unit,
     onSurahsClick: () -> Unit,
     onNextActionClick: (NextAction) -> Unit,
@@ -689,6 +646,11 @@ internal fun QuranReaderDock(
 ) {
     val extendedColors = MaterialTheme.extendedColors
     val buttonModifier = Modifier.size(getReaderDockButtonSize(hasNextAction = nextAction != null))
+    fun Modifier.trackTip(buttonTip: QuranReaderTip) = if (buttonTip == tip) {
+        onGloballyPositioned { onTipButtonMove(it.boundsInRoot().center.x) }
+    } else {
+        this
+    }
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tween(DOCK_FADE_MS)),
@@ -728,7 +690,7 @@ internal fun QuranReaderDock(
 
                     IconButton(
                         onClick = onTranslationsClick,
-                        modifier = buttonModifier
+                        modifier = buttonModifier.trackTip(QuranReaderTip.TRANSLATIONS)
                     ) {
                         Image(
                             painter = painterResource(R.drawable.ic_translation),
@@ -738,8 +700,8 @@ internal fun QuranReaderDock(
                     }
 
                     IconButton(
-                        onClick = onListenClick,
-                        modifier = buttonModifier
+                        onClick = { onFeatureClick(QuranFeature.LISTEN) },
+                        modifier = buttonModifier.trackTip(QuranReaderTip.LISTEN)
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_headphones),
@@ -778,8 +740,8 @@ internal fun QuranReaderDock(
 
                 Row(modifier = sideModifier, horizontalArrangement = Arrangement.SpaceEvenly) {
                     IconButton(
-                        onClick = onReciteClick,
-                        modifier = buttonModifier
+                        onClick = { onFeatureClick(QuranFeature.RECITE) },
+                        modifier = buttonModifier.trackTip(QuranReaderTip.RECITE)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Mic,
@@ -791,7 +753,7 @@ internal fun QuranReaderDock(
 
                     IconButton(
                         onClick = onBookmarkClick,
-                        modifier = buttonModifier
+                        modifier = buttonModifier.trackTip(QuranReaderTip.BOOKMARK)
                     ) {
                         Icon(
                             painter = painterResource(

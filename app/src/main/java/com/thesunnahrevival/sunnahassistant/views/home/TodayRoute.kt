@@ -42,7 +42,6 @@ fun TodayRoute(
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val nudge by viewModel.nudge.collectAsState()
-    val currentTimeMillis = rememberCurrentTimeMillis()
     val firstRunGuide by viewModel.firstRunGuideState.collectAsStateWithLifecycle()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -55,7 +54,8 @@ fun TodayRoute(
         if (isPrayerAlertsEnabled != null) viewModel.updateSettings(isPrayerAlertsEnabled, hasLocation)
     }
 
-    val startScreen = settings?.startScreen
+    val isNewFeaturesIntroDue by viewModel.isNewFeaturesIntroDue.collectAsStateWithLifecycle()
+    val startScreen = settings?.getStartScreen(isNewFeaturesIntroDue)
     val currentOnNavigate by rememberUpdatedState(onNavigate)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(startScreen, lifecycle) {
@@ -64,7 +64,7 @@ fun TodayRoute(
     }
 
     val includeHijriDate = settings?.isDisplayHijriDate ?: true
-    val today = remember(currentTimeMillis) { today() }
+    val today = rememberToday()
     val dateText = remember(includeHijriDate, today) {
         generateDateText(includeHijriDate = includeHijriDate)
     }
@@ -100,12 +100,14 @@ fun TodayRoute(
 }
 
 /** What has to be shown before Today, after an install or update. */
-private val AppSettings.startScreen: AppDestination?
-    get() = when {
-        isFirstLaunch -> AppDestination.WELCOME
-        appVersionCode < BuildConfig.VERSION_CODE -> AppDestination.CHANGELOG
-        else -> null
-    }
+private fun AppSettings.getStartScreen(isNewFeaturesIntroDue: Boolean?): AppDestination? = when {
+    isFirstLaunch -> AppDestination.WELCOME
+    // Not read yet.
+    isNewFeaturesIntroDue == null -> null
+    isNewFeaturesIntroDue -> AppDestination.NEW_FEATURES
+    appVersionCode < BuildConfig.VERSION_CODE -> AppDestination.CHANGELOG
+    else -> null
+}
 
 /** A new user first practises, and is asked about prayer alerts with a card instead of a nudge. */
 private fun FirstRunGuideState.allows(nudge: Nudge): Boolean = practiceStep == null &&

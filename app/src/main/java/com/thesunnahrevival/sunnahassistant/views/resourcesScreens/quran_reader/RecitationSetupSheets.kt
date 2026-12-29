@@ -1,7 +1,6 @@
 package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +31,7 @@ import com.thesunnahrevival.sunnahassistant.recitation.EngineState
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownloadState
 import com.thesunnahrevival.sunnahassistant.recitation.EngineInfo
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.views.customviews.ExperimentalLabel
 import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
 import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
 import com.thesunnahrevival.sunnahassistant.views.customviews.SecondaryButton
@@ -163,16 +163,7 @@ internal fun ExperimentalHeader(title: String, subtitle: String? = null) {
             fontWeight = FontWeight.Bold,
             color = extendedColors.textPrimary
         )
-        Text(
-            text = stringResource(R.string.recite_experimental),
-            color = extendedColors.brand,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier
-                .padding(start = 10.dp)
-                .background(extendedColors.brandTint, RoundedCornerShape(10.dp))
-                .padding(horizontal = 8.dp, vertical = 2.dp)
-        )
+        ExperimentalLabel(Modifier.padding(start = 10.dp))
     }
     if (subtitle != null) BodyText(subtitle, Modifier.padding(bottom = 8.dp))
 }

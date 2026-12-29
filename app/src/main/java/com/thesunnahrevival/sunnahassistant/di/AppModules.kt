@@ -27,6 +27,7 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.DownloadFileReposi
 import com.thesunnahrevival.sunnahassistant.data.repositories.FirstRunGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.LocationRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.NewFeatureGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.QuranPageRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.QuranTranslationRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository
@@ -78,6 +79,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.FindAyahViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.HabitsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.MalformedToDosViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.NewFeaturesViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.PageTranslationViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.PrayerTimeSettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranAudioViewModel
@@ -148,6 +150,7 @@ private fun dataModule(applicationContext: Context) = module {
     single { DownloadFileRepository.getInstance(applicationContext) }
     single { FirstRunGuide(get(), get(APPLICATION_SCOPE)) }
     single { FlagRepository.getInstance(applicationContext) }
+    single { NewFeatureGuide(get(), get(APPLICATION_SCOPE)) }
     single<GeocodingInterface> { retrofit.create(GeocodingInterface::class.java) }
     singleOf(::DefaultLocationRepository) bind LocationRepository::class
     single { ToDoRepository.getPrayerTimesRepository(applicationContext) }
@@ -269,6 +272,7 @@ private val viewModelModule = module {
             get(), get(), get(), get(), get(), get(), get(APPLICATION_SCOPE)
         )
     }
+    factoryOf(::NewFeaturesViewModel)
     factoryOf(::QuranAudioViewModel)
     factoryOf(::QuranReaderViewModel)
     factoryOf(::RecitationViewModel)

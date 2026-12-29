@@ -101,8 +101,6 @@ data class SunnahAssistantExtendedColors(
     val quranCoachBadgeBackground: Color,
     val quranCoachRippleFill: Color,
     val quranCoachRippleStroke: Color,
-    val quranAyahHighlight: Color,
-    val quranPlayingAyahHighlight: Color,
     val quranWordToCheck: Color
 )
 
@@ -139,8 +137,6 @@ private val LightExtendedColors = SunnahAssistantExtendedColors(
     quranCoachBadgeBackground = Color(0x1CEC685B),
     quranCoachRippleFill = Color(0x29EC685B),
     quranCoachRippleStroke = Color(0x8CEC685B),
-    quranAyahHighlight = Color(0x1EFFFF00),
-    quranPlayingAyahHighlight = Color(0x40EC685B),
     quranWordToCheck = Color(0xFFB45F00)
 )
 
@@ -177,8 +173,6 @@ private val DarkExtendedColors = SunnahAssistantExtendedColors(
     quranCoachBadgeBackground = Color(0x26EC685B),
     quranCoachRippleFill = Color(0x33EC685B),
     quranCoachRippleStroke = Color(0x99EC685B),
-    quranAyahHighlight = Color(0x1EFFFF00),
-    quranPlayingAyahHighlight = Color(0x59EC685B),
     quranWordToCheck = Color(0xFFFFB74D)
 )
 

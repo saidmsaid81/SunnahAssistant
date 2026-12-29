@@ -6,11 +6,13 @@ import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
 import com.thesunnahrevival.sunnahassistant.data.model.dto.HabitReading
+import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranFeature
 import com.thesunnahrevival.sunnahassistant.utilities.NOTIFICATION_ID
 import com.thesunnahrevival.sunnahassistant.utilities.NotificationTarget
 import com.thesunnahrevival.sunnahassistant.utilities.QURAN_PAGE_FROM_NOTIFICATION
 import com.thesunnahrevival.sunnahassistant.utilities.TO_DO_ID
 import com.thesunnahrevival.sunnahassistant.viewmodels.BackupRestoreViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.QuranReaderViewModel
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.NextActionNavigation
 import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 
@@ -44,6 +46,18 @@ internal class ScreenNavigator(
             popUpTo(Screen.QURAN_READER.pattern) { inclusive = true }
         }
     }
+
+    /** Opens the reader with the sheet of [feature]. Back then leads to Today. */
+    fun tryQuranFeature(feature: QuranFeature, lastReadPage: Int?) = ifShown {
+        val route = Screen.QURAN_READER.route(
+            QURAN_PAGE_FROM_NOTIFICATION to (lastReadPage ?: 1),
+            QuranReaderViewModel.ARG_FEATURE to feature.name
+        )
+        navigateAboveToday(route)
+    }
+
+    /** Back then leads to Today. */
+    fun openChangelogAboveToday() = ifShown { navigateAboveToday(Screen.CHANGELOG.route()) }
 
     /** Goes back to the list of surahs if it is open, so that they do not stack up. */
     fun openOrReturnToSurahList() = ifShown {
