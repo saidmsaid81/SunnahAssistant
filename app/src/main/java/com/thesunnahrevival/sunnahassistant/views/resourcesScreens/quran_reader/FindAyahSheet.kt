@@ -5,11 +5,13 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -28,7 +30,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -137,24 +138,13 @@ private fun ListeningHeader(uiState: FindAyahUiState) {
 @Composable
 private fun MicrophoneIcon(isListening: Boolean) {
     val brand = MaterialTheme.extendedColors.brand
-    val growth by rememberInfiniteTransition(label = "microphone").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(PULSE_MS), RepeatMode.Restart),
-        label = "ring"
-    )
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .padding(24.dp)
-            .size(72.dp)
-            .drawBehind {
-                if (isListening) {
-                    drawCircle(brand.copy(alpha = (1 - growth) / 2), radius = size.minDimension / 2 + growth * 22.dp.toPx())
-                }
-            }
-            .background(if (isListening) brand else MaterialTheme.extendedColors.divider, CircleShape)
-    ) {
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(24.dp).size(72.dp)) {
+        if (isListening) GrowingRing(brand)
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(if (isListening) brand else MaterialTheme.extendedColors.divider, CircleShape)
+        )
         Icon(
             imageVector = if (isListening) Icons.Filled.Mic else Icons.Filled.MicOff,
             contentDescription = null,
@@ -165,9 +155,22 @@ private fun MicrophoneIcon(isListening: Boolean) {
 }
 
 @Composable
+private fun GrowingRing(color: Color) {
+    val growth by rememberInfiniteTransition(label = "microphone").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(PULSE_MS), RepeatMode.Restart),
+        label = "ring"
+    )
+    Canvas(Modifier.fillMaxSize()) {
+        drawCircle(color.copy(alpha = (1 - growth) / 2), radius = size.minDimension / 2 + growth * 22.dp.toPx())
+    }
+}
+
+@Composable
 private fun PossiblePlaces(uiState: FindAyahUiState, onPlaceClick: (AyahPlace) -> Unit) {
     val places = uiState.places
-    if (uiState.isSameText) AyahText(places.first().text)
+    if (uiState.isSameText) places.firstOrNull()?.let { AyahText(it.text) }
     places.forEach { place ->
         Divider(color = MaterialTheme.extendedColors.divider)
         PlaceRow(place, isTextShown = !uiState.isSameText, onClick = { onPlaceClick(place) })

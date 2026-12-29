@@ -92,8 +92,7 @@ fun QuranReaderScreen(
     onBackClick: () -> Unit,
     onTranslationsClick: () -> Unit,
     onListenClick: () -> Unit,
-    /** Null when it is not available. */
-    onReciteClick: (() -> Unit)?,
+    onReciteClick: () -> Unit,
     onBookmarkClick: () -> Unit,
     onSurahsClick: () -> Unit,
     onNextActionClick: (NextAction) -> Unit,

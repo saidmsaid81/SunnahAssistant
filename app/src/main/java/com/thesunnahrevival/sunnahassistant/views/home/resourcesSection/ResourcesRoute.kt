@@ -35,7 +35,6 @@ fun ResourcesRoute(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
-    val isFindAyahShown by findAyahViewModel.isShown.collectAsStateWithLifecycle()
     val lastReadPage = settings?.lastReadPage
 
     LaunchedEffect(viewModel, lastReadPage) {
@@ -59,7 +58,7 @@ fun ResourcesRoute(
             viewModel.onTrainingActionCompleted(TrainingSection.QURAN_RESOURCE_SECTION)
         },
         onAllSurahsClick = { onNavigate(AppDestination.SURAH_LIST) },
-        onFindAyahClick = { findAyahViewModel.open(keepsEngine = false) }.takeIf { isFindAyahShown },
+        onFindAyahClick = findAyahViewModel::open,
         onQuranBookmarksClick = { onNavigate(AppDestination.QURAN_BOOKMARKS) },
         onResourceClick = { resource -> onNavigate(resource.destination) },
         onAdhkaarBookmarksClick = { onNavigate(AppDestination.ADHKAAR_BOOKMARKS) },

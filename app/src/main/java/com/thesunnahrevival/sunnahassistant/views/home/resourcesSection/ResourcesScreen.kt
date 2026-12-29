@@ -72,8 +72,7 @@ fun ResourcesScreen(
     onSurahPin: ((Int) -> Unit)? = null,
     onAllSurahsClick: () -> Unit = {},
     onQuranBookmarksClick: () -> Unit = {},
-    /** Null when it is not available. */
-    onFindAyahClick: (() -> Unit)? = {},
+    onFindAyahClick: () -> Unit = {},
     onResourceClick: (ResourceItem) -> Unit = {},
     onAdhkaarBookmarksClick: () -> Unit = {},
     onAllAdhkaarChaptersClick: () -> Unit = {},
@@ -113,13 +112,11 @@ fun ResourcesScreen(
                     title = stringResource(R.string.quran),
                     trailingIcon = {
                         Row {
-                            if (onFindAyahClick != null) {
-                                IconButton(onClick = onFindAyahClick) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Mic,
-                                        contentDescription = stringResource(R.string.find_ayah)
-                                    )
-                                }
+                            IconButton(onClick = onFindAyahClick) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Mic,
+                                    contentDescription = stringResource(R.string.find_ayah)
+                                )
                             }
                             IconButton(onClick = onQuranBookmarksClick) {
                                 Icon(

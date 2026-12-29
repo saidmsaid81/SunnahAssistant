@@ -4,6 +4,8 @@ import android.content.Context
 import com.thesunnahrevival.sunnahassistant.data.local.SunnahAssistantDatabase
 import com.thesunnahrevival.sunnahassistant.utilities.QuranPageProfile
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 interface QuranWordRepository {
@@ -20,11 +22,13 @@ class DefaultQuranWordRepository(
     private val ioDispatcher: CoroutineDispatcher
 ) : QuranWordRepository {
 
+    /** They are loaded only once. */
+    private val mutex = Mutex()
     private var loadedWords: Pair<QuranPageProfile, QuranPageWords>? = null
 
-    override suspend fun getPageWords(profile: QuranPageProfile): QuranPageWords {
+    override suspend fun getPageWords(profile: QuranPageProfile): QuranPageWords = mutex.withLock {
         loadedWords?.let { (loadedProfile, words) -> if (loadedProfile == profile) return words }
-        return withContext(ioDispatcher) {
+        withContext(ioDispatcher) {
             QuranPageWords(applicationContext.assets.open(profile.wordsAssetName).use { it.readBytes() })
         }.also { loadedWords = profile to it }
     }

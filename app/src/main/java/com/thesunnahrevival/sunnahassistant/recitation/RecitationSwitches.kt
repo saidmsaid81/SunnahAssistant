@@ -16,7 +16,6 @@ data class RecitationAvailability(val isOn: Boolean, val checks: RecitationCheck
  */
 class RecitationSwitches(
     private val flagRepository: FlagRepository,
-    private val download: RecitationDownload,
     /** How long to wait before the file is read again. */
     private val interval: Duration,
     /** Gives null when the file cannot be reached. */
@@ -28,9 +27,6 @@ class RecitationSwitches(
     ) { isReciteOn, hasSimilarLetters, hasHarakat ->
         RecitationAvailability(isReciteOn, RecitationChecks(hasSimilarLetters, hasHarakat))
     }
-
-    /** Who has used it still sees it when it is off, and is told that when they open it. */
-    val isShown: Flow<Boolean> = availability.map { it.isOn || download.isStarted() }
 
     private fun isOn(name: String): Flow<Boolean> = flagRepository.getIntFlagFlow(getFlag(name)).map { it != OFF }
 

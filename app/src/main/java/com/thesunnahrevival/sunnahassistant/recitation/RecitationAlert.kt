@@ -32,6 +32,8 @@ interface RecitationAlerter {
 
 class PhoneRecitationAlerter(private val applicationContext: Context) : RecitationAlerter {
 
+    private var isKnockLoaded = false
+
     /** The first knock is heard as soon as it is loaded. */
     private val knock by lazy {
         val attributes = AudioAttributes.Builder()
@@ -39,14 +41,17 @@ class PhoneRecitationAlerter(private val applicationContext: Context) : Recitati
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
         val soundPool = SoundPool.Builder().setAudioAttributes(attributes).build()
-        soundPool.setOnLoadCompleteListener { pool, soundId, _ -> pool.playOnce(soundId) }
+        soundPool.setOnLoadCompleteListener { pool, soundId, _ ->
+            isKnockLoaded = true
+            pool.playOnce(soundId)
+        }
         soundPool to soundPool.load(applicationContext, R.raw.knock, 1)
     }
 
     override fun alert(alert: RecitationAlert) {
         when (alert) {
             RecitationAlert.VIBRATION -> vibrate()
-            RecitationAlert.KNOCK -> knock.let { (soundPool, soundId) -> soundPool.playOnce(soundId) }
+            RecitationAlert.KNOCK -> knock.let { (soundPool, soundId) -> if (isKnockLoaded) soundPool.playOnce(soundId) }
             RecitationAlert.NONE -> Unit
         }
     }

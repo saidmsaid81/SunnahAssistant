@@ -101,15 +101,12 @@ class FindAyahViewModel(
             state.copy(downloadState = downloadState, engineState = engineState, isSoundSaved = isSavingSound)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, FindAyahUiState())
 
-    val isShown: StateFlow<Boolean> = switches.isShown.stateIn(viewModelScope, SharingStarted.Eagerly, true)
-
     private val messageChannel = Channel<RecitationMessage>(Channel.BUFFERED)
     val messages: Flow<RecitationMessage> = messageChannel.receiveAsFlow()
 
     private var searchJob: Job? = null
     private var clipJob: Job? = null
     private var isVisible = true
-    private var keepsEngine = false
 
     init {
         viewModelScope.launch { switches.refresh() }
@@ -121,9 +118,7 @@ class FindAyahViewModel(
 
     private val isPreparing: Boolean get() = state.value.sheet == FindAyahSheet.PREPARING
 
-    /** When [keepsEngine], something else on the screen needs the engine too. */
-    fun open(keepsEngine: Boolean) {
-        this.keepsEngine = keepsEngine
+    fun open() {
         viewModelScope.launch {
             when {
                 !switches.availability.first().isOn -> messageChannel.trySend(RecitationMessage.FIND_AYAH_IS_OFF)
@@ -138,16 +133,16 @@ class FindAyahViewModel(
     override fun prepare() {
         if (engine.state.value == EngineState.Ready) {
             // Otherwise it could be unloaded, because it was not needed for a moment.
-            engine.prepare()
+            engine.prepare(this)
             listen()
             return
         }
         showSheet(FindAyahSheet.PREPARING)
-        viewModelScope.launch { if (download.isDone()) engine.prepare() else download.start() }
+        viewModelScope.launch { if (download.isDone()) engine.prepare(this@FindAyahViewModel) else download.start() }
     }
 
     private fun onDownloadChange(downloadState: RecitationDownloadState) = when (downloadState) {
-        RecitationDownloadState.Done -> engine.prepare()
+        RecitationDownloadState.Done -> engine.prepare(this)
         // Cancelled in the notification.
         RecitationDownloadState.NotStarted -> closeSheet()
         else -> Unit
@@ -271,8 +266,8 @@ class FindAyahViewModel(
         searchJob?.cancel()
         stopAudio()
         state.update { it.copy(sheet = null) }
-        if (!keepsEngine) engine.release()
+        engine.release(this)
     }
 
-    override fun onCleared() = engine.release()
+    override fun onCleared() = engine.release(this)
 }

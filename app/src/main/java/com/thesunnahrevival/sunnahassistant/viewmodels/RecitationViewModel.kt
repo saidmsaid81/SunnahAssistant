@@ -146,8 +146,6 @@ class RecitationViewModel(
     val uiState: StateFlow<RecitationUiState> = combine(state, progress, download.state, engine.state, debugTools.state, ::createUiState)
         .stateIn(viewModelScope, SharingStarted.Eagerly, RecitationUiState())
 
-    val isShown: StateFlow<Boolean> = switches.isShown.stateIn(viewModelScope, SharingStarted.Eagerly, true)
-
     private val messageChannel = Channel<RecitationMessage>(Channel.BUFFERED)
     val messages: Flow<RecitationMessage> = messageChannel.receiveAsFlow()
 
@@ -228,7 +226,7 @@ class RecitationViewModel(
             val selection = ListeningSelection.Pages(page, page)
             val plan = audioRepository.getPlan(selection) ?: return@launch
             state.update { it.copy(selection = selection, plan = plan) }
-            if (isDownloaded) engine.prepare()
+            if (isDownloaded) engine.prepare(this@RecitationViewModel)
             if (isDownloading) download.start()
             showSheet(
                 when {
@@ -285,7 +283,7 @@ class RecitationViewModel(
 
     override fun prepare() {
         showSheet(RecitationSheet.PREPARING)
-        viewModelScope.launch { if (download.isDone()) engine.prepare() else download.start() }
+        viewModelScope.launch { if (download.isDone()) engine.prepare(this@RecitationViewModel) else download.start() }
     }
 
     override fun cancelDownload() {
@@ -296,7 +294,7 @@ class RecitationViewModel(
     private fun onDownloadChange(downloadState: RecitationDownloadState) {
         if (state.value.sheet != RecitationSheet.PREPARING) return
         when (downloadState) {
-            RecitationDownloadState.Done -> engine.prepare()
+            RecitationDownloadState.Done -> engine.prepare(this)
             // Cancelled in the notification.
             RecitationDownloadState.NotStarted -> closeSheet()
             else -> Unit
@@ -805,7 +803,7 @@ class RecitationViewModel(
 
     override fun onCleared() {
         state.value.recitation?.cancel()
-        engine.release()
+        engine.release(this)
     }
 
     private companion object {

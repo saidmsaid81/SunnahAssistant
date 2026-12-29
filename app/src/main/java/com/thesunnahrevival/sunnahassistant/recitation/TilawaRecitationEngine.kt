@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -57,11 +58,11 @@ class TilawaRecitationEngine(
     private var letters: QuranLetters? = null
     private var preparing: Job? = null
 
-    /** False when the reader was closed. Then nothing stays in memory. */
-    private var isNeeded = false
+    /** Who needs it. Without them, nothing stays in memory. */
+    private val users = MutableStateFlow(emptySet<Any>())
 
-    override fun prepare() {
-        isNeeded = true
+    override fun prepare(user: Any) {
+        users.update { it + user }
         if (preparing?.isActive == true || _state.value == EngineState.Ready) return
         _state.value = EngineState.Loading
         preparing = scope.launch { mutex.withLock { load() } }
@@ -71,13 +72,7 @@ class TilawaRecitationEngine(
         try {
             if (tilawa == null) tilawa = Tilawa.create(applicationContext, options)
             if (letters == null) letters = withContext(ioDispatcher) { readLetters() }
-            if (isNeeded) {
-                _state.value = EngineState.Ready
-            } else {
-                dispose()
-                // The reader was opened again in the meantime.
-                if (isNeeded) load()
-            }
+            _state.value = EngineState.Ready
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
@@ -127,13 +122,14 @@ class TilawaRecitationEngine(
     private fun readLetters() =
         QuranLetters(applicationContext.assets.open(LETTERS_ASSET).use { it.readBytes() }.decodeToString())
 
-    override fun release() {
-        isNeeded = false
-        if (_state.value != EngineState.Ready) return
+    override fun release(user: Any) {
+        users.update { it - user }
         scope.launch {
             mutex.withLock {
-                // It may have been opened again in the meantime.
-                if (!isNeeded && _state.value == EngineState.Ready) dispose()
+                if (users.value.isNotEmpty() || tilawa == null) return@withLock
+                dispose()
+                // Someone needed it again in the meantime.
+                if (users.value.isNotEmpty()) load()
             }
         }
     }

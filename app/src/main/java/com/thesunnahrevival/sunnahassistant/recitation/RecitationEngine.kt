@@ -8,8 +8,11 @@ interface RecitationEngine {
 
     val state: StateFlow<EngineState>
 
-    /** Loads it. All files of [RecitationDownload] must be on the phone. */
-    fun prepare()
+    /**
+     * Loads it, and keeps it in memory until each [user] has released it. All files of [RecitationDownload] must
+     * be on the phone.
+     */
+    fun prepare(user: Any)
 
     /**
      * Only when [state] is [EngineState.Ready]. It also notices when something else than [passage] is
@@ -21,8 +24,8 @@ interface RecitationEngine {
     /** The same for finding out where in the Quran someone recites. It has no [EngineEvent.Doubt]. */
     suspend fun startSearch(): EngineSession
 
-    /** Frees the memory. */
-    fun release()
+    /** Frees the memory, unless someone else still needs it. */
+    fun release(user: Any)
 }
 
 sealed interface EngineState {

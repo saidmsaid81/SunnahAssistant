@@ -73,14 +73,15 @@ class RecitationLogs(
             }
         )
         log.add(title)
-        logs += log
+        synchronized(logs) { logs += log }
         return log
     }
 
     /** Where the user themselves said something instead of the words from [first] to [last]. */
-    fun findSound(first: QuranWord, last: QuranWord): SoundPart? = logs.asReversed().firstNotNullOfOrNull { log ->
-        log.findSound(first, last)?.let { SoundPart(log.name, it) }
-    }
+    fun findSound(first: QuranWord, last: QuranWord): SoundPart? =
+        synchronized(logs) { logs.toList() }.asReversed().firstNotNullOfOrNull { log ->
+            log.findSound(first, last)?.let { SoundPart(log.name, it) }
+        }
 
     fun setSoundSaving(isOn: Boolean) {
         scope.launch { flagRepository.setFlag(SAVES_SOUND_FLAG, if (isOn) 1 else 0) }
@@ -125,7 +126,10 @@ class RecitationLogs(
     }
 }
 
-/** The log of one recitation. Each line starts with the time since the start, and how much sound went in. */
+/**
+ * The log of one recitation. Each line starts with the time since the start, and how much sound went in. The engine
+ * writes it, while the user can already ask for a sound.
+ */
 class RecitationLog(
     val name: String,
     private val writeLine: (String) -> Unit,
@@ -139,12 +143,14 @@ class RecitationLog(
     private var sampleCount = 0L
     private var loudest = 0f
 
+    @Synchronized
     fun add(text: String) {
         val soundMs = sampleCount * 1000 / Microphone.SAMPLE_RATE
         writeLine("${startedAt.elapsedNow().inWholeMilliseconds} ms, sound $soundMs ms: $text")
     }
 
     /** The engine has just heard [word]. */
+    @Synchronized
     fun hear(word: QuranWord) {
         if (heardWords.lastOrNull()?.word != word) heardWords += HeardWord(word, sampleCount)
     }
@@ -153,6 +159,7 @@ class RecitationLog(
      * Where the user recited [first] to [last] for the last time, or went on after leaving them out. The engine
      * says about when it heard each word, so a bit more is added on both sides.
      */
+    @Synchronized
     fun findSound(first: QuranWord, last: QuranWord): LongRange? {
         val index = heardWords.indices.lastOrNull { index ->
             heardWords[index].word.surahId == first.surahId && heardWords[index].word >= first &&
@@ -166,6 +173,7 @@ class RecitationLog(
     }
 
     /** Also writes how loud it was, once a second. */
+    @Synchronized
     fun addSound(samples: FloatArray) {
         writeSound(samples)
         val secondsBefore = sampleCount / Microphone.SAMPLE_RATE

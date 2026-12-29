@@ -211,7 +211,6 @@ private fun recitationModule(applicationContext: Context) = module {
     single {
         RecitationSwitches(
             flagRepository = get(),
-            download = get(),
             // Debug builds read it each time, to try the switches.
             interval = if (BuildConfig.DEBUG) Duration.ZERO else 1.days,
             loadFile = { okHttpClient.loadText(RecitationSwitches.URL, get()) }
