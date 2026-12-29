@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -17,8 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
@@ -31,10 +29,10 @@ import com.thesunnahrevival.sunnahassistant.utilities.cancelNotificationIfComple
 import com.thesunnahrevival.sunnahassistant.utilities.formatDate
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.isReminderDisabled
+import com.thesunnahrevival.sunnahassistant.utilities.today
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.views.dialogs.DeleteToDoDialog
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
@@ -137,8 +135,7 @@ fun ToDoListHost(
         onNudgeClick = onNudgeClick,
         onNudgeDismiss = onNudgeDismiss,
         onToDoClick = ::openToDoDetails,
-        // Not ::setComplete, which can keep an old selectedDate. References to a local function are always equal.
-        onToDoToggleComplete = { toDo, isComplete -> setComplete(toDo, isComplete) },
+        onToDoToggleComplete = ::setComplete,
         onToDoSwipeComplete = { toDo -> setComplete(toDo, !toDo.isComplete(selectedDate)) },
         onToDoSwipeDelete = ::delete,
         onToDoReadClick = { toDo -> HabitReading.of(toDo.id)?.let(onRead) },
@@ -169,20 +166,12 @@ fun ToDoListHost(
     }
 }
 
-/** The current time, which changes at the start of every minute while the screen is in use. */
+/** Stays the same while the screen is open, and is looked up again when the user comes back to it. */
 @Composable
-fun rememberCurrentTimeMillis(): Long {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var currentTimeMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                currentTimeMillis = System.currentTimeMillis()
-                delay(60_050L - currentTimeMillis % 60_000L)
-            }
-        }
-    }
-    return currentTimeMillis
+fun rememberToday(): LocalDate {
+    var date by remember { mutableStateOf(today()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { date = today() }
+    return date
 }
 
 @Composable

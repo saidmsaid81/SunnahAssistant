@@ -42,7 +42,6 @@ fun TodayRoute(
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val nudge by viewModel.nudge.collectAsState()
-    val currentTimeMillis = rememberCurrentTimeMillis()
     val firstRunGuide by viewModel.firstRunGuideState.collectAsStateWithLifecycle()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -65,9 +64,7 @@ fun TodayRoute(
     }
 
     val includeHijriDate = settings?.isDisplayHijriDate ?: true
-    val today = remember(currentTimeMillis) { today() }
-    // Also when the app stays open past midnight.
-    LaunchedEffect(toDoListViewModel, today) { toDoListViewModel.showDate(today) }
+    val today = rememberToday()
     val dateText = remember(includeHijriDate, today) {
         generateDateText(includeHijriDate = includeHijriDate)
     }
