@@ -58,9 +58,9 @@ internal fun RecitedWordsCanvas(
     }
 }
 
-/** Colors the ayah that is played, like a word that is recited. */
+/** Colors an ayah that is played, selected or found, like a word that is recited. */
 @Composable
-internal fun PlayingAyahCanvas(
+internal fun HighlightedAyahCanvas(
     words: List<PageWord>,
     pageImage: QuranPageImage,
     transform: QuranImageTransform,

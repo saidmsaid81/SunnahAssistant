@@ -187,15 +187,11 @@ fun QuranReaderScreen(
                     val pageNumber = pageIndex + 1
                     val pageReloadRevision = uiState.pageReloadRevisions[pageNumber] ?: 0
                     val isSelectedPage = pageNumber == uiState.currentPage
-                    val selectedHighlights = if (uiState.selectedAyahPage == pageNumber) {
-                        uiState.selectedAyahHighlights
-                    } else {
-                        emptyList()
-                    }
-                    val playingWords = if (uiState.playingAyahPage == pageNumber) {
-                        uiState.playingAyahWords
-                    } else {
-                        emptyList()
+                    // The ayah that the user has selected goes before the one that is played.
+                    val highlightedWords = when (pageNumber) {
+                        uiState.selectedAyahPage -> uiState.selectedAyahWords
+                        uiState.playingAyahPage -> uiState.playingAyahWords
+                        else -> emptyList()
                     }
                     val coachHighlights = if (uiState.coachHighlightPage == pageNumber) {
                         uiState.coachHighlights
@@ -213,8 +209,7 @@ fun QuranReaderScreen(
                         profileRevision = uiState.profileRevision,
                         nextActionRevision = uiState.nextActionRevision,
                         pageReloadRevision = pageReloadRevision,
-                        selectedHighlights = selectedHighlights,
-                        playingWords = playingWords,
+                        highlightedWords = highlightedWords,
                         recitedPages = recitedPages,
                         coachHighlights = coachHighlights,
                         isCurrentPage = isSelectedPage,
@@ -315,8 +310,7 @@ private fun QuranPageItem(
     profileRevision: Int,
     nextActionRevision: Int,
     pageReloadRevision: Int,
-    selectedHighlights: List<HighlightBox>,
-    playingWords: List<PageWord>,
+    highlightedWords: List<PageWord>,
     recitedPages: RecitedPages?,
     coachHighlights: List<HighlightBox>,
     isCurrentPage: Boolean,
@@ -382,8 +376,7 @@ private fun QuranPageItem(
             hasTimedOut = hasTimedOut,
             isDarkMode = isDarkMode,
             appLayoutDirection = appLayoutDirection,
-            selectedHighlights = selectedHighlights,
-            playingWords = playingWords,
+            highlightedWords = highlightedWords,
             recitedPages = recitedPages,
             coachHighlights = coachHighlights,
             isCurrentPage = isCurrentPage,
@@ -407,8 +400,7 @@ private fun QuranPageItem(
             isDarkMode = isDarkMode,
             topInsetDp = topInsetDp,
             appLayoutDirection = appLayoutDirection,
-            selectedHighlights = selectedHighlights,
-            playingWords = playingWords,
+            highlightedWords = highlightedWords,
             recitedPages = recitedPages,
             coachHighlights = coachHighlights,
             isCurrentPage = isCurrentPage,
@@ -435,8 +427,7 @@ private fun PortraitQuranPageLayout(
     isDarkMode: Boolean,
     topInsetDp: Dp,
     appLayoutDirection: LayoutDirection,
-    selectedHighlights: List<HighlightBox>,
-    playingWords: List<PageWord>,
+    highlightedWords: List<PageWord>,
     recitedPages: RecitedPages?,
     coachHighlights: List<HighlightBox>,
     isCurrentPage: Boolean,
@@ -483,8 +474,7 @@ private fun PortraitQuranPageLayout(
             hasTimedOut = hasTimedOut,
             isDarkMode = isDarkMode,
             appLayoutDirection = appLayoutDirection,
-            selectedHighlights = selectedHighlights,
-            playingWords = playingWords,
+            highlightedWords = highlightedWords,
             recitedPages = recitedPages,
             coachHighlights = coachHighlights,
             isCurrentPage = isCurrentPage,
@@ -554,8 +544,7 @@ private fun LandscapeQuranPageLayout(
     hasTimedOut: Boolean,
     isDarkMode: Boolean,
     appLayoutDirection: LayoutDirection,
-    selectedHighlights: List<HighlightBox>,
-    playingWords: List<PageWord>,
+    highlightedWords: List<PageWord>,
     recitedPages: RecitedPages?,
     coachHighlights: List<HighlightBox>,
     isCurrentPage: Boolean,
@@ -595,8 +584,7 @@ private fun LandscapeQuranPageLayout(
                 hasTimedOut = hasTimedOut,
                 isDarkMode = isDarkMode,
                 appLayoutDirection = appLayoutDirection,
-                selectedHighlights = selectedHighlights,
-                playingWords = playingWords,
+                highlightedWords = highlightedWords,
                 recitedPages = recitedPages,
                 coachHighlights = coachHighlights,
                 isCurrentPage = isCurrentPage,
@@ -645,8 +633,7 @@ private fun MushafImageSurface(
     hasTimedOut: Boolean,
     isDarkMode: Boolean,
     appLayoutDirection: LayoutDirection,
-    selectedHighlights: List<HighlightBox>,
-    playingWords: List<PageWord>,
+    highlightedWords: List<PageWord>,
     recitedPages: RecitedPages?,
     coachHighlights: List<HighlightBox>,
     isCurrentPage: Boolean,
@@ -737,8 +724,8 @@ private fun MushafImageSurface(
                 colorFilter = if (isDarkMode) DarkModeMushafColorFilter else null,
                 modifier = Modifier.fillMaxSize()
             )
-            if (playingWords.isNotEmpty() && transform != null) {
-                PlayingAyahCanvas(playingWords, pageImage, transform, Modifier.fillMaxSize())
+            if (highlightedWords.isNotEmpty() && transform != null) {
+                HighlightedAyahCanvas(highlightedWords, pageImage, transform, Modifier.fillMaxSize())
             }
             if (recitedPages != null && transform != null) {
                 RecitedWordsCanvas(pageNumber, recitedPages, pageImage, transform, Modifier.fillMaxSize())
@@ -780,10 +767,8 @@ private fun MushafImageSurface(
             }
         }
 
-        QuranHighlightCanvas(
+        QuranCoachHighlightCanvas(
             transform = transform,
-            selectedHighlights = selectedHighlights,
-            selectedHighlightColor = extendedColors.quranAyahHighlight,
             coachHighlights = coachHighlights,
             modifier = Modifier.fillMaxSize()
         )

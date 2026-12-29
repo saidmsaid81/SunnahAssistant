@@ -126,7 +126,7 @@ data class QuranReaderUiState(
     val currentPageNextAction: QuranNextAction? = null,
     val activeTutorialStep: QuranTutorialStep = QuranTutorialStep.NONE,
     val selectedAyahPage: Int? = null,
-    val selectedAyahHighlights: List<HighlightBox> = emptyList(),
+    val selectedAyahWords: List<PageWord> = emptyList(),
     /** Null when the user is not listening. */
     val playingAyahPage: Int? = null,
     val playingAyahWords: List<PageWord> = emptyList(),

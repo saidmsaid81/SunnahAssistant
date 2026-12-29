@@ -131,16 +131,12 @@ internal fun computeCoachUnionRect(rects: List<Rect>): Rect? {
 }
 
 @Composable
-internal fun QuranHighlightCanvas(
+internal fun QuranCoachHighlightCanvas(
     transform: QuranImageTransform?,
-    selectedHighlights: List<HighlightBox>,
-    selectedHighlightColor: Color,
     coachHighlights: List<HighlightBox>,
     modifier: Modifier = Modifier
 ) {
-    if (transform == null || (selectedHighlights.isEmpty() && coachHighlights.isEmpty())) {
-        return
-    }
+    if (transform == null || coachHighlights.isEmpty()) return
 
     val extendedColors = MaterialTheme.extendedColors
     val density = LocalDensity.current
@@ -156,40 +152,6 @@ internal fun QuranHighlightCanvas(
             horizontalPadPx = coachHorizontalPadPx,
             verticalPadPx = coachVerticalPadPx
         )
-    }
-
-    val connectedSelectedRects = remember(selectedHighlights, transform) {
-        if (selectedHighlights.isEmpty()) {
-            emptyList()
-        } else {
-            val lefts = FloatArray(selectedHighlights.size)
-            val tops = FloatArray(selectedHighlights.size)
-            val rights = FloatArray(selectedHighlights.size)
-            val bottoms = FloatArray(selectedHighlights.size)
-
-            selectedHighlights.forEachIndexed { index, box ->
-                val scaled = transform.imageToViewRect(box)
-                lefts[index] = scaled.left
-                tops[index] = scaled.top
-                rights[index] = scaled.right
-                bottoms[index] = scaled.bottom
-
-                if (index > 0) {
-                    val midY = (bottoms[index - 1] + tops[index]) / 2f
-                    bottoms[index - 1] = midY
-                    tops[index] = midY
-                }
-            }
-
-            List(selectedHighlights.size) { index ->
-                Rect(
-                    left = lefts[index],
-                    top = tops[index],
-                    right = rights[index],
-                    bottom = bottoms[index]
-                )
-            }
-        }
     }
 
     val breathProgressState = if (coachRects.isNotEmpty()) {
@@ -243,17 +205,6 @@ internal fun QuranHighlightCanvas(
                     style = stroke
                 )
             }
-        }
-
-        connectedSelectedRects.forEach { rect ->
-            drawRect(
-                color = selectedHighlightColor,
-                topLeft = Offset(rect.left, rect.top),
-                size = Size(
-                    width = (rect.right - rect.left).coerceAtLeast(0f),
-                    height = (rect.bottom - rect.top).coerceAtLeast(0f)
-                )
-            )
         }
     }
 }
