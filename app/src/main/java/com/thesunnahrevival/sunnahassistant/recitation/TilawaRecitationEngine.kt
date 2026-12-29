@@ -321,6 +321,8 @@ private class TilawaEngineSession(
         OTHER_LETTER -> sound is SoundDifference.Letter
         SHORT_VOWEL -> sound is SoundDifference.Haraka
         LONG_VOWEL -> sound is SoundDifference.VowelLength || sound is SoundDifference.Letter
+        // Tilawa also expects the shadda of idgham, and does not say which one it did not hear.
+        MISSING_SHADDA -> !letters.isJoinedToPrevious(location.toWord())
         else -> true
     }
 

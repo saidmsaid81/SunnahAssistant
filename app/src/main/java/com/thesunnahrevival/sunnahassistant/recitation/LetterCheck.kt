@@ -10,6 +10,9 @@ private val SIMILAR_LETTERS = listOf(
 
 internal fun soundsLike(first: Char, second: Char): Boolean = SIMILAR_LETTERS.any { first in it && second in it }
 
+/** After the first letter of a word that is only doubled because it joins the word before, as in "من يعمل". */
+private const val JOINED = 'ّ'
+
 /** The letters of each word, as they are pronounced. Each line of [text] is an ayah, such as "112:1 قل هو له ءحد". */
 class QuranLetters(text: String) {
 
@@ -17,7 +20,12 @@ class QuranLetters(text: String) {
         .filter { it.isNotEmpty() }
         .associate { it.substringBefore(' ') to it.substringAfter(' ') }
 
-    fun getLetters(word: QuranWord): String =
+    fun getLetters(word: QuranWord): String = getMarkedLetters(word).filter { it != JOINED }
+
+    /** The mushaf does not write this shadda. It belongs to tajweed. */
+    fun isJoinedToPrevious(word: QuranWord): Boolean = JOINED in getMarkedLetters(word)
+
+    private fun getMarkedLetters(word: QuranWord): String =
         lines["${word.surahId}:${word.ayahNumber}"]?.split(' ')?.getOrNull(word.number - 1).orEmpty()
 
     /** The word before in the same ayah. In the first one, the last word of the ayah before. */
