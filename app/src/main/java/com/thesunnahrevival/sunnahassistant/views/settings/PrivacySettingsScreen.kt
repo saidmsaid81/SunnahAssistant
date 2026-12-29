@@ -1,8 +1,11 @@
 package com.thesunnahrevival.sunnahassistant.views.settings
 
+import androidx.annotation.ArrayRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -15,12 +18,16 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
@@ -59,14 +66,7 @@ fun PrivacySettingsScreen(
                 onCheckedChange = onShareUsageDataChange
             )
 
-            UsageDataList(
-                title = stringResource(R.string.usage_data_collected),
-                lines = stringArrayResource(R.array.usage_data_collected_details)
-            )
-            UsageDataList(
-                title = stringResource(R.string.usage_data_never_collected),
-                lines = stringArrayResource(R.array.usage_data_never_collected_details)
-            )
+            UsageDataDetails()
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -95,24 +95,50 @@ fun PrivacySettingsScreen(
 }
 
 @Composable
-private fun UsageDataList(title: String, lines: Array<String>) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.padding(vertical = 8.dp)
-    ) {
-        Text(
-            text = title,
-            color = MaterialTheme.extendedColors.textPrimary,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-        lines.forEach { line ->
-            Text(
-                text = "• $line",
-                color = MaterialTheme.extendedColors.textSecondary,
-                fontSize = 13.5.sp,
-                lineHeight = 19.sp
-            )
+private fun UsageDataDetails() {
+    UsageDataTitle(stringResource(R.string.usage_data_phones_not_people), fontSize = 16.sp)
+    UsageDataText(stringResource(R.string.usage_data_phones_not_people_details))
+    UsageDataList(R.string.usage_data_used_today, R.array.usage_data_used_today_details)
+    UsageDataList(R.string.usage_data_settings, R.array.usage_data_settings_details)
+    UsageDataList(R.string.usage_data_added_by_google, R.array.usage_data_added_by_google_details)
+    Spacer(modifier = Modifier.height(4.dp))
+    UsageDataText(stringResource(R.string.usage_data_random_number))
+    Spacer(modifier = Modifier.height(8.dp))
+    UsageDataList(R.string.usage_data_never_included, R.array.usage_data_never_included_details)
+}
+
+@Composable
+private fun UsageDataList(@StringRes title: Int, @ArrayRes lines: Int) {
+    UsageDataTitle(stringResource(title), fontSize = 14.sp)
+    stringArrayResource(lines).forEach { line ->
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(bottom = 4.dp)
+        ) {
+            UsageDataText("•")
+            UsageDataText(line)
         }
     }
+}
+
+@Composable
+private fun UsageDataTitle(text: String, fontSize: TextUnit) {
+    Text(
+        text = text,
+        color = MaterialTheme.extendedColors.textPrimary,
+        fontSize = fontSize,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+    )
+}
+
+/** The [html] marks what is bold. */
+@Composable
+private fun UsageDataText(html: String) {
+    Text(
+        text = remember(html) { AnnotatedString.fromHtml(html) },
+        color = MaterialTheme.extendedColors.textSecondary,
+        fontSize = 13.5.sp,
+        lineHeight = 19.sp
+    )
 }

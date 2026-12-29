@@ -3,7 +3,6 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thesunnahrevival.sunnahassistant.analytics.AppFeature
-import com.thesunnahrevival.sunnahassistant.analytics.Reader
 import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.analytics.UsageEvent
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AdhkaarItem
@@ -57,11 +56,11 @@ class AdhkaarViewModel(
     }
 
     fun onNextActionsShown(actions: List<NextAction>) = actions.forEach {
-        usageAnalytics.count(UsageEvent.nextAction(Reader.ADHKAAR, it.actionType, isTapped = false))
+        usageAnalytics.count(UsageEvent.nextAction(it.actionType, isTapped = false))
     }
 
     fun onNextActionTapped(action: NextAction) =
-        usageAnalytics.count(UsageEvent.nextAction(Reader.ADHKAAR, action.actionType, isTapped = true))
+        usageAnalytics.count(UsageEvent.nextAction(action.actionType, isTapped = true))
 
     /** What comes next depends on the time, and on what is already done. */
     fun refreshNextActions() = nextActionsRevision.update { it + 1 }

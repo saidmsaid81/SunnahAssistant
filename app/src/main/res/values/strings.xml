@@ -315,7 +315,7 @@
     <string name="delete_only_this_date">Delete only this date (%s)</string>
     <string name="delete_future_repetitions">Delete all future repetitions (after %s)</string>
     <string name="delete_repetitive_to_do">Delete Repetitive To-Do</string>
-    <string name="share_anonymous_usage_data"><![CDATA[<b>Share anonymous usage data</b><br/><small>The data will help us make the app better</small><br />]]></string>
+    <string name="share_anonymous_usage_data"><![CDATA[<b>Share anonymous usage data</b><br/><small>Helps us see what is useful in the app and what to improve.</small><br />]]></string>
     <string name="no_prayer_times_added">No prayer times added</string>
     <string name="launching_share_menu_please_wait">Launching share menu please wait…</string>
     <string name="notification_successfully_snoozed">Notification successfully snoozed</string>
@@ -1080,18 +1080,37 @@
     <string name="recite_debug_replay_hifdh" translatable="false">Replay in Test my hifdh</string>
     <string name="recite_debug_replay_hifdh_details" translatable="false">With the words hidden.</string>
     <string name="recite_debug_sound_saved" translatable="false">Debug: the sound is saved on this phone</string>
-    <string name="usage_data_collected">What we collect while this is on</string>
-    <string-array name="usage_data_collected_details">
-        <item>Which screens you open and which features you use. Each feature is counted at most once a day.</item>
-        <item>Whether you use reminders and suggestions, such as opening or snoozing them.</item>
-        <item>Your app language and theme, and whether prayer alerts and widgets are on.</item>
-        <item>What Google Analytics adds by itself, such as the phone model, the app version and an approximate location from the internet connection.</item>
+    <string name="usage_data_phones_not_people">We count phones, not people</string>
+    <string name="usage_data_phones_not_people_details"><![CDATA[The app has no accounts, so we don\'t know who you are. This is what we see, with <b>example numbers</b>:]]></string>
+    <string name="usage_data_used_today">Used today</string>
+    <string-array name="usage_data_used_today_details">
+        <item><![CDATA[<b>120</b> phones used Listen]]></item>
+        <item><![CDATA[<b>90</b> phones opened Calendar, for 2 minutes on average]]></item>
+        <item><![CDATA[<b>30</b> phones snoozed a Sunnah habit reminder]]></item>
+        <item><![CDATA[<b>15</b> phones tapped a suggestion, on Today or after reading]]></item>
     </string-array>
-    <string name="usage_data_never_collected">What we never collect</string>
-    <string-array name="usage_data_never_collected_details">
-        <item>Your to-dos and categories.</item>
-        <item>The city that you set for prayer times.</item>
-        <item>Which surah, ayah, adhkaar or hadith you read or listen to, and anything that you recite.</item>
-        <item>Which prayers you mark as complete.</item>
+    <string name="usage_data_settings">Settings</string>
+    <string-array name="usage_data_settings_details">
+        <item><![CDATA[<b>80</b> phones use the app in Arabic]]></item>
+        <item><![CDATA[<b>70</b> phones use the dark theme]]></item>
+        <item><![CDATA[<b>65</b> phones have prayer alerts on]]></item>
+        <item><![CDATA[<b>45</b> phones have a widget]]></item>
     </string-array>
+    <string name="usage_data_added_by_google">Added by Google Analytics</string>
+    <string-array name="usage_data_added_by_google_details">
+        <item><![CDATA[<b>25</b> phones are a Galaxy A54]]></item>
+        <item><![CDATA[<b>50</b> phones have Android 16]]></item>
+        <item><![CDATA[<b>100</b> phones are set to English]]></item>
+        <item><![CDATA[<b>60</b> phones have the latest version of the app]]></item>
+        <item><![CDATA[<b>10</b> phones installed the app today]]></item>
+        <item><![CDATA[<b>40</b> phones are in or near Cairo, guessed from the internet connection, not GPS]]></item>
+    </string-array>
+    <string name="usage_data_never_included">Never part of this data</string>
+    <string-array name="usage_data_never_included_details">
+        <item>To-dos and categories</item>
+        <item>The city set for prayer times</item>
+        <item>Which surah, ayah, adhkaar or hadith is read, listened to or recited</item>
+        <item>Which prayers are completed</item>
+    </string-array>
+    <string name="usage_data_random_number">Each phone gets a random number, so that it isn\'t counted twice. Turning this off replaces the number.</string>
 </resources>

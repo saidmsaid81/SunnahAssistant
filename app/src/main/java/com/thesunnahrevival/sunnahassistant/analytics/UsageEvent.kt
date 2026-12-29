@@ -40,9 +40,10 @@ data class UsageEvent(val name: String, val details: Map<String, String>) {
             )
         )
 
-        fun nextAction(reader: Reader, action: ActionType, isTapped: Boolean) = UsageEvent(
+        /** Does not say if it was after the Quran or adhkaar, because it follows only a few readings. */
+        fun nextAction(action: ActionType, isTapped: Boolean) = UsageEvent(
             if (isTapped) "next_action_tapped" else "next_action_shown",
-            mapOf("reader" to reader.key, "next_action" to action.key)
+            mapOf("next_action" to action.key)
         )
     }
 }
@@ -73,8 +74,6 @@ enum class AppFeature(val key: String) {
 enum class ReminderAction(val key: String) {
     OPENED("opened"), COMPLETED("completed"), SNOOZED("snoozed")
 }
-
-enum class Reader(val key: String) { QURAN("quran"), ADHKAAR("adhkaar") }
 
 private enum class ReminderType(val key: String) {
     PRAYER("prayer"), HABIT("habit"), OWN_TO_DO("own_to_do");

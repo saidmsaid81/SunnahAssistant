@@ -6,7 +6,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.thesunnahrevival.sunnahassistant.analytics.Reader
 import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.analytics.UsageEvent
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository
@@ -84,8 +83,8 @@ class ResourcesNextActionViewModel(
     }
 
     fun onActionShown(action: NextAction) =
-        usageAnalytics.count(UsageEvent.nextAction(Reader.QURAN, action.actionType, isTapped = false))
+        usageAnalytics.count(UsageEvent.nextAction(action.actionType, isTapped = false))
 
     fun onActionTapped(action: NextAction) =
-        usageAnalytics.count(UsageEvent.nextAction(Reader.QURAN, action.actionType, isTapped = true))
+        usageAnalytics.count(UsageEvent.nextAction(action.actionType, isTapped = true))
 }
