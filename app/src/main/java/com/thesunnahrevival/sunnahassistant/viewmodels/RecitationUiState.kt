@@ -11,6 +11,7 @@ import com.thesunnahrevival.sunnahassistant.recitation.PageWord
 import com.thesunnahrevival.sunnahassistant.recitation.QuranPageWords
 import com.thesunnahrevival.sunnahassistant.recitation.QuranWord
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlert
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationChecks
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownloadState
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationMode
 import com.thesunnahrevival.sunnahassistant.recitation.SoundDifference
@@ -30,6 +31,9 @@ enum class RecitationSheet {
     /** All options, while the user recites. */
     OPTIONS,
 
+    /** Before the first check that can be wrong is turned on. */
+    AGREEMENT,
+
     /** One word to check. */
     WORD,
 
@@ -43,8 +47,7 @@ data class RecitationOptions(
     val pointsOutWords: Boolean = true,
     val alert: RecitationAlert = RecitationAlert.VIBRATION,
     val hasSimilarLetters: Boolean = false,
-    val hasHarakat: Boolean = false,
-    val hasShadda: Boolean = false
+    val hasHarakat: Boolean = false
 )
 
 enum class RecitationStatus {
@@ -162,6 +165,9 @@ data class RecitationUiState(
     /** Android does not ask for the microphone again. */
     val isMicrophoneBlocked: Boolean = false,
     val options: RecitationOptions = RecitationOptions(),
+    val availableChecks: RecitationChecks = RecitationChecks(),
+    /** What the user had turned on, and is no longer available. */
+    val removedChecks: RecitationChecks = RecitationChecks(),
     val surahs: List<Surah> = emptyList(),
     /** What is recited in [RecitationMode.HIFDH]. */
     val selection: ListeningSelection? = null,
@@ -191,4 +197,4 @@ data class RecitationUiState(
     val soundSaving: SoundSaving? = null
 )
 
-enum class RecitationMessage { AUDIO_FAILED, RECITATION_FAILED }
+enum class RecitationMessage { AUDIO_FAILED, RECITATION_FAILED, RECITE_IS_OFF, FIND_AYAH_IS_OFF }

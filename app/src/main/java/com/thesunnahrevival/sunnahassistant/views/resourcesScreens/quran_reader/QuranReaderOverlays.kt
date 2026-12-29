@@ -680,7 +680,8 @@ internal fun QuranReaderDock(
     onBackClick: () -> Unit,
     onTranslationsClick: () -> Unit,
     onListenClick: () -> Unit,
-    onReciteClick: () -> Unit,
+    /** Null when it is not available. */
+    onReciteClick: (() -> Unit)?,
     onBookmarkClick: () -> Unit,
     onSurahsClick: () -> Unit,
     onNextActionClick: (NextAction) -> Unit,
@@ -777,16 +778,18 @@ internal fun QuranReaderDock(
                 }
 
                 Row(modifier = sideModifier, horizontalArrangement = Arrangement.SpaceEvenly) {
-                    IconButton(
-                        onClick = onReciteClick,
-                        modifier = buttonModifier
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Mic,
-                            contentDescription = stringResource(R.string.recite),
-                            tint = extendedColors.textPrimary,
-                            modifier = Modifier.size(24.dp)
-                        )
+                    if (onReciteClick != null) {
+                        IconButton(
+                            onClick = onReciteClick,
+                            modifier = buttonModifier
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Mic,
+                                contentDescription = stringResource(R.string.recite),
+                                tint = extendedColors.textPrimary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
                     }
 
                     IconButton(

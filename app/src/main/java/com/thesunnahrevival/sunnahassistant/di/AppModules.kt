@@ -49,6 +49,7 @@ import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlerter
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownload
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationEngine
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationLogs
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationSwitches
 import com.thesunnahrevival.sunnahassistant.recitation.TilawaDownload
 import com.thesunnahrevival.sunnahassistant.recitation.TilawaRecitationEngine
 import com.thesunnahrevival.sunnahassistant.utilities.AdhkaarLanguageProvider
@@ -59,6 +60,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.NetworkManager
 import com.thesunnahrevival.sunnahassistant.utilities.ReminderScheduler
 import com.thesunnahrevival.sunnahassistant.utilities.getAppLanguages
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
+import com.thesunnahrevival.sunnahassistant.utilities.loadText
 import com.thesunnahrevival.sunnahassistant.utilities.okHttpClient
 import com.thesunnahrevival.sunnahassistant.utilities.retrofit
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarBookmarksViewModel
@@ -203,6 +205,9 @@ private fun recitationModule(applicationContext: Context) = module {
             scope = get(APPLICATION_SCOPE),
             ioDispatcher = get()
         )
+    }
+    single {
+        RecitationSwitches(get(), get(), loadFile = { okHttpClient.loadText(RecitationSwitches.URL, get()) })
     }
     single<Microphone> { PhoneMicrophone(applicationContext, get()) }
     singleOf(::AyahFinder)

@@ -20,8 +20,9 @@ import com.thesunnahrevival.sunnahassistant.recitation.QuranWordRepository
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownload
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownloadState
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationEngine
-import com.thesunnahrevival.sunnahassistant.recitation.RecitationLogs
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationException
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationLogs
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationSwitches
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -88,6 +90,7 @@ class FindAyahViewModel(
     private val audioFiles: QuranAudioFiles,
     private val audioController: QuranAudioController,
     private val flagRepository: FlagRepository,
+    private val switches: RecitationSwitches,
     logs: RecitationLogs
 ) : ViewModel(), RecitationSetupHandler {
 
@@ -98,6 +101,8 @@ class FindAyahViewModel(
             state.copy(downloadState = downloadState, engineState = engineState, isSoundSaved = soundSaving?.isOn == true)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, FindAyahUiState())
 
+    val isShown: StateFlow<Boolean> = switches.isShown.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
     private val messageChannel = Channel<RecitationMessage>(Channel.BUFFERED)
     val messages: Flow<RecitationMessage> = messageChannel.receiveAsFlow()
 
@@ -107,6 +112,7 @@ class FindAyahViewModel(
     private var keepsEngine = false
 
     init {
+        viewModelScope.launch { switches.refresh() }
         viewModelScope.launch {
             engine.state.collect { if (it == EngineState.Ready && isPreparing) listen() }
         }
@@ -120,6 +126,7 @@ class FindAyahViewModel(
         this.keepsEngine = keepsEngine
         viewModelScope.launch {
             when {
+                !switches.availability.first().isOn -> messageChannel.trySend(RecitationMessage.FIND_AYAH_IS_OFF)
                 download.isDone() || download.isStarted() -> prepare()
                 else -> showSheet(FindAyahSheet.INTRO)
             }

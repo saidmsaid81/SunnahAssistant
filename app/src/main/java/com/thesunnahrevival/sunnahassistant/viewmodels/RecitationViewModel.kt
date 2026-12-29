@@ -31,6 +31,7 @@ import com.thesunnahrevival.sunnahassistant.recitation.RecitationPassage
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationProgress
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationResult
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationSetup
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationSwitches
 import com.thesunnahrevival.sunnahassistant.recitation.SoundSaving
 import com.thesunnahrevival.sunnahassistant.recitation.WordMark
 import com.thesunnahrevival.sunnahassistant.recitation.WordRecordings
@@ -50,6 +51,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -73,6 +75,7 @@ class RecitationViewModel(
     private val audioFiles: QuranAudioFiles,
     private val audioController: QuranAudioController,
     private val flagRepository: FlagRepository,
+    private val switches: RecitationSwitches,
     private val logs: RecitationLogs
 ) : ViewModel(), RecitationSetupHandler {
 
@@ -84,6 +87,12 @@ class RecitationViewModel(
         val previousSheet: RecitationSheet? = null,
         val isMicrophoneBlocked: Boolean = false,
         val options: RecitationOptions = RecitationOptions(),
+        val hasAgreedToChecks: Boolean = false,
+        /** Chosen when the user agrees. */
+        val optionsToAgreeTo: RecitationOptions? = null,
+        val availableChecks: RecitationChecks = RecitationChecks(),
+        /** What was on when the sheet was opened, and is no longer available. */
+        val removedChecks: RecitationChecks = RecitationChecks(),
         val index: QuranIndex? = null,
         val selection: ListeningSelection? = null,
         val plan: ListeningPlan? = null,
@@ -120,7 +129,7 @@ class RecitationViewModel(
         }
 
         val checks: RecitationChecks
-            get() = RecitationChecks(options.hasSimilarLetters, options.hasHarakat, options.hasShadda)
+            get() = RecitationChecks(options.hasSimilarLetters, options.hasHarakat)
     }
 
     private val state = MutableStateFlow(State())
@@ -129,6 +138,8 @@ class RecitationViewModel(
 
     val uiState: StateFlow<RecitationUiState> = combine(state, progress, download.state, engine.state, logs.soundSaving, ::createUiState)
         .stateIn(viewModelScope, SharingStarted.Eagerly, RecitationUiState())
+
+    val isShown: StateFlow<Boolean> = switches.isShown.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     private val messageChannel = Channel<RecitationMessage>(Channel.BUFFERED)
     val messages: Flow<RecitationMessage> = messageChannel.receiveAsFlow()
@@ -142,6 +153,7 @@ class RecitationViewModel(
 
     init {
         viewModelScope.launch { loadOptions() }
+        viewModelScope.launch { switches.refresh() }
         viewModelScope.launch {
             val index = audioRepository.getIndex()
             state.update { it.copy(index = index) }
@@ -175,10 +187,10 @@ class RecitationViewModel(
             pointsOutWords = flagRepository.getIntFlag(POINTS_OUT_FLAG) != 0,
             alert = RecitationAlert.ofCode(flagRepository.getIntFlag(ALERT_FLAG)),
             hasSimilarLetters = flagRepository.getIntFlag(SIMILAR_LETTERS_FLAG) == 1,
-            hasHarakat = flagRepository.getIntFlag(HARAKAT_FLAG) == 1,
-            hasShadda = flagRepository.getIntFlag(SHADDA_FLAG) == 1
+            hasHarakat = flagRepository.getIntFlag(HARAKAT_FLAG) == 1
         )
-        state.update { it.copy(options = options) }
+        val hasAgreed = flagRepository.getIntFlag(AGREED_FLAG) == 1
+        state.update { it.copy(options = options, hasAgreedToChecks = hasAgreed) }
     }
 
     fun setVisiblePage(page: Int) {
@@ -198,6 +210,12 @@ class RecitationViewModel(
 
     fun openSheet(page: Int) {
         viewModelScope.launch {
+            val availability = switches.availability.first()
+            if (!availability.isOn) {
+                messageChannel.trySend(RecitationMessage.RECITE_IS_OFF)
+                return@launch
+            }
+            setAvailableChecks(availability.checks)
             val isDownloaded = download.isDone()
             val isDownloading = !isDownloaded && download.isStarted()
             val selection = ListeningSelection.Pages(page, page)
@@ -215,6 +233,22 @@ class RecitationViewModel(
         }
     }
 
+    /** What is no longer available stays off when it comes back, until the user turns it on. */
+    private fun setAvailableChecks(available: RecitationChecks) {
+        val options = state.value.options
+        val removed = RecitationChecks(
+            hasSimilarLetters = options.hasSimilarLetters && !available.hasSimilarLetters,
+            hasHarakat = options.hasHarakat && !available.hasHarakat
+        )
+        state.update { it.copy(availableChecks = available, removedChecks = removed) }
+        setOptions(
+            options.copy(
+                hasSimilarLetters = options.hasSimilarLetters && available.hasSimilarLetters,
+                hasHarakat = options.hasHarakat && available.hasHarakat
+            )
+        )
+    }
+
     private fun getSheetWhenReady() =
         if (microphone.isAllowed) RecitationSheet.MODES else RecitationSheet.MICROPHONE
 
@@ -222,8 +256,8 @@ class RecitationViewModel(
         val previousSheet = when (sheet) {
             RecitationSheet.SURAHS, RecitationSheet.PAGES, RecitationSheet.AYAHS -> RecitationSheet.HIFDH_SETUP
             RecitationSheet.HIFDH_SETUP, RecitationSheet.ALERTS -> RecitationSheet.MODES
-            RecitationSheet.PRIVACY ->
-                if (state.sheet == RecitationSheet.PRIVACY) state.previousSheet else state.sheet
+            RecitationSheet.PRIVACY, RecitationSheet.AGREEMENT ->
+                if (state.sheet == sheet) state.previousSheet else state.sheet
             RecitationSheet.WORD -> if (state.isFinished) RecitationSheet.RESULT else null
             else -> null
         }
@@ -499,6 +533,13 @@ class RecitationViewModel(
 
     fun setOptions(options: RecitationOptions) {
         val previous = state.value.options
+        val turnsCheckOn = options.hasSimilarLetters && !previous.hasSimilarLetters ||
+            options.hasHarakat && !previous.hasHarakat
+        if (turnsCheckOn && !state.value.hasAgreedToChecks) {
+            state.update { it.copy(optionsToAgreeTo = options) }
+            showSheet(RecitationSheet.AGREEMENT)
+            return
+        }
         state.update { it.copy(options = options) }
         state.value.recitation?.let {
             it.pointsOutWords = state.value.pointsOutWords
@@ -511,8 +552,16 @@ class RecitationViewModel(
             flagRepository.setFlag(ALERT_FLAG, options.alert.code)
             flagRepository.setFlag(SIMILAR_LETTERS_FLAG, if (options.hasSimilarLetters) 1 else 0)
             flagRepository.setFlag(HARAKAT_FLAG, if (options.hasHarakat) 1 else 0)
-            flagRepository.setFlag(SHADDA_FLAG, if (options.hasShadda) 1 else 0)
         }
+    }
+
+    /** The user knows that the checks can be wrong. They are asked only once. */
+    fun agreeToChecks() {
+        val options = state.value.optionsToAgreeTo ?: return
+        state.update { it.copy(hasAgreedToChecks = true, optionsToAgreeTo = null) }
+        viewModelScope.launch { flagRepository.setFlag(AGREED_FLAG, 1) }
+        goBack()
+        setOptions(options)
     }
 
     fun setSoundSaving(isOn: Boolean) = logs.setSoundSaving(isOn)
@@ -544,6 +593,8 @@ class RecitationViewModel(
             engineState = engineState,
             isMicrophoneBlocked = state.isMicrophoneBlocked,
             options = state.options,
+            availableChecks = state.availableChecks,
+            removedChecks = state.removedChecks,
             surahs = state.index?.surahs.orEmpty(),
             selection = state.selection,
             selectedAyahCount = state.plan?.ayahCount ?: 0,
@@ -696,6 +747,6 @@ class RecitationViewModel(
         const val ALERT_FLAG = "recite_alert"
         const val SIMILAR_LETTERS_FLAG = "recite_similar_letters"
         const val HARAKAT_FLAG = "recite_harakat"
-        const val SHADDA_FLAG = "recite_shadda"
+        const val AGREED_FLAG = "recite_agreed_to_checks"
     }
 }

@@ -41,6 +41,7 @@ internal fun RecitationSheetHost(
             onRepeatingChange = viewModel::setRepeating,
             onStartHifdh = viewModel::startHifdh,
             onOptionsChange = viewModel::setOptions,
+            onAgree = viewModel::agreeToChecks,
             onHear = viewModel::hearWord,
             onStopAudio = viewModel::stopClip,
             onAcceptWord = viewModel::acceptWord,
@@ -57,4 +58,6 @@ internal val RecitationMessage.text: Int
     get() = when (this) {
         RecitationMessage.AUDIO_FAILED -> R.string.audio_failed
         RecitationMessage.RECITATION_FAILED -> R.string.recite_failed
+        RecitationMessage.RECITE_IS_OFF -> R.string.recite_is_off
+        RecitationMessage.FIND_AYAH_IS_OFF -> R.string.find_ayah_is_off
     }

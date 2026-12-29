@@ -38,8 +38,7 @@ sealed interface EngineState {
 /** What is checked besides the words themselves. */
 data class RecitationChecks(
     val hasSimilarLetters: Boolean = false,
-    val hasHarakat: Boolean = false,
-    val hasShadda: Boolean = false
+    val hasHarakat: Boolean = false
 )
 
 /** The engine stopped by itself. */

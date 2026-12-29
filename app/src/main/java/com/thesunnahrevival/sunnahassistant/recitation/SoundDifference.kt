@@ -12,8 +12,6 @@ sealed interface SoundDifference {
 
     /** A long vowel was heard as the short one, or the other way round. */
     data class VowelLength(val isLongExpected: Boolean) : SoundDifference
-
-    data object MissingShadda : SoundDifference
 }
 
 enum class ShortVowel { FATHA, KASRA, DAMMA }

@@ -34,7 +34,6 @@ private const val LOG_TAG = "RecitationEngine"
 private const val OTHER_LETTER = "consonant_other"
 private const val SHORT_VOWEL = "short_vowel"
 private const val LONG_VOWEL = "long_vowel"
-private const val MISSING_SHADDA = "missing_shadda"
 
 /** Comes from our own raw-sounds.js. */
 private const val HEARD_LETTERS = "heard_letters"
@@ -148,7 +147,6 @@ class TilawaRecitationEngine(
         val classes = buildList {
             if (hasSimilarLetters) addAll(SIMILAR_LETTERS)
             if (hasHarakat) addAll(listOf(SHORT_VOWEL, LONG_VOWEL))
-            if (hasShadda) add(MISSING_SHADDA)
         }
         return if (classes.isEmpty()) null else SessionPolicy.Pronunciation.Only(classes)
     }
@@ -308,7 +306,6 @@ private class TilawaEngineSession(
 
     private fun TilawaEvent.Checker.getSoundDifference(): SoundDifference? = when (errorClass) {
         "omitted_word", "skipped_passage", "added_word" -> null
-        MISSING_SHADDA -> SoundDifference.MissingShadda
         "wrong_word" -> findSoundDifference(expected, observed, maxDistance = 1)
         else -> findSoundDifference(expected, observed, maxDistance = 2)
     }
@@ -321,8 +318,6 @@ private class TilawaEngineSession(
         OTHER_LETTER -> sound is SoundDifference.Letter
         SHORT_VOWEL -> sound is SoundDifference.Haraka
         LONG_VOWEL -> sound is SoundDifference.VowelLength || sound is SoundDifference.Letter
-        // Tilawa also expects those that are not written, and does not say which one it did not hear.
-        MISSING_SHADDA -> !letters.hasUnwrittenShadda(location.toWord())
         else -> true
     }
 

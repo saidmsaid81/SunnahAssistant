@@ -464,7 +464,6 @@ private fun getSoundText(word: WordToCheck): String = when (val sound = word.sou
         stringResource(R.string.recite_sounded_like, stringResource(sound.heard.title), stringResource(sound.expected.title))
     is SoundDifference.VowelLength ->
         stringResource(if (sound.isLongExpected) R.string.recite_sounded_short else R.string.recite_sounded_long)
-    SoundDifference.MissingShadda -> stringResource(R.string.recite_missing_shadda)
 }
 
 private val ShortVowel.title: Int

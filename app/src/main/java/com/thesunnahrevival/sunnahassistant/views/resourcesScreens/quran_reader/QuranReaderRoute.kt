@@ -85,6 +85,7 @@ fun QuranReaderRoute(
     val audioUiState by audioViewModel.uiState.collectAsStateWithLifecycle()
     val playback = audioUiState.playback
     val recitationUiState by recitationViewModel.uiState.collectAsStateWithLifecycle()
+    val isReciteShown by recitationViewModel.isShown.collectAsStateWithLifecycle()
     val recitation = recitationUiState.ongoing?.takeUnless { recitationUiState.isFinished }
 
     CancelNotificationEffect(notificationId)
@@ -120,7 +121,9 @@ fun QuranReaderRoute(
         onDownloadAllPagesClick = { downloadFileViewModel.openSheet(DownloadSheet.START_AT_ONCE) },
         onBackClick = { backDispatcher?.onBackPressed() },
         onListenClick = { if (uiState.isQuranDataReady) audioViewModel.openSheet(uiState.currentPage) },
-        onReciteClick = { if (uiState.isQuranDataReady) recitationViewModel.openSheet(uiState.currentPage) },
+        onReciteClick = {
+            if (uiState.isQuranDataReady) recitationViewModel.openSheet(uiState.currentPage)
+        }.takeIf { isReciteShown },
         onTranslationsClick = { if (uiState.isQuranDataReady) onOpenPageTranslation() },
         onBookmarkClick = { if (uiState.isQuranDataReady) state.togglePageBookmark() },
         onSurahsClick = onOpenSurahList,

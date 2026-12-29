@@ -970,7 +970,6 @@
     <string name="recite_download_failed_connection">انقطع الاتصال عدة مرات. ما تم تنزيله يبقى محفوظًا.</string>
     <string name="recite_download_failed_space">لا توجد مساحة كافية على هاتفك. أفرغ بعض المساحة وحاول مرة أخرى.</string>
     <string name="recite_download_failed_other">حدث خطأ ليس بسبب اتصالك بالإنترنت. يُرجى المحاولة لاحقًا.</string>
-    <string name="recite_shadda">الشدّة</string>
     <string name="recite_sounds_like">يبدو أنك تقرأ</string>
     <string name="recite_go_there">انتقل إليها</string>
     <string name="recite_sounded_like">سُمعت %1$s بدلًا من %2$s</string>
@@ -980,7 +979,6 @@
     <string name="recite_unclear_letter">لم يكن حرف %s واضحًا</string>
     <string name="recite_sounded_short">بدا حرف المدّ قصيرًا</string>
     <string name="recite_sounded_long">بدت الحركة القصيرة ممدودة</string>
-    <string name="recite_missing_shadda">ربما لم تُنطق الشدّة</string>
     <plurals name="recite_corrected">
         <item quantity="zero">لم تصحح أي كلمة بنفسك</item>
         <item quantity="one">صححت كلمة واحدة بنفسك</item>
@@ -992,6 +990,14 @@
     <string name="recite_alerts">التنبيهات</string>
     <string name="recite_also_check">تحقق أيضًا من</string>
     <string name="recite_also_check_details">أقل دقة. الكلمات المتروكة والخاطئة يُتحقق منها دائمًا.</string>
+    <string name="recite_agreement">هذا التحقق قد يخطئ</string>
+    <string name="recite_agreement_details">قد يضع علامة على حروف قرأتها قراءة صحيحة، خاصةً إذا لم يكن صوتك واضحًا. إذا لم تكن متأكدًا من إحدى العلامات، فاسأل معلمًا متقنًا.</string>
+    <string name="recite_agree">فهمت، فعّله</string>
+    <string name="recite_similar_letters_is_off">التحقق من الحروف المتقاربة متوقف حاليًا، لأنه كان يضع علامات على كلمات قُرئت قراءة صحيحة.</string>
+    <string name="recite_harakat_is_off">التحقق من الحركات متوقف حاليًا، لأنه كان يضع علامات على كلمات قُرئت قراءة صحيحة.</string>
+    <string name="recite_checks_are_off">التحقق من الحروف المتقاربة والحركات متوقف حاليًا، لأنه كان يضع علامات على كلمات قُرئت قراءة صحيحة.</string>
+    <string name="recite_is_off">التسميع غير متاح حاليًا، ونعمل على إصلاحه.</string>
+    <string name="find_ayah_is_off">البحث عن آية غير متاح حاليًا، ونعمل على إصلاحه.</string>
     <string name="recite_check_ayah">راجع هذه الآية</string>
     <string name="recite_check_ayahs">راجع هذه الآيات</string>
     <string name="recite_hear_ayahs">استمع إلى الآيات</string>

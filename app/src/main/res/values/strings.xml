@@ -975,7 +975,6 @@
     <string name="recite_download_failed_connection">The connection broke several times. What is already downloaded is kept.</string>
     <string name="recite_download_failed_space">There is not enough free space on your phone. Free some space and try again.</string>
     <string name="recite_download_failed_other">Something went wrong, and it is not your internet. Please try again later.</string>
-    <string name="recite_shadda">Shadda</string>
     <string name="recite_sounds_like">This sounds like</string>
     <string name="recite_go_there">Go there</string>
     <string name="recite_sounded_like">Sounded like %1$s instead of %2$s</string>
@@ -985,7 +984,6 @@
     <string name="recite_unclear_letter">The letter %s was not clear</string>
     <string name="recite_sounded_short">The long vowel sounded short</string>
     <string name="recite_sounded_long">The short vowel sounded long</string>
-    <string name="recite_missing_shadda">The shadda may be missing</string>
     <plurals name="recite_corrected">
         <item quantity="one">You corrected %d yourself</item>
         <item quantity="other">You corrected %d yourself</item>
@@ -993,6 +991,14 @@
     <string name="recite_alerts">Alerts</string>
     <string name="recite_also_check">Also check</string>
     <string name="recite_also_check_details">Less certain. Skipped and wrong words are always checked.</string>
+    <string name="recite_agreement">This check can be wrong</string>
+    <string name="recite_agreement_details">It may mark letters or harakat you read correctly, especially if your voice is not clear. If you are not sure about a mark, ask a qualified teacher or turn it off.</string>
+    <string name="recite_agree">I understand, turn it on</string>
+    <string name="recite_similar_letters_is_off">Similar letters is off for now. It was marking words that were read correctly.</string>
+    <string name="recite_harakat_is_off">Harakat is off for now. It was marking words that were read correctly.</string>
+    <string name="recite_checks_are_off">Similar letters and Harakat are off for now. They were marking words that were read correctly.</string>
+    <string name="recite_is_off">Recite is not available for now. We are working on it.</string>
+    <string name="find_ayah_is_off">Find an ayah is not available for now. We are working on it.</string>
     <string name="recite_check_ayah">Check this ayah</string>
     <string name="recite_check_ayahs">Check these ayahs</string>
     <string name="recite_hear_ayahs">Hear the ayahs</string>
