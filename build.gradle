@@ -43,7 +43,7 @@ task clean(type: Delete) {
 }
 
 ext {
-    minSdkVersion = 23
+    minSdkVersion = 24
     targetSdkVersion = 36
     compileSdkVersion = 36
 
@@ -64,5 +64,6 @@ ext {
     work_version = "2.10.5"
     activity_version = "1.9.3"
     media3_version = "1.8.0"
+    tilawa_version = "3.0.0"
     rss_parser_version = "6.0.6"
 }

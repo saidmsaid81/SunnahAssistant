@@ -16,13 +16,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.thesunnahrevival.sunnahassistant.audio.PlaybackStatus
 import com.thesunnahrevival.sunnahassistant.audio.QuranPlayback
+import com.thesunnahrevival.sunnahassistant.recitation.WordRecordings
 import com.thesunnahrevival.sunnahassistant.viewmodels.AudioSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.AyahTranslationViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadSheet
+import com.thesunnahrevival.sunnahassistant.viewmodels.FindAyahViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranAudioViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranReaderViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
+import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationSheet
+import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationStatus
+import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SystemBarHeights
@@ -43,6 +48,8 @@ fun QuranReaderRoute(
     viewModel: QuranReaderViewModel,
     ayahTranslationViewModel: AyahTranslationViewModel,
     audioViewModel: QuranAudioViewModel,
+    recitationViewModel: RecitationViewModel,
+    findAyahViewModel: FindAyahViewModel,
     downloadFileViewModel: DownloadFileViewModel,
     nextActionViewModel: ResourcesNextActionViewModel,
     notificationId: Int?,
@@ -77,9 +84,20 @@ fun QuranReaderRoute(
 
     val audioUiState by audioViewModel.uiState.collectAsStateWithLifecycle()
     val playback = audioUiState.playback
+    val recitationUiState by recitationViewModel.uiState.collectAsStateWithLifecycle()
+    val recitation = recitationUiState.ongoing?.takeUnless { recitationUiState.isFinished }
 
     CancelNotificationEffect(notificationId)
     PlayingAyahEffect(state, playback)
+    LaunchedEffect(recitationViewModel, uiState.profileRevision, uiState.isQuranDataReady) {
+        if (uiState.isQuranDataReady) recitationViewModel.setPageProfile(state.pageProfile)
+    }
+    LaunchedEffect(recitationViewModel, uiState.currentPage) {
+        recitationViewModel.setVisiblePage(uiState.currentPage)
+    }
+    LaunchedEffect(state, recitationUiState.pageToShow) {
+        recitationUiState.pageToShow?.let(state::showRecitedPage)
+    }
     ReaderWindowEffect(uiState.isImmersive, state.immersiveRequests)
     ReaderStateEffects(state, nextActionViewModel.markedAsCompleteCount)
     BackHandler(enabled = state.isSelectingAyahs, onBack = state::leaveImmersiveMode)
@@ -93,20 +111,24 @@ fun QuranReaderRoute(
         onPageJumpHandled = state::onPageJumpHandled,
         onPageLoaded = state::onPageLoaded,
         onPageNotFound = state::onPageNotFound,
-        onPageTap = state::onPageTap,
+        onPageTap = { imageX, imageY ->
+            val isWordOpened = !state.isSelectingAyahs &&
+                recitationViewModel.openWordAt(uiState.currentPage, imageX, imageY)
+            if (!isWordOpened) state.onPageTap(imageX, imageY)
+        },
         onPageLongPress = state::onPageLongPress,
         onDownloadAllPagesClick = { downloadFileViewModel.openSheet(DownloadSheet.START_AT_ONCE) },
         onBackClick = { backDispatcher?.onBackPressed() },
         onListenClick = { if (uiState.isQuranDataReady) audioViewModel.openSheet(uiState.currentPage) },
+        onReciteClick = { if (uiState.isQuranDataReady) recitationViewModel.openSheet(uiState.currentPage) },
         onTranslationsClick = { if (uiState.isQuranDataReady) onOpenPageTranslation() },
         onBookmarkClick = { if (uiState.isQuranDataReady) state.togglePageBookmark() },
         onSurahsClick = onOpenSurahList,
         onNextActionClick = nextActionHandler::onActionClick,
         onAllActionsClick = { nextActionViewModel.openForQuranPage(uiState.currentPage) },
-        audioDock = if (playback == null) {
-            null
-        } else {
-            { modifier ->
+        recitedPages = recitationUiState.pages,
+        voiceDock = when {
+            playback != null -> { modifier ->
                 QuranAudioDock(
                     playback = playback,
                     isMini = uiState.isImmersive,
@@ -128,6 +150,27 @@ fun QuranReaderRoute(
                     modifier = modifier
                 )
             }
+            recitation != null -> { modifier ->
+                RecitationDock(
+                    recitation = recitation,
+                    isMini = uiState.isImmersive,
+                    audioProvider = if (recitation.status == RecitationStatus.PLAYING_AYAH) {
+                        recitationUiState.reciter.provider.title
+                    } else {
+                        WordRecordings.provider.title
+                    },
+                    onPauseOrResumeClick = recitationViewModel::pauseOrResume,
+                    onStopAudioClick = recitationViewModel::stopClip,
+                    onHearAgainClick = recitationViewModel::hearAgain,
+                    onGoElsewhereClick = recitationViewModel::goElsewhere,
+                    onMeantToGoBackClick = recitationViewModel::acceptGoingBack,
+                    onHintClick = recitationViewModel::showHint,
+                    onOptionsClick = { recitationViewModel.showSheet(RecitationSheet.OPTIONS) },
+                    onFinishClick = recitationViewModel::finish,
+                    modifier = modifier
+                )
+            }
+            else -> null
         }
     )
 
@@ -163,6 +206,24 @@ fun QuranReaderRoute(
         onListeningStart = state::followAudio,
         onOpenWebView = { link -> nextActionNavigation.onOpenWebView(link, null) }
     )
+    RecitationSheetHost(
+        viewModel = recitationViewModel,
+        uiState = recitationUiState,
+        currentPage = uiState.currentPage,
+        onNotificationRequest = downloadFileViewModel::incrementNotificationRequestCount,
+        onOpenWebView = { link -> nextActionNavigation.onOpenWebView(link, null) },
+        onFindAyah = {
+            recitationViewModel.closeSheet()
+            findAyahViewModel.open()
+        }
+    )
+    FindAyahSheetHost(
+        viewModel = findAyahViewModel,
+        session = session,
+        onNotificationRequest = downloadFileViewModel::incrementNotificationRequestCount,
+        onOpenWebView = { link -> nextActionNavigation.onOpenWebView(link, null) },
+        onOpenReader = {}
+    )
     ResourcesNextActionSheetHost(
         viewModel = nextActionViewModel,
         onActionClick = nextActionHandler::onActionClick,
@@ -195,14 +256,18 @@ private fun ReaderStateEffects(state: QuranReaderState, markedAsCompleteCount: I
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { state.observeQuranData() }
     }
     LaunchedEffect(state) { state.observeSelectedAyah() }
+    LaunchedEffect(state) { state.observeFoundAyah() }
     LaunchedEffect(state, markedAsCompleteCount) {
         if (markedAsCompleteCount > 0) state.refreshNextActions()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { state.onResume() }
     DisposableEffect(state) {
         onDispose {
-            // The translation stays open when only the configuration changes.
-            if (!activity.isChangingConfigurations) state.closeAyahTranslation()
+            // Both stay when only the configuration changes.
+            if (!activity.isChangingConfigurations) {
+                state.closeAyahTranslation()
+                state.forgetFoundAyah()
+            }
         }
     }
 }

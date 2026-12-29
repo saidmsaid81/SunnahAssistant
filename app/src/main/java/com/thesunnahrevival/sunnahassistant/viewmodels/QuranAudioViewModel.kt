@@ -137,7 +137,7 @@ class QuranAudioViewModel(
         controller.setReciter(reciter)
         sheetState.update { it.copy(setup = it.setup?.copy(reciter = reciter)) }
         showSheet(AudioSheet.OPTIONS)
-        viewModelScope.launch { flagRepository.setFlag(RECITER_FLAG, reciter.code) }
+        viewModelScope.launch { flagRepository.setFlag(Reciter.FLAG, reciter.code) }
     }
 
     fun setMeaning(meaning: SpokenTranslation?) {
@@ -218,7 +218,7 @@ class QuranAudioViewModel(
         repeats: RepeatOptions = RepeatOptions()
     ): ListeningSetup? {
         val plan = repository.getPlan(selection) ?: return null
-        val reciter = Reciter.ofCode(flagRepository.getIntFlag(RECITER_FLAG))
+        val reciter = Reciter.ofCode(flagRepository.getIntFlag(Reciter.FLAG))
         val meaning = SpokenTranslation.ofCode(flagRepository.getIntFlag(MEANING_FLAG))
         return ListeningSetup(selection, plan, reciter, meaning, repeats)
     }
@@ -279,7 +279,6 @@ class QuranAudioViewModel(
     }
 
     private companion object {
-        const val RECITER_FLAG = "quran_audio_reciter"
         const val MEANING_FLAG = "quran_audio_meaning"
     }
 }

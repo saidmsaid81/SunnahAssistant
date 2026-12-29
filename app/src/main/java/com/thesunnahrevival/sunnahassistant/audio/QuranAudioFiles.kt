@@ -15,6 +15,10 @@ interface QuranAudioFiles {
         return source.getUrl(position.surah.id, position.number)
     }
 
+    /** The file on the phone, or otherwise its link. */
+    fun getSource(source: AudioSource, fileNumber: Int, index: QuranIndex): String =
+        getSavedFile(source, fileNumber) ?: getUrl(source, fileNumber, index)
+
     suspend fun getSavedFileNumbers(source: AudioSource): Set<Int>
 
     /** Returns whether the whole file was saved. */

@@ -24,6 +24,9 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
   <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+  <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
 
   <application
@@ -143,6 +146,7 @@
         android:permission="android.permission.BIND_REMOTEVIEWS" />
 
     <receiver android:name=".receivers.AudioDownloadCancelReceiver" android:exported="false" />
+    <receiver android:name=".receivers.RecitationDownloadCancelReceiver" android:exported="false" />
 
     <service
         android:name=".audio.QuranAudioService"
@@ -178,7 +182,11 @@
         android:name="com.google.android.gms.ads.APPLICATION_ID"
         android:value="ca-app-pub-6981212130280607~6237616381" />
 
-
+      <!-- ONNX Runtime, which Tilawa uses, would otherwise report how it is used to Microsoft. -->
+      <provider
+          android:name="ai.onnxruntime.TelemetryInitializer"
+          android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+          tools:node="remove" />
   </application>
 
 

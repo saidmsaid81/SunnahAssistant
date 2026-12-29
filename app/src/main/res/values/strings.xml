@@ -903,4 +903,169 @@
     <string name="audio_downloads_note">Kept only inside the app. Delete them any time.</string>
     <string name="audio_recited_by">Recitation: %s</string>
     <string name="downloading_quran_audio">Downloading Quran audio</string>
+    <string name="recite">Recite</string>
+    <string name="recite_experimental">Experimental</string>
+    <string name="recite_summary">Recite aloud, and the page follows you word by word.</string>
+    <string name="recite_private">Your voice never leaves your phone</string>
+    <string name="recite_private_details">The listening happens on the phone itself. Nothing you recite is saved or sent to anyone, including us.</string>
+    <string name="recite_offline">Works without internet</string>
+    <string name="recite_offline_details">After one download, you can even use it in airplane mode.</string>
+    <string name="recite_limits">Experimental: it can make mistakes</string>
+    <string name="recite_limits_details">It may miss a mistake, or mark a word you read correctly. Use it to practise, and keep reciting to a qualified teacher.</string>
+    <string name="recite_download">Download · %d MB</string>
+    <string name="recite_not_now">Not now</string>
+    <string name="recite_preparing">Getting ready</string>
+    <string name="recite_preparing_details">This is needed only once. It goes on in the background if you close this.</string>
+    <string name="recite_download_failed">It could not get ready</string>
+    <string name="recite_allow_microphone">Allow the microphone</string>
+    <string name="recite_microphone_details">Android will now ask for the microphone. It is used only while you recite, and you can see when it is on.</string>
+    <string name="recite_microphone_blocked">The microphone is not allowed for this app. You can allow it in the settings of your phone, under Permissions.</string>
+    <string name="recite_open_settings">Open settings</string>
+    <string name="recite_mode_read">Read with me</string>
+    <string name="recite_mode_read_details">Follows you word by word on the page.</string>
+    <string name="recite_mode_hifdh">Test my hifdh</string>
+    <string name="recite_mode_hifdh_details">Hidden words appear as you recite.</string>
+    <string name="recite_what">What will you recite?</string>
+    <string name="recite_hide_and_start">Hide the words and start</string>
+    <string name="recite_options">Options</string>
+    <string name="recite_privacy">Privacy and limits</string>
+    <string name="recite_point_out">Point out words to check</string>
+    <string name="recite_point_out_details">In Read with me. Always on in Test my hifdh. A page with no marks can still have mistakes.</string>
+    <string name="recite_alert">Alert me with</string>
+    <string name="recite_marking_is_off">Marking is off in Read with me.</string>
+    <string name="recite_alert_vibration">Vibration</string>
+    <string name="recite_alert_knock">Knock</string>
+    <string name="recite_alert_none">Only mark</string>
+    <string name="recite_similar_letters">Similar letters</string>
+    <string name="recite_harakat">Harakat</string>
+    <string name="recite_listening">Listening · Ayah %d</string>
+    <string name="recite_begin">Start reciting</string>
+    <string name="recite_begin_ayah">Recite ayah %d</string>
+    <string name="recite_finding_place">Finding your place…</string>
+    <string name="recite_waiting">Waiting for you…</string>
+    <string name="recite_your_turn">Your turn · from this word</string>
+    <string name="recite_paused">Paused</string>
+    <string name="recite_microphone_busy">Another app uses the microphone</string>
+    <string name="recite_playing_word">Playing the word</string>
+    <string name="recite_playing_ayah">Playing ayah %d</string>
+    <string name="recite_microphone_off">The microphone is off · %s</string>
+    <string name="recite_stop_audio">Stop the audio</string>
+    <string name="recite_resume">Continue reciting</string>
+    <string name="recite_hint">Show the next word</string>
+    <string name="recite_finish">Finish</string>
+    <string name="recite_failed">The recitation can no longer be followed. Please start again.</string>
+    <string name="recite_check_word">Check this word</string>
+    <string name="recite_maybe_missed">It may have been missed</string>
+    <string name="recite_sounded_different">It sounded different</string>
+    <string name="recite_sounded_like_word">It sounded like %s</string>
+    <string name="recite_hear_word">Hear the word</string>
+    <string name="recite_hear_ayah">Hear the whole ayah</string>
+    <string name="recite_word_recordings">Recording of each word</string>
+    <string name="recite_was_correct">I read it correctly</string>
+    <string name="recite_words_to_check">Words to check</string>
+    <string name="recite_words_to_check_details">These are suggestions. Some may be words you read correctly, and others may have been missed.</string>
+    <string name="recite_repeat_all">Repeat all</string>
+    <string name="recite_none_noticed">None noticed</string>
+    <string name="recite_none_noticed_details">No words to check this time. The app can miss mistakes, so keep reciting to a teacher too.</string>
+    <string name="recite_downloading">Downloading for Recite</string>
+    <string name="recite_downloaded_megabytes">%1$d of %2$d MB</string>
+    <string name="recite_waiting_for_internet">Waiting for the internet. It goes on by itself.</string>
+    <string name="recite_ready">Recite is ready</string>
+    <string name="recite_ready_details">Tap to open the Quran, then tap the microphone.</string>
+    <string name="recite_download_failed_notification">Tap to open the Quran, then tap the microphone to try again.</string>
+    <string name="recite_download_failed_connection">The connection broke several times. What is already downloaded is kept.</string>
+    <string name="recite_download_failed_space">There is not enough free space on your phone. Free some space and try again.</string>
+    <string name="recite_download_failed_other">Something went wrong, and it is not your internet. Please try again later.</string>
+    <string name="recite_sounds_like">This sounds like</string>
+    <string name="recite_go_there">Go there</string>
+    <string name="recite_sounded_like">Sounded like %1$s instead of %2$s</string>
+    <string name="recite_fatha">a fatha</string>
+    <string name="recite_kasra">a kasra</string>
+    <string name="recite_damma">a damma</string>
+    <string name="recite_unclear_letter">The letter %s was not clear</string>
+    <string name="recite_sounded_short">The long vowel sounded short</string>
+    <string name="recite_sounded_long">The short vowel sounded long</string>
+    <plurals name="recite_corrected">
+        <item quantity="one">You corrected %d yourself</item>
+        <item quantity="other">You corrected %d yourself</item>
+    </plurals>
+    <string name="recite_also_check">Also check</string>
+    <string name="recite_also_check_details">Less certain. Skipped and wrong words are always checked.</string>
+    <string name="recite_agreement">This check can be wrong</string>
+    <string name="recite_agreement_details">It may mark letters or harakat you read correctly, especially if your voice is not clear. If you are not sure about a mark, ask a qualified teacher or turn it off.</string>
+    <string name="recite_agree">I understand, turn it on</string>
+    <string name="recite_similar_letters_is_off">Similar letters is not available for now. Skipped and wrong words are still checked.</string>
+    <string name="recite_harakat_is_off">Harakat is not available for now. Skipped and wrong words are still checked.</string>
+    <string name="recite_checks_are_off">Similar letters and Harakat are not available for now. Skipped and wrong words are still checked.</string>
+    <string name="recite_is_off">Recite is not available for now.</string>
+    <string name="find_ayah_is_off">Find an ayah is not available for now.</string>
+    <string name="recite_check_ayah">Check this ayah</string>
+    <string name="recite_check_ayahs">Check these ayahs</string>
+    <string name="recite_hear_ayahs">Hear the ayahs</string>
+    <string name="recite_hear_words">Hear the words</string>
+    <string name="recite_was_recited">I did recite this</string>
+    <string name="recite_to_check">To check</string>
+    <string name="recite_ayah_numbers">Ayahs %1$d–%2$d</string>
+    <string name="recite_skipped_ayah">You may have skipped this ayah</string>
+    <string name="recite_skipped_ayahs">You may have skipped ayahs %1$d–%2$d</string>
+    <string name="recite_repeat">Repeat</string>
+    <string name="recite_sounds_like_place">This sounds like %1$s · Ayah %2$d</string>
+    <string name="recite_you_were_at">You were at ayah %d</string>
+    <string name="recite_start_from">You\'re testing %1$s. Start from ayah %2$d.</string>
+    <string name="recite_departure">After ayah %1$d you went to %2$s · Ayah %3$d</string>
+    <string name="recite_went_back">You went back to ayah %d</string>
+    <string name="recite_meant_to">I meant to</string>
+    <string name="recite_departure_back">After ayah %1$d you went back to ayah %2$d</string>
+    <string name="recite_repeat_until_stopped">Repeat until I stop</string>
+    <string name="recite_repeat_until_stopped_details">The words hide again after each round.</string>
+    <string name="recite_round_dots">The dots show each round in which you reached the word.</string>
+    <string name="recite_round">Round %d</string>
+    <string name="recite_in_rounds">In %1$d of %2$d rounds</string>
+    <plurals name="recite_rounds">
+        <item quantity="one">You recited %d round.</item>
+        <item quantity="other">You recited %d rounds.</item>
+    </plurals>
+    <plurals name="recite_skipped_words">
+        <item quantity="one">You may have skipped %d word</item>
+        <item quantity="other">You may have skipped %d words</item>
+    </plurals>
+    <string name="find_ayah">Find an ayah</string>
+    <string name="find_ayah_details">Recite or play a few words to find it.</string>
+    <string name="find_ayah_limits">It can find the wrong ayah, above all when others are talking. It only finds the place, and does not say if the recitation was correct.</string>
+    <string name="find_ayah_listening">Listening…</string>
+    <string name="find_ayah_listening_details">Recite a few words, or hold the phone near the recitation.</string>
+    <string name="find_ayah_likely">It may be this one</string>
+    <string name="find_ayah_possible">It could be one of these</string>
+    <string name="find_ayah_possible_details">Go on, or tap the right one.</string>
+    <string name="find_ayah_same_text">This ayah is in several places</string>
+    <string name="find_ayah_same_text_details">Recite the next one to find which, or tap the right one.</string>
+    <string name="find_ayah_not_found">Not found yet</string>
+    <string name="find_ayah_not_found_details">Try a few more words, closer to the phone.</string>
+    <string name="find_ayah_failed">It can no longer listen. Please search again.</string>
+    <string name="find_ayah_open_page">Open the page</string>
+    <string name="find_ayah_open_translation">Read the translation</string>
+    <string name="find_ayah_again">Search again</string>
+    <string name="find_ayah_microphone_off">The microphone is off</string>
+    <plurals name="find_ayah_other_places">
+        <item quantity="one">and %d more place</item>
+        <item quantity="other">and %d more places</item>
+    </plurals>
+    <string name="recite_engine_credit">Following your recitation, on your phone</string>
+    <string name="about_credit_word_recordings">Recording of Each Word</string>
+    <string name="about_credit_recited_text">Quran Text to Follow Your Recitation</string>
+    <string name="about_credit_recite">Following Your Recitation</string>
+    <!-- Only in debug builds -->
+    <string name="recite_debug_save_sound" translatable="false">Debug: save my recitations</string>
+    <string name="recite_debug_save_sound_details" translatable="false">Keeps the sound on this phone for 7 days, to find out why something was heard wrong. Also for Find an ayah.</string>
+    <string name="recite_debug_delete_sounds" translatable="false">Delete saved recitations (%1$d)</string>
+    <string name="recite_debug_recordings" translatable="false">Debug: saved recitations</string>
+    <string name="recite_debug_hear_yourself" translatable="false">Debug: hear yourself</string>
+    <string name="recite_debug_listen" translatable="false">Listen</string>
+    <string name="recite_debug_no_sound" translatable="false">There is no sound of this</string>
+    <string name="recite_debug_replay_details" translatable="false">Or replay it: the app listens to the recording instead of you, and you see on the page what it hears and marks. It uses the options that are on now.</string>
+    <string name="recite_debug_replay_read" translatable="false">Replay in Read with me</string>
+    <string name="recite_debug_replay_read_details" translatable="false">With the page visible.</string>
+    <string name="recite_debug_replay_hifdh" translatable="false">Replay in Test my hifdh</string>
+    <string name="recite_debug_replay_hifdh_details" translatable="false">With the words hidden.</string>
+    <string name="recite_debug_sound_saved" translatable="false">Debug: the sound is saved on this phone</string>
 </resources>

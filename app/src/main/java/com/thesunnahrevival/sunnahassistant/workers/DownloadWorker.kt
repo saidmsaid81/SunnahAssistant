@@ -479,19 +479,7 @@ class DownloadWorker(context: Context, parameters: WorkerParameters) :
 
     private fun createNotificationChannel() {
         createDownloadsNotificationChannel(applicationContext)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val downloadCompleteChannel = NotificationChannel(
-                DOWNLOAD_COMPLETE_NOTIFICATION_CHANNEL_ID,
-                applicationContext.getString(R.string.download_complete),
-                NotificationManager.IMPORTANCE_DEFAULT
-            )
-            downloadCompleteChannel.description =
-                applicationContext.getString(R.string.notifications_for_download_completion_and_errors)
-
-            val notificationManager =
-                applicationContext.getSystemService(NotificationManager::class.java)
-            notificationManager.createNotificationChannel(downloadCompleteChannel)
-        }
+        createDownloadCompleteNotificationChannel(applicationContext)
     }
 
     private fun getNotification(
@@ -548,5 +536,17 @@ internal fun createDownloadsNotificationChannel(context: Context) {
     )
     channel.description =
         context.getString(R.string.used_in_showing_download_progress_when_downloading_files_in_sunnah_assistant)
+    context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+}
+
+/** For the end of any download. */
+internal fun createDownloadCompleteNotificationChannel(context: Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    val channel = NotificationChannel(
+        DOWNLOAD_COMPLETE_NOTIFICATION_CHANNEL_ID,
+        context.getString(R.string.download_complete),
+        NotificationManager.IMPORTANCE_DEFAULT
+    )
+    channel.description = context.getString(R.string.notifications_for_download_completion_and_errors)
     context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
 }

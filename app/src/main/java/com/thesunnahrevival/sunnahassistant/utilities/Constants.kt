@@ -96,6 +96,8 @@ const val DOWNLOAD_NOTIFICATION_ID = -6
 const val DOWNLOAD_COMPLETE_NOTIFICATION_ID = -7
 const val AUDIO_DOWNLOAD_NOTIFICATION_ID = -8
 const val QURAN_AUDIO_NOTIFICATION_ID = -9
+const val RECITATION_DOWNLOAD_NOTIFICATION_ID = -10
+const val RECITATION_READY_NOTIFICATION_ID = -11
 
 fun getSunnahAssistantAppLink(
     utmSource: String = "Sunnah-Assistant-App",

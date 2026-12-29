@@ -30,6 +30,9 @@ interface QuranSession {
 
     val selectedAyahId: StateFlow<Int?>
 
+    /** The ayah that the user searched for. It is marked in the reader, until they turn the page or select another ayah. */
+    val foundAyahId: StateFlow<Int?>
+
     val selectedBookmarksTab: StateFlow<Int>
 
     /** The offer comes once, not on every visit to the reader. A page that does not load has its own button. */
@@ -44,6 +47,8 @@ interface QuranSession {
     fun updateCurrentPage(page: Int, updateLastReadPage: Boolean = true)
 
     fun selectAyah(ayahId: Int?)
+
+    fun showFoundAyah(ayahId: Int?)
 
     /** Does nothing if no ayah is selected, like [selectPreviousAyah]. */
     fun selectNextAyah()
@@ -79,6 +84,9 @@ class DefaultQuranSession(
     private val _selectedAyahId = MutableStateFlow<Int?>(null)
     override val selectedAyahId: StateFlow<Int?> = _selectedAyahId.asStateFlow()
 
+    private val _foundAyahId = MutableStateFlow<Int?>(null)
+    override val foundAyahId: StateFlow<Int?> = _foundAyahId.asStateFlow()
+
     private val _selectedBookmarksTab = MutableStateFlow(0)
     override val selectedBookmarksTab: StateFlow<Int> = _selectedBookmarksTab.asStateFlow()
 
@@ -100,7 +108,12 @@ class DefaultQuranSession(
     }
 
     override fun selectAyah(ayahId: Int?) {
+        if (ayahId != null && ayahId != _foundAyahId.value) _foundAyahId.value = null
         _selectedAyahId.value = ayahId
+    }
+
+    override fun showFoundAyah(ayahId: Int?) {
+        _foundAyahId.value = ayahId
     }
 
     override fun selectNextAyah() = moveSelectedAyah(1)
@@ -108,7 +121,7 @@ class DefaultQuranSession(
     override fun selectPreviousAyah() = moveSelectedAyah(-1)
 
     private fun moveSelectedAyah(offset: Int) {
-        _selectedAyahId.value = _selectedAyahId.value?.plus(offset)
+        _selectedAyahId.value?.let { selectAyah(it + offset) }
     }
 
     override fun selectBookmarksTab(index: Int) {

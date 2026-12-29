@@ -14,10 +14,12 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarChapterRepo
 import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadSheet
+import com.thesunnahrevival.sunnahassistant.viewmodels.FindAyahViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.DownloadFileSheetHost
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.FindAyahSheetHost
 
 @Composable
 fun ResourcesRoute(
@@ -25,7 +27,9 @@ fun ResourcesRoute(
     quranSession: QuranSession,
     viewModel: ResourcesViewModel,
     downloadFileViewModel: DownloadFileViewModel,
+    findAyahViewModel: FindAyahViewModel,
     onNavigate: (AppDestination) -> Unit,
+    onOpenWebView: (link: String) -> Unit,
     onOpenAdhkaarChapter: (chapterId: Int) -> Unit
 ) {
     val context = LocalContext.current
@@ -54,6 +58,7 @@ fun ResourcesRoute(
             viewModel.onTrainingActionCompleted(TrainingSection.QURAN_RESOURCE_SECTION)
         },
         onAllSurahsClick = { onNavigate(AppDestination.SURAH_LIST) },
+        onFindAyahClick = findAyahViewModel::open,
         onQuranBookmarksClick = { onNavigate(AppDestination.QURAN_BOOKMARKS) },
         onResourceClick = { resource -> onNavigate(resource.destination) },
         onAdhkaarBookmarksClick = { onNavigate(AppDestination.ADHKAAR_BOOKMARKS) },
@@ -75,4 +80,14 @@ fun ResourcesRoute(
         onTallQuranUpgradeClick = { downloadFileViewModel.openSheet(DownloadSheet.OFFER_TALL_UPGRADE) }
     )
     DownloadFileSheetHost(downloadFileViewModel)
+    FindAyahSheetHost(
+        viewModel = findAyahViewModel,
+        session = quranSession,
+        onNotificationRequest = downloadFileViewModel::incrementNotificationRequestCount,
+        onOpenWebView = onOpenWebView,
+        onOpenReader = { place ->
+            quranSession.updateCurrentPage(place.page)
+            onNavigate(AppDestination.QURAN_READER)
+        }
+    )
 }
