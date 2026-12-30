@@ -44,6 +44,7 @@ fun PrivacySettingsScreen(
     uiState: PrivacySettingsUiState,
     onShareUsageDataChange: (Boolean) -> Unit,
     onSeeEverythingClick: () -> Unit,
+    onSendFeedbackClick: () -> Unit,
     onReadPrivacyPolicyClick: () -> Unit
 ) {
     Surface(
@@ -74,6 +75,15 @@ fun PrivacySettingsScreen(
                 SettingsNavigationRow(
                     title = stringResource(R.string.usage_data_see_everything),
                     onClick = onSeeEverythingClick,
+                    showTrailingArrow = true
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            PrivacyCard {
+                SettingsNavigationRow(
+                    title = stringResource(R.string.usage_data_feels_invasive),
+                    subtitle = stringResource(R.string.usage_data_feels_invasive_details),
+                    onClick = onSendFeedbackClick,
                     showTrailingArrow = true
                 )
             }

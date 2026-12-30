@@ -1163,5 +1163,7 @@
     <string name="usage_data_count_location">Are in or near Cairo, guessed from the internet connection, not GPS</string>
     <string name="usage_data_average_time">Average time in the app</string>
     <string name="usage_data_average_time_example">5 min</string>
+    <string name="usage_data_feels_invasive">Does any of this feel invasive?</string>
+    <string name="usage_data_feels_invasive_details">We may not see it the way you do. Tell us, and we\'ll reconsider it.</string>
     <string name="usage_data_random_number">Each phone gets a random number, so that it isn\'t counted twice. Turning sharing off replaces the number.</string>
 </resources>

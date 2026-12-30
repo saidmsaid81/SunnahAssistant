@@ -63,6 +63,7 @@ internal fun NavGraphBuilder.settingsScreens(app: AppState) {
             PrivacySettingsRoute(
                 settingsViewModel = injectedViewModel(),
                 onOpenUsageCounts = { navigator.open(Screen.USAGE_COUNTS) },
+                onOpenFeedback = { navigator.openFeedback() },
                 onOpenPrivacyPolicy = { navigator.open(Screen.PRIVACY_POLICY) }
             )
         }
