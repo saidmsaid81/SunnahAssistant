@@ -16,6 +16,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackQuestion
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackTopic
 import com.thesunnahrevival.sunnahassistant.data.model.dto.ReportReason
 import com.thesunnahrevival.sunnahassistant.data.model.dto.ReportedPassage
+import com.thesunnahrevival.sunnahassistant.data.model.dto.SenderDetails
 import com.thesunnahrevival.sunnahassistant.data.remote.FeedbackApi
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -56,6 +57,9 @@ interface FeedbackRepository {
     /** Never empty: the last list from the backend, or the one that comes with the app. */
     val ideas: Flow<List<FeedbackIdea>>
 
+    /** Comes with everything that the user writes. */
+    fun getSenderDetails(): SenderDetails
+
     /** The [count] ideas for the card, which differ from one user to the next. */
     suspend fun getIdeasForCard(count: Int): List<FeedbackIdea>
 
@@ -85,7 +89,8 @@ class DefaultFeedbackRepository(
     private val dataStore: DataStore<Preferences>,
     private val api: FeedbackApi,
     private val readBundledIdeas: () -> String,
-    private val createBatch: (entries: List<FeedbackEntry>) -> FeedbackBatch,
+    private val readSenderDetails: () -> SenderDetails,
+    private val isTest: Boolean,
     private val appVersionCode: Int,
     private val startSending: () -> Unit,
     private val applicationScope: CoroutineScope,
@@ -100,6 +105,8 @@ class DefaultFeedbackRepository(
         .distinctUntilChanged()
         .map { saved -> saved?.let(::parseIdeas).orEmpty().ifEmpty { bundledIdeas } }
         .flowOn(ioDispatcher)
+
+    override fun getSenderDetails(): SenderDetails = readSenderDetails()
 
     override suspend fun getIdeasForCard(count: Int): List<FeedbackIdea> {
         // Seeded, so that the same user keeps seeing the same ideas until the next version.
@@ -129,7 +136,7 @@ class DefaultFeedbackRepository(
             type = "report",
             reason = reason.code,
             reference = passage.reference,
-            passage = passage.content.toEntryText(MAX_PASSAGE_LENGTH),
+            passage = passage.text.toEntryText(MAX_PASSAGE_LENGTH),
             message = message.toEntryText()
         )
     )
@@ -178,17 +185,25 @@ class DefaultFeedbackRepository(
 
     /** Returns true if [entries] do not have to be sent again. */
     private suspend fun trySend(type: String, entries: List<FeedbackEntry>): Boolean = try {
-        val response = api.send(createBatch(entries).withDetailsFor(type))
+        val response = api.send(createBatch(type, entries))
         response.isSuccessful || response.code() in REFUSED_FOR_GOOD
     } catch (_: IOException) {
         false
     }
 
     /** A tap on a card only comes with what it needs, because the card does not say what is sent. */
-    private suspend fun FeedbackBatch.withDetailsFor(type: String): FeedbackBatch = when (type) {
-        TYPE_ANSWER -> copy(androidVersion = null, device = null)
-        TYPE_VOTE -> copy(installId = getInstallId(), androidVersion = null, device = null)
-        else -> this
+    private suspend fun createBatch(type: String, entries: List<FeedbackEntry>): FeedbackBatch {
+        val details = getSenderDetails()
+        val isWritten = type != TYPE_ANSWER && type != TYPE_VOTE
+        return FeedbackBatch(
+            installId = if (type == TYPE_VOTE) getInstallId() else null,
+            appVersion = details.appVersion,
+            androidVersion = details.androidVersion.takeIf { isWritten },
+            device = details.device.takeIf { isWritten },
+            language = details.language,
+            isTest = isTest,
+            entries = entries
+        )
     }
 
     override suspend fun refreshIdeas() {

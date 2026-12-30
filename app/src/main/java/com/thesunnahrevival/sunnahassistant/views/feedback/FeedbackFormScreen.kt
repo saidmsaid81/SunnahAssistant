@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackKind
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackTopic
+import com.thesunnahrevival.sunnahassistant.data.model.dto.SenderDetails
 import com.thesunnahrevival.sunnahassistant.viewmodels.FeedbackForm
 import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
 import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
@@ -25,6 +26,7 @@ import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
 @Composable
 fun FeedbackFormScreen(
     form: FeedbackForm,
+    senderDetails: SenderDetails,
     onKindSelect: (FeedbackKind?) -> Unit,
     onTopicSelect: (FeedbackTopic?) -> Unit,
     onMessageChange: (String) -> Unit,
@@ -93,7 +95,7 @@ fun FeedbackFormScreen(
             placeholder = stringResource(R.string.feedback_contact),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
         )
-        WhatIsSent()
+        SentDetails(title = stringResource(R.string.feedback_sent_with_message), details = senderDetails)
         PrimaryButton(
             text = stringResource(R.string.send),
             onClick = onSendClick,

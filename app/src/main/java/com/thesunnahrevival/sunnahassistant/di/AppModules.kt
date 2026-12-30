@@ -15,7 +15,7 @@ import com.thesunnahrevival.sunnahassistant.audio.QuranAudioController
 import com.thesunnahrevival.sunnahassistant.audio.QuranAudioDownloads
 import com.thesunnahrevival.sunnahassistant.audio.QuranAudioFiles
 import com.thesunnahrevival.sunnahassistant.audio.QuranAudioRepository
-import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackBatch
+import com.thesunnahrevival.sunnahassistant.data.model.dto.SenderDetails
 import com.thesunnahrevival.sunnahassistant.data.remote.FeedbackApi
 import com.thesunnahrevival.sunnahassistant.data.remote.GeocodingInterface
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarChapterRepository
@@ -170,16 +170,15 @@ private fun dataModule(applicationContext: Context) = module {
             readBundledIdeas = {
                 applicationContext.assets.open("feedback_ideas.json").bufferedReader().use { it.readText() }
             },
-            createBatch = { entries ->
-                FeedbackBatch(
+            readSenderDetails = {
+                SenderDetails(
                     appVersion = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                     androidVersion = Build.VERSION.RELEASE,
                     device = "${Build.MANUFACTURER} ${Build.MODEL}",
-                    language = applicationContext.getLocale().language,
-                    isTest = BuildConfig.BUILD_TYPE != "release",
-                    entries = entries
+                    language = applicationContext.getLocale().language
                 )
             },
+            isTest = BuildConfig.BUILD_TYPE != "release",
             appVersionCode = BuildConfig.VERSION_CODE,
             startSending = { FeedbackWorker.start(applicationContext) },
             applicationScope = get(APPLICATION_SCOPE),

@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FullAyahDetails
 import com.thesunnahrevival.sunnahassistant.data.model.dto.ReportedPassage
+import com.thesunnahrevival.sunnahassistant.data.model.dto.ReportedTranslation
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Footnote
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Translation
 import com.thesunnahrevival.sunnahassistant.viewmodels.TranslationViewModel
@@ -126,8 +127,7 @@ fun AyahTranslation(
                     title = "$surahName $ayahReference",
                     reference = "Quran $ayahReference",
                     arabicText = ayahFullDetail.ayah.arabicText,
-                    content = textToShare + getFootnotesText(ayahFullDetail, visibleFootnotes),
-                    hasTranslation = ayahFullDetail.ayahTranslations.isNotEmpty()
+                    translations = getReportedTranslations(ayahFullDetail, visibleFootnotes)
                 )
             )
         },
@@ -186,20 +186,17 @@ private fun getTranslationText(
     }
 }
 
-/** Only the footnotes that are open, because the others are not on the screen. */
-private fun getFootnotesText(ayah: FullAyahDetails, visibleFootnotes: Map<String, Footnote>): String =
-    ayah.ayahTranslations.joinToString(separator = "") { (ayahTranslation, translation) ->
-        val footnotes = visibleFootnotes.values.filter { it.ayahTranslationId == ayahTranslation.id }
-        if (footnotes.isEmpty()) {
-            ""
-        } else {
-            footnotes.joinToString(
-                separator = "\n",
-                prefix = "Footnotes of ${translation.name}\n",
-                postfix = "\n\n"
-            ) { "${it.number} ${it.text}" }
-        }
-    }
+/** Only with the footnotes that are open, because the others are not on the screen. */
+private fun getReportedTranslations(
+    ayah: FullAyahDetails,
+    visibleFootnotes: Map<String, Footnote>
+): List<ReportedTranslation> = ayah.ayahTranslations.map { (ayahTranslation, translation) ->
+    val footnotes = visibleFootnotes.values
+        .filter { it.ayahTranslationId == ayahTranslation.id }
+        .sortedBy { it.number }
+        .map { "[${it.number}] ${it.text}" }
+    ReportedTranslation(translation.name, (listOf(ayahTranslation.text) + footnotes).joinToString("\n"))
+}
 
 private fun getAyahText(
     ayah: FullAyahDetails,

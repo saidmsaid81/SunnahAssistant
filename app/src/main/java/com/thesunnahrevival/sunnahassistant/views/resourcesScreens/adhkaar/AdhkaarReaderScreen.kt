@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.ReportedPassage
+import com.thesunnahrevival.sunnahassistant.data.model.dto.ReportedTranslation
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNextActionRepository.AdhkaarNextActions
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNextActionRepository.CompletedHabit
@@ -155,6 +156,7 @@ private fun AdhkaarGroup(
     val sharedFrequency = remember(group.items, isArabic) {
         if (isArabic) null else getSharedFrequency(group.items)
     }
+    val translationName = context.getLocale().displayLanguage
     val textToShare = getGroupShareText(
         chapterName = chapterName,
         times = sharedFrequency.orEmpty(),
@@ -179,7 +181,7 @@ private fun AdhkaarGroup(
             bookmarked = group.bookmarked,
             onBookmarkClick = onBookmarkClick,
             onReportClick = {
-                onReportClick(createReportedPassage(chapterName, group, content = textToShare))
+                onReportClick(createReportedPassage(chapterName, group, translationName))
             },
             arabicTextFontSize = settings.arabicTextFontSize,
             translationTextFontSize = settings.translationTextFontSize,
@@ -191,14 +193,28 @@ private fun AdhkaarGroup(
     }
 }
 
-private fun createReportedPassage(chapterName: String, group: AdhkaarDisplayGroup, content: String) =
-    ReportedPassage(
+private fun createReportedPassage(
+    chapterName: String,
+    group: AdhkaarDisplayGroup,
+    translationName: String
+): ReportedPassage {
+    val englishTexts = group.items.mapNotNull { it.englishText }
+    return ReportedPassage(
         title = chapterName,
         reference = "Adhkaar ${group.itemIds.joinToString()}: $chapterName",
-        arabicText = group.items.firstNotNullOfOrNull { it.arabicText }.orEmpty(),
-        content = content,
-        hasTranslation = group.items.any { it.englishText != null }
+        arabicText = group.items.mapNotNull { it.arabicText }.joinToString("\n\n"),
+        translations = if (englishTexts.isEmpty()) {
+            emptyList()
+        } else {
+            listOf(
+                ReportedTranslation(
+                    name = translationName,
+                    text = (englishTexts + listOfNotNull(group.reference)).joinToString("\n")
+                )
+            )
+        }
     )
+}
 
 @Composable
 private fun getTranslationText(item: AdhkaarDisplayItem, reference: String?): TranslationText? {

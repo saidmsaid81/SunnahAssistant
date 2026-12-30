@@ -41,15 +41,31 @@ enum class FeedbackQuestion(val code: String) {
         get() = this == RECITING || this == LISTENING || this == READING
 }
 
-/** An ayah or dhikr with a mistake. [content] has all of it, with the translations. */
+/** An ayah or dhikr with a mistake. */
 @Immutable
 data class ReportedPassage(
     val title: String,
     val reference: String,
     val arabicText: String,
-    val content: String,
-    val hasTranslation: Boolean
-) : Serializable
+    val translations: List<ReportedTranslation>
+) : Serializable {
+    /** Everything that the user sees about it before they send it. */
+    val text: String
+        get() = (listOf(arabicText) + translations.map { "${it.name}\n${it.text}" }).joinToString("\n\n")
+}
+
+/** With the footnotes or the reference in [text]. */
+@Immutable
+data class ReportedTranslation(val name: String, val text: String) : Serializable
+
+/** What helps to understand a message. The user sees it before they send one. */
+@Immutable
+data class SenderDetails(
+    val appVersion: String,
+    val androidVersion: String,
+    val device: String,
+    val language: String
+)
 
 /** Something that could be built next, as the backend lists it, with its [text] by language. */
 @Immutable
@@ -80,7 +96,7 @@ data class FeedbackEntry(
 /** Everything that is sent, with what helps to understand it. What is null is not sent. */
 data class FeedbackBatch(
     /** Only with votes. */
-    val installId: String? = null,
+    val installId: String?,
     val appVersion: String,
     val androidVersion: String?,
     val device: String?,

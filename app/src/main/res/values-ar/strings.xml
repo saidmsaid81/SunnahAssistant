@@ -781,6 +781,7 @@
     <string name="why_it_matters">لماذا هو مهم</string>
     <string name="about_this_sunnah">عن هذه السنة</string>
     <string name="show_less">عرض أقل</string>
+    <string name="show_all">عرض الكل</string>
     <string name="full_article">المقال كاملاً</string>
     <string name="fact_when">الوقت</string>
     <string name="fact_best_time">أفضل وقت</string>
@@ -926,8 +927,9 @@
     <string name="feedback_hint_question">ماذا تود أن تعرف؟</string>
     <string name="feedback_hint_praise">ما أكثر شيء أعجبك؟</string>
     <string name="feedback_contact">البريد الإلكتروني إن أردت ردًا</string>
-    <string name="feedback_what_is_sent">ما الذي يُرسل معها</string>
-    <string name="feedback_what_is_sent_text">إصدار التطبيق وإصدار أندرويد وطراز الهاتف واللغة. لا يُرسل شيء من مهامك أو موقعك.</string>
+    <string name="feedback_sent_with_message">يُرسل مع رسالتك</string>
+    <string name="feedback_sent_with_report">يُرسل مع بلاغك</string>
+    <string name="feedback_sent_details">التطبيق \u2068%1$s\u2069 · أندرويد \u2068%2$s\u2069 · \u2068%3$s\u2069 · \u2068%4$s\u2069</string>
     <string name="feedback_thanks">جزاك الله خيرًا</string>
     <string name="feedback_sent">رسالتك في الطريق. يقرأ المطوّر كل رسالة.</string>
     <string name="feedback_sent_with_contact">رسالتك في الطريق. إن احتاجت إلى رد فسيصلك على البريد الإلكتروني الذي تركته.</string>

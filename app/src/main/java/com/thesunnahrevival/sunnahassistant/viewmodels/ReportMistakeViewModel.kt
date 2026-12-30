@@ -8,6 +8,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import com.thesunnahrevival.sunnahassistant.data.model.dto.ReportReason
 import com.thesunnahrevival.sunnahassistant.data.model.dto.ReportedPassage
+import com.thesunnahrevival.sunnahassistant.data.model.dto.SenderDetails
 import com.thesunnahrevival.sunnahassistant.data.repositories.FeedbackRepository
 import java.io.Serializable
 
@@ -23,6 +24,9 @@ class ReportMistakeViewModel(
     private val savedState: SavedStateHandle,
     private val feedbackRepository: FeedbackRepository
 ) : ViewModel() {
+
+    val senderDetails: SenderDetails
+        get() = feedbackRepository.getSenderDetails()
 
     /** Null while the sheet is closed. */
     var report: MistakeReport? by mutableStateOf(savedState[STATE_REPORT])

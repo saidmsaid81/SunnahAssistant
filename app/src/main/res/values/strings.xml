@@ -784,6 +784,7 @@
     <string name="why_it_matters">Why it matters</string>
     <string name="about_this_sunnah">About this Sunnah</string>
     <string name="show_less">Show less</string>
+    <string name="show_all">Show all</string>
     <string name="full_article">Full article</string>
     <string name="fact_when">When</string>
     <string name="fact_best_time">Best time</string>
@@ -931,8 +932,9 @@
     <string name="feedback_hint_question">What would you like to know?</string>
     <string name="feedback_hint_praise">What do you like most?</string>
     <string name="feedback_contact">Email, if you want a reply</string>
-    <string name="feedback_what_is_sent">What is sent with it</string>
-    <string name="feedback_what_is_sent_text">App version, Android version, phone model and language. Nothing from your to-dos or your location.</string>
+    <string name="feedback_sent_with_message">Sent with your message</string>
+    <string name="feedback_sent_with_report">Sent with your report</string>
+    <string name="feedback_sent_details">App \u2068%1$s\u2069 · Android \u2068%2$s\u2069 · \u2068%3$s\u2069 · \u2068%4$s\u2069</string>
     <string name="feedback_thanks">JazakAllahu khayran</string>
     <string name="feedback_sent">Your message is on its way. The developer reads every one.</string>
     <string name="feedback_sent_with_contact">Your message is on its way. If a reply is needed, it goes to the email you left.</string>

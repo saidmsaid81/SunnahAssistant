@@ -8,6 +8,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackKind
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackTopic
+import com.thesunnahrevival.sunnahassistant.data.model.dto.SenderDetails
 import com.thesunnahrevival.sunnahassistant.data.repositories.FeedbackRepository
 import java.io.Serializable
 
@@ -28,6 +29,9 @@ class FeedbackFormViewModel(
     private val savedState: SavedStateHandle,
     private val feedbackRepository: FeedbackRepository
 ) : ViewModel() {
+
+    val senderDetails: SenderDetails
+        get() = feedbackRepository.getSenderDetails()
 
     var form: FeedbackForm by mutableStateOf(
         savedState[STATE_FORM] ?: FeedbackForm(

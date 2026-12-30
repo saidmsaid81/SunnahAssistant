@@ -1,14 +1,12 @@
 package com.thesunnahrevival.sunnahassistant.views.feedback
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
@@ -20,29 +18,28 @@ import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.Text
 import androidx.compose.material.TextFieldDefaults
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.SenderDetails
 import com.thesunnahrevival.sunnahassistant.data.repositories.MAX_FEEDBACK_LENGTH
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
 import com.thesunnahrevival.sunnahassistant.views.customviews.SelectableChip
+import java.util.Locale
 
 /** A question with one answer. Tapping the selected answer clears it if it [isOptional]. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -122,36 +119,27 @@ internal fun FeedbackTextField(
     )
 }
 
-/** Says what is sent besides the message, once it is opened. */
+/** What is sent besides the text that the user sees above it. */
 @Composable
-internal fun WhatIsSent() {
+internal fun SentDetails(title: String, details: SenderDetails) {
+    val language = Locale.forLanguageTag(details.language)
+        .getDisplayLanguage(LocalContext.current.getLocale())
     val color = MaterialTheme.extendedColors.textSecondary
-    var isOpen by rememberSaveable { mutableStateOf(false) }
     Column {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .clickable(role = Role.Button) { isOpen = !isOpen }
-                .heightIn(min = 48.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.feedback_what_is_sent),
-                style = MaterialTheme.typography.body2,
-                color = color
-            )
-            Icon(
-                imageVector = if (isOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                contentDescription = null,
-                tint = color
-            )
-        }
-        if (isOpen) {
-            Text(
-                text = stringResource(R.string.feedback_what_is_sent_text),
-                style = MaterialTheme.typography.body2,
-                color = color
-            )
-        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.body2,
+            fontWeight = FontWeight.Bold,
+            color = color
+        )
+        Text(
+            text = stringResource(
+                R.string.feedback_sent_details,
+                details.appVersion, details.androidVersion, details.device, language
+            ),
+            style = MaterialTheme.typography.body2,
+            color = color
+        )
     }
 }
 
