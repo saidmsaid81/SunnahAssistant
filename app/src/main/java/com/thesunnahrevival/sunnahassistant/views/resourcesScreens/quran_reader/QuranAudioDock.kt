@@ -57,6 +57,7 @@ import com.thesunnahrevival.sunnahassistant.audio.QuranPlayback
 import com.thesunnahrevival.sunnahassistant.audio.RepeatOptions
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 
 internal val MiniPillHeight = 40.dp
 

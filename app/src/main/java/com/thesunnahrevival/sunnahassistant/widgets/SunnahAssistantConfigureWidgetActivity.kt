@@ -1,6 +1,7 @@
 package com.thesunnahrevival.sunnahassistant.widgets
 
 import android.appwidget.AppWidgetManager
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -10,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.lifecycle.lifecycleScope
 import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
+import com.thesunnahrevival.sunnahassistant.utilities.withArabicDigits
 import com.thesunnahrevival.sunnahassistant.views.applyThemeMode
 import kotlinx.coroutines.launch
 
@@ -17,6 +19,8 @@ import kotlinx.coroutines.launch
 abstract class SunnahAssistantConfigureWidgetActivity : AppCompatActivity() {
     protected var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
         private set
+
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(newBase.withArabicDigits())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()

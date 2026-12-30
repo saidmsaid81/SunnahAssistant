@@ -22,10 +22,6 @@ internal fun getVoiceName(source: AudioSource): String = when (source) {
     is SpokenTranslation -> stringResource(R.string.audio_meaning_by, source.languageName)
 }
 
-/** With the digits of the app's language, like the numbers in the strings. */
-@Composable
-internal fun formatNumber(number: Int): String = String.format(LocalContext.current.getLocale(), "%d", number)
-
 @Composable
 internal fun getSurahCount(count: Int): String = pluralStringResource(R.plurals.audio_surah_count, count, count)
 

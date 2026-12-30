@@ -15,6 +15,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.embedded.BookmarkedAdhkaarDataEmbedded
+import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 import com.thesunnahrevival.sunnahassistant.views.home.resourcesSection.ResourceCard
 
 @Composable
@@ -54,7 +55,7 @@ fun AdhkaarBookmarksScreen(
                     ResourceCard(
                         title = item.chapterName,
                         subtitle = item.itemTranslation,
-                        resourceNumber = item.itemId.toString()
+                        resourceNumber = formatNumber(item.itemId)
                     ) {
                         onClick(item)
                     }

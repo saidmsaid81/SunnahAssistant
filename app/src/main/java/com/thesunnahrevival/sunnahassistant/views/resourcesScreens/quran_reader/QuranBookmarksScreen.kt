@@ -21,7 +21,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.Ayah
 import com.thesunnahrevival.sunnahassistant.data.model.entity.PageBookmark
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Surah
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
-import com.thesunnahrevival.sunnahassistant.utilities.toArabicNumbers
+import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 import com.thesunnahrevival.sunnahassistant.views.home.resourcesSection.ResourceCard
 import com.thesunnahrevival.sunnahassistant.views.utilities.isArabic
 import kotlinx.coroutines.flow.Flow
@@ -188,7 +188,7 @@ private fun PageBookmarkItem(
     ResourceCard(
         title = stringResource(R.string.page_number, pageBookmark.pageNumber),
         subtitle = if (isArabic) surah.arabicName else surah.transliteratedName,
-        resourceNumber = if (isArabic) pageBookmark.pageNumber.toArabicNumbers() else pageBookmark.pageNumber.toString()
+        resourceNumber = formatNumber(pageBookmark.pageNumber)
     ) {
         onClick()
     }
@@ -205,7 +205,7 @@ private fun AyahBookmarkItem(
     ResourceCard(
         title = if (isArabic) surah.arabicName else surah.transliteratedName,
         subtitle = stringResource(R.string.ayah_number, ayah.number),
-        resourceNumber = if (isArabic) surah.id.toArabicNumbers() else surah.id.toString()
+        resourceNumber = formatNumber(surah.id)
     ) {
         onClick()
     }

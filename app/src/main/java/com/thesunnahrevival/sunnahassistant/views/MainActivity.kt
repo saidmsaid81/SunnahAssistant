@@ -3,6 +3,7 @@ package com.thesunnahrevival.sunnahassistant.views
 import android.Manifest
 import android.app.ActivityManager
 import android.app.AlarmManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -48,10 +49,12 @@ import com.thesunnahrevival.sunnahassistant.utilities.REQUESTCODEFORUPDATE
 import com.thesunnahrevival.sunnahassistant.utilities.SHARE
 import com.thesunnahrevival.sunnahassistant.utilities.SUPPORTED_LOCALES
 import com.thesunnahrevival.sunnahassistant.utilities.TO_DO_ID
+import com.thesunnahrevival.sunnahassistant.utilities.format
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.getOpenedReminder
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.utilities.today
+import com.thesunnahrevival.sunnahassistant.utilities.withArabicDigits
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
@@ -90,6 +93,8 @@ class MainActivity : AppCompatActivity(), AppActions {
                 showAlarmPermissionDialogIfNeeded()
             }
         }
+
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(newBase.withArabicDigits())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -216,12 +221,11 @@ class MainActivity : AppCompatActivity(), AppActions {
         Toast.makeText(this, R.string.launching_share_menu_please_wait, Toast.LENGTH_SHORT).show()
         val toDo = appViewModel.getToDo(toDoId) ?: return
         val now = today()
-        val month = now.month.name.lowercase().replaceFirstChar { it.titlecase() }
         val time = formatTimeInMilliseconds(applicationContext, toDo.timeInMilliseconds)
         val appLink = getSunnahAssistantAppLink(utmCampaign = "Share-To-Do")
         val text = "${getString(R.string.to_do)}: ${toDo.name}\n" +
             "${getString(R.string.to_do_category)}: ${toDo.category}\n" +
-            "${getString(R.string.date)}: ${now.day} $month, ${now.year}\n" +
+            "${getString(R.string.date)}: ${now.format("d MMMM, yyyy")}\n" +
             "${getString(R.string.time_label)}: $time\n\n" +
             getString(R.string.app_promotional_message, appLink)
         val shareIntent = Intent(Intent.ACTION_SEND)

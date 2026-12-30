@@ -11,10 +11,16 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import java.text.DateFormatSymbols
-import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.GregorianCalendar
 import java.util.Locale
+
+private val englishOrdinals = arrayOf(
+    "0th", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th",
+    "10th", "11th", "12th", "13th", "14th", "15th", "16th", "17th", "18th", "19th",
+    "20th", "21st", "22nd", "23rd", "24th", "25th", "26th", "27th", "28th", "29th",
+    "30th", "31st"
+)
 
 fun formatTimeInMilliseconds(context: Context?, timeInMilliseconds: Long): String {
     if (timeInMilliseconds == TIME_NOT_SET_SECONDS * 1000) {
@@ -43,11 +49,19 @@ fun generateDateText(
 
 private fun formatHijriDate(date: LocalDate, locale: Locale): String {
     val hijriDate = date.toHijriDate(locale)
-    val numberFormat = NumberFormat.getIntegerInstance(locale).apply { isGroupingUsed = false }
-    val day = numberFormat.format(hijriDate.day)
-    val year = numberFormat.format(hijriDate.year)
-    return "$day ${hijriDate.monthName}, $year AH"
+    val day = formatNumber(hijriDate.day, locale)
+    val year = formatNumber(hijriDate.year, locale)
+    val era = if (locale.language == "ar") "هـ" else "AH"
+    return "$day ${hijriDate.monthName}, $year $era"
 }
+
+/** Such as "30th". Arabic only has the number. */
+fun formatDayOfMonth(day: Int, locale: Locale = getLocale()): String =
+    if (locale.language == "ar") {
+        formatNumber(day, locale)
+    } else {
+        englishOrdinals[day.coerceIn(0, englishOrdinals.lastIndex)]
+    }
 
 /** [pattern] is one of [SimpleDateFormat], such as "dd MMM yyyy". */
 fun LocalDate.format(pattern: String, locale: Locale = getLocale()): String =

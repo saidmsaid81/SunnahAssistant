@@ -62,6 +62,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranReaderTip
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.recitation.PageWord
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitedPages
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -365,7 +366,7 @@ private fun QuranPageItem(
         }
     }
 
-    val juzText = "${stringResource(R.string.juz)} ${getJuzForPage(pageNumber)}"
+    val juzText = "${stringResource(R.string.juz)} ${formatNumber(getJuzForPage(pageNumber))}"
 
     if (isLandscape) {
         LandscapeQuranPageLayout(
@@ -515,7 +516,7 @@ private fun PortraitQuranPageLayout(
                         }
                         if (pageImage != null) {
                             Text(
-                                text = pageNumber.toString(),
+                                text = formatNumber(pageNumber),
                                 color = extendedColors.textSecondary,
                                 fontSize = 16.sp,
                                 modifier = Modifier.padding(start = 12.dp)
@@ -524,7 +525,7 @@ private fun PortraitQuranPageLayout(
                     }
                 } else if (pageImage != null) {
                     Text(
-                        text = pageNumber.toString(),
+                        text = formatNumber(pageNumber),
                         color = extendedColors.textSecondary,
                         fontSize = 16.sp,
                         modifier = Modifier.align(Alignment.Center)
@@ -598,7 +599,7 @@ private fun LandscapeQuranPageLayout(
 
             if (pageImage != null) {
                 Text(
-                    text = pageNumber.toString(),
+                    text = formatNumber(pageNumber),
                     color = extendedColors.textSecondary,
                     fontSize = 16.sp,
                     modifier = Modifier

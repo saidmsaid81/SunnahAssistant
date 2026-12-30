@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 import com.thesunnahrevival.sunnahassistant.views.utilities.FontLoader
 import kotlin.math.roundToInt
 
@@ -304,7 +305,7 @@ private fun FontSizeSliderCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = value.toString(),
+                        text = formatNumber(value),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colors.primary

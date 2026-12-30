@@ -35,6 +35,7 @@ import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.DownloadManager
 import com.thesunnahrevival.sunnahassistant.utilities.DownloadManager.*
 import com.thesunnahrevival.sunnahassistant.utilities.SUPPORT_EMAIL
+import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.state.*
@@ -340,8 +341,8 @@ private fun DownloadScreen(
                 Text(
                     text = stringResource(
                         R.string.downloaded,
-                        downloadProgress.totalDownloadedSize,
-                        downloadProgress.fileSize,
+                        formatNumber(downloadProgress.totalDownloadedSize),
+                        formatNumber(downloadProgress.fileSize),
                         downloadProgress.unit
                     ),
                     style = MaterialTheme.typography.overline,

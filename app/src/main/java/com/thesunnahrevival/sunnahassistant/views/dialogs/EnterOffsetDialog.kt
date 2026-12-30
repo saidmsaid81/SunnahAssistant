@@ -39,13 +39,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 import kotlin.math.abs
 
 /** [initialOffset] and the saved offset are in minutes, negative when the reminder comes before the time. */
 @Composable
 fun EnterOffsetDialog(initialOffset: Int, onSave: (Int) -> Unit, onDismiss: () -> Unit) {
-    var hours by rememberSaveable { mutableStateOf((abs(initialOffset) / 60).toString()) }
-    var minutes by rememberSaveable { mutableStateOf((abs(initialOffset) % 60).toString()) }
+    var hours by rememberSaveable { mutableStateOf(formatNumber(abs(initialOffset) / 60)) }
+    var minutes by rememberSaveable { mutableStateOf(formatNumber(abs(initialOffset) % 60)) }
     var isBefore by rememberSaveable { mutableStateOf(initialOffset < 1) }
 
     SunnahAssistantDialog(onDismissRequest = onDismiss) {
@@ -100,7 +101,7 @@ private fun EnterOffsetDialogContent(
                         onHoursChange(input)
                     }
                 },
-                placeholder = { Text("00", textAlign = TextAlign.Center) },
+                placeholder = { Text(formatNumber(0).repeat(2), textAlign = TextAlign.Center) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 textStyle = MaterialTheme.typography.body1.copy(textAlign = TextAlign.Center),
@@ -132,7 +133,7 @@ private fun EnterOffsetDialogContent(
                         onMinutesChange(input)
                     }
                 },
-                placeholder = { Text("00", textAlign = TextAlign.Center) },
+                placeholder = { Text(formatNumber(0).repeat(2), textAlign = TextAlign.Center) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 textStyle = MaterialTheme.typography.body1.copy(textAlign = TextAlign.Center),

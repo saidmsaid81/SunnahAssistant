@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 
 /** An example of what is counted: how many [phones] do what the [label] says. */
 internal class UsageCount(@StringRes val label: Int, val phones: Int)
@@ -122,7 +123,7 @@ private fun CountCard(
         SettingsSectionHeader(title = stringResource(title))
         PrivacyCard {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                counts.forEach { CountRow(it.label, it.phones.toString()) }
+                counts.forEach { CountRow(it.label, formatNumber(it.phones)) }
                 lastRow()
             }
         }

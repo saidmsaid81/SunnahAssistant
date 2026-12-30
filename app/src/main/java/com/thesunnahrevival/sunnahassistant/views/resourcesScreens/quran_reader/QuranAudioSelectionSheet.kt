@@ -50,6 +50,7 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.audio.ListeningSelection
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Surah
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 import com.thesunnahrevival.sunnahassistant.viewmodels.AudioSheet
 import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
 import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
@@ -314,7 +315,7 @@ private fun NumberRow(
 private fun NumberField(number: Int, range: IntRange, label: String, onNumberChange: (Int) -> Unit) {
     val extendedColors = MaterialTheme.extendedColors
     BasicTextField(
-        value = if (number == 0) "" else number.toString(),
+        value = if (number == 0) "" else formatNumber(number),
         onValueChange = { text ->
             val digits = text.filter { it.isDigit() }.take(range.last.toString().length)
             onNumberChange((digits.toIntOrNull() ?: 0).coerceAtMost(range.last))
