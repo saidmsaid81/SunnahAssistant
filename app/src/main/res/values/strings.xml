@@ -889,7 +889,7 @@
     <string name="feedback_works_well">Works well</string>
     <string name="feedback_good">Good</string>
     <string name="feedback_could_be_better">Could be better</string>
-    <string name="feedback_card_thanks">JazakAllahu khayran, that helps.</string>
+    <string name="feedback_card_thanks">May Allah reward you abundantly.</string>
     <string name="feedback_tell_more">Tell us more</string>
     <string name="feedback_all_ideas">See all ideas</string>
     <string name="feedback_optional">optional</string>
@@ -912,7 +912,7 @@
     <string name="feedback_sent_with_message">Sent with your message</string>
     <string name="feedback_sent_with_report">Sent with your report</string>
     <string name="feedback_sent_details">App \u2068%1$s\u2069 · Android \u2068%2$s\u2069 · \u2068%3$s\u2069 · \u2068%4$s\u2069</string>
-    <string name="feedback_thanks">JazakAllahu khayran</string>
+    <string name="feedback_thanks">May Allah reward you abundantly</string>
     <string name="feedback_sent">Your message is on its way. The developer reads every one.</string>
     <string name="feedback_sent_with_contact">Your message is on its way. If a reply is needed, it goes to the email you left.</string>
     <string name="feedback_ideas_sent">Your choice helps us decide what comes next.</string>
