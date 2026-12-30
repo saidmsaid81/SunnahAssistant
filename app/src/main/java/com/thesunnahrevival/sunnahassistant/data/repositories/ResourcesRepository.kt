@@ -35,6 +35,13 @@ private const val QURAN_DATA_PREPOPULATED_FLAG = "quran_data_prepopulated"
 private const val QURAN_LINES_PROFILE_FLAG = "quran_lines_profile"
 private const val HIDE_TALL_QURAN_UPGRADE_PROMPT_FLAG = "hide_tall_quran_upgrade_prompt"
 
+/** How many each file in the assets has. Update them together with the files. */
+private const val SURAH_COUNT = 114
+private const val AYAH_COUNT = 6236
+private const val LANGUAGE_COUNT = 15
+private const val TRANSLATION_COUNT = 16
+private const val ADHKAAR_CHAPTER_COUNT = 266
+
 interface ResourcesRepository {
 
     fun resourceItems(): List<ResourceItem>
@@ -115,15 +122,23 @@ private class DefaultResourcesRepository(
         updateQuranDataPrepopulatedFlag(targetProfile)
 
         val surahJob = launch {
-            prepopulateFromAssets<Surah>("Surahs.json", { surahDao.countSurah() }) { surahDao.insert(it) }
-            prepopulateFromAssets<Ayah>("Ayahs.json", { ayahDao.countAyahs() }) { ayahDao.insert(it) }
+            addMissingFromAssets("Surahs.json", SURAH_COUNT, surahDao::countSurah, surahDao::insertMissing)
+            addMissingFromAssets("Ayahs.json", AYAH_COUNT, ayahDao::countAyahs, ayahDao::insertMissing)
             ensureQuranLinesForProfile(targetProfile)
-            prepopulateFromAssets<Language>("Languages.json", { languageDao.countLanguages() }) { languageDao.insert(it) }
-            prepopulateFromAssets<Translation>("Translations.json", { translationDao.countTranslations() }) { translationDao.insert(it) }
+            addMissingFromAssets(
+                "Languages.json", LANGUAGE_COUNT, languageDao::countLanguages, languageDao::insertMissing
+            )
+            addMissingFromAssets(
+                "Translations.json", TRANSLATION_COUNT,
+                translationDao::countTranslations, translationDao::insertMissing
+            )
         }
 
         val adhkaarJob = launch {
-            prepopulateFromAssets<AdhkaarChapter>("adhkaar_chapters.json", { adhkaarChapterDao.countAdhkaarChapters() }) { adhkaarChapterDao.insert(it) }
+            addMissingFromAssets(
+                "adhkaar_chapters.json", ADHKAAR_CHAPTER_COUNT,
+                adhkaarChapterDao::countAdhkaarChapters, adhkaarChapterDao::insertMissing
+            )
         }
 
         surahJob.join()
@@ -218,21 +233,24 @@ private class DefaultResourcesRepository(
         )
     }
 
-    private suspend inline fun <reified T> prepopulateFromAssets(
+    /**
+     * Some rows can be missing: older versions saved them one by one, so closing the app during its
+     * first launch, or restoring a backup made at that moment, left a table half filled.
+     */
+    private suspend inline fun <reified T> addMissingFromAssets(
         fileName: String,
-        crossinline countAction: suspend () -> Int,
-        crossinline insertAction: suspend (T) -> Unit
+        expectedCount: Int,
+        countSaved: suspend () -> Int,
+        insertMissing: suspend (List<T>) -> Unit
     ) {
-        if (countAction() > 0) return
+        if (countSaved() >= expectedCount) return
         try {
             val jsonString = applicationContext.assets.open(fileName)
                 .bufferedReader()
                 .use { it.readText() }
 
             val listType = TypeToken.getParameterized(List::class.java, T::class.java).type
-            val gson = getGson()
-            val items: List<T> = gson.fromJson(jsonString, listType)
-            items.forEach { insertAction(it) }
+            insertMissing(getGson().fromJson(jsonString, listType))
         } catch (exception: Exception) {
             exception.printStackTrace()
         }

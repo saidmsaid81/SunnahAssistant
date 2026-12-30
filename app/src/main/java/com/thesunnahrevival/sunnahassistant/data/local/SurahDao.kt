@@ -11,8 +11,9 @@ interface SurahDao {
     @Query("SELECT count(*) FROM surahs")
     suspend fun countSurah(): Int
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(surah: Surah)
+    /** Adds all of them or none, and keeps those that are already saved. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMissing(surahs: List<Surah>)
 
 
     @Transaction

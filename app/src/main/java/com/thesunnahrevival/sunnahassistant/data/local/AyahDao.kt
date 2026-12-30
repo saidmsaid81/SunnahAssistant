@@ -14,8 +14,9 @@ interface AyahDao {
     @Query("SELECT count(*) FROM ayahs")
     suspend fun countAyahs(): Int
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(ayah: Ayah)
+    /** Adds all of them or none, and keeps those that are already saved. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMissing(ayahs: List<Ayah>)
 
     @Query("SELECT " +
             "a.id AS ayah_id, " +
