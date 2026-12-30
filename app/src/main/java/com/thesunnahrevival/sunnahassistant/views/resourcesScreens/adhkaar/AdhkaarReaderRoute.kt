@@ -4,8 +4,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.SnackbarDuration
-import androidx.compose.material.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -22,12 +20,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.ReportedPassage
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
+import com.thesunnahrevival.sunnahassistant.viewmodels.ReportMistakeViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
+import com.thesunnahrevival.sunnahassistant.views.feedback.ReportMistakeSheetHost
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.NextActionNavigation
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionHandler
 import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
@@ -47,6 +48,7 @@ fun AdhkaarReaderRoute(
     settingsViewModel: SettingsViewModel,
     quranSession: QuranSession,
     viewModel: AdhkaarViewModel,
+    reportMistakeViewModel: ReportMistakeViewModel,
     initialChapterId: Int,
     scrollToItemId: Int?,
     notificationId: Int?,
@@ -55,6 +57,7 @@ fun AdhkaarReaderRoute(
     nextActionNavigation: NextActionNavigation
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+    val isSwipeCoachVisible by viewModel.isSwipeCoachVisible.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = initialChapterId - 1) { CHAPTER_COUNT }
 
     CancelNotificationEffect(notificationId)
@@ -62,6 +65,11 @@ fun AdhkaarReaderRoute(
     LaunchedEffect(viewModel, pagerState) {
         // The pages beside this one are only loaded in advance.
         snapshotFlow { pagerState.settledPage }.collect { viewModel.onChapterOpened(it + 1) }
+    }
+
+    LaunchedEffect(viewModel, pagerState) {
+        snapshotFlow { pagerState.settledPage }.first { it != initialChapterId - 1 }
+        viewModel.onChapterSwiped()
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshNextActions() }
@@ -78,16 +86,19 @@ fun AdhkaarReaderRoute(
     }
     AdhkaarReaderScreen(
         pagerState = pagerState,
-        snackbarHostState = rememberSwipeTutorial(viewModel, pagerState, initialChapterId)
+        isSwipeCoachVisible = isSwipeCoachVisible,
+        onSwipeCoachDismiss = viewModel::dismissSwipeCoach
     ) { chapterId ->
         AdhkaarChapterPage(
             viewModel = viewModel,
             chapterId = chapterId,
             scrollToItemId = scrollToItemId.takeIf { chapterId == initialChapterId },
             settings = settings,
+            onReportClick = reportMistakeViewModel::open,
             onNextActionClick = nextActionHandler::onActionClick
         )
     }
+    ReportMistakeSheetHost(reportMistakeViewModel)
 }
 
 @Composable
@@ -96,6 +107,7 @@ private fun AdhkaarChapterPage(
     chapterId: Int,
     scrollToItemId: Int?,
     settings: AppSettings?,
+    onReportClick: (ReportedPassage) -> Unit,
     onNextActionClick: (NextAction) -> Unit
 ) {
     val uiState by remember(viewModel, chapterId) { viewModel.getAdhkaarItemsByChapterId(chapterId) }
@@ -114,6 +126,7 @@ private fun AdhkaarChapterPage(
         onBookmarkClick = { group ->
             viewModel.setBookmarks(items = group.items, shouldBookmark = !group.bookmarked)
         },
+        onReportClick = onReportClick,
         onNextActionClick = onNextActionClick,
         onUndoClick = { viewModel.setToDoComplete(it.toDoId, it.date, isComplete = false) }
     )
@@ -139,33 +152,6 @@ private fun ScrollToItemEffect(
         val index = groups.indexOfFirst { group -> itemId in group.itemIds }
         if (index >= 0) listState.animateScrollToItem(index)
     }
-}
-
-/** Shows how to go to another chapter until the user has done it. */
-@Composable
-private fun rememberSwipeTutorial(
-    viewModel: AdhkaarViewModel,
-    pagerState: PagerState,
-    initialChapterId: Int
-): SnackbarHostState {
-    val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
-    val hasSeenTutorial by viewModel.hasSeenSwipeTutorial.collectAsState(initial = true)
-
-    LaunchedEffect(hasSeenTutorial) {
-        if (hasSeenTutorial) return@LaunchedEffect
-        snackbarHostState.showSnackbar(
-            context.getString(R.string.swipe_to_navigate_between_adhkaar_chapters),
-            context.getString(R.string.got_it),
-            SnackbarDuration.Indefinite
-        )
-    }
-    LaunchedEffect(hasSeenTutorial, pagerState) {
-        if (hasSeenTutorial) return@LaunchedEffect
-        snapshotFlow { pagerState.currentPage }.first { it != initialChapterId - 1 }
-        viewModel.setHasSeenSwipeAdhkaarTutorial()
-    }
-    return snackbarHostState
 }
 
 /** Shows the name of the chapter, with actions for all of it. */

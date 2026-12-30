@@ -7,6 +7,8 @@ import androidx.compose.runtime.setValue
 import androidx.navigation.NavGraphBuilder
 import com.thesunnahrevival.sunnahassistant.di.injectedViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
+import com.thesunnahrevival.sunnahassistant.views.feedback.FeedbackFormRoute
+import com.thesunnahrevival.sunnahassistant.views.feedback.FeedbackIdeasRoute
 import com.thesunnahrevival.sunnahassistant.views.others.AboutAppRoute
 import com.thesunnahrevival.sunnahassistant.views.others.ChangelogRoute
 import com.thesunnahrevival.sunnahassistant.views.others.NewFeaturesRoute
@@ -15,7 +17,7 @@ import com.thesunnahrevival.sunnahassistant.views.others.WebViewRoute
 import com.thesunnahrevival.sunnahassistant.views.others.WelcomeRoute
 import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 
-/** Welcome, and the screens that show a text or a web page. */
+/** Welcome, feedback, and the screens that show a text or a web page. */
 internal fun NavGraphBuilder.infoScreens(app: AppState) {
     screen(app, Screen.WELCOME) {
         Frame(defaultBars().copy(showUpArrow = false, backExitsApp = true)) {
@@ -31,7 +33,8 @@ internal fun NavGraphBuilder.infoScreens(app: AppState) {
         Frame {
             ChangelogRoute(
                 settingsViewModel = injectedViewModel(),
-                onOpenPrivacyPolicy = { navigator.open(Screen.PRIVACY_POLICY) }
+                onOpenPrivacyPolicy = { navigator.open(Screen.PRIVACY_POLICY) },
+                onOpenFeedback = { navigator.openFeedback() }
             )
         }
     }
@@ -50,7 +53,30 @@ internal fun NavGraphBuilder.infoScreens(app: AppState) {
         }
     }
     screen(app, Screen.ABOUT) {
-        Frame { AboutAppRoute(onOpenPrivacyPolicy = { navigator.open(Screen.PRIVACY_POLICY) }) }
+        Frame {
+            AboutAppRoute(
+                onOpenPrivacyPolicy = { navigator.open(Screen.PRIVACY_POLICY) },
+                onOpenFeedback = { navigator.openFeedback() }
+            )
+        }
+    }
+    screen(app, Screen.FEEDBACK) {
+        Frame {
+            FeedbackFormRoute(
+                viewModel = injectedViewModel(),
+                onOpenIdeas = { navigator.open(Screen.FEEDBACK_IDEAS) },
+                onClose = navigator::close
+            )
+        }
+    }
+    screen(app, Screen.FEEDBACK_IDEAS) {
+        Frame {
+            FeedbackIdeasRoute(
+                viewModel = injectedViewModel(),
+                onOpenForm = navigator::replaceIdeasWithFeedback,
+                onClose = navigator::close
+            )
+        }
     }
     screen(app, Screen.PRIVACY_POLICY) {
         Frame { PrivacyPolicyRoute(onOpenWebView = { link -> navigator.openWebView(link) }) }

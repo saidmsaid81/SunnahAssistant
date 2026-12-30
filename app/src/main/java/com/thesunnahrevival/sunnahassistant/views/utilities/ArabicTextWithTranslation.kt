@@ -30,10 +30,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Alignment
@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -59,7 +60,6 @@ import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Translation
 import com.thesunnahrevival.sunnahassistant.data.repositories.QuranTranslationRepository
-import com.thesunnahrevival.sunnahassistant.utilities.SUPPORT_EMAIL
 import com.thesunnahrevival.sunnahassistant.utilities.copyToClipboard
 import com.thesunnahrevival.sunnahassistant.utilities.shareText
 import com.valentinilk.shimmer.shimmer
@@ -74,6 +74,7 @@ fun ArabicTextWithTranslation(
     textToShare: String,
     bookmarked: Boolean = false,
     onBookmarkClick: () -> Unit = {},
+    onReportClick: () -> Unit,
     arabicTextFontSize: Int = 18,
     translationTextFontSize: Int = 16,
     footnoteTextFontSize: Int = 12,
@@ -160,7 +161,8 @@ fun ArabicTextWithTranslation(
         if (showActions) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
             ) {
 
                 ShareIcon(
@@ -187,11 +189,8 @@ fun ArabicTextWithTranslation(
 
                 Spacer(modifier = Modifier.width(24.dp))
 
-                ReportIssueIcon(
-                    context = context,
-                    textToReport = textToShare,
-                    modifier = Modifier.size(24.dp)
-                )
+                // Once is enough to say what the flag is for.
+                ReportMistakeButton(hasLabel = index == 0, onClick = onReportClick)
             }
         }
     }
@@ -250,37 +249,23 @@ private fun ShareIcon(
 }
 
 @Composable
-private fun ReportIssueIcon(
-    context: Context,
-    textToReport: String,
-    modifier: Modifier = Modifier
-) {
-    Icon(
-        imageVector = Icons.Filled.ReportProblem,
-        contentDescription = "Report Issue",
-        modifier = modifier
-            .clickable {
-                val emailSubject = "Issue Report - Text Error"
-                val emailBody = "Please describe the issue you found with the following text:\n\n" +
-                        "Text Content:\n$textToReport\n\n" +
-                        "Issue Description:\n[Please describe the issue here]\n\n" +
-                        "Thank you for helping us improve the app!"
-                
-                val intent = Intent(Intent.ACTION_SENDTO).apply {
-                    data = android.net.Uri.parse("mailto:")
-                    putExtra(Intent.EXTRA_EMAIL, arrayOf(SUPPORT_EMAIL))
-                    putExtra(Intent.EXTRA_SUBJECT, emailSubject)
-                    putExtra(Intent.EXTRA_TEXT, emailBody)
-                }
-                
-                val chooser = Intent.createChooser(intent, "Send Email")
-                if (intent.resolveActivity(context.packageManager) != null) {
-                    context.startActivity(chooser)
-                }
-            }
-    )
+private fun ReportMistakeButton(hasLabel: Boolean, onClick: () -> Unit) {
+    val label = stringResource(R.string.report_a_mistake)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Flag,
+            contentDescription = label.takeUnless { hasLabel },
+            modifier = Modifier.size(24.dp)
+        )
+        if (hasLabel) Text(text = label, style = MaterialTheme.typography.body2)
+    }
 }
-
 
 @Composable
 fun TranslationDropdown(

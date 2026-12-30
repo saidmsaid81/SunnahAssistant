@@ -105,6 +105,9 @@ data class RecitationProgress(
         sort(corrections.filterNot { it.word in markedWords })
     }
 
+    /** In all rounds. */
+    val recitedWordCount: Int get() = rounds.sumOf { it.recitedWords.size } + revealedWords.size
+
     fun isRevealed(word: QuranWord): Boolean = word in revealedWords && word !in hiddenAgain
 
     /** When the user goes back and then on again, what is in between is not left out. */

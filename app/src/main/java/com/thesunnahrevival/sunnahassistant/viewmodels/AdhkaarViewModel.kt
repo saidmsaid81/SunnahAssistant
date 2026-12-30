@@ -9,7 +9,6 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNe
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
 import com.thesunnahrevival.sunnahassistant.utilities.AdhkaarLanguageProvider
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +22,8 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
 private const val HAS_SEEN_SWIPE_ADHKAAR_TUTORIAL = "has_seen_swipe_adhkaar_tutorial"
+private const val SWIPE_ADHKAAR_TUTORIAL_VISITS = "swipe_adhkaar_tutorial_visits"
+private const val MAX_SWIPE_TUTORIAL_VISITS = 3
 
 class AdhkaarViewModel(
     private val adhkaarItemRepository: AdhkaarItemRepository,
@@ -34,8 +35,32 @@ class AdhkaarViewModel(
     /** The next actions are read again when this changes. */
     private val nextActionsRevision = MutableStateFlow(0)
 
+    /** Shows how to go to another chapter, for a few visits or until the user has done it. */
+    val isSwipeCoachVisible: StateFlow<Boolean>
+        get() = swipeCoachVisibility
+    private val swipeCoachVisibility = MutableStateFlow(false)
+
     init {
         viewModelScope.launch(ioDispatcher) { adhkaarItemRepository.loadAdhkaarItems() }
+        viewModelScope.launch { showSwipeCoachIfNeeded() }
+    }
+
+    private suspend fun showSwipeCoachIfNeeded() {
+        val visits = flagRepository.getIntFlag(SWIPE_ADHKAAR_TUTORIAL_VISITS) ?: 0
+        val hasSwiped = flagRepository.getIntFlag(HAS_SEEN_SWIPE_ADHKAAR_TUTORIAL) == 1
+        if (hasSwiped || visits >= MAX_SWIPE_TUTORIAL_VISITS) return
+        swipeCoachVisibility.value = true
+        flagRepository.setFlag(SWIPE_ADHKAAR_TUTORIAL_VISITS, visits + 1)
+    }
+
+    /** It comes back at the next visit. */
+    fun dismissSwipeCoach() {
+        swipeCoachVisibility.value = false
+    }
+
+    fun onChapterSwiped() {
+        dismissSwipeCoach()
+        viewModelScope.launch { flagRepository.setFlag(HAS_SEEN_SWIPE_ADHKAAR_TUTORIAL, 1) }
     }
 
     fun onChapterOpened(chapterId: Int) {
@@ -88,13 +113,6 @@ class AdhkaarViewModel(
         }
     }
 
-    suspend fun setHasSeenSwipeAdhkaarTutorial() {
-        flagRepository.setFlag(HAS_SEEN_SWIPE_ADHKAAR_TUTORIAL, 1)
-    }
-
-    val hasSeenSwipeTutorial: Flow<Boolean> =
-        flagRepository.getIntFlagFlow(HAS_SEEN_SWIPE_ADHKAAR_TUTORIAL).map { it == 1 }
-    
     private fun processAdhkaarItems(items: List<AdhkaarItem>): List<AdhkaarDisplayItem> {
         val isArabic = adhkaarLanguage.current() == AdhkaarLanguageProvider.ARABIC
         val groupedItems = items.groupBy { it.itemId }

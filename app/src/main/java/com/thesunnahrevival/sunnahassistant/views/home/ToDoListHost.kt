@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -48,6 +49,7 @@ fun ToDoListHost(
     baseUiState: TodayUiState,
     onNavigate: (AppDestination) -> Unit,
     onRead: (HabitReading) -> Unit,
+    feedbackCard: (@Composable (Modifier) -> Unit)? = null,
     onNudgeClick: () -> Unit = {},
     onNudgeDismiss: () -> Unit = {},
     onPracticeStepDone: (PracticeStep) -> Unit = {},
@@ -129,6 +131,7 @@ fun ToDoListHost(
         incompleteToDos = incompleteToDos,
         completeToDos = completeToDos,
         snackbarHostState = snackbarHostState,
+        feedbackCard = feedbackCard,
         formatTime = { millis -> formatTimeInMilliseconds(context, millis) },
         isReminderDisabled = ::isReminderDisabled,
         onCategorySelected = viewModel::showCategory,

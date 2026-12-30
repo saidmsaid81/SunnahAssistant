@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.repositories.BackupRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.FeedbackPrompter
+import com.thesunnahrevival.sunnahassistant.data.repositories.FeedbackRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.FirstRunGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
@@ -43,6 +45,8 @@ class AppViewModel(
     private val toDoRepository: ToDoRepository,
     private val storedNamesRepository: StoredNamesRepository,
     private val reminderScheduler: ReminderScheduler,
+    private val feedbackRepository: FeedbackRepository,
+    private val feedbackPrompter: FeedbackPrompter,
     val toDoSession: ToDoSession,
     createQuranSession: (CoroutineScope) -> QuranSession,
     private val ioDispatcher: CoroutineDispatcher,
@@ -72,6 +76,11 @@ class AppViewModel(
             // Until Fajr, what is read still counts for yesterday.
             val yesterday = today.minus(1, DateTimeUnit.DAY)
             flagRepository.clearFlagsMatching(Regex("$TRACK_READ_SURAH_PREFIX-(?!$today|$yesterday).*"))
+        }
+        viewModelScope.launch(ioDispatcher) {
+            feedbackPrompter.onAppOpened()
+            feedbackRepository.startSendingIfNeeded()
+            feedbackRepository.refreshIdeas()
         }
     }
 
@@ -120,6 +129,8 @@ class AppViewModel(
         }
     }
 
+    suspend fun isFeedbackQuestionDue(): Boolean = feedbackPrompter.isQuestionDue()
+
     fun showBanner(type: AppBannerType) {
         _banner.value = type
     }
@@ -157,7 +168,7 @@ class AppViewModel(
 }
 
 /** What a banner above the to-dos asks the user to do. */
-enum class AppBannerType { FIX_NOTIFICATIONS, HELP_TRANSLATE, SEND_FEEDBACK, SHARE_APP }
+enum class AppBannerType { FIX_NOTIFICATIONS, HELP_TRANSLATE, SHARE_APP }
 
 /**
  * In pixels, 0 while hidden. Not a data class: a new measurement must be noticed even if it is the
