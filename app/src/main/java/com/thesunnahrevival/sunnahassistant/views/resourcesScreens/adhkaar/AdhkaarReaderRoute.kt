@@ -4,8 +4,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.SnackbarDuration
-import androidx.compose.material.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -59,6 +57,7 @@ fun AdhkaarReaderRoute(
     nextActionNavigation: NextActionNavigation
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+    val isSwipeCoachVisible by viewModel.isSwipeCoachVisible.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = initialChapterId - 1) { CHAPTER_COUNT }
 
     CancelNotificationEffect(notificationId)
@@ -66,6 +65,11 @@ fun AdhkaarReaderRoute(
     LaunchedEffect(viewModel, pagerState) {
         // The pages beside this one are only loaded in advance.
         snapshotFlow { pagerState.settledPage }.collect { viewModel.onChapterOpened(it + 1) }
+    }
+
+    LaunchedEffect(viewModel, pagerState) {
+        snapshotFlow { pagerState.settledPage }.first { it != initialChapterId - 1 }
+        viewModel.onChapterSwiped()
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshNextActions() }
@@ -82,7 +86,8 @@ fun AdhkaarReaderRoute(
     }
     AdhkaarReaderScreen(
         pagerState = pagerState,
-        snackbarHostState = rememberSwipeTutorial(viewModel, pagerState, initialChapterId)
+        isSwipeCoachVisible = isSwipeCoachVisible,
+        onSwipeCoachDismiss = viewModel::dismissSwipeCoach
     ) { chapterId ->
         AdhkaarChapterPage(
             viewModel = viewModel,
@@ -147,33 +152,6 @@ private fun ScrollToItemEffect(
         val index = groups.indexOfFirst { group -> itemId in group.itemIds }
         if (index >= 0) listState.animateScrollToItem(index)
     }
-}
-
-/** Shows how to go to another chapter until the user has done it. */
-@Composable
-private fun rememberSwipeTutorial(
-    viewModel: AdhkaarViewModel,
-    pagerState: PagerState,
-    initialChapterId: Int
-): SnackbarHostState {
-    val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
-    val hasSeenTutorial by viewModel.hasSeenSwipeTutorial.collectAsState(initial = true)
-
-    LaunchedEffect(hasSeenTutorial) {
-        if (hasSeenTutorial) return@LaunchedEffect
-        snackbarHostState.showSnackbar(
-            context.getString(R.string.swipe_to_navigate_between_adhkaar_chapters),
-            context.getString(R.string.got_it),
-            SnackbarDuration.Indefinite
-        )
-    }
-    LaunchedEffect(hasSeenTutorial, pagerState) {
-        if (hasSeenTutorial) return@LaunchedEffect
-        snapshotFlow { pagerState.currentPage }.first { it != initialChapterId - 1 }
-        viewModel.setHasSeenSwipeAdhkaarTutorial()
-    }
-    return snackbarHostState
 }
 
 /** Shows the name of the chapter, with actions for all of it. */

@@ -615,7 +615,8 @@
     <string name="suratul_mulk_and_sajdah_reminder_message">أذكّرك بقراءة سورتي الملك والسجدة، فهي من السنن الواردة عن نبينا ﷺ.\n\nعن عبد الله بن مسعود رضي الله عنه قال:\n\nمن قرأ تبارك الذي بيده الملك كل ليلة منعه الله بها من عذاب القبر.\n\nرواه النسائي.\n\nوعن جابر رضي الله عنه أن النبي ﷺ كان لا ينام حتى يقرأ الم تنزيل السجدة وتبارك الذي بيده الملك.\n\nرواه الترمذي وأحمد، وصححه الألباني.</string>
     <string name="suratul_mulk_daily_reminder">تذكير يومي بسورة الملك</string>
     <string name="suratul_sajdah_daily_reminder">تذكير يومي بسورة السجدة</string>
-    <string name="swipe_to_navigate_between_adhkaar_chapters">اسحب للتنقل بين أبواب الأذكار</string>
+    <string name="swipe_between_chapters">اسحب يمينًا أو يسارًا لتغيير الباب</string>
+    <string name="swipe_between_chapters_details">يفتح الباب التالي أو السابق من الأذكار</string>
     <string name="tap_here_to_read_more_on_evening_adhkaar">اضغط هنا لقراءة المزيد عن أهمية أذكار المساء</string>
     <string name="tap_here_to_read_more_on_morning_adhkaar">اضغط هنا لقراءة المزيد عن أهمية أذكار الصباح</string>
     <string name="tap_here_to_read_more_on_quran">اضغط هنا لقراءة المزيد عن أهمية قراءة القرآن</string>
