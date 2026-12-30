@@ -2,95 +2,80 @@
 <resources>
     <string name="app_name">مساعد السنة</string>
     <string name="next_string">التالي:</string>
-    <string name="done_for_the_day">فارغ هنا</string>
-    <string name="switch_to_dark_mode">الإنتقال إلى الوضع الليلي</string>
+    <string name="done_for_the_day">لا توجد مهام هنا</string>
+    <string name="switch_to_dark_mode">الانتقال إلى الوضع الداكن</string>
     <string name="to_do_name_label">الاسم</string>
-    <string name="to_do_name_hint">أدخل اسم المهام</string>
-    <string name="edit_to_do">إدارة المهام</string>
-    <string name="add_to_do">إضافة المهمة</string>
+    <string name="to_do_name_hint">أدخل اسم المهمة</string>
+    <string name="edit_to_do">إدارة المهمة</string>
     <string name="to_do_category">الفئة</string>
     <string name="frequency">التكرار</string>
     <string name="pick_time">اختيار الوقت</string>
     <string name="change_time">تغيير الوقت</string>
     <string name="save">حفظ</string>
     <string name="successfully_updated">تم التحديث بنجاح</string>
-    <string name="no_changes">لم يتم إدخال أي تغييرات.</string>
-    <string name="name_cannot_be_empty">لا يمكن أن يكون الاسم فارغا</string>
+    <string name="name_cannot_be_empty">لا يمكن أن يكون الاسم فارغًا</string>
     <string name="select_days">الأيام</string>
-    <string name="select_atleast_one_day">حدد يوما واحدا على الأقل</string>
+    <string name="select_atleast_one_day">حدد يومًا واحدًا على الأقل</string>
     <string name="more_details">المزيد من التفاصيل</string>
     <string name="enter_additional_details">أدخل تفاصيل إضافية</string>
     <string name="settings">الإعدادات</string>
-    <string name="hijri_date_settings">إعدادات تاريخ الهجري</string>
-    <string name="prayer_time_settings">إعدادات وقت الصلاة</string>
-    <string name="enter_city_town_name">اسم المدينة/المدينة + الدولة</string>
+    <string name="hijri_date_settings">إعدادات التاريخ الهجري</string>
+    <string name="prayer_time_settings">إعدادات أوقات الصلاة</string>
+    <string name="enter_city_town_name">اسم المدينة/البلدة + الدولة</string>
     <string name="city_name_example">مثال: لندن، المملكة المتحدة</string>
-    <string name="location_hint">ادخل الموقع</string>
+    <string name="location_hint">أدخل الموقع</string>
     <string name="error_updating_location">حدث خطأ أثناء تحديث الموقع. الرجاء التحقق من اتصالك بالإنترنت</string>
     <string name="prayer_time_calculation_method">طريقة الحساب:</string>
-    <string name="asr_juristic_method">طريقة حساب صلاة العصر:</string>
-    <string name="change_prayer_time_offset_by">إشعارات %s</string>
-    <string name="prayer_offset_minute">دقيقة(/دقائق)</string>
+    <string name="asr_juristic_method">المذهب الفقهي لصلاة العصر:</string>
+    <string name="change_prayer_time_offset_by">إشعار %s</string>
     <string name="value">القيمة</string>
-    <string name="add_prayer_time">تفعيل التنبيهات الزمنية الخاصة بصلاة تلقائية</string>
-    <string name="welcome">مرحبا بكم في مساعد السنة</string>
+    <string name="add_prayer_time">تفعيل تنبيهات أوقات الصلاة التلقائية</string>
+    <string name="welcome">مرحبًا بك في مساعد السنة</string>
     <string name="quick_setup">ابدأ الاستخدام</string>
     <string name="restore_from_a_backup">الاستعادة من نسخة احتياطية</string>
-    <string name="delete_to_do">تم حذف المهام</string>
+    <string name="delete_to_do">تم حذف المهمة</string>
     <string name="undo_delete">التراجع</string>
     <string name="cannot_delete_prayer_time">يمكن حذف تنبيهات الصلاة التلقائية من الإعدادات فقط</string>
     <string name="time_not_set">لم يتم تعيين الوقت</string>
     <string name="app_language">اللغة</string>
     <string name="same_as_phone">نفس لغة الهاتف</string>
     <string name="general_settings">الإعدادات العامة</string>
-    <string name="next_to_do_notification">عرض الإشعار المهام التالي</string>
-    <string name="next_reminder_disclaimer">تعطيل هذا قد يؤدي إلى عدم تشغيل التذكيرات بنجاح</string>
     <string name="about_app">حول التطبيق</string>
     <string name="version">الإصدار: %s</string>
     <string name="icon">أيقونة التطبيق</string>
     <string name="credits">المساهمون في العمل</string>
     <string name="about">    طوره سعيد محمد (&lt;a href=https://twitter.com/saidmsaid81/&gt;@saidmsaid81&lt;/a&gt;)
   </string>
-    <string name="app_icon_credit">    شعار التطبيق: &lt;a href=https://www.flaticon.com/authors/sbts2018/&gt;https://www.flaticon.com/authors/sbts2018&lt;/a&gt;&lt;br&gt;
-    أيقونة الصيام: &lt;a href=https://www.flaticon.com/authors/bzzrincantation/&gt;https://www.flaticon. om/authors/bzzrincantation&lt;/a&gt;&lt;br&gt;
-    أيقونة الدعاء: &lt;a href=https://www.flaticon.com/authors/shmai/&gt;https://www.flaticon. om/authors/shmain&lt;/a&gt;&lt;br&gt;
-    أيقونات أخرى: &lt;a href=https://www.flaticon.com/authors/freepik/&gt;https://www.flaticon.com/authors/freAffk&lt;/a&gt;
-  </string>
-    <string name="we_are_social">تابعنا على وسائل التواصل الاجتماعية</string>
     <string name="facebook_logo">شعار الفيسبوك</string>
     <string name="no_email_app_installed">لا يوجد تطبيق بريد إلكتروني مثبت</string>
     <string name="contact_us">اتصل بنا عبر البريد الإلكتروني</string>
-    <string name="add_new_to_do">إضافة المهمة</string>
-    <string name="spinner_tutorial">مفتاح تبديل المهام</string>
-    <string name="spinner_tutorial_description">التبديل بين اليوم ، غدا ، أسبوعيا وشهريا لتذكيرات</string>
-    <string name="support_developer">دعم المطورين</string>
+    <string name="add_new_to_do">إضافة مهمة</string>
+    <string name="support_developer">دعم المطوّر</string>
     <string name="more_apps">المزيد من التطبيقات</string>
     <string name="rate_this_app">قيّم هذا التطبيق</string>
     <string name="send_feedback">أرسل ملاحظاتك</string>
     <string name="telegram_logo">شعار تيليجرام</string>
-    <string name="instagram_logo">شعار انستجرام</string>
+    <string name="instagram_logo">شعار إنستغرام</string>
     <string name="twitter_logo">شعار تويتر</string>
-    <string name="tap_the_icon_at_the_bottom_corner_to_add_a_new_to_do">اضغط على أيقونة + في الزاوية السفلية لإضافة المهام جديد</string>
-    <string name="open_source_licenses">ترخيص مفتوح المصدر</string>
+    <string name="tap_the_icon_at_the_bottom_corner_to_add_a_new_to_do">اضغط على أيقونة + في الزاوية السفلية لإضافة مهمة جديدة</string>
+    <string name="open_source_licenses">تراخيص المصادر المفتوحة</string>
     <string name="name_of_the_new_category">اسم الفئة الجديدة</string>
     <string name="cancel">إلغاء</string>
     <string name="display_all">الكل</string>
     <string name="alternate_display_of_data">التبديل إلى العرض المختصر</string>
     <string name="default_display_of_data">التبديل إلى العرض الموسع</string>
-    <string name="display_hijri_date_on_the_home_page">عرض تاريخ الهجري على الصفحة الرئيسية</string>
+    <string name="display_hijri_date_on_the_home_page">عرض التاريخ الهجري في الصفحة الرئيسية</string>
     <string name="updating">جارٍ التحديث…</string>
     <string name="unavailable_location">تعذر العثور على هذا الموقع. الرجاء إدخال موقع آخر</string>
-    <string name="location_cannot_be_empty">لا يمكن أن يكون المحتوى فارغ</string>
+    <string name="location_cannot_be_empty">لا يمكن أن يكون الموقع فارغًا</string>
     <string name="notification_settings">إعدادات الإشعارات</string>
     <string name="notification_tone">نغمة الإشعار</string>
     <string name="vibrate">اهتزاز</string>
     <string name="importance">السلوك</string>
-    <string name="next_to_do_sticky_notification">الإشعار الثابتة للمهام التالية</string>
     <string name="layout_and_theme_settings">إعدادات التخطيط والسمة</string>
     <string name="privacy_settings">إعدادات الخصوصية</string>
-    <string name="layout">الواجهة</string>
     <string name="theme">السِمة</string>
-    <string name="theme_in_android_10_follows_system_settings">اتبع النظام</string>
+    <string name="theme_in_android_10_follows_system_settings">حسب إعدادات النظام</string>
     <string name="dark_theme">داكن</string>
     <string name="delete_category">حذف الفئة؟</string>
     <string name="confirm_delete_category">تم حذف الفئة %s</string>
@@ -98,19 +83,16 @@
     <string name="customize_categories">تخصيص الفئات</string>
     <string name="filter_displayed_to_dos">تصفية عرض المهام</string>
     <string name="filter_displayed_todos_description">مثل عرض جميع الفئات أو فئة واحدة فقط</string>
-    <string name="add_sunnah_to_dos_alerts_such_as_fasting_on_mondays_and_thursdays">انقر لإضافة تنبيهات تذكيرات السنة</string>
-    <string name="sunnah_to_do_alerts_description">* مثل الصوم في أيام الاثنين والخميس</string>
-    <string name="add_salah_prayer_time_alerts">انقر لإضافة تنبيهات وقت (الصلاة)</string>
     <string name="pick_date_and_time">اختيار التاريخ والوقت</string>
     <string name="please_pick_date_and_time">الرجاء اختيار التاريخ والوقت</string>
-    <string name="higher_latitude_adjustment_method">طريقة تعديل خط العرض العالي</string>
-    <string name="add_widget">إضافة ويدجت</string>
-    <string name="display_hijri_date">عرض تاريخ الهجري</string>
+    <string name="higher_latitude_adjustment_method">طريقة ضبط خطوط العرض العليا</string>
+    <string name="add_widget">إضافة أداة</string>
+    <string name="display_hijri_date">عرض التاريخ الهجري</string>
     <string name="display_the_next_to_do">عرض المهمة التالية</string>
-    <string name="enable_at_least_one_option">تمكين خيار واحد على الأقل</string>
-    <string name="setup_widget">تهيئة الودجت</string>
-    <string name="today_s_to_dos">المهام اليوم</string>
-    <string name="hijri_date_is_based_on_umm_al_qura_calendar_read_more_on_umm_al_qura_calendar_here_http_www_ummulqura_org_sa_default_aspx">تاريخ الهجري المستخدم في هذا التطبيق مبني على تقويم أم القرى.\nتجدر الإشارة إلى أن تقويم أم القرى هو تقويم محسوب وقد يختلف مع رؤية الهلال المحلية.\nلذلك، يوصى بالتحقق من التواريخ هنا مع رؤية الهلال المحلي. \n\nانقر لقراءة المزيد على تقويم أم القرى</string>
+    <string name="enable_at_least_one_option">فعّل خيارًا واحدًا على الأقل</string>
+    <string name="setup_widget">إعداد الأداة</string>
+    <string name="today_s_to_dos">مهام اليوم</string>
+    <string name="hijri_date_is_based_on_umm_al_qura_calendar_read_more_on_umm_al_qura_calendar_here_http_www_ummulqura_org_sa_default_aspx">التاريخ الهجري المستخدم في هذا التطبيق مبني على تقويم أم القرى.\nتجدر الإشارة إلى أن تقويم أم القرى تقويم حسابي وقد يختلف عن رؤية الهلال المحلية.\nلذلك، يُنصح بالتحقق من التواريخ هنا وفقًا لرؤية الهلال المحلية. \n\nانقر لقراءة المزيد عن تقويم أم القرى</string>
     <string name="read_more">اقرأ المزيد</string>
     <string name="read_more_on_dhuha_prayer">      اضغط لتقرأ المزيد عن صلاة الضحى ووقتها وعدد ركعاتها
     </string>
@@ -130,7 +112,7 @@
     <string name="new_features">ميزات جديدة</string>
 
     <string name="resources">المكتبة</string>
-    <string name="resources_menu_beta">المكتبة <span><sup><small>BETA</small></sup></span></string>
+    <string name="resources_menu_beta">المكتبة <span><sup><small>تجريبي</small></sup></span></string>
     <string name="hadith">حديث</string>
     <string name="daily_hadith">الحديث اليومي</string>
     <string name="quran">القرآن</string>
@@ -141,14 +123,14 @@
     <string name="an_error_occurred_while_fetching_hadith">حدث خطأ أثناء جلب الحديث</string>
     <string name="next">التالي</string>
     <string name="previous">السابق</string>
-    <string name="bookmark">إشارة مرجعية</string>
+    <string name="bookmark">علامة مرجعية</string>
     <string name="copy">نسخ</string>
     <string name="copy_label">آية</string>
     <string name="copy_message">تم النسخ إلى الحافظة</string>
     <string name="share_via">شارك عبر</string>
     <string name="select_translation">انقر هنا لاختيار الترجمة</string>
     <string name="translation">الترجمة: %s</string>
-    <string name="translations_selected">تم تحديد %d ترجمة</string>
+    <string name="translations_selected">الترجمات المحددة: %d</string>
     <string name="ayah_number">آية %d</string>
     <string name="dropdown_arrow">سهم القائمة المنسدلة</string>
     <string name="surah_number">رقم السورة %d</string>
@@ -173,17 +155,15 @@
         ‣ إصلاح ظهور بعض تذكيرات اليوم التالي قبل موعدها بيوم.\n
         ‣ تحسين استقرار التطبيق والأداء بشكل عام.
     </string>
-    <string name="add_or_delete_categories">إضافة أو حذف الفئة</string>
+    <string name="add_or_delete_categories">إضافة أو حذف الفئات</string>
     <string name="successfuly_added_sunnah_to_dos">تمت الإضافة بنجاح</string>
-    <string name="sticky_notification_description">إشعار مثبت لعرض المهام التالي</string>
     <string name="dhuha_prayer">صلاة الضحى</string>
     <string name="morning_adhkaar">أذكار الصباح</string>
     <string name="evening_adhkaar">أذكار المساء</string>
     <string name="tahajjud">صلاة التهجد</string>
     <string name="reading_the_quran">قراءة القرآن</string>
     <string name="reading_suratul_kahf">قراءة سورة الكهف</string>
-    <string name="fasting_on_monday_and_thursday">صيام يوم الاثنين والخميس</string>
-    <string name="tomorrow_at">غدا الساعة&#160;</string>
+    <string name="fasting_on_monday_and_thursday">صيام يومي الاثنين والخميس</string>
     <string name="today_at">اليوم الساعة&#160;</string>
     <string name="daily">يوميًا&#160;</string>
     <string name="monthly_frequency_display">في %s كل شهر</string>
@@ -192,49 +172,46 @@
     <string name="expanded_view">عرض موسع</string>
     <string name="condesed_view">عرض مختصر</string>
     <string name="on">تشغيل</string>
-    <string name="off">إغلاق</string>
+    <string name="off">إيقاف</string>
     <string name="prayer">الصلاة</string>
     <string name="add_new_category">إضافة فئة جديدة</string>
     <string name="hijri_date"><![CDATA[<b>تاريخ اليوم:</b> %s]]></string>
-    <string name="weekly_frequency_display_example_2_days_every_week">%d يوم كل أسبوع</string>
-    <string name="tap_to_disable_sticky_notification">انقر لتعطيل هذا الإشعار</string>
-    <string name="no_upcoming_to_do_today">لا يوجد المهام القادمة اليوم</string>
-    <string name="tomorrow_at_notification">. غدا في</string>
-    <string name="at">في</string>
-    <string name="next_to_do_dhuhr_prayer_at_12_45">التالي: %s %s %s</string>
+    <string name="tap_to_disable_sticky_notification">انقر لتعطيل هذا الإشعار المثبّت</string>
+    <string name="no_upcoming_to_do_today">لا توجد مهام قادمة اليوم</string>
+    <string name="tomorrow_at_notification">. غدًا الساعة</string>
+    <string name="at">الساعة</string>
+    <string name="next_to_do_dhuhr_prayer_at_12_45">المهمة التالية: %s %s %s</string>
     <string name="prayer_times_notification_settings">إعدادات تنبيهات أوقات الصلاة</string>
-    <string name="dnd_minutes">%d دقائق</string>
-    <string name="set_phone_to_do_not_disturb_mode_for">اضبط الهاتف على وضع عدم الإزعاج لـ</string>
-    <string name="use_this_option_to_set_phone_to_do_not_disturb_mode_silent_mode_after_a_prayer_time_reminder_is_triggered">استخدم هذا الخِيار لضبط الهاتف على وضع عدم الإزعاج (الوضع الصامت) بعد تشغيل تذكير بوقت الصلاة</string>
+    <string name="dnd_minutes">%d دقيقة</string>
+    <string name="set_phone_to_do_not_disturb_mode_for">ضبط الهاتف على وضع عدم الإزعاج لمدة</string>
+    <string name="use_this_option_to_set_phone_to_do_not_disturb_mode_silent_mode_after_a_prayer_time_reminder_is_triggered">استخدم هذا الخيار لضبط الهاتف على وضع عدم الإزعاج (الوضع الصامت) بعد ظهور تذكير وقت الصلاة</string>
     <string name="dnd_dialog_title">السماح بالوصول إلى \"عدم الإزعاج\" من \"الإعدادات\"</string>
     <string name="dnd_message">الرجاء السماح بالوصول إلى \"عدم الإزعاج\" بتحديد \"مساعد السنة\" في الشاشة التالية والضغط على \"سماح\".</string>
-    <string name="go_to_settings">أذهب إلي الاعدادت</string>
-    <string name="use_reliable_alarms_for_notifications">استخدم إنذارات موثوقة للإشعارات</string>
-    <string name="enabling_reliable_alarms_will_add_a_clock_icon_on_the_status_bar_when_to_dos_are_scheduled">سيؤدي تمكين التنبيهات الموثوقة إلى إضافة رمز ساعة على شريط الحالة عند جدولة التذكيرات</string>
-    <string name="update_downloaded">تم تحميل التحديث للتو.</string>
+    <string name="go_to_settings">اذهب إلى الإعدادات</string>
+    <string name="use_reliable_alarms_for_notifications">استخدام منبّهات موثوقة للإشعارات</string>
+    <string name="enabling_reliable_alarms_will_add_a_clock_icon_on_the_status_bar_when_to_dos_are_scheduled">سيؤدي تفعيل المنبّهات الموثوقة إلى إظهار رمز ساعة في شريط الحالة عند جدولة المهام</string>
+    <string name="update_downloaded">تم تنزيل التحديث للتو.</string>
     <string name="restart">إعادة التشغيل</string>
     <string name="error_adding_prayer_time">خطأ. لا يمكن إضافة أوقات الصلاة عند تمكين أوقات الصلاة التلقائية</string>
     <string name="translate">ترجمة</string>
-    <string name="translators">المترجمين</string>
-    <string name="arabic_translation_by_malkalashter313">الترجمة العربية: MalkAlashter313 و Said (The Developer)\n
-    الترجمة الإندونيسية:  Ilham Syahid S</string>
-    <string name="to_do">المهام</string>
-    <string name="server_error_occured">عذرا ، فشل الطلب بسبب خطأ في الخادم. تم إخطار المطور وسيتم إصلاحه قريبًا.</string>
+    <string name="translators">المترجمون</string>
+    <string name="to_do">المهمة</string>
+    <string name="server_error_occured">عذرًا، فشل الطلب بسبب خطأ في الخادم. تم إخطار المطوّر وسيتم إصلاحه قريبًا.</string>
     <string name="share_anonymous_usage_data_string">مشاركة بيانات الاستخدام المجهولة. \n ستساعدنا البيانات في تحسين التطبيق</string>
-    <string name="by_continuing_to_use_this_app_you_agree_to_this_site_privacy_policy">من خلال الاستمرار في استخدام هذا التطبيق ، فإنك توافق على سياسة الخصوصية لهذا التطبيق</string>
+    <string name="by_continuing_to_use_this_app_you_agree_to_this_site_privacy_policy">باستمرارك في استخدام هذا التطبيق، فإنك توافق على سياسة الخصوصية الخاصة به</string>
     <string name="read_privacy_policy">سياسة الخصوصية</string>
     <string name="help_us_grow">هل تعرف من قد يستفيد من هذا التطبيق؟ شاركه معه.</string>
-    <string name="share_app">شارك</string>
+    <string name="share_app">شارك التطبيق</string>
     <string name="help_translate_app">ساعدنا على الوصول إلى المزيد من الناس من خلال ترجمة التطبيق إلى %s. شكراً لكم.</string>
     <string name="unavialable">الافتراضي</string>
-    <string name="dismiss">إلغاء</string>
+    <string name="dismiss">تجاهل</string>
     <string name="help_translate_app_button">ساعد في ترجمة التطبيق</string>
-    <string name="light_theme">فاتح (ابيض)</string>
-    <string name="today_widget_label">المهام اليوم (ضوء ، مظلم، شفافية)</string>
-    <string name="prayer_times_widget_label">أوقات الصلاة (ضوء ، داكن، شفافية)</string>
-    <string name="hijri_date_widget_label">أداة تاريخ الهجري</string>
+    <string name="light_theme">فاتح</string>
+    <string name="today_widget_label">مهام اليوم (فاتح، داكن، شفاف)</string>
+    <string name="prayer_times_widget_label">أوقات الصلاة (فاتح، داكن، شفاف)</string>
+    <string name="hijri_date_widget_label">أداة التاريخ الهجري</string>
     <string name="to_dos">المهام</string>
-    <string name="developers_messages">رسائل مطوّر البرامج</string>
+    <string name="developers_messages">رسائل المطوّر</string>
     <string name="developer_messages_description">قد يقوم المطور في بعض الأحيان بإرسال رسائل هامة فيما يتعلق بالتطبيق.</string>
     <string name="share_message">شارك الصفحة</string>
     <string name="go_to_today">الذَّهاب لليوم الحالي</string>
@@ -250,10 +227,10 @@
     <string name="time_label">الوقت</string>
     <string name="date">التاريخ</string>
     <string name="date_not_set">لم يتم تعيين التاريخ</string>
-    <string name="scroll_to_previous_month">الأيقونة التمرير إلى الشهر السابق</string>
-    <string name="scroll_to_next_month_icon">الأيقونة التمرير إلى الشهر المقبل</string>
+    <string name="scroll_to_previous_month">أيقونة التمرير إلى الشهر السابق</string>
+    <string name="scroll_to_next_month_icon">أيقونة التمرير إلى الشهر التالي</string>
     <string name="ok">حسناً</string>
-    <string name="pick_date">إختار تاريخ</string>
+    <string name="pick_date">اختيار التاريخ</string>
     <string name="gregorian_dates">التقويم الميلادي</string>
     <string name="mark_as_complete">وضع علامة كمكتمل</string>
     <string name="mark_as_complete_subtitle">ضع علامة على هذا كمنجز اليوم</string>
@@ -270,26 +247,26 @@
     <string name="category_cannot_be_changed">لا يمكن تغيير فئة وقت الصلاة التلقائي</string>
     <string name="time_cannot_be_changed">لا يمكن تغيير وقت الصلاة التلقائي</string>
     <string name="minutes">دقائق</string>
-    <string name="automatic_prayer_time_info">التغييرات التي أجريت هنا تؤثر فقط على %s وقت لـ %s. انقر للذهاب إلى الإعدادات للتغيير لجميع الأيام.</string>
+    <string name="automatic_prayer_time_info">التغييرات التي تُجرى هنا تؤثر فقط على وقت %1$s ليوم %2$s. انقر للانتقال إلى الإعدادات للتغيير لجميع الأيام.</string>
     <string name="delete">حذف</string>
-    <string name="delete_to_do_title">حذف المهام</string>
-    <string name="delete_to_do_confirmation">هل تريد حقاً حذف هذه المهام؟</string>
+    <string name="delete_to_do_title">حذف المهمة</string>
+    <string name="delete_to_do_confirmation">هل تريد حقًا حذف هذه المهمة؟</string>
     <string name="yes">نعم</string>
     <string name="no">لا</string>
     <string name="category_cannot_be_blank">خطأ! لا يمكن أن تكون الفئة فارغة</string>
-    <string name="info">معلومة</string>
-    <string name="share_to_do">حفظ و مشاركة المهام</string>
+    <string name="info">معلومات</string>
+    <string name="share_to_do">حفظ ومشاركة المهمة</string>
     <string name="completed">مكتمل</string>
     <string name="reminder_on">تذكير: تشغيل</string>
     <string name="reminder_off">تذكير: إيقاف</string>
-    <string name="repeating_to_do">تكرار المهام</string>
+    <string name="repeating_to_do">مهمة متكررة</string>
     <string name="fajr_prayer_settings">إعدادات صلاة الفجر</string>
     <string name="enable_alerts">تشغيل التنبيهات</string>
     <string name="dhuhr_prayer_settings">إعدادات صلاة الظهر</string>
     <string name="asr_prayer_settings">إعدادات صلاة العصر</string>
     <string name="maghrib_prayer_settings">إعدادات صلاة المغرب</string>
     <string name="isha_prayer_settings">إعدادات صلاة العشاء</string>
-    <string name="custom_reminder_offset">إزاحة مخصصة</string>
+    <string name="custom_reminder_offset">توقيت مخصص</string>
     <string name="minutes_label">دقائق</string>
     <string name="hours">ساعات</string>
     <string name="automatic_prayer_alerts_disabled">تم تعطيل التنبيهات التلقائية للصلاة</string>
@@ -297,53 +274,53 @@
     <string name="tips">اقتراحات</string>
     <string name="to_do_templates">قوالب المهام (ترتيب عشوائي)</string>
     <string name="setup">الإعداد</string>
-    <string name="reading_suratul_mulk">قراءة سورة الملك والسجدة</string>
+    <string name="reading_suratul_mulk">قراءة سورتي الملك والسجدة</string>
     <string name="reading">القراءة</string>
     <string name="sleeping">النوم مبكراً</string>
-    <string name="exercising">الممارسة الرياضة</string>
-    <string name="pill">تذكير أخذ الدواء</string>
+    <string name="exercising">ممارسة الرياضة</string>
+    <string name="pill">تذكير بتناول الدواء</string>
     <string name="drink_water">شرب الماء</string>
     <string name="prayer_time_alerts">تنبيهات وقت الصلاة</string>
-    <string name="backup_restore_data">نسخة احتياطية/استعادة البيانات (تجريبية)</string>
-    <string name="backup_restore_data_menu">النسخ الاحتياطي/استعادة البيانات <span><sup><small>BETA</small></sup></span></string>
+    <string name="backup_restore_data">النسخ الاحتياطي/استعادة البيانات (تجريبي)</string>
+    <string name="backup_restore_data_menu">النسخ الاحتياطي/استعادة البيانات <span><sup><small>تجريبي</small></sup></span></string>
     <string name="restoring_app_data_will_delete_all_existing_data_and_replace_it_with_restored_data">استعادة بيانات التطبيق ستحذف جميع البيانات الموجودة وستستبدلها بالبيانات المستعادة.</string>
     <string name="backing_up_data_please_wait">جارٍ النسخ الاحتياطي للبيانات. الرجاء الانتظار…</string>
-    <string name="restoring_data_please_wait">جاري استعادة البيانات. الرجاء الانتظار…</string>
+    <string name="restoring_data_please_wait">جارٍ استعادة البيانات. الرجاء الانتظار…</string>
     <string name="backup_successful">نجحت عملية النسخ الاحتياطي</string>
     <string name="backup_failed">خطأ! فشل النسخ الاحتياطي. يرجى المحاولة مرة أخرى</string>
     <string name="restore_failed">خطأ! فشلت الاستعادة. يرجى المحاولة مرة أخرى</string>
-    <string name="restore_failed_invalid_file">خطأ! فشلت الاستعادة.\nالسبب: ليس مِلَفّ قاعدة بيانات مساعد السنة. الرجاء المحاولة مرة أخرى.</string>
-    <string name="restore_successful">تم استعادة بيانات التطبيق بنجاح</string>
-    <string name="restore_failed_incorrect_password">خطأ! فشل الاستعادة بسبب عدم صحة كلمة المرور</string>
+    <string name="restore_failed_invalid_file">خطأ! فشلت الاستعادة.\nالسبب: هذا الملف ليس ملف قاعدة بيانات لمساعد السنة. الرجاء المحاولة مرة أخرى.</string>
+    <string name="restore_successful">تمت استعادة بيانات التطبيق بنجاح</string>
+    <string name="restore_failed_incorrect_password">خطأ! فشلت الاستعادة بسبب عدم صحة كلمة المرور</string>
     <string name="restore_encrypted_data_label">استعادة البيانات المشفرة</string>
     <string name="enter_decryption_password">أدخل كلمة المرور لفك التشفير</string>
-    <string name="restore_data_button">إستعادة البيانات</string>
-    <string name="password_cannot_be_blank">لا يمكن أن تترك كلمه المرور فارغة</string>
+    <string name="restore_data_button">استعادة البيانات</string>
+    <string name="password_cannot_be_blank">لا يمكن ترك كلمة المرور فارغة</string>
     <string name="backup_data">نسخ احتياطي للبيانات</string>
     <string name="password_doesnt_match">كلمة المرور لا تتطابق</string>
     <string name="protect_backup_with_password">حماية النسخ الاحتياطي بكلمة المرور</string>
     <string name="protect_with_password">حماية باستخدام كلمة المرور</string>
-    <string name="confirm_password">أكّد كلمة السر</string>
+    <string name="confirm_password">تأكيد كلمة المرور</string>
     <string name="important_if_you_forget_the_password_there_is_no_way_the_app_can_help_you_retrieve_it">هام: إذا نسيت كلمة المرور، لا يمكن للتطبيق أن يساعدك في استرجاعها</string>
-    <string name="resolve_malformed_to_dos">حل المهام المشوه</string>
+    <string name="resolve_malformed_to_dos">إصلاح المهام التالفة</string>
     <string name="fix">إصلاح</string>
-    <string name="delete_all">حذف الجميع</string>
-    <string name="delete_all_malformed_todos">حذف جميع المهام المشوه</string>
-    <string name="confirm_deleting_malformed_to_dos">هل تريد حقًا حذف جميع المهام المشوهة</string>
+    <string name="delete_all">حذف الكل</string>
+    <string name="delete_all_malformed_todos">حذف جميع المهام التالفة</string>
+    <string name="confirm_deleting_malformed_to_dos">هل تريد حقًا حذف جميع المهام التالفة؟</string>
     <string name="operation_ongoing">عملية نسخ احتياطي/استعادة أخرى جارية. يرجى الانتظار…</string>
     <string name="sunrise">شروق الشمس:</string>
     <string name="no_notification">لا توجد إشعارات</string>
     <string name="do_not_disturb_settings">إعدادات عدم الإزعاج</string>
-    <string name="include_hijri_date_in_calendar">تضمين تاريخ الهجري في التقويم</string>
+    <string name="include_hijri_date_in_calendar">تضمين التاريخ الهجري في التقويم</string>
     <string name="delete_only_this_date">حذف هذا التاريخ فقط (%s)</string>
     <string name="delete_future_repetitions">حذف جميع التكرارات المستقبلية (بعد %s)</string>
-    <string name="delete_repetitive_to_do">حذف تكرار المهام</string>
+    <string name="delete_repetitive_to_do">حذف المهمة المتكررة</string>
     <string name="share_anonymous_usage_data"><![CDATA[<b>مشاركة بيانات الاستخدام المجهولة</b><br /><small>تساعدنا على معرفة المفيد في التطبيق وما يحتاج إلى تحسين.</small><br />]]></string>
     <string name="no_prayer_times_added">لم تتم إضافة أوقات الصلاة</string>
-    <string name="launching_share_menu_please_wait">تشغيل قائمة المشاركة يرجى الانتظار…</string>
-    <string name="notification_successfully_snoozed">تم غفوة الإشعار بنجاح</string>
-    <string name="snooze_for">غفوة لمدة: </string>
-    <string name="snooze">غفوة</string>
+    <string name="launching_share_menu_please_wait">جارٍ فتح قائمة المشاركة، يرجى الانتظار…</string>
+    <string name="notification_successfully_snoozed">تم تأجيل الإشعار بنجاح</string>
+    <string name="snooze_for">تأجيل لمدة: </string>
+    <string name="snooze">تأجيل</string>
     <string name="share">شارك</string>
     <string name="nudges">الاقتراحات</string>
     <string name="sunnah_nudges_channel_description">اقتراحات السنن</string>
@@ -351,8 +328,8 @@
     <string name="nudge_enable_prayer_alerts">اقتراح: اضغط هنا لتفعيل تنبيهات أوقات الصلاة</string>
     <string name="nudge_add_template_todo">اقتراح: اضغط هنا لإضافة "%1$s" إلى قائمة مهامك</string>
     <string name="reminder">تذكير</string>
-    <string name="too_many_requests">طلبات كثيرة جدا. يرجى المحاولة مرة أخرى بعد %s. إذا كنت تعتقد أن هذا خطأ، يرجى الاتصال بنا على %s</string>
-    <string name="an_error_occurred">حدث خطأ. حاول مرة اخرى. إذا استمرت هذه المشكلة، يرجى الاتصال بنا على %s</string>
+    <string name="too_many_requests">طلبات كثيرة جدًا. يرجى المحاولة مرة أخرى بعد %s. إذا كنت تعتقد أن هذا خطأ، يرجى التواصل معنا على %s</string>
+    <string name="an_error_occurred">حدث خطأ. حاول مرة أخرى. إذا استمرت هذه المشكلة، يرجى التواصل معنا على %s</string>
     <string name="update_app">يرجى تحديث التطبيق إلى الإصدار الأحدث</string>
     <string name="location_updated_successfully">تم تحديث الموقع بنجاح</string>
     <string name="fix_notifications">تم تعطيل إشعارات المهام. قم بتمكين إذن الإشعارات في إعدادات النظام لتلقي الإشعارات</string>
@@ -361,40 +338,38 @@
     <string name="tap_to_fix_this">انقر لإصلاح هذا</string>
     <string name="enable_alarms_and_reminders_title">تفعيل المنبهات والتذكيرات</string>
     <string name="enable_alarms_and_reminders_message">لتلقي التذكيرات في الوقت الصحيح، يرجى السماح لمساعد السنة بجدولة المنبهات والتذكيرات في الشاشة التالية.</string>
-    <string name="translations">التراجم</string>
-    <string name="bookmark_page">إضافة إشارة مرجعية للصفحة</string>
-    <string name="makki_verse_count">مكية - %s آية</string>
-    <string name="madani_verse_count">مدنية - %s آية</string>
+    <string name="translations">الترجمات</string>
+    <string name="bookmark_page">إضافة علامة مرجعية للصفحة</string>
+    <string name="makki_verse_count">مكية - آياتها %s</string>
+    <string name="madani_verse_count">مدنية - آياتها %s</string>
     <string name="more">المزيد</string>
     <string name="tap_to_view_all_surahs">اضغط لعرض جميع السور</string>
     <string name="download_file_warning_message">يرجى الملاحظة: استخدام بيانات الهاتف المحمول قد يؤدي إلى رسوم إضافية.</string>
-    <string name="select_files_to_download">حدد الملفات للتحميل</string>
-    <string name="_604_quran_pages">٦٠٤ صفحات القرآن</string>
     <string name="translations_optional">الترجمات (اختيارية)</string>
     <string name="download_file_info_part1">لأفضل تجربة، قم</string>
     <string name="download_file_info_part2">بتنزيل</string>
-    <string name="download_file_info_part3">جميع ملفات القرآن الآن لتسهيل القراءة وتشغيل الوضع دون اتصال. أو</string>
-    <string name="download_file_info_part4">تابع</string>
+    <string name="download_file_info_part3">جميع ملفات القرآن الآن لقراءة أكثر سلاسة ودون اتصال.</string>
+    <string name="download_file_info_part4">أو تابع</string>
     <string name="download_file_info_part5">بدون تنزيل.</string>
-    <string name="download">تحميل</string>
+    <string name="download">تنزيل</string>
     <string name="continue_label">متابعة</string>
     <string name="don_t_show_this_again">لا تظهر هذا مرة أخرى</string>
     <string name="background">الخلفية</string>
     <string name="downloading_quran_files_please_wait">يتم تنزيل ملفات القرآن. الرجاء الانتظار…</string>
     <string name="downloaded">تم التنزيل: %1$s/%2$s %3$s</string>
     <string name="download_complete">اكتمل التنزيل</string>
-    <string name="calculating">جاري الحساب…</string>
-    <string name="extracting">جاري الاستخراج…</string>
+    <string name="calculating">جارٍ الحساب…</string>
+    <string name="extracting">جارٍ الاستخراج…</string>
     <string name="file_downloads_notification_channel">تنزيلات الملفات</string>
-    <string name="used_in_showing_download_progress_when_downloading_files_in_sunnah_assistant">يستخدم لإظهار تقدم التنزيل عند تحميل الملفات في مساعد السنة</string>
+    <string name="used_in_showing_download_progress_when_downloading_files_in_sunnah_assistant">يُستخدم لإظهار تقدم تنزيل الملفات في مساعد السنة</string>
     <string name="tap_to_read_quran">اضغط لقراءة القرآن</string>
     <string name="downloading_failed">فشل تنزيل ملفات القرآن</string>
     <string name="notifications_for_download_completion_and_errors">إشعارات عند اكتمال التنزيل والأخطاء</string>
     <string name="page_loading_timeout_message">تستغرق الصفحة وقتاً أطول للتحميل؟ قم بتنزيل جميع صفحات القرآن للوصول السريع والقراءة دون اتصال.</string>
-    <string name="download_all_pages">تحميل جميع الصفحات</string>
+    <string name="download_all_pages">تنزيل جميع الصفحات</string>
     <string name="retry">إعادة المحاولة</string>
     <string name="network_error">حدث خطأ. يرجى التأكد من وجود اتصال إنترنت مستقر</string>
-    <string name="last_read">آخر ما تم قراءته</string>
+    <string name="last_read">آخر ما تمت قراءته</string>
     <string name="bookmarks">العلامات المرجعية</string>
     <string name="ayahs">الآيات</string>
     <string name="pages">الصفحات</string>
@@ -407,7 +382,7 @@
     <string name="more_options">خيارات أخرى</string>
     <string name="close_search">إغلاق البحث</string>
     <string name="clear_search">محو البحث</string>
-    <string name="search_chapter_or_category">ابحث حسب اسم الفصل أو الفئة</string>
+    <string name="search_chapter_or_category">ابحث حسب اسم الباب أو الفئة</string>
 
     <string-array name="categories">
         <item>غير مصنف</item>
@@ -423,28 +398,28 @@
     </string-array>
     <string-array name="calculation_methods">
         <item>رابطة العالم الإسلامي (افتراضي)</item>
-        <item>الهيئة العامة المصرية.</item>
+        <item>الهيئة المصرية العامة للمساحة</item>
         <item>جامعة العلوم الإسلامية، كراتشي</item>
         <item>جامعة أم القرى، مكة </item>
         <item>الإمارات العربية المتحدة</item>
-        <item>لجنة رؤية القمر</item>
+        <item>لجنة رؤية الهلال</item>
         <item>الجمعية الإسلامية لأمريكا الشمالية (ISNA)</item>
         <item>الكويت</item>
         <item>قطر</item>
-        <item>سنغافورا</item>
+        <item>سنغافورة</item>
     </string-array>
     <string-array name="asr_juristic_method">
-        <item>المعيار (حنبلي، شافعي، مالكي)</item>
-        <item>حنيفة</item>
+        <item>الجمهور (شافعي، مالكي، حنبلي)</item>
+        <item>حنفي</item>
     </string-array>
     <string-array name="settings_lists">
-        <item>إعدادات تاريخ الهجري</item>
-        <item>إعدادات وقت الصلاة</item>
+        <item>إعدادات التاريخ الهجري</item>
+        <item>إعدادات أوقات الصلاة</item>
         <item>تخصيص فئات التذكير</item>
         <item>إعدادات الإشعارات</item>
         <item>إعدادات التخطيط والسمة</item>
         <item>إعدادات الخط</item>
-        <item>نسخة احتياطية/استعادة البيانات (تجريبية)</item>
+        <item>النسخ الاحتياطي/استعادة البيانات (تجريبي)</item>
         <item>إعدادات الخصوصية</item>
         <item>@string/send_feedback</item>
         <item>@string/about_app</item>
@@ -459,33 +434,33 @@
         <item>عرض مختصر</item>
     </string-array>
     <string-array name="theme_options">
-        <item>فاتح (ابيض)</item>
+        <item>فاتح</item>
         <item>داكن</item>
     </string-array>
     <string-array name="theme_options_android_10_plus">
-        <item>فاتح (ابيض)</item>
+        <item>فاتح</item>
         <item>داكن</item>
-        <item>اتبع النظام</item>
+        <item>حسب إعدادات النظام</item>
     </string-array>
     <string-array name="widget_theme_options">
-        <item>فاتح (ابيض)</item>
+        <item>فاتح</item>
         <item>داكن</item>
         <item>شفاف</item>
     </string-array>
     <string-array name="vibration_options">
         <item>تشغيل</item>
-        <item>إغلاق</item>
+        <item>إيقاف</item>
     </string-array>
     <string-array name="priority_options">
-        <item>لا يوجد إشعار على الإطلاق</item>
+        <item>بدون إشعارات إطلاقًا</item>
         <item>بلا صوت</item>
         <item>صوت (مستحسن)</item>
-        <item>تنبيه وإشعار</item>
+        <item>صوت وإشعار منبثق</item>
     </string-array>
     <string-array name="latitude_options">
         <item>منتصف الليل</item>
         <item>سبُع الليل</item>
-        <item>الزاوية (افتراضي)</item>
+        <item>حسب الزاوية (افتراضي)</item>
     </string-array>
     <string-array name="prayer_names">
         <item>صلاة الفجر</item>
@@ -495,7 +470,7 @@
         <item>صلاة العشاء</item>
     </string-array>
     <string-array name="do_not_disturb_minutes">
-        <item>٠ دقائق</item>
+        <item>٠ دقيقة</item>
         <item>١٥ دقيقة</item>
         <item>٣٠ دقيقة</item>
         <item>٤٥ دقيقة</item>
@@ -532,7 +507,7 @@
         <item>لا توجد إشعارات</item>
         <item>في الوقت المحدد</item>
         <item>قبل ٥ دقائق</item>
-        <item>قبل ١٥ دقائق</item>
+        <item>قبل ١٥ دقيقة</item>
         <item>قبل ٣٠ دقيقة</item>
         <item>مُخصّص</item>
     </string-array>
@@ -552,7 +527,6 @@
     <string name="app_promotional_message">📱 أُرسل من تطبيق مساعد السنة\n\nالقرآن الكريم وأوقات الصلاة والأذكار وتذكيرات السنن في تطبيق واحد.\n\nحمّله من هنا: %s</string>
     <string name="arabic_text_font_size">حجم خط النص العربي</string>
     <string name="content">المحتوى</string>
-    <string name="content_credits">صفحات القرآن المدنية: &lt;a href=https://github.com/quran/quran.com-images&gt;quran.com-images&lt;/a&gt;&lt;br&gt;ترجمات القرآن: &lt;a href=https://quranenc.com&gt;Quranenc.com&lt;/a&gt;&lt;br&gt;الأذكار (حصن المسلم): &lt;a href=https://github.com/my-prayers/muslim-data-android&gt;muslim-data-android&lt;/a&gt;</string>
     <string name="donate">تبرع</string>
     <string name="donation_disclosure_title">تبرع عبر جهة خارجية</string>
     <string name="donation_disclosure_message">ستغادر تطبيق مساعد السنة وسيتم فتح موقع جهة خيرية. تتم معالجة التبرعات بواسطة الجهة الخارجية على موقعها، وليس من خلال هذا التطبيق.</string>
@@ -595,8 +569,8 @@
     <string name="reminder_to_read_suratul_kahf_title">تذكير بقراءة سورة الكهف</string>
     <string name="reset_to_defaults">إعادة التعيين للوضع الافتراضي</string>
     <string name="scroll_for_more_translations">مرّر لعرض المزيد من الترجمات</string>
-    <string name="search_adhkaar_bookmarks">ابحث في مفضلات الأذكار</string>
-    <string name="search_bookmarks">ابحث في المفضلة</string>
+    <string name="search_adhkaar_bookmarks">ابحث في الأذكار المحفوظة</string>
+    <string name="search_bookmarks">ابحث في العلامات المرجعية</string>
     <string name="search_surah">ابحث عن سورة</string>
     <string name="set_daily_reminder">تعيين تذكير يومي</string>
     <string name="set_reminder">تعيين تذكير</string>
@@ -611,7 +585,7 @@
     <string name="done_for_today">تم اليوم</string>
     <string name="done_for_last_night">تم الليلة الماضية</string>
     <string name="suggested_actions">إجراءات مقترحة</string>
-    <string name="sunnah_assistant_promo">السلام عليكم! أستخدم تطبيق مساعد السنة وأحببت أن أشاركه معك. يجمع لك في تطبيق واحد:\n\n📖 القرآن الكريم: اقرأ مع الترجمة، أو استمع، أو اتلُ بضع كلمات للعثور على الآية\n🎙️ التلاوة: اختبر حفظك والتطبيق يتابع تلاوتك (ميزة تجريبية)\n🕌 أوقات الصلاة وتنبيهاتها حسب مدينتك\n🤲 حديث يومي وأذكار الصباح والمساء\n✅ مهام وتذكيرات بالسنن، مثل صيام الاثنين والخميس\n\nحمّله مجانًا للأندرويد: %1$s</string>
+    <string name="sunnah_assistant_promo">السلام عليكم! أستخدم تطبيق مساعد السنة وأحببت أن أشاركه معك. يجمع لك في تطبيق واحد:\n\n📖 القرآن الكريم: اقرأ مع الترجمة، أو استمع، أو اتلُ بضع كلمات للعثور على الآية\n🎙️ التسميع: اختبر حفظك والتطبيق يتابع قراءتك (ميزة تجريبية)\n🕌 أوقات الصلاة وتنبيهاتها حسب مدينتك\n🤲 حديث يومي وأذكار الصباح والمساء\n✅ مهام وتذكيرات بالسنن، مثل صيام الاثنين والخميس\n\nحمّله مجانًا للأندرويد: %1$s</string>
     <string name="suratul_kahf_reminder_message">أذكّرك بقراءة سورة الكهف، فهي من سنن نبينا محمد ﷺ.\n\nعن أبي سعيد الخدري رضي الله عنه أن النبي ﷺ قال:\n\nمن قرأ سورة الكهف يوم الجمعة أضاء له من النور ما بين الجمعتين.\n\nرواه الحاكم وصححه الألباني في صحيح الترغيب (٨٣٦).</string>
     <string name="suratul_mulk_and_sajdah_reminder_message">أذكّرك بقراءة سورتي الملك والسجدة، فهي من السنن الواردة عن نبينا ﷺ.\n\nعن عبد الله بن مسعود رضي الله عنه قال:\n\nمن قرأ تبارك الذي بيده الملك كل ليلة منعه الله بها من عذاب القبر.\n\nرواه النسائي.\n\nوعن جابر رضي الله عنه أن النبي ﷺ كان لا ينام حتى يقرأ الم تنزيل السجدة وتبارك الذي بيده الملك.\n\nرواه الترمذي وأحمد، وصححه الألباني.</string>
     <string name="suratul_mulk_daily_reminder">تذكير يومي بسورة الملك</string>
@@ -635,13 +609,13 @@
     <string name="refreshing_notifications">جارٍ تحديث الإشعارات…</string>
     <string name="maintenance_notifications_channel_title">إشعارات الصيانة</string>
     <string name="maintenance_notifications_channel_description">إشعارات يستخدمها التطبيق لضمان التسليم الموثوق للتذكيرات المجدولة</string>
-    <string name="downloading_translation_please_wait">جاري تنزيل ترجمة %s… الرجاء الانتظار.</string>
+    <string name="downloading_translation_please_wait">جارٍ تنزيل ترجمة %s… الرجاء الانتظار.</string>
     <string name="checking_translation_updates">جارٍ التحقق من تحديثات الترجمة…</string>
     <string name="updating_translations">جارٍ تحديث الترجمات…</string>
     <string name="updating_translation_progress">جارٍ التحديث (%1$d/%2$d): %3$s</string>
     <string name="update_installed_translations">تحديث الترجمات المثبّتة</string>
     <string name="update_translation">تحديث الترجمة</string>
-    <string name="translations_updates_available">تتوفر %d تحديثات للترجمة</string>
+    <string name="translations_updates_available">تحديثات الترجمة المتوفرة: %d</string>
     <string name="translations_up_to_date">الترجمات محدثة</string>
     <string name="translation_source_prefix">المصدر:</string>
     <string name="juz">الجزء</string>
@@ -713,7 +687,7 @@
     <string name="adhan_audio_credit">مصدر صوت الأذان: أرشيف الإنترنت (المجال العام)</string>
     <string name="welcome_plan_title">نظّم يومك</string>
     <string name="welcome_plan_text">مهام وسنن يومية مع تذكيرات</string>
-    <string name="welcome_pray_title">صلِّ في الوقت</string>
+    <string name="welcome_pray_title">صلِّ في وقتها</string>
     <string name="welcome_pray_text">مواقيت الصلاة وتنبيهاتها لمدينتك</string>
     <string name="welcome_read_title">اقرأ كل يوم</string>
     <string name="welcome_read_text">القرآن والحديث والأذكار داخل التطبيق</string>
@@ -764,7 +738,7 @@
         <item>العشاء</item>
     </string-array>
     <string name="tap_a_time_to_change_it">اضغط على الوقت لتغييره.</string>
-    <string name="more_in_prayer_time_settings">التذكير قبل الصلاة والمزيد في الإعدادات &gt; إعدادات وقت الصلاة.</string>
+    <string name="more_in_prayer_time_settings">التذكير قبل الصلاة والمزيد في الإعدادات &gt; إعدادات أوقات الصلاة.</string>
     <string name="fixed">ثابت</string>
     <string name="calculated_time">محسوب</string>
     <string name="calculated_time_description">يتغيّر مع الشمس على مدار السنة</string>
@@ -780,7 +754,7 @@
     <string name="enter_your_city">أدخل مدينتك</string>
     <string name="read_surah">اقرأ السورة</string>
     <string name="view_reminder">عرض التذكير</string>
-    <string name="why_it_matters">لماذا هو مهم</string>
+    <string name="why_it_matters">لماذا هذا مهم</string>
     <string name="about_this_sunnah">عن هذه السنة</string>
     <string name="show_less">عرض أقل</string>
     <string name="show_all">عرض الكل</string>
@@ -789,7 +763,7 @@
     <string name="fact_best_time">أفضل وقت</string>
     <string name="fact_rakahs">عدد الركعات</string>
     <string name="fact_tip">نصيحة</string>
-    <string name="fact_why_monday">لماذا الإثنين</string>
+    <string name="fact_why_monday">لماذا الاثنين</string>
     <string name="fact_his_habit">هديه ﷺ</string>
     <string name="fact_protection">الحماية</string>
     <string name="fact_before_sleep">قبل النوم</string>
@@ -806,11 +780,11 @@
     <string name="tahajjud_best_time">الثلث الأخير من الليل، حين يقول ربنا تبارك وتعالى: «من يدعوني فأستجيب له» (البخاري ١١٤٥)</string>
     <string name="tahajjud_rakahs">ابدأ بركعتين خفيفتين ثم صلِّ ما شئت</string>
     <string name="tahajjud_tip">نم مبكراً بنية القيام، فلك أجر ما نويت وإن غلبك النوم (النسائي)</string>
-    <string name="fasting_summary">تُعرض الأعمال يوم الإثنين والخميس، فأحب أن يعرض عملي وأنا صائم</string>
+    <string name="fasting_summary">تُعرض الأعمال يوم الاثنين والخميس، فأحب أن يُعرض عملي وأنا صائم</string>
     <string name="fasting_source">الترمذي ٧٤٧</string>
     <string name="fasting_link">https://islamqa.info/ar/answers/69781</string>
     <string name="fasting_why_monday">«فيه ولدتُ، وفيه أُنزل عليَّ» (مسلم ١١٦٢)</string>
-    <string name="fasting_his_habit">كان يتحرى صوم الإثنين والخميس (الترمذي ٧٤٥)</string>
+    <string name="fasting_his_habit">كان يتحرى صوم الاثنين والخميس (الترمذي ٧٤٥)</string>
     <string name="mulk_summary">إن سورة من القرآن ثلاثون آية شفعت لرجل حتى غفر له، وهي سورة تبارك الذي بيده الملك</string>
     <string name="mulk_source">الترمذي ٢٨٩١</string>
     <string name="mulk_link">https://islamqa.info/ar/answers/26240</string>
@@ -868,7 +842,11 @@
     <string name="audio_to_ayah">إلى آية</string>
     <string name="audio_surah">السورة</string>
     <plurals name="audio_surah_count">
-        <item quantity="other">عدد السور: %d</item>
+        <item quantity="one">سورة واحدة</item>
+        <item quantity="two">سورتان</item>
+        <item quantity="few">%d سور</item>
+        <item quantity="many">%d سورة</item>
+        <item quantity="other">%d سورة</item>
     </plurals>
     <string name="audio_whole_quran">القرآن كاملًا</string>
     <string name="audio_page_range">الصفحات %1$d – %2$d</string>
@@ -876,7 +854,11 @@
     <string name="audio_ayah_range">%1$s، %2$d – %3$d</string>
     <string name="audio_single_ayah">%1$s، الآية %2$d</string>
     <plurals name="audio_ayah_count">
-        <item quantity="other">عدد الآيات: %d</item>
+        <item quantity="one">آية واحدة</item>
+        <item quantity="two">آيتان</item>
+        <item quantity="few">%d آيات</item>
+        <item quantity="many">%d آية</item>
+        <item quantity="other">%d آية</item>
     </plurals>
     <string name="audio_clear">مسح</string>
     <string name="audio_done">تم</string>
@@ -908,7 +890,7 @@
     <string name="feedback_question_next_idea">ما أكثر شيء سيفيدك لاحقًا؟</string>
     <string name="feedback_works_well">يعمل جيدًا</string>
     <string name="feedback_good">جيدة</string>
-    <string name="feedback_could_be_better">يمكن أن يكون أفضل</string>
+    <string name="feedback_could_be_better">هناك ما يمكن تحسينه</string>
     <string name="feedback_card_thanks">جزاك الله خيرًا، هذا يساعدنا.</string>
     <string name="feedback_tell_more">أخبرنا بالمزيد</string>
     <string name="feedback_all_ideas">عرض كل الأفكار</string>
@@ -1122,7 +1104,7 @@
     <string name="tour_translations_title">اقرأ المعنى</string>
     <string name="tour_translations_text">اطّلع على ترجمة كل آية في هذه الصفحة بلغتك.</string>
     <string name="tour_bookmark_title">احفظ موضعك</string>
-    <string name="tour_bookmark_text">أضف إشارة مرجعية لهذه الصفحة لتجدها لاحقًا في العلامات المرجعية.</string>
+    <string name="tour_bookmark_text">أضف علامة مرجعية لهذه الصفحة لتجدها لاحقًا في العلامات المرجعية.</string>
     <string name="tour_step_of_count">%1$d من %2$d</string>
     <string name="usage_data_phones_not_people">نَعُدّ الهواتف لا الأشخاص</string>
     <string name="usage_data_phones_not_people_details">لا توجد حسابات في التطبيق، فلا نعرف من أنت.</string>
@@ -1137,7 +1119,7 @@
     <string name="usage_data_never_voice_details">يتم الاستماع في التسميع على الهاتف نفسه</string>
     <string name="usage_data_never_reading">ما يُقرأ أو يُستمع إليه</string>
     <string name="usage_data_never_reading_details">أي سورة أو آية أو أذكار أو حديث</string>
-    <string name="usage_data_never_prayers">الصلوات التي وُضعت عليها علامة مكتملة</string>
+    <string name="usage_data_never_prayers">الصلوات المكتملة</string>
     <string name="usage_data_never_to_dos">نص المهام وفئاتها</string>
     <string name="usage_data_never_city">المدينة المحددة لمواقيت الصلاة</string>
     <string name="usage_data_what_we_count">ما نَعُدّه</string>

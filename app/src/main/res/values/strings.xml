@@ -7,14 +7,12 @@
     <string name="to_do_name_label">Name</string>
     <string name="to_do_name_hint">Enter The Name of The To-Do</string>
     <string name="edit_to_do">Manage To-Do</string>
-    <string name="add_to_do">Add To-Do</string>
     <string name="to_do_category">Category</string>
     <string name="frequency">Repeat</string>
     <string name="pick_time">Pick Time</string>
     <string name="change_time">Change Time</string>
     <string name="save">Save</string>
     <string name="successfully_updated">Successfully Updated</string>
-    <string name="no_changes">No Changes Made.</string>
     <string name="name_cannot_be_empty">Name Cannot Be Empty</string>
     <string name="select_days">Days</string>
     <string name="select_atleast_one_day">Select at least One Day</string>
@@ -30,7 +28,6 @@
     <string name="prayer_time_calculation_method">Calculation Method:</string>
     <string name="asr_juristic_method">Asr Juristic Method:</string>
     <string name="change_prayer_time_offset_by">%s Notification</string>
-    <string name="prayer_offset_minute">minute(s)</string>
     <string name="value">Value</string>
     <string name="add_prayer_time">Activate automatic Salah(Prayer) time alerts</string>
     <string name="welcome">Welcome to Sunnah Assistant</string>
@@ -43,25 +40,18 @@
     <string name="app_language">Language</string>
     <string name="same_as_phone">Same as phone</string>
     <string name="general_settings">General Settings</string>
-    <string name="next_to_do_notification">Display The Next To-Do Notification</string>
-    <string name="next_reminder_disclaimer">Disabling this might lead to reminders not being triggered successfully</string>
     <string name="about_app">About App</string>
     <string name="version">Version: %s</string>
     <string name="icon">app icon</string>
     <string name="credits">Credits</string>
     <string name="about">    Developed By Said Muhammad (&lt;a href=https://twitter.com/saidmsaid81/&gt;@saidmsaid81&lt;/a&gt;)
   </string>
-    <string name="app_icon_credit">App logo: &lt;a href=https://www.flaticon.com/authors/sbts2018/&gt;sbts2018&lt;/a&gt;&lt;br&gt;Fasting icon: &lt;a href=https://www.flaticon.com/authors/bzzrincantation/&gt;bzzrincantation&lt;/a&gt;&lt;br&gt;Dua icon: &lt;a href=https://www.flaticon.com/authors/shmai/&gt;shmai&lt;/a&gt;&lt;br&gt;Other Icons: &lt;a href=https://www.flaticon.com/authors/freepik/&gt;Freepik&lt;/a&gt;</string>
-    <string name="content_credits">Quran Madani Pages: &lt;a href=https://github.com/quran/quran.com-images&gt;quran.com-images&lt;/a&gt;&lt;br&gt;Quran Translations: &lt;a href=https://quranenc.com&gt;Quranenc.com&lt;/a&gt;&lt;br&gt;Adhkaar (Hisnul Muslim): &lt;a href=https://github.com/my-prayers/muslim-data-android&gt;muslim-data-android&lt;/a&gt;</string>
     <string name="icons">Icons</string>
     <string name="content">Content</string>
-    <string name="we_are_social">Join Us on Social Media</string>
     <string name="facebook_logo">Facebook logo</string>
     <string name="no_email_app_installed">No Email App Installed</string>
     <string name="contact_us">Contact Us via E-mail</string>
     <string name="add_new_to_do">Add To-Do</string>
-    <string name="spinner_tutorial">To-Do\'s Switcher</string>
-    <string name="spinner_tutorial_description">Switch between today, tomorrow, weekly and monthly to-dos</string>
     <string name="support_developer">Support Developer</string>
     <string name="more_apps">More Apps</string>
     <string name="rate_this_app">Rate this App</string>
@@ -84,10 +74,8 @@
     <string name="notification_tone">Notification Tone</string>
     <string name="vibrate">Vibrate</string>
     <string name="importance">Behavior</string>
-    <string name="next_to_do_sticky_notification">Next To-Do Sticky Notification</string>
     <string name="layout_and_theme_settings">Layout and Theme Settings</string>
     <string name="privacy_settings">Privacy Settings</string>
-    <string name="layout">Layout</string>
     <string name="theme">Theme</string>
     <string name="theme_in_android_10_follows_system_settings">Follows System</string>
     <string name="dark_theme">Dark</string>
@@ -97,9 +85,6 @@
     <string name="customize_categories">Customize Categories</string>
     <string name="filter_displayed_to_dos">Filter Displayed To-Dos</string>
     <string name="filter_displayed_todos_description">Such as display all categories or only one category</string>
-    <string name="add_sunnah_to_dos_alerts_such_as_fasting_on_mondays_and_thursdays">Tap to add Sunnah To-Dos alerts</string>
-    <string name="sunnah_to_do_alerts_description">*such as Fasting on Mondays and Thursdays</string>
-    <string name="add_salah_prayer_time_alerts">Tap to add Salah (Prayer) time alerts</string>
     <string name="pick_date_and_time">Pick Date and Time</string>
     <string name="please_pick_date_and_time">Please Pick Date and time</string>
     <string name="higher_latitude_adjustment_method">Higher Latitude Adjustment Method</string>
@@ -148,7 +133,6 @@
     </string>
     <string name="add_or_delete_categories">Add or Delete Categories</string>
     <string name="successfuly_added_sunnah_to_dos">Successfully Added</string>
-    <string name="sticky_notification_description">Sticky Notification to display the next scheduled to-do</string>
     <string name="dhuha_prayer">Praying Dhuha</string>
     <string name="morning_adhkaar">Morning Adhkaar</string>
     <string name="evening_adhkaar">Evening Adhkaar</string>
@@ -156,7 +140,6 @@
     <string name="reading_the_quran">Reading the Quran</string>
     <string name="reading_suratul_kahf">Reading Suratul Kahf</string>
     <string name="fasting_on_monday_and_thursday">Fasting On Monday And Thursday</string>
-    <string name="tomorrow_at">Tomorrow at&#160;</string>
     <string name="today_at">Today at&#160;</string>
     <string name="daily">Daily&#160;</string>
     <string name="monthly_frequency_display">On %s every month</string>
@@ -169,7 +152,6 @@
     <string name="prayer">Prayer</string>
     <string name="add_new_category">Add New Category</string>
     <string name="hijri_date"><![CDATA[<b>Today\'s Date:</b> %s]]></string>
-    <string name="weekly_frequency_display_example_2_days_every_week">%d days Every Week</string>
     <string name="tap_to_disable_sticky_notification">Tap to disable this Sticky Notification</string>
     <string name="no_upcoming_to_do_today">No Upcoming To-Do Today</string>
     <string name="tomorrow_at_notification">. Tomorrow at </string>
@@ -189,8 +171,6 @@
     <string name="error_adding_prayer_time">Error. Cannot add Prayer times when automatic prayer times is enabled</string>
     <string name="translate">Translate</string>
     <string name="translators">Translators</string>
-    <string name="arabic_translation_by_malkalashter313">Arabic Translation by: MalkAlashter313 and Said (The Developer)\n
-    Indonesian Translation by: Ilham Syahid S</string>
     <string name="to_do">To-Do</string>
     <string name="server_error_occured">Sorry, the request failed due to a server error. The developer has been notified and will be fixed soon.</string>
     <string name="share_anonymous_usage_data_string">Share anonymous usage data. \nThe data will help us make the app better</string>
@@ -374,8 +354,6 @@
     <string name="download_file_info_part4">Or continue</string>
     <string name="download_file_info_part5">without downloading</string>
     <string name="download_file_warning_message">Please note: Using mobile data may incur additional charges.</string>
-    <string name="select_files_to_download">Select Files to Download</string>
-    <string name="_604_quran_pages">604 Quran Pages</string>
     <string name="translations_optional">Translations (Optional)</string>
     <string name="download">Download</string>
     <string name="continue_label">Continue</string>
