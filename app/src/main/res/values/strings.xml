@@ -1088,7 +1088,7 @@
     <string name="usage_data_tile_widget">phones have a widget</string>
     <string name="usage_data_tile_android">phones have Android 16</string>
     <string name="usage_data_see_everything">See everything we count</string>
-    <string name="usage_data_never_included">Never included</string>
+    <string name="usage_data_never_included">This data never includes</string>
     <string name="usage_data_never_voice">Voice recordings</string>
     <string name="usage_data_never_voice_details">Recite listens on the phone itself</string>
     <string name="usage_data_never_reading">What is read or played</string>

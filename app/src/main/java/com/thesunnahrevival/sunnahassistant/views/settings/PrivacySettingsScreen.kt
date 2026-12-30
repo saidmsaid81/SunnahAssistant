@@ -21,15 +21,10 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.MicOff
-import androidx.compose.material.icons.outlined.Mosque
-import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -70,6 +65,8 @@ fun PrivacySettingsScreen(
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
             }
+            Spacer(modifier = Modifier.height(12.dp))
+            NeverIncluded()
             PhonesNotPeople()
             ExampleTiles()
             Spacer(modifier = Modifier.height(12.dp))
@@ -80,8 +77,6 @@ fun PrivacySettingsScreen(
                     showTrailingArrow = true
                 )
             }
-            Spacer(modifier = Modifier.height(20.dp))
-            NeverIncluded()
             Spacer(modifier = Modifier.height(12.dp))
             PrivacyCard {
                 SettingsNavigationRow(
@@ -172,37 +167,38 @@ private fun TileRow(vararg counts: UsageCount) {
     }
 }
 
+/** Comes first and with crosses, so that nobody takes it for a list of what is collected. */
 @Composable
 private fun NeverIncluded() {
-    SettingsSectionHeader(title = stringResource(R.string.usage_data_never_included))
     PrivacyCard {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            NeverIncludedRow(
-                Icons.Outlined.MicOff, R.string.usage_data_never_voice, R.string.usage_data_never_voice_details
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Text(
+                text = stringResource(R.string.usage_data_never_included),
+                color = MaterialTheme.extendedColors.textPrimary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(bottom = 6.dp)
             )
-            NeverIncludedRow(
-                Icons.AutoMirrored.Outlined.MenuBook,
-                R.string.usage_data_never_reading,
-                R.string.usage_data_never_reading_details
-            )
-            NeverIncludedRow(Icons.Outlined.Mosque, R.string.usage_data_never_prayers)
-            NeverIncludedRow(Icons.Outlined.Checklist, R.string.usage_data_never_to_dos)
-            NeverIncludedRow(Icons.Outlined.Place, R.string.usage_data_never_city)
+            NeverIncludedRow(R.string.usage_data_never_voice, R.string.usage_data_never_voice_details)
+            NeverIncludedRow(R.string.usage_data_never_reading, R.string.usage_data_never_reading_details)
+            NeverIncludedRow(R.string.usage_data_never_prayers)
+            NeverIncludedRow(R.string.usage_data_never_to_dos)
+            NeverIncludedRow(R.string.usage_data_never_city)
         }
     }
 }
 
 @Composable
-private fun NeverIncludedRow(icon: ImageVector, @StringRes title: Int, @StringRes details: Int? = null) {
+private fun NeverIncludedRow(@StringRes title: Int, @StringRes details: Int? = null) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.padding(vertical = 8.dp)
     ) {
         Icon(
-            imageVector = icon,
+            imageVector = Icons.Filled.Close,
             contentDescription = null,
-            tint = MaterialTheme.extendedColors.infoIcon,
+            tint = MaterialTheme.colors.primary,
             modifier = Modifier.size(22.dp)
         )
         Column {

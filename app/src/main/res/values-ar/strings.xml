@@ -1085,7 +1085,7 @@
     <string name="usage_data_tile_widget">هاتفًا عليها أداة للتطبيق</string>
     <string name="usage_data_tile_android">هاتفًا تعمل بنظام Android 16</string>
     <string name="usage_data_see_everything">عرض كل ما نَعُدّه</string>
-    <string name="usage_data_never_included">ما لا نجمعه أبدًا</string>
+    <string name="usage_data_never_included">هذه البيانات لا تتضمن أبدًا</string>
     <string name="usage_data_never_voice">التسجيلات الصوتية</string>
     <string name="usage_data_never_voice_details">يتم الاستماع في التسميع على الهاتف نفسه</string>
     <string name="usage_data_never_reading">ما يُقرأ أو يُستمع إليه</string>
