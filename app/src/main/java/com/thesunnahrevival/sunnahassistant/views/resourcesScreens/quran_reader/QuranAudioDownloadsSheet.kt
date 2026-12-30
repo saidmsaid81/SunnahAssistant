@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Surah
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 import com.thesunnahrevival.sunnahassistant.viewmodels.AudioDownloadUiState
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranAudioUiState
 import com.thesunnahrevival.sunnahassistant.viewmodels.SourceDownloadsUiState

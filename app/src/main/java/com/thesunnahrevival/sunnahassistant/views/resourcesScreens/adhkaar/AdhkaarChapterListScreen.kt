@@ -17,7 +17,6 @@ import com.thesunnahrevival.sunnahassistant.data.model.embedded.AdhkaarChapterWi
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AdhkaarChapter
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.views.home.resourcesSection.AdhkaarChapterItem
-import com.thesunnahrevival.sunnahassistant.views.utilities.isArabic
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -51,7 +50,7 @@ fun AdhkaarChapterListScreen(
                 ) { index ->
                     val chapter = adhkaarChaptersWithPin[index]?.toAdhkaarChapter()
                     chapter?.let {
-                        AdhkaarChapterItem(chapter, isArabic(), onAdhkaarChapterPin) {
+                        AdhkaarChapterItem(chapter, onAdhkaarChapterPin) {
                             onAdhkaarChapterClick(chapter)
                         }
                     }
@@ -95,7 +94,7 @@ private fun PreviewAdhkaarChapterListScreen() {
                 LazyColumn {
                     items(previewAdhkaarChapters().size) { index ->
                         val chapter = previewAdhkaarChapters()[index]
-                        AdhkaarChapterItem(chapter, false, null) { }
+                        AdhkaarChapterItem(chapter, null) { }
                     }
                 }
             }

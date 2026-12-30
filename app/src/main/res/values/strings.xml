@@ -40,6 +40,8 @@
     <string name="undo_delete">Undo</string>
     <string name="cannot_delete_prayer_time">Automatic Prayer alerts can only be deleted from Settings</string>
     <string name="time_not_set">Time not Set</string>
+    <string name="app_language">Language</string>
+    <string name="same_as_phone">Same as phone</string>
     <string name="general_settings">General Settings</string>
     <string name="next_to_do_notification">Display The Next To-Do Notification</string>
     <string name="next_reminder_disclaimer">Disabling this might lead to reminders not being triggered successfully</string>
@@ -541,7 +543,6 @@
         <item>Font Settings</item>
         <item>Backup/ Restore Data (Experimental)</item>
         <item>Privacy Settings</item>
-        <item>Show the Swipe Practice Again</item>
         <item>@string/send_feedback</item>
         <item>@string/about_app</item>
         <item>@string/what_s_new</item>

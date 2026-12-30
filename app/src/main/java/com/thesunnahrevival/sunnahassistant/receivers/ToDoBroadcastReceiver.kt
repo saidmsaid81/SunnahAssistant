@@ -42,7 +42,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
                 val id = intent.getIntExtra(TO_DO_ID, 0)
                 disableAllNudges(context, id)
             } else {
-                showNotifications(context, intent)
+                showNotifications(context.applicationContext, intent)
             }
         }
 

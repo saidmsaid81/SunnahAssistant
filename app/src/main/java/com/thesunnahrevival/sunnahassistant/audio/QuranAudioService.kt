@@ -38,7 +38,7 @@ class QuranAudioService : MediaSessionService() {
         super.onCreate()
         val koin = KoinPlatform.getKoin()
         setMediaNotificationProvider(
-            DefaultMediaNotificationProvider.Builder(this)
+            DefaultMediaNotificationProvider.Builder(applicationContext)
                 .setNotificationId(QURAN_AUDIO_NOTIFICATION_ID)
                 .setChannelId(QURAN_AUDIO_NOTIFICATION_CHANNEL_ID)
                 .setChannelName(R.string.quran_audio)
@@ -85,7 +85,7 @@ class QuranAudioService : MediaSessionService() {
         NotificationManagerCompat.from(this).createNotificationChannel(
             NotificationChannelCompat.Builder(
                 QURAN_AUDIO_NOTIFICATION_CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_LOW
-            ).setName(getString(R.string.quran_audio)).build()
+            ).setName(applicationContext.getString(R.string.quran_audio)).build()
         )
         val notification = NotificationCompat.Builder(this, QURAN_AUDIO_NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_headphones)

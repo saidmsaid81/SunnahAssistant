@@ -56,7 +56,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.AdhkaarChapter
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ResourceItem
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Surah
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
-import com.thesunnahrevival.sunnahassistant.utilities.toArabicNumbers
+import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesUIState
 import com.thesunnahrevival.sunnahassistant.views.utilities.TallQuranUpgradeCard
 import com.thesunnahrevival.sunnahassistant.views.utilities.TrainingInfoText
@@ -217,7 +217,6 @@ fun ResourcesScreen(
                         adhkaarChapters.forEachIndexed { index, adhkaarChapter ->
                             AdhkaarChapterItem(
                                 adhkaarChapter = adhkaarChapter,
-                                isArabic = isArabic(),
                                 onAdhkaarChapterPin = { chapterId ->
                                     onAdhkaarChapterPin?.invoke(chapterId)
                                 }
@@ -256,15 +255,15 @@ fun SurahItem(
     onSurahPin: ((Int) -> Unit)? = null,
     onClick: () -> Unit
 ) {
-    val verseCount = if (isArabic) surah.verseCount.toArabicNumbers() else surah.verseCount
+    val verseCount = formatNumber(surah.verseCount)
     ResourceCard(
         title = if (isArabic) surah.arabicName else surah.transliteratedName,
         subtitle = if (surah.isMakki) stringResource(
             R.string.makki_verse_count,
             verseCount
         ) else stringResource(R.string.madani_verse_count, verseCount),
-        resourceNumber = if (isArabic) surah.id.toArabicNumbers() else surah.id.toString(),
-        pageNumber = if (isArabic) surah.startPage.toArabicNumbers() else surah.startPage.toString(),
+        resourceNumber = formatNumber(surah.id),
+        pageNumber = formatNumber(surah.startPage),
         isPinned = surah.pinOrder != null,
         onDoubleClick = { onSurahPin?.invoke(surah.id) }
     ) { onClick() }
@@ -274,14 +273,13 @@ fun SurahItem(
 @Composable
 fun AdhkaarChapterItem(
     adhkaarChapter: AdhkaarChapter,
-    isArabic: Boolean = false,
     onAdhkaarChapterPin: ((Int) -> Unit)? = null,
     onClick: () -> Unit
 ) {
     ResourceCard(
         title = adhkaarChapter.chapterName,
         subtitle = adhkaarChapter.categoryName,
-        resourceNumber = if (isArabic) adhkaarChapter.chapterId.toArabicNumbers() else adhkaarChapter.chapterId.toString(),
+        resourceNumber = formatNumber(adhkaarChapter.chapterId),
         isPinned = adhkaarChapter.pinOrder != null,
         onDoubleClick = { onAdhkaarChapterPin?.invoke(adhkaarChapter.chapterId) }
     ) { onClick() }

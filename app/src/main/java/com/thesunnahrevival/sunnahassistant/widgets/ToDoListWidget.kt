@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
+import androidx.annotation.StringRes
 import androidx.core.net.toUri
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.utilities.TEXT_COLOR
@@ -16,15 +17,17 @@ abstract class ToDoListWidget(
     private val rowsService: Class<out RemoteViewsService>,
     /** Where the themes are stored, so it must never change. */
     private val themesName: String,
-    /** Null keeps the title of the layout. */
-    private val title: String? = null
+    @StringRes private val title: Int
 ) : AppWidgetProvider() {
 
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
-    ) = appWidgetIds.forEach { update(context, appWidgetManager, it) }
+    ) {
+        appWidgetIds.forEach { update(context, appWidgetManager, it) }
+        appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.widgetListView)
+    }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) =
         themes(context).delete(appWidgetIds)
@@ -48,7 +51,8 @@ abstract class ToDoListWidget(
         views.setRemoteAdapter(R.id.widgetListView, rowsIntent)
         views.setInt(R.id.widget, "setBackgroundColor", theme.backgroundColor)
         views.setTextColor(R.id.widgetTitleLabel, theme.textColor)
-        if (title != null) views.setTextViewText(R.id.widgetTitleLabel, title)
+        // The home screen would show the text of a layout in the phone's language.
+        views.setTextViewText(R.id.widgetTitleLabel, context.applicationContext.getString(title))
 
         val openApp = getMainActivityPendingIntent(context)
         views.setOnClickPendingIntent(R.id.widgetTitleLabel, openApp)

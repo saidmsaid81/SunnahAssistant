@@ -35,6 +35,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.NotificationTarget
 import com.thesunnahrevival.sunnahassistant.utilities.QuranPageProfile
 import com.thesunnahrevival.sunnahassistant.utilities.SUPPORT_EMAIL
 import com.thesunnahrevival.sunnahassistant.utilities.createNotificationPendingIntent
+import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 import com.thesunnahrevival.sunnahassistant.utilities.getQuranPagesDir
 import com.thesunnahrevival.sunnahassistant.utilities.resolveQuranPageProfile
 import com.thesunnahrevival.sunnahassistant.utilities.roundTo
@@ -400,8 +401,8 @@ class DownloadWorker(context: Context, parameters: WorkerParameters) :
                     title = applicationContext.getString(R.string.downloading_quran_files_please_wait),
                     content = applicationContext.getString(
                         R.string.downloaded,
-                        totalDownloadedSize.toString(),
-                        fileSize.toString(),
+                        formatNumber(totalDownloadedSize, minDecimals = 1),
+                        formatNumber(fileSize, minDecimals = 1),
                         downloadProgress.unit
                     ),
                     channelId = DOWNLOADS_NOTIFICATION_CHANNEL_ID,

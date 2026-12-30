@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 
 data class PrivacySettingsUiState(
     val shareAnonymousUsageData: Boolean = true,
@@ -161,7 +162,7 @@ private fun TileRow(vararg counts: UsageCount) {
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(
-                        text = count.phones.toString(),
+                        text = formatNumber(count.phones),
                         color = MaterialTheme.colors.primary,
                         fontSize = 26.sp,
                         fontWeight = FontWeight.SemiBold

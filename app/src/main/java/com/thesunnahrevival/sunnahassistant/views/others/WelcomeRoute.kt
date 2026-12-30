@@ -12,8 +12,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.thesunnahrevival.sunnahassistant.data.model.dto.AppLanguage
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.utilities.canSuggestSharingUsageData
+import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.viewmodels.WelcomeViewModel
 
 @Composable
@@ -37,8 +39,10 @@ fun WelcomeRoute(
         uiState = WelcomeUiState(
             shareAnonymousUsageData = shareUsageData,
             isSettingUp = isSettingUp,
-            isReady = settings != null
+            isReady = settings != null,
+            language = AppLanguage.of(context.getLocale().language) ?: AppLanguage.ENGLISH
         ),
+        onLanguageSelect = viewModel::chooseLanguage,
         onShareUsageDataChange = { shareUsageData = it },
         onGetStartedClick = {
             isSettingUp = true

@@ -2,9 +2,12 @@ package com.thesunnahrevival.sunnahassistant.views.settings
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.BuildConfig
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsListViewModel
@@ -27,7 +30,6 @@ enum class SettingsDestination {
 
 private sealed interface SettingsListItem {
     data class Open(val destination: SettingsDestination) : SettingsListItem
-    data object SwipePractice : SettingsListItem
     data object SendFeedback : SettingsListItem
 }
 
@@ -41,7 +43,6 @@ private val settingsListItems = listOf(
     SettingsListItem.Open(SettingsDestination.FONT),
     SettingsListItem.Open(SettingsDestination.BACKUP_RESTORE),
     SettingsListItem.Open(SettingsDestination.PRIVACY),
-    SettingsListItem.SwipePractice,
     SettingsListItem.SendFeedback,
     SettingsListItem.Open(SettingsDestination.ABOUT),
     SettingsListItem.Open(SettingsDestination.CHANGELOG)
@@ -51,23 +52,26 @@ private val settingsListItems = listOf(
 fun SettingsListRoute(
     viewModel: SettingsListViewModel,
     onOpenSettings: (SettingsDestination) -> Unit,
-    onOpenToday: () -> Unit,
     onOpenFeedback: () -> Unit
 ) {
     val context = LocalContext.current
+    val chosenLanguage by viewModel.chosenLanguage.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshLanguage()
+        onPauseOrDispose {}
+    }
+
     SettingsListScreen(
         uiState = SettingsListUiState(
+            chosenLanguage = chosenLanguage,
             items = stringArrayResource(R.array.settings_lists).toList(),
             versionLabel = stringResource(R.string.version, BuildConfig.VERSION_NAME)
         ),
+        onLanguageSelect = viewModel::chooseLanguage,
         onItemClick = { position ->
             when (val item = settingsListItems[position]) {
                 is SettingsListItem.Open -> onOpenSettings(item.destination)
                 SettingsListItem.SendFeedback -> onOpenFeedback()
-                SettingsListItem.SwipePractice -> {
-                    viewModel.restartSwipePractice()
-                    onOpenToday()
-                }
             }
         },
         onSocialClick = { channel -> openLinkOutsideApp(context, getSocialLink(context, channel)) }

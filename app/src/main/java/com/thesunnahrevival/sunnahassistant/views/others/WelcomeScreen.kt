@@ -3,6 +3,7 @@ package com.thesunnahrevival.sunnahassistant.views.others
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,7 +17,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -29,32 +33,39 @@ import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.AppLanguage
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
 import com.thesunnahrevival.sunnahassistant.views.customviews.SecondaryButton
 
+@Immutable
 data class WelcomeUiState(
     val shareAnonymousUsageData: Boolean = true,
     val isSettingUp: Boolean = false,
-    val isReady: Boolean = false
+    val isReady: Boolean = false,
+    val language: AppLanguage = AppLanguage.ENGLISH
 )
 
 @Composable
 fun WelcomeScreen(
     uiState: WelcomeUiState,
+    onLanguageSelect: (AppLanguage) -> Unit,
     onShareUsageDataChange: (Boolean) -> Unit,
     onGetStartedClick: () -> Unit,
     onRestoreClick: () -> Unit,
@@ -75,8 +86,7 @@ fun WelcomeScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                // Empty, so that the greeting sits between the top and the actions
-                Spacer(modifier = Modifier)
+                LanguageOptions(uiState.language, isEnabled = !uiState.isSettingUp, onLanguageSelect)
                 Greeting(modifier = Modifier.padding(bottom = 24.dp))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (uiState.isSettingUp) {
@@ -92,6 +102,50 @@ fun WelcomeScreen(
             }
         }
     }
+}
+
+/** Here too, because someone who does not read this language would not find the settings. */
+@Composable
+private fun LanguageOptions(selected: AppLanguage, isEnabled: Boolean, onSelect: (AppLanguage) -> Unit) {
+    Row(
+        modifier = Modifier.padding(bottom = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Language,
+            contentDescription = stringResource(R.string.app_language),
+            tint = MaterialTheme.extendedColors.brand
+        )
+        Row(
+            modifier = Modifier
+                .clip(CircleShape)
+                .border(1.dp, MaterialTheme.colors.primary, CircleShape)
+                .selectableGroup()
+        ) {
+            AppLanguage.entries.forEach { language ->
+                LanguageOption(language, language == selected, isEnabled) { onSelect(language) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageOption(language: AppLanguage, isSelected: Boolean, isEnabled: Boolean, onClick: () -> Unit) {
+    Text(
+        text = language.displayName,
+        style = MaterialTheme.typography.body1,
+        fontWeight = FontWeight.Bold,
+        color = if (isSelected) Color.White else MaterialTheme.extendedColors.brand,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .selectable(isSelected, isEnabled, Role.RadioButton, onClick)
+            .background(if (isSelected) MaterialTheme.colors.primary else Color.Transparent)
+            .heightIn(min = 48.dp)
+            .widthIn(min = 112.dp)
+            .padding(horizontal = 16.dp)
+            .wrapContentHeight()
+    )
 }
 
 @Composable

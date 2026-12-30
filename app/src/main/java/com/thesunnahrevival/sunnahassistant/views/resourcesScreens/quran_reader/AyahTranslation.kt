@@ -19,6 +19,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.dto.ReportedPassage
 import com.thesunnahrevival.sunnahassistant.data.model.dto.ReportedTranslation
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Footnote
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Translation
+import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 import com.thesunnahrevival.sunnahassistant.viewmodels.TranslationViewModel
 import com.thesunnahrevival.sunnahassistant.views.utilities.ArabicTextWithTranslation
 import com.thesunnahrevival.sunnahassistant.views.utilities.TranslationDropdown
@@ -65,6 +66,7 @@ fun AyahTranslation(
     onReportClick: (ReportedPassage) -> Unit
 ) {
     val surah = ayahFullDetail.surah
+    val ayahLabel = "${formatNumber(surah.id)}:${formatNumber(ayahFullDetail.ayah.number)}"
     val ayahReference = "${surah.id}:${ayahFullDetail.ayah.number}"
     val textToShare = getAyahText(ayahFullDetail, selectedTranslations, surah.id.toString())
     val surahName = getSurahName(surah)
@@ -115,7 +117,7 @@ fun AyahTranslation(
     ArabicTextWithTranslation(
         context = LocalContext.current,
         index = index,
-        sectionMarker = ayahReference,
+        sectionMarker = ayahLabel,
         arabicText = ayahFullDetail.ayah.arabicText,
         translationTexts = translationTexts,
         textToShare = textToShare,
@@ -124,7 +126,7 @@ fun AyahTranslation(
         onReportClick = {
             onReportClick(
                 ReportedPassage(
-                    title = "$surahName $ayahReference",
+                    title = "$surahName $ayahLabel",
                     reference = "Quran $ayahReference",
                     arabicText = ayahFullDetail.ayah.arabicText,
                     translations = getReportedTranslations(ayahFullDetail, visibleFootnotes)

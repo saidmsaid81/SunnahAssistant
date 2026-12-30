@@ -4,8 +4,8 @@ import android.content.Context
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
-import com.thesunnahrevival.sunnahassistant.utilities.daySuffixes
 import com.thesunnahrevival.sunnahassistant.utilities.format
+import com.thesunnahrevival.sunnahassistant.utilities.formatDayOfMonth
 import com.thesunnahrevival.sunnahassistant.utilities.formatTime
 import com.thesunnahrevival.sunnahassistant.utilities.getFormattedOffset
 import com.thesunnahrevival.sunnahassistant.utilities.getShortWeekdayNames
@@ -89,7 +89,7 @@ class ToDoDetailsMapper(private val context: Context) {
     }
 
     private fun getDateLabel(form: ToDoForm): String {
-        val day = daySuffixes[form.day.coerceIn(0, daySuffixes.lastIndex)]
+        val day = formatDayOfMonth(form.day)
         return when (form.frequency) {
             Frequency.OneTime -> {
                 val monthAndYear = LocalDate(form.year, form.month + 1, 1).format("MMM, yyyy")

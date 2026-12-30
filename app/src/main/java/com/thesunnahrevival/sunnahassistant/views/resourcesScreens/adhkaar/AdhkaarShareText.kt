@@ -3,6 +3,7 @@ package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.adhkaar
 import android.content.Context
 import android.content.Intent
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.viewmodels.AdhkaarViewModel.AdhkaarDisplayGroup
@@ -51,7 +52,7 @@ private fun getChapterShareText(
     appendLine()
 
     groups.forEachIndexed { index, group ->
-        val number = if (groups.size > 1) "${index + 1}." else ""
+        val number = if (groups.size > 1) "${formatNumber(index + 1)}." else ""
         val heading = if (isArabic) {
             number
         } else {

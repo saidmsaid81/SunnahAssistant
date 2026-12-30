@@ -25,7 +25,7 @@ class HijriDateWidget : AppWidgetProvider() {
         appWidgetIds: IntArray
     ) {
         CoroutineScope(Dispatchers.IO).launch {
-            fetchDateFromDatabase(context, appWidgetManager, appWidgetIds.toTypedArray())
+            fetchDateFromDatabase(context.applicationContext, appWidgetManager, appWidgetIds.toTypedArray())
         }
     }
 }
@@ -54,7 +54,7 @@ internal fun updateAppWidget(
         if (toDoName != null)
             views.setTextViewText(
                 R.id.next_to_do_text,
-                "$next $toDoName at $toDoTime"
+                "$next $toDoName ${context.getString(R.string.at)} $toDoTime"
             )
         else
             views.setTextViewText(

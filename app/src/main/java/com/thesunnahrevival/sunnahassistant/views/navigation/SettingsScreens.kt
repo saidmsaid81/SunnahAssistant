@@ -12,7 +12,6 @@ import com.thesunnahrevival.sunnahassistant.views.settings.PrayerTimeSettingsRou
 import com.thesunnahrevival.sunnahassistant.views.settings.PrivacySettingsRoute
 import com.thesunnahrevival.sunnahassistant.views.settings.UsageCountsScreen
 import com.thesunnahrevival.sunnahassistant.views.settings.SettingsListRoute
-import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 
 internal fun NavGraphBuilder.settingsScreens(app: AppState) {
     screen(app, Screen.SETTINGS) {
@@ -20,7 +19,6 @@ internal fun NavGraphBuilder.settingsScreens(app: AppState) {
             SettingsListRoute(
                 viewModel = injectedViewModel(),
                 onOpenSettings = { destination -> navigator.open(destination.screen) },
-                onOpenToday = { navigator.openTab(AppTab.TODAY) },
                 onOpenFeedback = { navigator.openFeedback() }
             )
         }

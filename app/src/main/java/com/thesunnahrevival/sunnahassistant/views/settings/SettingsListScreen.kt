@@ -20,6 +20,11 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,7 +34,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.AppLanguage
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.views.dialogs.LanguageDialog
+import com.thesunnahrevival.sunnahassistant.views.dialogs.getLanguageLabel
 
 enum class SettingsSocialChannel(
     val iconRes: Int,
@@ -44,7 +52,10 @@ enum class SettingsSocialChannel(
     Telegram(R.drawable.ic_telegram, R.string.telegram_logo, "Telegram Logo")
 }
 
+@Immutable
 data class SettingsListUiState(
+    /** Null follows the phone. */
+    val chosenLanguage: AppLanguage?,
     val items: List<String>,
     val versionLabel: String
 )
@@ -52,10 +63,12 @@ data class SettingsListUiState(
 @Composable
 fun SettingsListScreen(
     uiState: SettingsListUiState,
+    onLanguageSelect: (AppLanguage?) -> Unit,
     onItemClick: (Int) -> Unit,
     onSocialClick: (SettingsSocialChannel) -> Unit
 ) {
     val extendedColors = MaterialTheme.extendedColors
+    var isLanguageDialogOpen by rememberSaveable { mutableStateOf(false) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -71,6 +84,18 @@ fun SettingsListScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
+                )
+            }
+
+            item(key = "language") {
+                SettingsNavigationRow(
+                    title = stringResource(R.string.app_language),
+                    subtitle = getLanguageLabel(uiState.chosenLanguage),
+                    onClick = { isLanguageDialogOpen = true }
+                )
+                Divider(
+                    color = extendedColors.divider,
+                    modifier = Modifier.padding(horizontal = 16.dp)
                 )
             }
 
@@ -141,5 +166,15 @@ fun SettingsListScreen(
                 }
             }
         }
+    }
+    if (isLanguageDialogOpen) {
+        LanguageDialog(
+            chosenLanguage = uiState.chosenLanguage,
+            onSelect = {
+                isLanguageDialogOpen = false
+                onLanguageSelect(it)
+            },
+            onDismiss = { isLanguageDialogOpen = false }
+        )
     }
 }

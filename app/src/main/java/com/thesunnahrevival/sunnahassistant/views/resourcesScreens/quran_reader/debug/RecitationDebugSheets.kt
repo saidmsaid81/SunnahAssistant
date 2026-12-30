@@ -30,6 +30,7 @@ import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationDebugStat
 import com.thesunnahrevival.sunnahassistant.recitation.debug.SavedRecording
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.utilities.format
+import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationViewModel
 import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.AudioSheetHeader
@@ -39,7 +40,6 @@ import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.NavigationRow
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.ScrollingColumn
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.SheetRow
-import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.formatNumber
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.getAyahNumbers
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.getSurahName
 import com.thesunnahrevival.sunnahassistant.views.settings.SettingsSwitchRow

@@ -80,6 +80,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranFeature
 import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranReaderTip
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 import com.thesunnahrevival.sunnahassistant.views.customviews.CoachCard
 import kotlin.math.roundToInt
 
@@ -635,12 +636,12 @@ internal fun QuranReaderDock(
                     } else {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = currentPage.toString(),
+                                text = formatNumber(currentPage),
                                 color = extendedColors.textPrimary,
                                 fontSize = 15.sp
                             )
                             Text(
-                                text = stringResource(R.string.quran_page_of_total, TOTAL_QURAN_PAGES.toString()),
+                                text = stringResource(R.string.quran_page_of_total, formatNumber(TOTAL_QURAN_PAGES)),
                                 color = extendedColors.textSecondary,
                                 fontSize = 10.sp
                             )
