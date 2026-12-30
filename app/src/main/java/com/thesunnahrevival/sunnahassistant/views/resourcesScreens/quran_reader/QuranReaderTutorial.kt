@@ -6,11 +6,13 @@ import androidx.compose.runtime.setValue
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Line
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranReaderViewModel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 /**
- * Teaches to tap the page, and then to long press an ayah. A step that is dismissed without being
- * tried does not come back during the same visit.
+ * Teaches to tap the page, and then to long press an ayah. Each step is shown only once, also when
+ * the user leaves without trying it. One that was swiped away too soon to be read comes back.
  */
 class QuranReaderTutorial(
     private val viewModel: QuranReaderViewModel,
@@ -28,28 +30,19 @@ class QuranReaderTutorial(
     var pageNumber by mutableStateOf<Int?>(null)
         private set
 
-    private var isTapDismissed = false
-    private var isLongPressDismissed = false
-
     fun showIfNeeded() {
         scope.launch {
             if (!canShow()) return@launch
-            val hasSeenTap = isTapDismissed || viewModel.hasSeenTapTutorial()
-            if (hasSeenTap) showLongPressIfNeeded() else show(QuranTutorialStep.TAP)
+            if (viewModel.hasSeenTapTutorial()) showLongPressIfNeeded() else show(QuranTutorialStep.TAP)
         }
     }
 
     fun onPageTap() {
         val tappedStep = step
         dismiss()
-        if (tappedStep == QuranTutorialStep.LONG_PRESS) isLongPressDismissed = true
         scope.launch {
-            if (tappedStep == QuranTutorialStep.LONG_PRESS) {
-                viewModel.recordLongPressTutorialGotIt()
-            } else {
-                viewModel.setHasSeenTapTutorial()
-                if (tappedStep == QuranTutorialStep.TAP) showLongPressIfNeeded()
-            }
+            setHasSeen(if (tappedStep == QuranTutorialStep.NONE) QuranTutorialStep.TAP else tappedStep)
+            if (tappedStep == QuranTutorialStep.TAP) showLongPressIfNeeded()
         }
     }
 
@@ -59,10 +52,9 @@ class QuranReaderTutorial(
     }
 
     fun onPageChange(newPage: Int) {
-        when {
-            step == QuranTutorialStep.NONE -> showIfNeeded()
-            pageNumber != newPage -> onSwipeAway()
-        }
+        if (pageNumber == newPage) return
+        dismiss()
+        showIfNeeded()
     }
 
     /** The long press step can start before the lines of its page are read. */
@@ -76,36 +68,36 @@ class QuranReaderTutorial(
 
     private fun canShow() = step == QuranTutorialStep.NONE && isCurrentPageLoaded()
 
-    private fun show(newStep: QuranTutorialStep) {
+    private suspend fun show(newStep: QuranTutorialStep) {
         if (!canShow()) return
         val page = getCurrentPage()
         pageNumber = page
         step = newStep
         onLinesLoaded(page, viewModel.getLoadedLines(page))
+        delay(READING_TIME)
+        if (step == newStep && pageNumber == page) setHasSeen(newStep)
+    }
+
+    private suspend fun setHasSeen(seenStep: QuranTutorialStep) {
+        if (seenStep == QuranTutorialStep.TAP) {
+            viewModel.setHasSeenTapTutorial()
+        } else {
+            viewModel.setHasSeenLongPressTutorial()
+        }
     }
 
     private suspend fun showLongPressIfNeeded() {
-        if (isLongPressDismissed || !canShow() || viewModel.hasSeenLongPressTutorial()) return
+        if (!canShow() || viewModel.hasSeenLongPressTutorial()) return
         show(QuranTutorialStep.LONG_PRESS)
-    }
-
-    private fun onSwipeAway() {
-        val dismissedStep = step
-        dismiss()
-        if (dismissedStep == QuranTutorialStep.TAP) isTapDismissed = true else isLongPressDismissed = true
-        scope.launch {
-            if (dismissedStep == QuranTutorialStep.TAP) {
-                viewModel.recordTapTutorialGotIt()
-                showLongPressIfNeeded()
-            } else {
-                viewModel.recordLongPressTutorialGotIt()
-            }
-        }
     }
 
     private fun dismiss() {
         step = QuranTutorialStep.NONE
         pageNumber = null
         highlights = emptyList()
+    }
+
+    private companion object {
+        val READING_TIME = 1.5.seconds
     }
 }

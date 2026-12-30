@@ -180,18 +180,6 @@ class QuranReaderViewModel(
         }
     }
 
-    suspend fun recordTapTutorialGotIt() {
-        if (cachedHasSeenTapTutorial == true) return
-        withContext(NonCancellable) {
-            val newCount = (flagRepository.getIntFlag(TAP_TUTORIAL_GOT_IT_COUNT) ?: 0) + 1
-            flagRepository.setFlag(TAP_TUTORIAL_GOT_IT_COUNT, newCount)
-            if (newCount >= MAX_TUTORIAL_GOT_IT_DISMISSALS) {
-                cachedHasSeenTapTutorial = true
-                flagRepository.setFlag(HAS_SEEN_TAP_TUTORIAL, 1)
-            }
-        }
-    }
-
     suspend fun hasSeenLongPressTutorial(): Boolean {
         cachedHasSeenLongPressTutorial?.let { return it }
         val seen = flagRepository.getIntFlag(HAS_SEEN_LONG_PRESS_TUTORIAL) == 1
@@ -204,18 +192,6 @@ class QuranReaderViewModel(
         cachedHasSeenLongPressTutorial = true
         withContext(NonCancellable) {
             flagRepository.setFlag(HAS_SEEN_LONG_PRESS_TUTORIAL, 1)
-        }
-    }
-
-    suspend fun recordLongPressTutorialGotIt() {
-        if (cachedHasSeenLongPressTutorial == true) return
-        withContext(NonCancellable) {
-            val newCount = (flagRepository.getIntFlag(LONG_PRESS_TUTORIAL_GOT_IT_COUNT) ?: 0) + 1
-            flagRepository.setFlag(LONG_PRESS_TUTORIAL_GOT_IT_COUNT, newCount)
-            if (newCount >= MAX_TUTORIAL_GOT_IT_DISMISSALS) {
-                cachedHasSeenLongPressTutorial = true
-                flagRepository.setFlag(HAS_SEEN_LONG_PRESS_TUTORIAL, 1)
-            }
         }
     }
 
@@ -239,8 +215,5 @@ class QuranReaderViewModel(
 
         private const val HAS_SEEN_TAP_TUTORIAL = "has_seen_tap_tutorial"
         private const val HAS_SEEN_LONG_PRESS_TUTORIAL = "has_seen_long_press_tutorial"
-        private const val TAP_TUTORIAL_GOT_IT_COUNT = "tap_tutorial_got_it_count"
-        private const val LONG_PRESS_TUTORIAL_GOT_IT_COUNT = "long_press_tutorial_got_it_count"
-        private const val MAX_TUTORIAL_GOT_IT_DISMISSALS = 3
     }
 }
