@@ -79,7 +79,8 @@ data class FeedbackEntry(
 
 /** Everything that is sent, with what helps to understand it. What is null is not sent. */
 data class FeedbackBatch(
-    val installId: String?,
+    /** Only with votes. */
+    val installId: String? = null,
     val appVersion: String,
     val androidVersion: String?,
     val device: String?,

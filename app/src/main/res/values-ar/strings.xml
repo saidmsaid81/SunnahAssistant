@@ -927,7 +927,7 @@
     <string name="feedback_hint_praise">ما أكثر شيء أعجبك؟</string>
     <string name="feedback_contact">البريد الإلكتروني إن أردت ردًا</string>
     <string name="feedback_what_is_sent">ما الذي يُرسل معها</string>
-    <string name="feedback_what_is_sent_text">إصدار التطبيق وإصدار أندرويد وطراز الهاتف واللغة ورمز عشوائي يُستخدم للملاحظات فقط. لا يُرسل شيء من مهامك أو موقعك.</string>
+    <string name="feedback_what_is_sent_text">إصدار التطبيق وإصدار أندرويد وطراز الهاتف واللغة. لا يُرسل شيء من مهامك أو موقعك.</string>
     <string name="feedback_thanks">جزاك الله خيرًا</string>
     <string name="feedback_sent">رسالتك في الطريق. يقرأ المطوّر كل رسالة.</string>
     <string name="feedback_sent_with_contact">رسالتك في الطريق. إن احتاجت إلى رد فسيصلك على البريد الإلكتروني الذي تركته.</string>

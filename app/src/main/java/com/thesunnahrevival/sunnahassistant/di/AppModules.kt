@@ -170,9 +170,8 @@ private fun dataModule(applicationContext: Context) = module {
             readBundledIdeas = {
                 applicationContext.assets.open("feedback_ideas.json").bufferedReader().use { it.readText() }
             },
-            createBatch = { installId, entries ->
+            createBatch = { entries ->
                 FeedbackBatch(
-                    installId = installId,
                     appVersion = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                     androidVersion = Build.VERSION.RELEASE,
                     device = "${Build.MANUFACTURER} ${Build.MODEL}",

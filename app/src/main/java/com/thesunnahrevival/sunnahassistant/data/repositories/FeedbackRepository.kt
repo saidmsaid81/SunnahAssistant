@@ -85,7 +85,7 @@ class DefaultFeedbackRepository(
     private val dataStore: DataStore<Preferences>,
     private val api: FeedbackApi,
     private val readBundledIdeas: () -> String,
-    private val createBatch: (installId: String, entries: List<FeedbackEntry>) -> FeedbackBatch,
+    private val createBatch: (entries: List<FeedbackEntry>) -> FeedbackBatch,
     private val appVersionCode: Int,
     private val startSending: () -> Unit,
     private val applicationScope: CoroutineScope,
@@ -178,17 +178,16 @@ class DefaultFeedbackRepository(
 
     /** Returns true if [entries] do not have to be sent again. */
     private suspend fun trySend(type: String, entries: List<FeedbackEntry>): Boolean = try {
-        val response = api.send(createBatch(getInstallId(), entries).withDetailsFor(type))
+        val response = api.send(createBatch(entries).withDetailsFor(type))
         response.isSuccessful || response.code() in REFUSED_FOR_GOOD
     } catch (_: IOException) {
         false
     }
 
     /** A tap on a card only comes with what it needs, because the card does not say what is sent. */
-    private fun FeedbackBatch.withDetailsFor(type: String): FeedbackBatch = when (type) {
-        TYPE_ANSWER -> copy(installId = null, androidVersion = null, device = null)
-        // The code stays, so that a new vote replaces the last one.
-        TYPE_VOTE -> copy(androidVersion = null, device = null)
+    private suspend fun FeedbackBatch.withDetailsFor(type: String): FeedbackBatch = when (type) {
+        TYPE_ANSWER -> copy(androidVersion = null, device = null)
+        TYPE_VOTE -> copy(installId = getInstallId(), androidVersion = null, device = null)
         else -> this
     }
 
@@ -211,7 +210,7 @@ class DefaultFeedbackRepository(
         emptyList()
     }
 
-    /** A random code that is only used for feedback, so that a new vote replaces the last one. */
+    /** A random code that is only sent with votes, so that a new vote replaces the last one. */
     private suspend fun getInstallId(): String =
         dataStore.data.first()[INSTALL_ID]
             ?: dataStore.edit { if (it[INSTALL_ID] == null) it[INSTALL_ID] = createId() }

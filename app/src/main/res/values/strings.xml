@@ -932,7 +932,7 @@
     <string name="feedback_hint_praise">What do you like most?</string>
     <string name="feedback_contact">Email, if you want a reply</string>
     <string name="feedback_what_is_sent">What is sent with it</string>
-    <string name="feedback_what_is_sent_text">App version, Android version, phone model, language and a random code that is only used for feedback. Nothing from your to-dos or your location.</string>
+    <string name="feedback_what_is_sent_text">App version, Android version, phone model and language. Nothing from your to-dos or your location.</string>
     <string name="feedback_thanks">JazakAllahu khayran</string>
     <string name="feedback_sent">Your message is on its way. The developer reads every one.</string>
     <string name="feedback_sent_with_contact">Your message is on its way. If a reply is needed, it goes to the email you left.</string>
