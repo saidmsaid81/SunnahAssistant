@@ -4,11 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
-import com.thesunnahrevival.sunnahassistant.utilities.generateEmailIntent
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 
 /** Android 9 and older have no dark theme to follow. */
@@ -35,15 +33,6 @@ fun translateLink(context: Context) {
 fun shareApp(context: Context) = context.startActivity(
     Intent.createChooser(shareAppIntent(context), context.getString(R.string.share_app))
 )
-
-fun sendFeedbackEmail(context: Context) {
-    val intent = generateEmailIntent()
-    if (intent.resolveActivity(context.packageManager) != null) {
-        context.startActivity(intent)
-    } else {
-        Toast.makeText(context, R.string.no_email_app_installed, Toast.LENGTH_LONG).show()
-    }
-}
 
 fun openLinkOutsideApp(context: Context, link: String) =
     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))

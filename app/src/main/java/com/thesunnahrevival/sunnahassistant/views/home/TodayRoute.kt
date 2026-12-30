@@ -15,6 +15,8 @@ import androidx.lifecycle.withResumed
 import com.thesunnahrevival.sunnahassistant.BuildConfig
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
+import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackKind
+import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackTopic
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FirstRunGuideState
 import com.thesunnahrevival.sunnahassistant.data.model.dto.HabitReading
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
@@ -24,10 +26,12 @@ import com.thesunnahrevival.sunnahassistant.utilities.generateDateText
 import com.thesunnahrevival.sunnahassistant.utilities.today
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.FeedbackCardViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoListViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.TodayViewModel
+import com.thesunnahrevival.sunnahassistant.views.feedback.rememberFeedbackCard
 
 @Composable
 fun TodayRoute(
@@ -36,9 +40,11 @@ fun TodayRoute(
     toDoSession: ToDoSession,
     settingsViewModel: SettingsViewModel,
     viewModel: TodayViewModel,
+    feedbackCardViewModel: FeedbackCardViewModel,
     onNavigate: (AppDestination) -> Unit,
     onRead: (HabitReading) -> Unit,
-    onOpenWebView: (link: String) -> Unit
+    onOpenFeedback: (FeedbackKind, FeedbackTopic?) -> Unit,
+    onOpenFeedbackIdeas: () -> Unit
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val nudge by viewModel.nudge.collectAsState()
@@ -76,12 +82,15 @@ fun TodayRoute(
             dateHeaderHtml = stringResource(R.string.hijri_date, dateText),
             isHijriDateShown = includeHijriDate,
             nudgeText = nudge?.takeIf { firstRunGuide?.allows(it) == true }?.let { getNudgeText(it) },
-            banner = rememberAppBanner(appViewModel, AppBannerType.entries, onOpenWebView),
+            banner = rememberAppBanner(appViewModel, AppBannerType.entries),
             firstRunGuide = firstRunGuide ?: FirstRunGuideState(),
             canSetPrayerAlerts = isPrayerAlertsEnabled == false || !hasLocation
         ),
         onNavigate = onNavigate,
         onRead = onRead,
+        feedbackCard = rememberFeedbackCard(feedbackCardViewModel, onOpenFeedback, onOpenFeedbackIdeas)
+            // Until it is known whether the guide is there, which has priority.
+            .takeIf { firstRunGuide != null },
         onNudgeClick = {
             nudge?.let(viewModel::onNudgeTapped)
             when (nudge?.actionType) {

@@ -11,6 +11,7 @@ import com.thesunnahrevival.sunnahassistant.audio.QuranAudioController
 import com.thesunnahrevival.sunnahassistant.audio.QuranAudioFiles
 import com.thesunnahrevival.sunnahassistant.audio.QuranAudioRepository
 import com.thesunnahrevival.sunnahassistant.audio.Reciter
+import com.thesunnahrevival.sunnahassistant.data.repositories.FeedbackPrompter
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
 import com.thesunnahrevival.sunnahassistant.recitation.Departure
 import com.thesunnahrevival.sunnahassistant.recitation.EngineState
@@ -79,6 +80,7 @@ class RecitationViewModel(
     private val optionsRepository: RecitationOptionsRepository,
     private val switches: RecitationSwitches,
     private val usageAnalytics: UsageAnalytics,
+    private val feedbackPrompter: FeedbackPrompter,
     logs: RecitationLogs
 ) : ViewModel(), RecitationSetupHandler {
 
@@ -381,11 +383,16 @@ class RecitationViewModel(
             override fun onMicrophoneBusy() = state.update { it.copy(isPaused = true, isMicrophoneBusy = true) }
 
             override fun onEnd(hasFailed: Boolean) {
-                if (hasFailed) messageChannel.trySend(RecitationMessage.RECITATION_FAILED)
+                if (hasFailed) messageChannel.trySend(RecitationMessage.RECITATION_FAILED) else askForFeedback()
                 showResult()
             }
         }
     )
+
+    private fun askForFeedback() {
+        val progress = state.value.recitation?.progress?.value ?: return
+        if (!debugTools.isReplay) feedbackPrompter.onRecited(progress.recitedWordCount)
+    }
 
     private fun showResult() {
         val progress = state.value.recitation?.progress?.value
@@ -581,6 +588,8 @@ class RecitationViewModel(
     }
 
     override fun onCleared() {
+        // Many leave the reader without finishing first.
+        if (state.value.isReciting) askForFeedback()
         state.value.recitation?.cancel()
         engine.release(this)
     }

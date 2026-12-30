@@ -185,7 +185,6 @@
     <string name="update_downloaded">An update has just been downloaded.</string>
     <string name="restart">RESTART</string>
     <string name="error_adding_prayer_time">Error. Cannot add Prayer times when automatic prayer times is enabled</string>
-    <string name="please_write_feedback_in_english">Please write your feedback below in English</string>
     <string name="translate">Translate</string>
     <string name="translators">Translators</string>
     <string name="arabic_translation_by_malkalashter313">Arabic Translation by: MalkAlashter313 and Said (The Developer)\n
@@ -195,7 +194,6 @@
     <string name="share_anonymous_usage_data_string">Share anonymous usage data. \nThe data will help us make the app better</string>
     <string name="by_continuing_to_use_this_app_you_agree_to_this_site_privacy_policy">By continuing to use this app, you agree to this app\'s privacy policy</string>
     <string name="read_privacy_policy">Privacy Policy</string>
-    <string name="help_improve_app">Help us improve the app by sending feedback. It would take just a few minutes and will mean a lot to us. Thank you.</string>
     <string name="help_us_grow">Know someone who would benefit from this app? Share it with them.</string>
     <string name="share_app">Share App</string>
     <string name="help_translate_app">Help us reach more people by translating the app to %s. Thank you.</string>
@@ -464,7 +462,8 @@
     <string name="hold_long_tap_ayah_to_view_its_translation">Hold (Long Tap) ayah to view its translation</string>
     <string name="quran_hold_tutorial_subtitle">Highlights the verse and opens its translation</string>
     <string name="got_it">Got it</string>
-    <string name="swipe_to_navigate_between_adhkaar_chapters">Swipe to navigate between Adhkaar Chapters</string>
+    <string name="swipe_between_chapters">Swipe left or right to change the chapter</string>
+    <string name="swipe_between_chapters_details">Opens the next or the previous adhkaar chapter</string>
     <string name="whats_next">What\'s next</string>
     <string name="sleeping_adhkaar">Sleeping Adhkaar</string>
     <string name="done_for_today">Done for today</string>
@@ -543,7 +542,7 @@
         <item>Backup/ Restore Data (Experimental)</item>
         <item>Privacy Settings</item>
         <item>Show the Swipe Practice Again</item>
-        <item>Contact Us</item>
+        <item>@string/send_feedback</item>
         <item>@string/about_app</item>
         <item>@string/what_s_new</item>
     </string-array>
@@ -699,7 +698,7 @@
     <string name="about_tab_credits">Credits</string>
     <string name="about_action_share">Share</string>
     <string name="about_action_rate">Rate</string>
-    <string name="about_action_contact">Contact</string>
+    <string name="about_action_feedback">Feedback</string>
     <string name="about_credits_content_audio_header">Content &amp; Audio</string>
     <string name="about_credits_libraries_header">Core Libraries</string>
     <string name="about_credits_icons_flaticon_header">Icons &amp; Artwork (Flaticon)</string>
@@ -786,6 +785,7 @@
     <string name="why_it_matters">Why it matters</string>
     <string name="about_this_sunnah">About this Sunnah</string>
     <string name="show_less">Show less</string>
+    <string name="show_all">Show all</string>
     <string name="full_article">Full article</string>
     <string name="fact_when">When</string>
     <string name="fact_best_time">Best time</string>
@@ -903,6 +903,52 @@
     <string name="audio_downloads_note">Kept only inside the app. Delete them any time.</string>
     <string name="audio_recited_by">Recitation: %s</string>
     <string name="downloading_quran_audio">Downloading Quran audio</string>
+    <string name="close">Close</string>
+    <string name="send">Send</string>
+    <string name="feedback_question_general">How is Sunnah Assistant working for you?</string>
+    <string name="feedback_question_reading">How was reading the Quran here?</string>
+    <string name="feedback_question_reciting">How was reciting the Quran here?</string>
+    <string name="feedback_question_listening">How was listening to the Quran here?</string>
+    <string name="feedback_question_next_idea">What would help you most next?</string>
+    <string name="feedback_works_well">Works well</string>
+    <string name="feedback_good">Good</string>
+    <string name="feedback_could_be_better">Could be better</string>
+    <string name="feedback_card_thanks">JazakAllahu khayran, that helps.</string>
+    <string name="feedback_tell_more">Tell us more</string>
+    <string name="feedback_all_ideas">See all ideas</string>
+    <string name="feedback_optional">optional</string>
+    <string name="feedback_kind">What is it about?</string>
+    <string name="feedback_kind_problem">A problem</string>
+    <string name="feedback_kind_idea">An idea</string>
+    <string name="feedback_kind_question">A question</string>
+    <string name="feedback_kind_praise">Something I like</string>
+    <string name="feedback_choose_ideas">Choose from our ideas</string>
+    <string name="feedback_topic">Which part?</string>
+    <string name="feedback_topic_reminders">Reminders</string>
+    <string name="feedback_something_else">Something else</string>
+    <string name="feedback_message">Your message</string>
+    <string name="feedback_hint">Tell us in your own words, in any language</string>
+    <string name="feedback_hint_problem">What happened, and what did you expect?</string>
+    <string name="feedback_hint_idea">What would you like the app to do?</string>
+    <string name="feedback_hint_question">What would you like to know?</string>
+    <string name="feedback_hint_praise">What do you like most?</string>
+    <string name="feedback_contact">Email, if you want a reply</string>
+    <string name="feedback_sent_with_message">Sent with your message</string>
+    <string name="feedback_sent_with_report">Sent with your report</string>
+    <string name="feedback_sent_details">App \u2068%1$s\u2069 · Android \u2068%2$s\u2069 · \u2068%3$s\u2069 · \u2068%4$s\u2069</string>
+    <string name="feedback_thanks">JazakAllahu khayran</string>
+    <string name="feedback_sent">Your message is on its way. The developer reads every one.</string>
+    <string name="feedback_sent_with_contact">Your message is on its way. If a reply is needed, it goes to the email you left.</string>
+    <string name="feedback_ideas_sent">Your choice helps us decide what comes next.</string>
+    <string name="feedback_report_sent">Your report is on its way. The developer checks every one.</string>
+    <string name="feedback_ideas">Ideas</string>
+    <string name="feedback_pick_ideas">Pick up to 3 that would help you most.</string>
+    <string name="report_a_mistake">Report a mistake</string>
+    <string name="report_what_is_wrong">What is wrong?</string>
+    <string name="report_arabic_text">Arabic text</string>
+    <string name="report_translation">Translation</string>
+    <string name="report_footnote">Footnote</string>
+    <string name="report_message_hint">What should it say? (optional)</string>
     <string name="recite">Recite</string>
     <string name="recite_experimental">Experimental</string>
     <string name="recite_summary">Recite aloud, and the page follows you word by word.</string>

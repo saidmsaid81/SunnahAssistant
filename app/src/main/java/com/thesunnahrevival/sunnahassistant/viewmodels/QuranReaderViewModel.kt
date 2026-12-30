@@ -10,6 +10,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranFeature
 import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranReaderTip
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Line
 import com.thesunnahrevival.sunnahassistant.data.repositories.BookmarksRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.FeedbackPrompter
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.NewFeatureGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.QuranPageRepository
@@ -43,6 +44,7 @@ class QuranReaderViewModel(
     private val audioRepository: QuranAudioRepository,
     private val wordRepository: QuranWordRepository,
     private val networkManager: NetworkManager,
+    private val feedbackPrompter: FeedbackPrompter,
     private val newFeatureGuide: NewFeatureGuide,
     private val usageAnalytics: UsageAnalytics,
     private val ioDispatcher: CoroutineDispatcher
@@ -106,6 +108,9 @@ class QuranReaderViewModel(
     /** The page that the reader was asked to open, only the first time it is called. */
     fun takeRequestedPage(): Int? =
         savedStateHandle.remove<Int>(QURAN_PAGE_FROM_NOTIFICATION)?.takeIf { it != -1 }
+
+    /** Call it when the user has been on [pageNumber] long enough to read it. */
+    fun onPageReadInFull(pageNumber: Int) = feedbackPrompter.onQuranPageRead(pageNumber)
 
     /** Empty while the lines of the page have not been read. */
     fun getLoadedLines(pageNumber: Int): List<Line> =

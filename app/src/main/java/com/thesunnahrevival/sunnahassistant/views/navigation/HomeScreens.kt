@@ -9,8 +9,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraphBuilder
 import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
 import com.thesunnahrevival.sunnahassistant.R
-import com.thesunnahrevival.sunnahassistant.di.injectedViewModel
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
+import com.thesunnahrevival.sunnahassistant.di.injectedViewModel
 import com.thesunnahrevival.sunnahassistant.utilities.openDeveloperPage
 import com.thesunnahrevival.sunnahassistant.utilities.openPlayStore
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
@@ -18,7 +18,6 @@ import com.thesunnahrevival.sunnahassistant.views.home.CalendarRoute
 import com.thesunnahrevival.sunnahassistant.views.home.TipsRoute
 import com.thesunnahrevival.sunnahassistant.views.home.TodayRoute
 import com.thesunnahrevival.sunnahassistant.views.home.resourcesSection.ResourcesRoute
-import com.thesunnahrevival.sunnahassistant.views.sendFeedbackEmail
 import com.thesunnahrevival.sunnahassistant.views.shareApp
 import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
@@ -37,11 +36,13 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
                 toDoSession = app.toDoSession,
                 settingsViewModel = settingsViewModel,
                 viewModel = injectedViewModel(),
+                feedbackCardViewModel = injectedViewModel(),
                 onNavigate = navigator::open,
                 onRead = { reading ->
                     navigator.openReading(reading, settingsViewModel.settings.value?.lastReadPage)
                 },
-                onOpenWebView = { link -> navigator.openWebView(link) }
+                onOpenFeedback = navigator::openFeedback,
+                onOpenFeedbackIdeas = { navigator.open(Screen.FEEDBACK_IDEAS) }
             )
         }
     }
@@ -56,8 +57,7 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
                 onNavigate = navigator::open,
                 onRead = { reading ->
                     navigator.openReading(reading, settingsViewModel.settings.value?.lastReadPage)
-                },
-                onOpenWebView = { link -> navigator.openWebView(link) }
+                }
             )
         }
     }
@@ -81,10 +81,13 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
                 quranSession = app.quranSession,
                 viewModel = injectedViewModel(),
                 downloadFileViewModel = injectedViewModel(),
+                feedbackCardViewModel = injectedViewModel(),
                 findAyahViewModel = injectedViewModel(),
                 onNavigate = navigator::open,
                 onOpenWebView = { link -> navigator.openWebView(link) },
-                onOpenAdhkaarChapter = { chapterId -> navigator.openAdhkaarReader(chapterId) }
+                onOpenAdhkaarChapter = { chapterId -> navigator.openAdhkaarReader(chapterId) },
+                onOpenFeedback = navigator::openFeedback,
+                onOpenFeedbackIdeas = { navigator.open(Screen.FEEDBACK_IDEAS) }
             )
         }
     }
@@ -116,7 +119,7 @@ private fun getMainMenu(
     }
     add(OverflowItem(R.string.backup_restore_data_menu) { navigator.open(Screen.BACKUP_RESTORE) })
     add(OverflowItem(R.string.share_app) { shareApp(context) })
-    add(OverflowItem(R.string.send_feedback) { sendFeedbackEmail(context) })
+    add(OverflowItem(R.string.send_feedback) { navigator.openFeedback() })
     add(OverflowItem(R.string.about_app) { navigator.open(Screen.ABOUT) })
     add(OverflowItem(R.string.rate_this_app) {
         openPlayStore(context, "com.thesunnahrevival.sunnahassistant")

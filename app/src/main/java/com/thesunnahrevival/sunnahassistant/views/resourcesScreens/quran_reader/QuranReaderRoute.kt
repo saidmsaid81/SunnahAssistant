@@ -8,6 +8,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -30,15 +31,21 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationSheet
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationStatus
 import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.ReportMistakeViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ResourcesNextActionViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SystemBarHeights
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
+import com.thesunnahrevival.sunnahassistant.views.feedback.ReportMistakeSheetHost
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.NextActionNavigation
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionHandler
 import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.ResourcesNextActionSheetHost
 import com.thesunnahrevival.sunnahassistant.views.utilities.CancelNotificationEffect
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.time.Duration.Companion.seconds
+
+private val PAGE_READING_TIME = 30.seconds
 
 /** [notificationId] is the notification that opened the reader, if any. */
 @Composable
@@ -54,6 +61,7 @@ fun QuranReaderRoute(
     findAyahViewModel: FindAyahViewModel,
     downloadFileViewModel: DownloadFileViewModel,
     nextActionViewModel: ResourcesNextActionViewModel,
+    reportMistakeViewModel: ReportMistakeViewModel,
     notificationId: Int?,
     onOpenPageTranslation: () -> Unit,
     onOpenSurahList: () -> Unit,
@@ -121,6 +129,11 @@ fun QuranReaderRoute(
 
     CancelNotificationEffect(notificationId)
     PlayingAyahEffect(state, playback)
+    PageReadEffect(
+        page = uiState.currentPage,
+        isReading = uiState.isQuranDataReady && playback?.isPlaying != true && recitation == null,
+        onPageRead = viewModel::onPageReadInFull
+    )
     LaunchedEffect(recitationViewModel, uiState.profileRevision, uiState.isQuranDataReady) {
         if (uiState.isQuranDataReady) recitationViewModel.setPageProfile(state.pageProfile)
     }
@@ -244,8 +257,10 @@ fun QuranReaderRoute(
             closeTranslationToListen()
             audioViewModel.repeatAyah(ayahId)
         },
+        onReportClick = reportMistakeViewModel::open,
         onDismiss = state::closeAyahTranslation
     )
+    ReportMistakeSheetHost(reportMistakeViewModel)
     QuranAudioSheetHost(
         viewModel = audioViewModel,
         uiState = audioUiState,
@@ -291,6 +306,20 @@ private fun PlayingAyahEffect(state: QuranReaderState, playback: QuranPlayback?)
         when {
             ayahId == null -> state.clearPlayingAyah()
             isReady -> state.showPlayingAyah(ayahId, isHighlighted)
+        }
+    }
+}
+
+/** Calls [onPageRead] once the user has been on [page] long enough to read it. */
+@Composable
+private fun PageReadEffect(page: Int, isReading: Boolean, onPageRead: (page: Int) -> Unit) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val currentOnPageRead by rememberUpdatedState(onPageRead)
+    LaunchedEffect(page, isReading, lifecycle) {
+        if (!isReading) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            delay(PAGE_READING_TIME)
+            currentOnPageRead(page)
         }
     }
 }

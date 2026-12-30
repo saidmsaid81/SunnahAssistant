@@ -13,7 +13,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -70,11 +69,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
@@ -82,6 +80,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranFeature
 import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranReaderTip
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.views.customviews.CoachCard
 import kotlin.math.roundToInt
 
 private const val DOCK_FADE_MS = 150
@@ -300,8 +299,8 @@ internal fun QuranTapTutorialCoach(
                     modifier = Modifier
                         .size(56.dp)
                         .clip(CircleShape)
-                        .background(extendedColors.quranCoachRippleFill)
-                        .border(1.5.dp, extendedColors.quranCoachRippleStroke, CircleShape)
+                        .background(extendedColors.coachRippleFill)
+                        .border(1.5.dp, extendedColors.coachRippleStroke, CircleShape)
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_gesture_tap),
@@ -314,56 +313,12 @@ internal fun QuranTapTutorialCoach(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = extendedColors.quranCoachBackground,
-                border = BorderStroke(1.dp, extendedColors.quranCoachBorder),
-                elevation = 4.dp
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(
-                        start = 12.dp,
-                        top = 10.dp,
-                        end = 14.dp,
-                        bottom = 10.dp
-                    )
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(extendedColors.quranCoachBadgeBackground)
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_gesture_tap),
-                            contentDescription = null,
-                            tint = extendedColors.brand,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(10.dp))
-
-                    Column {
-                        Text(
-                            text = stringResource(R.string.tap_the_page_to_enter_leave_full_screen_mode),
-                            color = extendedColors.textPrimary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(max = 252.dp)
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = stringResource(R.string.quran_tap_tutorial_subtitle),
-                            color = extendedColors.textSecondary,
-                            fontSize = 11.5.sp,
-                            modifier = Modifier.widthIn(max = 252.dp)
-                        )
-                    }
-                }
-            }
+            CoachCard(
+                icon = painterResource(R.drawable.ic_gesture_tap),
+                title = stringResource(R.string.tap_the_page_to_enter_leave_full_screen_mode),
+                text = stringResource(R.string.quran_tap_tutorial_subtitle),
+                modifier = Modifier.widthIn(max = 322.dp)
+            )
         }
     }
 }
@@ -429,71 +384,26 @@ internal fun QuranLongPressTutorialCoach(
             if (!placeAbove) {
                 CoachCaret(
                     pointUp = true,
-                    fillColor = extendedColors.quranCoachBackground,
-                    borderColor = extendedColors.quranCoachBorder,
+                    fillColor = extendedColors.coachBackground,
+                    borderColor = extendedColors.coachBorder,
                     modifier = Modifier.absoluteOffset {
                         IntOffset(x = caretShiftXPx.roundToInt(), y = caretOverlapPx)
                     }
                 )
             }
 
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = extendedColors.quranCoachBackground,
-                border = BorderStroke(1.dp, extendedColors.quranCoachBorder),
-                elevation = 4.dp,
+            CoachCard(
+                icon = painterResource(R.drawable.ic_gesture_hold),
+                title = stringResource(R.string.hold_long_tap_ayah_to_view_its_translation),
+                text = stringResource(R.string.quran_hold_tutorial_subtitle),
                 modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            start = 12.dp,
-                            top = 10.dp,
-                            end = 14.dp,
-                            bottom = 10.dp
-                        )
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(extendedColors.quranCoachBadgeBackground)
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_gesture_hold),
-                            contentDescription = null,
-                            tint = extendedColors.brand,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(10.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.hold_long_tap_ayah_to_view_its_translation),
-                            color = extendedColors.textPrimary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = stringResource(R.string.quran_hold_tutorial_subtitle),
-                            color = extendedColors.textSecondary,
-                            fontSize = 11.5.sp
-                        )
-                    }
-                }
-            }
+            )
 
             if (placeAbove) {
                 CoachCaret(
                     pointUp = false,
-                    fillColor = extendedColors.quranCoachBackground,
-                    borderColor = extendedColors.quranCoachBorder,
+                    fillColor = extendedColors.coachBackground,
+                    borderColor = extendedColors.coachBorder,
                     modifier = Modifier.absoluteOffset {
                         IntOffset(x = caretShiftXPx.roundToInt(), y = -caretOverlapPx)
                     }

@@ -71,6 +71,7 @@ import com.thesunnahrevival.sunnahassistant.data.model.dto.PracticeStep
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.utilities.today
+import com.thesunnahrevival.sunnahassistant.views.customviews.SelectableChip
 import com.thesunnahrevival.sunnahassistant.views.customviews.SunnahCalendar
 import com.thesunnahrevival.sunnahassistant.views.utilities.SunnahAssistantSnackbar
 import kotlinx.datetime.LocalDate
@@ -131,6 +132,7 @@ fun TodayScreen(
     onPracticeStepDone: (PracticeStep) -> Unit,
     onPrayerCardDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    feedbackCard: (@Composable (Modifier) -> Unit)? = null,
     onCalendarDateSelected: (LocalDate) -> Unit = {},
     onCalendarVisibleMonthChanged: (Int, Int) -> Unit = { _, _ -> }
 ) {
@@ -155,7 +157,12 @@ fun TodayScreen(
         !uiState.firstRunGuide.isPrayerCardDue
     val mayShowPrayerButton =
         !hasToDos && uiState.selectedCategory.isEmpty() && uiState.canSetPrayerAlerts
-    val showNudge = !uiState.showCalendar && !showResourcesTip && !mayShowPrayerButton
+    // A new user first gets to know the app.
+    val shownFeedbackCard = feedbackCard.takeIf {
+        !isInitialLoading && uiState.firstRunGuide.practiceStep == null && !showPrayerCard &&
+            !showResourcesTip
+    }
+    val showNudge = !uiState.showCalendar && shownFeedbackCard == null && !showResourcesTip && !mayShowPrayerButton
 
     var snackbarHeightPx by remember { mutableIntStateOf(0) }
     val isSnackbarVisible = snackbarHostState.currentSnackbarData != null
@@ -246,6 +253,12 @@ fun TodayScreen(
                                 selectedCategory = uiState.selectedCategory,
                                 onCategorySelected = onCategorySelected
                             )
+                        }
+                    }
+
+                    if (shownFeedbackCard != null) {
+                        item(key = "feedback_card") {
+                            shownFeedbackCard(Modifier.padding(horizontal = 22.dp, vertical = 3.dp))
                         }
                     }
 
@@ -444,8 +457,6 @@ private fun CategoryChipRow(
     selectedCategory: String,
     onCategorySelected: (String) -> Unit
 ) {
-    val extendedColors = MaterialTheme.extendedColors
-
     LazyRow(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 16.dp),
@@ -453,29 +464,11 @@ private fun CategoryChipRow(
     ) {
         items(categories, key = { it.filterValue }) { chip ->
             val isSelected = selectedCategory == chip.filterValue
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = if (isSelected) extendedColors.brand else extendedColors.chipBackground,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .clickable(role = Role.RadioButton) {
-                        if (!isSelected) {
-                            onCategorySelected(chip.filterValue)
-                        }
-                    }
-            ) {
-                Text(
-                    text = chip.label,
-                    style = MaterialTheme.typography.body2,
-                    color = if (isSelected) {
-                        MaterialTheme.colors.onPrimary
-                    } else {
-                        extendedColors.chipUncheckedText
-                    },
-                    maxLines = 1,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                )
-            }
+            SelectableChip(
+                text = chip.label,
+                isSelected = isSelected,
+                onClick = { if (!isSelected) onCategorySelected(chip.filterValue) }
+            )
         }
     }
 }

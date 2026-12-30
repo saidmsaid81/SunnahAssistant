@@ -10,7 +10,6 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsListViewModel
 import com.thesunnahrevival.sunnahassistant.views.getWebsiteLink
 import com.thesunnahrevival.sunnahassistant.views.openLinkOutsideApp
-import com.thesunnahrevival.sunnahassistant.views.sendFeedbackEmail
 
 /** The screens that the settings list opens. */
 enum class SettingsDestination {
@@ -29,7 +28,7 @@ enum class SettingsDestination {
 private sealed interface SettingsListItem {
     data class Open(val destination: SettingsDestination) : SettingsListItem
     data object SwipePractice : SettingsListItem
-    data object ContactUs : SettingsListItem
+    data object SendFeedback : SettingsListItem
 }
 
 /** In the order of `R.array.settings_lists`. */
@@ -43,7 +42,7 @@ private val settingsListItems = listOf(
     SettingsListItem.Open(SettingsDestination.BACKUP_RESTORE),
     SettingsListItem.Open(SettingsDestination.PRIVACY),
     SettingsListItem.SwipePractice,
-    SettingsListItem.ContactUs,
+    SettingsListItem.SendFeedback,
     SettingsListItem.Open(SettingsDestination.ABOUT),
     SettingsListItem.Open(SettingsDestination.CHANGELOG)
 )
@@ -52,7 +51,8 @@ private val settingsListItems = listOf(
 fun SettingsListRoute(
     viewModel: SettingsListViewModel,
     onOpenSettings: (SettingsDestination) -> Unit,
-    onOpenToday: () -> Unit
+    onOpenToday: () -> Unit,
+    onOpenFeedback: () -> Unit
 ) {
     val context = LocalContext.current
     SettingsListScreen(
@@ -63,7 +63,7 @@ fun SettingsListRoute(
         onItemClick = { position ->
             when (val item = settingsListItems[position]) {
                 is SettingsListItem.Open -> onOpenSettings(item.destination)
-                SettingsListItem.ContactUs -> sendFeedbackEmail(context)
+                SettingsListItem.SendFeedback -> onOpenFeedback()
                 SettingsListItem.SwipePractice -> {
                     viewModel.restartSwipePractice()
                     onOpenToday()

@@ -20,7 +20,8 @@ internal fun NavGraphBuilder.settingsScreens(app: AppState) {
             SettingsListRoute(
                 viewModel = injectedViewModel(),
                 onOpenSettings = { destination -> navigator.open(destination.screen) },
-                onOpenToday = { navigator.openTab(AppTab.TODAY) }
+                onOpenToday = { navigator.openTab(AppTab.TODAY) },
+                onOpenFeedback = { navigator.openFeedback() }
             )
         }
     }

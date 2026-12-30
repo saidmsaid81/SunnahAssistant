@@ -68,6 +68,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ResourcesScreen(
     resourcesUIState: ResourcesUIState,
+    feedbackCard: (@Composable (Modifier) -> Unit)? = null,
     surahItemOnClick: (surah: Surah) -> Unit = {},
     onSurahPin: ((Int) -> Unit)? = null,
     onAllSurahsClick: () -> Unit = {},
@@ -99,6 +100,10 @@ fun ResourcesScreen(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
             ) {
+
+                if (hasFinishedLoading) {
+                    feedbackCard?.invoke(Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp))
+                }
 
                 if (hasFinishedLoading && lastReadSurah != null) {
                     ResourceTitle(title = stringResource(R.string.last_read))

@@ -5,6 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.thesunnahrevival.sunnahassistant.data.model.dto.ReportedPassage
 import com.thesunnahrevival.sunnahassistant.viewmodels.AyahTranslationViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.QuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
@@ -20,6 +21,7 @@ fun AyahTranslationSheetHost(
     onFontSettingsClick: () -> Unit,
     onPlayFromHereClick: (ayahId: Int) -> Unit,
     onRepeatAyahClick: (ayahId: Int) -> Unit,
+    onReportClick: (ReportedPassage) -> Unit,
     onDismiss: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -58,6 +60,7 @@ fun AyahTranslationSheetHost(
         onPreviousClick = session::selectPreviousAyah,
         onPlayFromHereClick = { onPlayFromHereClick(ayah.ayah.id) },
         onRepeatAyahClick = { onRepeatAyahClick(ayah.ayah.id) },
+        onReportClick = onReportClick,
         onDismiss = onDismiss
     )
 }

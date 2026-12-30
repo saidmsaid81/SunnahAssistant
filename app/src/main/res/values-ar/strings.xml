@@ -212,7 +212,6 @@
     <string name="update_downloaded">تم تحميل التحديث للتو.</string>
     <string name="restart">إعادة التشغيل</string>
     <string name="error_adding_prayer_time">خطأ. لا يمكن إضافة أوقات الصلاة عند تمكين أوقات الصلاة التلقائية</string>
-    <string name="please_write_feedback_in_english">يرجى كتابة ملاحظاتك أدناه باللغة الإنجليزية</string>
     <string name="translate">ترجمة</string>
     <string name="translators">المترجمين</string>
     <string name="arabic_translation_by_malkalashter313">الترجمة العربية: MalkAlashter313 و Said (The Developer)\n
@@ -222,7 +221,6 @@
     <string name="share_anonymous_usage_data_string">مشاركة بيانات الاستخدام المجهولة. \n ستساعدنا البيانات في تحسين التطبيق</string>
     <string name="by_continuing_to_use_this_app_you_agree_to_this_site_privacy_policy">من خلال الاستمرار في استخدام هذا التطبيق ، فإنك توافق على سياسة الخصوصية لهذا التطبيق</string>
     <string name="read_privacy_policy">سياسة الخصوصية</string>
-    <string name="help_improve_app">ساعدنا على تحسين التطبيق بإرسال ملاحظات. سوف يستغرق الأمر بضع دقائق فقط ويعني الكثير لنا. شكراً لكم.</string>
     <string name="help_us_grow">هل تعرف من قد يستفيد من هذا التطبيق؟ شاركه معه.</string>
     <string name="share_app">شارك</string>
     <string name="help_translate_app">ساعدنا على الوصول إلى المزيد من الناس من خلال ترجمة التطبيق إلى %s. شكراً لكم.</string>
@@ -447,7 +445,7 @@
         <item>نسخة احتياطية/استعادة البيانات (تجريبية)</item>
         <item>إعدادات الخصوصية</item>
         <item>عرض تدريب السحب مرة أخرى</item>
-        <item>إتصل بنا</item>
+        <item>@string/send_feedback</item>
         <item>@string/about_app</item>
         <item>@string/what_s_new</item>
     </string-array>
@@ -617,7 +615,8 @@
     <string name="suratul_mulk_and_sajdah_reminder_message">أذكّرك بقراءة سورتي الملك والسجدة، فهي من السنن الواردة عن نبينا ﷺ.\n\nعن عبد الله بن مسعود رضي الله عنه قال:\n\nمن قرأ تبارك الذي بيده الملك كل ليلة منعه الله بها من عذاب القبر.\n\nرواه النسائي.\n\nوعن جابر رضي الله عنه أن النبي ﷺ كان لا ينام حتى يقرأ الم تنزيل السجدة وتبارك الذي بيده الملك.\n\nرواه الترمذي وأحمد، وصححه الألباني.</string>
     <string name="suratul_mulk_daily_reminder">تذكير يومي بسورة الملك</string>
     <string name="suratul_sajdah_daily_reminder">تذكير يومي بسورة السجدة</string>
-    <string name="swipe_to_navigate_between_adhkaar_chapters">اسحب للتنقل بين أبواب الأذكار</string>
+    <string name="swipe_between_chapters">اسحب يمينًا أو يسارًا لتغيير الباب</string>
+    <string name="swipe_between_chapters_details">يفتح الباب التالي أو السابق من الأذكار</string>
     <string name="tap_here_to_read_more_on_evening_adhkaar">اضغط هنا لقراءة المزيد عن أهمية أذكار المساء</string>
     <string name="tap_here_to_read_more_on_morning_adhkaar">اضغط هنا لقراءة المزيد عن أهمية أذكار الصباح</string>
     <string name="tap_here_to_read_more_on_quran">اضغط هنا لقراءة المزيد عن أهمية قراءة القرآن</string>
@@ -696,7 +695,7 @@
     <string name="about_tab_credits">الشكر والتقدير</string>
     <string name="about_action_share">مشاركة</string>
     <string name="about_action_rate">تقييم</string>
-    <string name="about_action_contact">تواصل</string>
+    <string name="about_action_feedback">ملاحظات</string>
     <string name="about_credits_content_audio_header">المحتوى والصوتيات</string>
     <string name="about_credits_libraries_header">المكتبات الأساسية</string>
     <string name="about_credits_icons_flaticon_header">الأيقونات والرسوم (Flaticon)</string>
@@ -783,6 +782,7 @@
     <string name="why_it_matters">لماذا هو مهم</string>
     <string name="about_this_sunnah">عن هذه السنة</string>
     <string name="show_less">عرض أقل</string>
+    <string name="show_all">عرض الكل</string>
     <string name="full_article">المقال كاملاً</string>
     <string name="fact_when">الوقت</string>
     <string name="fact_best_time">أفضل وقت</string>
@@ -898,6 +898,52 @@
     <string name="audio_downloads_note">محفوظة داخل التطبيق فقط. يمكنك حذفها في أي وقت.</string>
     <string name="audio_recited_by">التلاوة: %s</string>
     <string name="downloading_quran_audio">جارٍ تنزيل صوتيات القرآن</string>
+    <string name="close">إغلاق</string>
+    <string name="send">إرسال</string>
+    <string name="feedback_question_general">كيف تجد التطبيق؟</string>
+    <string name="feedback_question_reading">كيف كانت قراءة القرآن هنا؟</string>
+    <string name="feedback_question_reciting">كيف كانت تجربة التسميع هنا؟</string>
+    <string name="feedback_question_listening">كيف كانت تجربة الاستماع إلى القرآن هنا؟</string>
+    <string name="feedback_question_next_idea">ما أكثر شيء سيفيدك لاحقًا؟</string>
+    <string name="feedback_works_well">يعمل جيدًا</string>
+    <string name="feedback_good">جيدة</string>
+    <string name="feedback_could_be_better">يمكن أن يكون أفضل</string>
+    <string name="feedback_card_thanks">جزاك الله خيرًا، هذا يساعدنا.</string>
+    <string name="feedback_tell_more">أخبرنا بالمزيد</string>
+    <string name="feedback_all_ideas">عرض كل الأفكار</string>
+    <string name="feedback_optional">اختياري</string>
+    <string name="feedback_kind">ما موضوع رسالتك؟</string>
+    <string name="feedback_kind_problem">مشكلة</string>
+    <string name="feedback_kind_idea">فكرة</string>
+    <string name="feedback_kind_question">سؤال</string>
+    <string name="feedback_kind_praise">شيء أعجبني</string>
+    <string name="feedback_choose_ideas">اختر من أفكارنا</string>
+    <string name="feedback_topic">أي جزء من التطبيق؟</string>
+    <string name="feedback_topic_reminders">التذكيرات</string>
+    <string name="feedback_something_else">شيء آخر</string>
+    <string name="feedback_message">رسالتك</string>
+    <string name="feedback_hint">اكتب بأسلوبك وبأي لغة</string>
+    <string name="feedback_hint_problem">ماذا حدث، وماذا كنت تتوقع؟</string>
+    <string name="feedback_hint_idea">ماذا تود أن يفعل التطبيق؟</string>
+    <string name="feedback_hint_question">ماذا تود أن تعرف؟</string>
+    <string name="feedback_hint_praise">ما أكثر شيء أعجبك؟</string>
+    <string name="feedback_contact">البريد الإلكتروني إن أردت ردًا</string>
+    <string name="feedback_sent_with_message">يُرسل مع رسالتك</string>
+    <string name="feedback_sent_with_report">يُرسل مع بلاغك</string>
+    <string name="feedback_sent_details">التطبيق \u2068%1$s\u2069 · أندرويد \u2068%2$s\u2069 · \u2068%3$s\u2069 · \u2068%4$s\u2069</string>
+    <string name="feedback_thanks">جزاك الله خيرًا</string>
+    <string name="feedback_sent">رسالتك في الطريق. يقرأ المطوّر كل رسالة.</string>
+    <string name="feedback_sent_with_contact">رسالتك في الطريق. إن احتاجت إلى رد فسيصلك على البريد الإلكتروني الذي تركته.</string>
+    <string name="feedback_ideas_sent">اختيارك يساعدنا على تحديد ما يأتي لاحقًا.</string>
+    <string name="feedback_report_sent">بلاغك في الطريق. يراجع المطوّر كل بلاغ.</string>
+    <string name="feedback_ideas">الأفكار</string>
+    <string name="feedback_pick_ideas">اختر حتى ٣ أفكار ستفيدك أكثر.</string>
+    <string name="report_a_mistake">الإبلاغ عن خطأ</string>
+    <string name="report_what_is_wrong">أين الخطأ؟</string>
+    <string name="report_arabic_text">النص العربي</string>
+    <string name="report_translation">الترجمة</string>
+    <string name="report_footnote">الحاشية</string>
+    <string name="report_message_hint">ما الصواب؟ (اختياري)</string>
     <string name="recite">التسميع</string>
     <string name="recite_experimental">تجريبي</string>
     <string name="recite_summary">اقرأ بصوت مسموع، وستتبعك الصفحة كلمة بكلمة.</string>
