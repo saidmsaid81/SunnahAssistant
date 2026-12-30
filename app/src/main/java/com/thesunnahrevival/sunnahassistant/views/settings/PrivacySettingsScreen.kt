@@ -70,7 +70,7 @@ fun PrivacySettingsScreen(
             Spacer(modifier = Modifier.height(12.dp))
             NeverIncluded()
             PhonesNotPeople()
-            ExampleTiles()
+            ExampleTiles(uiState.shareAnonymousUsageData)
             Spacer(modifier = Modifier.height(12.dp))
             PrivacyCard {
                 SettingsNavigationRow(
@@ -133,14 +133,16 @@ private fun PhonesNotPeople() {
 }
 
 @Composable
-private fun ExampleTiles() {
+private fun ExampleTiles(isShared: Boolean) {
     SettingsSectionHeader(title = stringResource(R.string.usage_data_what_we_see))
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TileRow(
+            isShared,
             UsageCount(R.string.usage_data_tile_audio, 120),
             UsageCount(R.string.usage_data_tile_dark_theme, 70)
         )
         TileRow(
+            isShared,
             UsageCount(R.string.usage_data_tile_widget, 45),
             UsageCount(R.string.usage_data_tile_android, 50)
         )
@@ -148,7 +150,8 @@ private fun ExampleTiles() {
 }
 
 @Composable
-private fun TileRow(vararg counts: UsageCount) {
+private fun TileRow(isShared: Boolean, vararg counts: UsageCount) {
+    val colors = MaterialTheme.extendedColors
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.height(IntrinsicSize.Min)
@@ -163,13 +166,13 @@ private fun TileRow(vararg counts: UsageCount) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(
                         text = formatNumber(count.phones),
-                        color = MaterialTheme.colors.primary,
+                        color = if (isShared) MaterialTheme.colors.primary else colors.usageDataOff,
                         fontSize = 26.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         text = stringResource(count.label),
-                        color = MaterialTheme.extendedColors.textSecondary,
+                        color = if (isShared) colors.textSecondary else colors.usageDataOff,
                         fontSize = 13.5.sp
                     )
                 }

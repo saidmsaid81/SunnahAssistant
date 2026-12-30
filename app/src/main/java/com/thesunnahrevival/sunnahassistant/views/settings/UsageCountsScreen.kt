@@ -13,6 +13,7 @@ import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -20,10 +21,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantExtendedColors
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 
-private const val OFF_ALPHA = 0.6f
+/** For the examples while nothing is shared: they look turned off, but can still be read. */
+internal val SunnahAssistantExtendedColors.usageDataOff: Color get() = textPrimary.copy(alpha = 0.6f)
 
 /**
  * An example of what is counted: how many [phones] do what the [label] says. The [screenTitle] is
@@ -246,7 +249,6 @@ private fun SharingSwitch(isShared: Boolean, onSharedChange: (Boolean) -> Unit) 
     }
 }
 
-/** Looks turned off if the usage data is not shared, but can still be read. */
 @Composable
 private fun CountCard(section: UsageSection, isShared: Boolean) {
     Column {
@@ -283,8 +285,7 @@ private fun PhonesRow(count: UsageCount, isShared: Boolean) {
 
 @Composable
 private fun CountRow(value: String, text: String, isShared: Boolean) {
-    val textPrimary = MaterialTheme.extendedColors.textPrimary
-    val offColor = textPrimary.copy(alpha = OFF_ALPHA)
+    val colors = MaterialTheme.extendedColors
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -293,13 +294,13 @@ private fun CountRow(value: String, text: String, isShared: Boolean) {
     ) {
         Text(
             text = value,
-            color = if (isShared) MaterialTheme.colors.primary else offColor,
+            color = if (isShared) MaterialTheme.colors.primary else colors.usageDataOff,
             fontSize = 20.sp,
             fontWeight = FontWeight.SemiBold
         )
         Text(
             text = text,
-            color = if (isShared) textPrimary else offColor,
+            color = if (isShared) colors.textPrimary else colors.usageDataOff,
             fontSize = 14.5.sp
         )
     }
