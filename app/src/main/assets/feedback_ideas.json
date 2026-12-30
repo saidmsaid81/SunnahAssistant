@@ -52,8 +52,22 @@
     {
       "code": "salah_page",
       "text": {
-        "en": "One page for everything about salah",
-        "ar": "صفحة واحدة لكل ما يخص الصلاة"
+        "en": "A Salah tab with a countdown and today's prayers",
+        "ar": "تبويب للصلاة فيه العد التنازلي وصلوات اليوم"
+      }
+    },
+    {
+      "code": "ios_app",
+      "text": {
+        "en": "The app on iPhone and iPad",
+        "ar": "التطبيق على آيفون وآيباد"
+      }
+    },
+    {
+      "code": "desktop_web_app",
+      "text": {
+        "en": "The app on my computer or the web",
+        "ar": "التطبيق على الكمبيوتر أو الويب"
       }
     }
   ]

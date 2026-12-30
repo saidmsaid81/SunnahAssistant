@@ -209,7 +209,9 @@ class DefaultFeedbackRepository(
     override suspend fun refreshIdeas() {
         val now = Clock.System.now()
         val loadedAt = dataStore.data.first()[IDEAS_LOADED_AT]?.let(Instant::fromEpochMilliseconds)
-        if (loadedAt != null && now - loadedAt in 0.hours..IDEAS_LIFETIME) return
+        val isFresh = loadedAt != null && now - loadedAt in 0.hours..IDEAS_LIFETIME
+        // A test build shows a change to the list at the next start.
+        if (isFresh && !isTest) return
         val loadedIdeas = loadIdeas().ifEmpty { return }
         dataStore.edit {
             it[IDEAS] = gson.toJson(FeedbackIdeas(loadedIdeas))
