@@ -108,7 +108,10 @@ fun SettingsSwitchRow(
             enabled = enabled,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = MaterialTheme.colors.primary,
-                checkedTrackColor = MaterialTheme.colors.primary.copy(alpha = 0.5f)
+                checkedTrackColor = MaterialTheme.colors.primary.copy(alpha = 0.5f),
+                // The default is the color of the card in the dark theme.
+                uncheckedThumbColor = if (MaterialTheme.colors.isLight) MaterialTheme.colors.surface
+                else extendedColors.textSecondary
             )
         )
     }
