@@ -401,8 +401,8 @@ class DownloadWorker(context: Context, parameters: WorkerParameters) :
                     title = applicationContext.getString(R.string.downloading_quran_files_please_wait),
                     content = applicationContext.getString(
                         R.string.downloaded,
-                        formatNumber(totalDownloadedSize),
-                        formatNumber(fileSize),
+                        formatNumber(totalDownloadedSize, minDecimals = 1),
+                        formatNumber(fileSize, minDecimals = 1),
                         downloadProgress.unit
                     ),
                     channelId = DOWNLOADS_NOTIFICATION_CHANNEL_ID,

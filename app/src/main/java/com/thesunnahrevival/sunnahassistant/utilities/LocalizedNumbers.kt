@@ -9,8 +9,11 @@ import java.util.Locale
 private const val ARABIC_ZERO = '٠'
 
 /** With the digits of the app's language. Numbers inside a string resource get them without this. */
-fun formatNumber(number: Number, locale: Locale = getLocale()): String =
-    NumberFormat.getInstance(locale).apply { isGroupingUsed = false }.format(number)
+fun formatNumber(number: Number, locale: Locale = getLocale(), minDecimals: Int = 0): String =
+    NumberFormat.getInstance(locale).apply {
+        isGroupingUsed = false
+        minimumFractionDigits = minDecimals
+    }.format(number)
 
 /**
  * Arabic with the digits ٠١٢٣, like the Quran pages. Without this it depends on the country and on the

@@ -341,8 +341,8 @@ private fun DownloadScreen(
                 Text(
                     text = stringResource(
                         R.string.downloaded,
-                        formatNumber(downloadProgress.totalDownloadedSize),
-                        formatNumber(downloadProgress.fileSize),
+                        formatNumber(downloadProgress.totalDownloadedSize, minDecimals = 1),
+                        formatNumber(downloadProgress.fileSize, minDecimals = 1),
                         downloadProgress.unit
                     ),
                     style = MaterialTheme.typography.overline,
