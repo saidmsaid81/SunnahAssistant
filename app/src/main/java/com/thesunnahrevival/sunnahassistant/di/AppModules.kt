@@ -25,9 +25,9 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarItemReposit
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNextActionRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.AppLanguageRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.BackupRepository
-import com.thesunnahrevival.sunnahassistant.data.repositories.DefaultAppLanguageRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.BookmarksRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DailyHadithRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.DefaultAppLanguageRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DefaultFeedbackRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DefaultLocationRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DefaultStoredNamesRepository

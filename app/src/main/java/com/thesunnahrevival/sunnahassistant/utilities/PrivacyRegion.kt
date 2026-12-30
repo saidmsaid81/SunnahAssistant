@@ -3,7 +3,7 @@ package com.thesunnahrevival.sunnahassistant.utilities
 import android.content.Context
 import android.icu.util.TimeZone
 import android.telephony.TelephonyManager
-import java.util.Locale
+import androidx.core.app.LocaleManagerCompat
 
 /** Where sharing data needs a clear yes: the EU with its overseas regions, the EEA, the UK and Switzerland. */
 private val CONSENT_COUNTRIES = setOf(
@@ -24,7 +24,8 @@ fun canSuggestSharingUsageData(context: Context): Boolean {
         countries = listOf(
             telephony?.simCountryIso, telephony?.networkCountryIso, getTimeZoneCountry()
         ),
-        languageRegion = Locale.getDefault().country
+        // The phone's, because a language chosen for the app says nothing about the country.
+        languageRegion = LocaleManagerCompat.getSystemLocales(context)[0]?.country.orEmpty()
     )
 }
 

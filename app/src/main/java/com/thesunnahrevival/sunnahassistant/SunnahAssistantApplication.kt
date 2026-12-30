@@ -52,8 +52,13 @@ class SunnahAssistantApplication : Application() {
     }
 
     /** Only the language is set, so that the rest, such as dark mode, still follows the phone. */
-    private fun createResources(language: AppLanguage): Resources =
-        createConfigurationContext(Configuration().apply { setLocale(Locale(language.tag)) }).resources
+    private fun createResources(language: AppLanguage): Resources {
+        val configuration = Configuration().apply {
+            setLocale(Locale(language.tag))
+            fontScale = 0f // Not set. Android 7 starts with 1.
+        }
+        return createConfigurationContext(configuration).resources
+    }
 
     /** Dates and numbers use it. */
     private fun updateDefaultLocale() = LocaleList.setDefault(resources.configuration.locales)

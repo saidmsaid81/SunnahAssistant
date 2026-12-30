@@ -3,8 +3,8 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
-import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AppLanguage
+import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.repositories.AppLanguageRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.FirstRunGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.NewFeatureGuide
