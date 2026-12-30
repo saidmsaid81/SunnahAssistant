@@ -3,7 +3,6 @@ package com.thesunnahrevival.sunnahassistant.views.settings
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,8 +12,8 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -24,8 +23,18 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 
-/** An example of what is counted: how many [phones] do what the [label] says. */
-internal class UsageCount(@StringRes val label: Int, val phones: Int)
+/**
+ * An example of what is counted: how many [phones] do what the [label] says. The [screenTitle] is
+ * the value that the label takes, if it takes one.
+ */
+internal class UsageCount(
+    @StringRes val label: Int,
+    val phones: Int,
+    @StringRes val screenTitle: Int? = null
+)
+
+private fun openedScreen(@StringRes title: Int, phones: Int) =
+    UsageCount(R.string.usage_data_count_opened_screen, phones, title)
 
 private class UsageSection(
     @StringRes val title: Int,
@@ -41,6 +50,7 @@ private class UsageSection(
 private val usageSections = listOf(
     UsageSection(
         title = R.string.quran,
+        note = R.string.usage_data_quran_note,
         counts = listOf(
             UsageCount(R.string.usage_data_count_read_quran, 200),
             UsageCount(R.string.usage_data_count_ayah, 85),
@@ -118,14 +128,14 @@ private val usageSections = listOf(
         title = R.string.usage_data_screens,
         note = R.string.usage_data_screens_note,
         counts = listOf(
-            UsageCount(R.string.today, 210),
-            UsageCount(R.string.calendar, 90),
-            UsageCount(R.string.tips, 48),
-            UsageCount(R.string.resources, 150),
+            openedScreen(R.string.today, 210),
+            openedScreen(R.string.calendar, 90),
+            openedScreen(R.string.tips, 48),
+            openedScreen(R.string.resources, 150),
             UsageCount(R.string.usage_data_count_screen_to_do, 88),
-            UsageCount(R.string.resolve_malformed_to_dos, 1),
+            openedScreen(R.string.resolve_malformed_to_dos, 3),
             UsageCount(R.string.usage_data_count_screen_prayer_setup, 22),
-            UsageCount(R.string.sunnah_habits, 36),
+            openedScreen(R.string.sunnah_habits, 36),
             UsageCount(R.string.usage_data_count_screen_quran, 205),
             UsageCount(R.string.usage_data_count_screen_surahs, 110),
             UsageCount(R.string.usage_data_count_screen_quran_bookmarks, 33),
@@ -133,23 +143,23 @@ private val usageSections = listOf(
             UsageCount(R.string.usage_data_count_screen_adhkaar, 92),
             UsageCount(R.string.usage_data_count_screen_adhkaar_reader, 80),
             UsageCount(R.string.usage_data_count_screen_adhkaar_bookmarks, 17),
-            UsageCount(R.string.daily_hadith, 64),
-            UsageCount(R.string.settings, 58),
-            UsageCount(R.string.prayer_time_settings, 27),
-            UsageCount(R.string.hijri_date_settings, 9),
-            UsageCount(R.string.customize_categories, 7),
-            UsageCount(R.string.notification_settings, 19),
-            UsageCount(R.string.layout_and_theme_settings, 23),
-            UsageCount(R.string.font_settings, 11),
-            UsageCount(R.string.privacy_settings, 13),
-            UsageCount(R.string.usage_data_what_we_count, 6),
+            openedScreen(R.string.daily_hadith, 64),
+            openedScreen(R.string.settings, 58),
+            openedScreen(R.string.prayer_time_settings, 27),
+            openedScreen(R.string.hijri_date_settings, 9),
+            openedScreen(R.string.customize_categories, 7),
+            openedScreen(R.string.notification_settings, 19),
+            openedScreen(R.string.layout_and_theme_settings, 23),
+            openedScreen(R.string.font_settings, 11),
+            openedScreen(R.string.privacy_settings, 13),
+            openedScreen(R.string.usage_data_what_we_count, 6),
             UsageCount(R.string.usage_data_count_screen_backup, 12),
-            UsageCount(R.string.what_s_new, 31),
+            openedScreen(R.string.what_s_new, 31),
             UsageCount(R.string.usage_data_count_screen_new_features, 29),
-            UsageCount(R.string.about_app, 18),
-            UsageCount(R.string.read_privacy_policy, 5),
-            UsageCount(R.string.terms_of_use, 2),
-            UsageCount(R.string.send_feedback, 8),
+            openedScreen(R.string.about_app, 18),
+            openedScreen(R.string.read_privacy_policy, 5),
+            openedScreen(R.string.terms_of_use, 3),
+            openedScreen(R.string.send_feedback, 8),
             UsageCount(R.string.usage_data_count_screen_ideas, 4),
             UsageCount(R.string.usage_data_count_screen_web, 26)
         )
@@ -177,12 +187,13 @@ private val usageSections = listOf(
             UsageCount(R.string.usage_data_count_installed, 10),
             UsageCount(R.string.usage_data_count_updated, 14),
             UsageCount(R.string.usage_data_count_removed, 4),
-            UsageCount(R.string.usage_data_count_cleared, 1),
+            UsageCount(R.string.usage_data_count_cleared, 3),
             UsageCount(R.string.usage_data_count_system_updated, 3),
             UsageCount(R.string.usage_data_count_message_received, 190),
             UsageCount(R.string.usage_data_count_message_opened, 37),
             UsageCount(R.string.usage_data_count_message_dismissed, 68),
             UsageCount(R.string.usage_data_count_new_phone, 10),
+            UsageCount(R.string.usage_data_count_returning_phone, 210),
             UsageCount(R.string.usage_data_count_source, 150),
             UsageCount(R.string.usage_data_count_campaign, 7),
             UsageCount(R.string.usage_data_count_latest_version, 60),
@@ -227,11 +238,11 @@ private fun CountCard(section: UsageSection) {
         }
         PrivacyCard {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                section.counts.forEach { CountRow(it.label, formatNumber(it.phones)) }
+                section.counts.forEach { PhonesRow(it) }
                 if (section.showsAverageTime) {
                     CountRow(
-                        R.string.usage_data_average_time,
-                        stringResource(R.string.usage_data_average_time_example)
+                        value = stringResource(R.string.usage_data_average_time_example),
+                        text = stringResource(R.string.usage_data_average_time)
                     )
                 }
             }
@@ -239,27 +250,35 @@ private fun CountCard(section: UsageSection) {
     }
 }
 
+/** Reads as one sentence: "200", and below it "phones read the Quran". */
 @Composable
-private fun CountRow(@StringRes label: Int, value: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+private fun PhonesRow(count: UsageCount) {
+    val label = if (count.screenTitle == null) stringResource(count.label)
+    else stringResource(count.label, stringResource(count.screenTitle))
+    CountRow(
+        value = formatNumber(count.phones),
+        text = pluralStringResource(R.plurals.usage_data_phones, count.phones, label)
+    )
+}
+
+@Composable
+private fun CountRow(value: String, text: String) {
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {}
             .padding(vertical = 8.dp)
     ) {
         Text(
-            text = stringResource(label),
-            color = MaterialTheme.extendedColors.textPrimary,
-            fontSize = 14.5.sp,
-            modifier = Modifier.weight(1f)
+            text = value,
+            color = MaterialTheme.colors.primary,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.SemiBold
         )
         Text(
-            text = value,
+            text = text,
             color = MaterialTheme.extendedColors.textPrimary,
-            fontSize = 14.5.sp,
-            fontWeight = FontWeight.SemiBold
+            fontSize = 14.5.sp
         )
     }
 }
