@@ -120,7 +120,7 @@
     <string name="what_s_new">ما الجديد</string>
     <string name="create_new_categories">إنشاء فئة جديدة</string>
     <string name="important">هام</string>
-    <string name="important_changes">يأتي هذا التحديث ليبني على تبويب «المصادر» الجديد.
+    <string name="important_changes">يأتي هذا التحديث ليبني على تبويب «المكتبة» الجديد.
 \n\n        ‣ يمكنك الوصول إلى القرآن والأذكار من مكان واحد.
         ‣ قراءة القرآن مع الترجمات وإجراءات مساعدة أثناء القراءة.
         ‣ قراءة الأذكار مع الحفظ والمشاركة والتنقل الأسهل.
@@ -129,8 +129,8 @@
   </string>
     <string name="new_features">ميزات جديدة</string>
 
-    <string name="resources">المصادر</string>
-    <string name="resources_menu_beta">المصادر <span><sup><small>BETA</small></sup></span></string>
+    <string name="resources">المكتبة</string>
+    <string name="resources_menu_beta">المكتبة <span><sup><small>BETA</small></sup></span></string>
     <string name="hadith">حديث</string>
     <string name="daily_hadith">الحديث اليومي</string>
     <string name="quran">القرآن</string>
@@ -733,7 +733,7 @@
     <string name="prayer_card_text">حدّد مدينتك، وعندها يمكن اقتراح أوقات مناسبة للسنن مثل أذكار الصباح.</string>
     <string name="not_now">ليس الآن</string>
     <string name="resources_tip_title">هناك المزيد هنا</string>
-    <string name="resources_tip_text">القرآن والحديث والأذكار في قسم المصادر.</string>
+    <string name="resources_tip_text">القرآن والحديث والأذكار في المكتبة.</string>
     <string name="where_do_you_pray">أين تصلي؟</string>
     <string name="where_do_you_pray_description">نستخدم مدينتك لحساب مواقيت الصلاة واقتراح أوقات للسنن اليومية.</string>
     <string name="city">المدينة</string>
