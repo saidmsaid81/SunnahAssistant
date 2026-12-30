@@ -3,12 +3,15 @@ package com.thesunnahrevival.sunnahassistant.views.feedback
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.Card
+import androidx.compose.material.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -19,9 +22,10 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackKind
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackTopic
 import com.thesunnahrevival.sunnahassistant.data.model.dto.SenderDetails
+import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.viewmodels.FeedbackForm
-import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
 import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
+import com.thesunnahrevival.sunnahassistant.views.settings.SettingsNavigationRow
 
 @Composable
 fun FeedbackFormScreen(
@@ -54,7 +58,7 @@ fun FeedbackFormScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = scrollModifier.padding(16.dp)
     ) {
-        Column {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ChoiceChips(
                 title = stringResource(R.string.feedback_kind),
                 options = FeedbackKind.entries,
@@ -64,11 +68,7 @@ fun FeedbackFormScreen(
                 isOptional = true
             )
             if (form.kind == FeedbackKind.IDEA) {
-                LinkButton(
-                    text = stringResource(R.string.feedback_choose_ideas),
-                    onClick = onIdeasClick,
-                    modifier = Modifier.offset(x = (-8).dp)
-                )
+                IdeasCard(onClick = onIdeasClick)
             }
         }
         ChoiceChips(
@@ -102,6 +102,21 @@ fun FeedbackFormScreen(
             enabled = form.canBeSent
         )
     }
+}
+
+@Composable
+private fun IdeasCard(onClick: () -> Unit) = Card(
+    shape = RoundedCornerShape(8.dp),
+    backgroundColor = MaterialTheme.extendedColors.cardBackground,
+    elevation = 4.dp,
+    modifier = Modifier.fillMaxWidth()
+) {
+    SettingsNavigationRow(
+        title = stringResource(R.string.feedback_choose_ideas),
+        subtitle = stringResource(R.string.feedback_pick_ideas),
+        onClick = onClick,
+        showTrailingArrow = true
+    )
 }
 
 private val FeedbackKind.label: Int
