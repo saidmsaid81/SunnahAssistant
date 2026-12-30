@@ -74,6 +74,7 @@ internal enum class Screen(
     ),
     FONT_SETTINGS("font_settings", "FontSettingsFragment", R.string.font_settings),
     PRIVACY_SETTINGS("privacy_settings", "PrivacySettingsFragment", R.string.privacy_settings),
+    USAGE_COUNTS("usage_counts", "UsageCountsScreen", R.string.usage_data_what_we_count),
     BACKUP_RESTORE(
         "backup_restore", "BackupRestoreFragment", R.string.backup_restore_data,
         listOf(

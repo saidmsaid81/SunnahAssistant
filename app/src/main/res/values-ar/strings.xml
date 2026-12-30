@@ -1078,36 +1078,41 @@
     <string name="tour_bookmark_text">أضف إشارة مرجعية لهذه الصفحة لتجدها لاحقًا في العلامات المرجعية.</string>
     <string name="tour_step_of_count">%1$d من %2$d</string>
     <string name="usage_data_phones_not_people">نَعُدّ الهواتف لا الأشخاص</string>
-    <string name="usage_data_phones_not_people_details"><![CDATA[لا توجد حسابات في التطبيق، فلا نعرف من أنت. هذا ما نراه، مع <b>أرقام للتوضيح فقط</b>:]]></string>
+    <string name="usage_data_phones_not_people_details">لا توجد حسابات في التطبيق، فلا نعرف من أنت.</string>
+    <string name="usage_data_what_we_see">ما نراه، مع أرقام للتوضيح فقط</string>
+    <string name="usage_data_tile_audio">هاتفًا استُمع فيها إلى القرآن اليوم</string>
+    <string name="usage_data_tile_dark_theme">هاتفًا تستخدم السمة الداكنة</string>
+    <string name="usage_data_tile_widget">هاتفًا عليها أداة للتطبيق</string>
+    <string name="usage_data_tile_android">هاتفًا تعمل بنظام Android 16</string>
+    <string name="usage_data_see_everything">عرض كل ما نَعُدّه</string>
+    <string name="usage_data_never_included">ما لا نجمعه أبدًا</string>
+    <string name="usage_data_never_voice">التسجيلات الصوتية</string>
+    <string name="usage_data_never_voice_details">يتم الاستماع في التسميع على الهاتف نفسه</string>
+    <string name="usage_data_never_reading">ما يُقرأ أو يُستمع إليه</string>
+    <string name="usage_data_never_reading_details">أي سورة أو آية أو أذكار أو حديث</string>
+    <string name="usage_data_never_prayers">الصلوات التي وُضعت عليها علامة مكتملة</string>
+    <string name="usage_data_never_to_dos">المهام وفئاتها</string>
+    <string name="usage_data_never_city">المدينة المحددة لمواقيت الصلاة</string>
+    <string name="usage_data_what_we_count">ما نَعُدّه</string>
+    <string name="usage_data_example_phones">هذه أعداد هواتف للتوضيح فقط.</string>
     <string name="usage_data_used_today">الاستخدام اليوم</string>
-    <string-array name="usage_data_used_today_details">
-        <item><![CDATA[<b>120</b> هاتفًا استُخدم فيها الاستماع]]></item>
-        <item><![CDATA[<b>90</b> هاتفًا فُتح فيها التقويم، لمدة دقيقتين في المتوسط]]></item>
-        <item><![CDATA[<b>30</b> هاتفًا أُجّل فيها تذكير من السنن اليومية]]></item>
-        <item><![CDATA[<b>15</b> هاتفًا نُقر فيها على اقتراح، في صفحة اليوم أو بعد القراءة]]></item>
-    </string-array>
     <string name="usage_data_settings">الإعدادات</string>
-    <string-array name="usage_data_settings_details">
-        <item><![CDATA[<b>80</b> هاتفًا تستخدم التطبيق بالعربية]]></item>
-        <item><![CDATA[<b>70</b> هاتفًا تستخدم السمة الداكنة]]></item>
-        <item><![CDATA[<b>65</b> هاتفًا فُعّلت فيها تنبيهات الصلاة]]></item>
-        <item><![CDATA[<b>45</b> هاتفًا عليها أداة للتطبيق]]></item>
-    </string-array>
     <string name="usage_data_added_by_google">ما تضيفه Google Analytics</string>
-    <string-array name="usage_data_added_by_google_details">
-        <item><![CDATA[<b>25</b> هاتفًا من طراز Galaxy A54]]></item>
-        <item><![CDATA[<b>50</b> هاتفًا تعمل بنظام Android 16]]></item>
-        <item><![CDATA[<b>100</b> هاتف لغتها الإنجليزية]]></item>
-        <item><![CDATA[<b>60</b> هاتفًا عليها أحدث إصدار من التطبيق]]></item>
-        <item><![CDATA[<b>10</b> هواتف ثُبّت عليها التطبيق اليوم]]></item>
-        <item><![CDATA[<b>40</b> هاتفًا في القاهرة أو بالقرب منها، تقديرًا من الاتصال بالإنترنت وليس من GPS]]></item>
-    </string-array>
-    <string name="usage_data_never_included">ما لا تتضمنه هذه البيانات أبدًا</string>
-    <string-array name="usage_data_never_included_details">
-        <item>المهام وفئاتها</item>
-        <item>المدينة المحددة لمواقيت الصلاة</item>
-        <item>السورة أو الآية أو الأذكار أو الأحاديث التي تُقرأ أو يُستمع إليها أو تُتلى</item>
-        <item>الصلوات التي وُضعت عليها علامة مكتملة</item>
-    </string-array>
-    <string name="usage_data_random_number">يحصل كل هاتف على رقم عشوائي حتى لا يُعدّ مرتين. وعند إيقاف هذا الخيار يُستبدل الرقم.</string>
+    <string name="usage_data_count_audio">استُمع فيها إلى القرآن</string>
+    <string name="usage_data_count_calendar">فُتح فيها التقويم</string>
+    <string name="usage_data_count_habit_snoozed">أُجّل فيها تذكير من السنن اليومية</string>
+    <string name="usage_data_count_suggestion">نُقر فيها على اقتراح، في صفحة اليوم أو بعد القراءة</string>
+    <string name="usage_data_count_arabic">تستخدم التطبيق بالعربية</string>
+    <string name="usage_data_count_dark_theme">تستخدم السمة الداكنة</string>
+    <string name="usage_data_count_prayer_alerts">فُعّلت فيها تنبيهات الصلاة</string>
+    <string name="usage_data_count_widget">عليها أداة للتطبيق</string>
+    <string name="usage_data_count_latest_version">عليها أحدث إصدار من التطبيق</string>
+    <string name="usage_data_count_android">تعمل بنظام Android 16</string>
+    <string name="usage_data_count_english">لغتها الإنجليزية</string>
+    <string name="usage_data_count_model">من طراز Galaxy A54</string>
+    <string name="usage_data_count_installed">ثُبّت عليها التطبيق اليوم</string>
+    <string name="usage_data_count_location">في القاهرة أو بالقرب منها، تقديرًا من الاتصال بالإنترنت وليس من GPS</string>
+    <string name="usage_data_average_time">متوسط الوقت في التطبيق</string>
+    <string name="usage_data_average_time_example">5 دقائق</string>
+    <string name="usage_data_random_number">يحصل كل هاتف على رقم عشوائي حتى لا يُعدّ مرتين. وعند إيقاف المشاركة يُستبدل الرقم.</string>
 </resources>

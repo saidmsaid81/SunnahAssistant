@@ -11,6 +11,7 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 @Composable
 fun PrivacySettingsRoute(
     settingsViewModel: SettingsViewModel,
+    onOpenUsageCounts: () -> Unit,
     onOpenPrivacyPolicy: () -> Unit
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
@@ -24,6 +25,7 @@ fun PrivacySettingsRoute(
             toggleSubtitle = toggleSubtitle
         ),
         onShareUsageDataChange = settingsViewModel::setUsageDataShared,
+        onSeeEverythingClick = onOpenUsageCounts,
         onReadPrivacyPolicyClick = onOpenPrivacyPolicy
     )
 }
