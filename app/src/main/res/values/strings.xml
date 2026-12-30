@@ -104,33 +104,24 @@
     <string name="what_s_new">What\'s New</string>
     <string name="create_new_categories">Create New Category</string>
     <string name="important">Important</string>
-    <string name="important_changes">This update builds on the new Resources tab.
-\n\n        ‣ Access Quran and Adhkaar from one place.
-        ‣ Quran reading with translations and helpful reading actions.
-        ‣ Adhkaar reading with bookmarking, sharing, and easier navigation.
-        ‣ A bookmarks area and search to quickly find saved content.
-        ‣ Guidance nudges to help you keep up with daily Sunnah habits.
-  </string>
+    <string name="important_changes">We updated our Privacy Policy and the Privacy Settings screen.\n\nBy continuing to use this app, you agree to the new Privacy Policy and Terms of Use. Tap the button below to read the Privacy Policy.</string>
     <string name="new_features">New Features</string>
-    <string name="new_features_details">        ‣ Quran pages now show the Surah and Juz you are reading in the page footer.\n
-        ‣ You can now mark Quran and Adhkaar readings as complete directly from the next action prompt.\n
-        ‣ Before-sleeping Adhkaar are now linked with Suratul Mulk and Suratul As-Sajdah as nighttime next actions.\n
-    </string>
+    <string name="new_features_details">‣ Listen to the Quran with 12 reciters. Repeat ayahs, download surahs, and hear the meaning after each ayah in English, French, Somali or Tamil.
+        \n‣ Recite, and the page follows you word by word. Hide the words to test your hifdh. It points out words you may have missed or said differently, but it can make mistakes. Your voice never leaves your phone.
+        \n‣ Find an ayah by reciting or playing a few words of it.
+        \n‣ Choose English or Arabic for the app in Settings. Arabic now uses Arabic digits.
+        \n‣ Send feedback, report a mistake in an ayah or dhikr, and vote on ideas inside the app.</string>
     <string name="updated">Updated</string>
-    <string name="updated_details">        ‣ You can now change the app theme on Android 10 and above.\n
-        ‣ Added a Help Translate button so you can help bring the app to more languages.\n
-        ‣ Marking a To-Do as complete in the app now clears its reminder notification.\n
-        ‣ Improved compatibility with newer Android devices.
-    </string>
+    <string name="updated_details">‣ Quran pages fill the screen on tall phones, with the buttons at the bottom.
+        \n‣ Prayer times are easier to set up, with Makkah and Madinah Adhan as alert sounds.
+        \n‣ Each Sunnah habit has a short summary, and a Read button if you can read it in the app.
+        \n‣ After reading adhkaar, you see what to read next.
+        \n‣ Daily Hadith reminders have buttons to read it, set a reminder or open the article.</string>
     <string name="fixes">Fixes</string>
-    <string name="fixes_details">        ‣ Fixed Quran opening at the wrong page while images were still downloading on-demand.\n
-        ‣ Fixed the next action prompt so it appears correctly when there is only one suggested action.\n
-        ‣ Mark as Complete now appears only after both Suratul Mulk and Suratul As-Sajdah have been read.\n
-        ‣ Fixed sharing a To-Do from a reminder notification.\n
-        ‣ Fixed weekly reminders such as Reading Suratul Kahf sometimes notifying on the wrong day.\n
-        ‣ Fixed some reminders for the next day notifying a day early.\n
-        ‣ Improved app stability and overall performance.
-    </string>
+    <string name="fixes_details">‣ Widgets keep the theme you chose.
+        \n‣ Daily Hadith loads when the phone\'s language is not English.
+        \n‣ A snoozed reminder leaves your notifications until it is due again.
+        \n‣ The Quran setup no longer gets stuck if you close the app early.</string>
     <string name="add_or_delete_categories">Add or Delete Categories</string>
     <string name="successfuly_added_sunnah_to_dos">Successfully Added</string>
     <string name="dhuha_prayer">Praying Dhuha</string>

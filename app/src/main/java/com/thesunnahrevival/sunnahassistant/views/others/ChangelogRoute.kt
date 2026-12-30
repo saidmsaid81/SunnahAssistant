@@ -20,7 +20,9 @@ fun ChangelogRoute(
 
     ChangelogScreen(
         uiState = ChangelogUiState(
-            versionLabel = stringResource(R.string.version, BuildConfig.VERSION_NAME)
+            versionLabel = stringResource(R.string.version, BuildConfig.VERSION_NAME),
+            showImportantCard = true,
+            showPrivacyPolicyButton = true
         ),
         onHelpTranslateClick = { translateLink(context) },
         onSendFeedbackClick = onOpenFeedback,
