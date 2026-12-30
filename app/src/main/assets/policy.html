@@ -75,6 +75,11 @@
 <h3>Sharing anonymous usage data (optional)</h3>
 <p>It helps us see what is useful in the app and what to improve. We use Google Analytics for Firebase.</p>
 
+<a class="switch" role="switch" aria-checked="true" href="app:switch-sharing">
+    <span>Share anonymous usage data<small class="off-text">Sharing is off. None of this is sent from your phone.</small></span>
+    <i></i>
+</a>
+
 <h4>This data never includes</h4>
 <ul class="never">
     <li>Voice recordings. Recite listens on the phone itself.</li>
@@ -88,6 +93,7 @@
 <p>The app has no accounts, so we don't know who you are. Each phone gets a random number, so that it isn't counted
     twice. Turning sharing off replaces the number.</p>
 
+<div class="shared">
 <h4>What we count</h4>
 <p><em>These are example numbers of phones in one day. Every line is something we count. Where a line says “some”, we don't know which one. Each line is counted at most once a day per phone, except screens and what Google Analytics adds.</em></p>
 <h5>Quran</h5>
@@ -232,6 +238,8 @@
 <h4>How long it is kept</h4>
 <p>Google deletes the detailed data after 14 months. We don't use the advertising ID.</p>
 
+</div>
+
 <h4>When it starts off</h4>
 <p>In the EU, EEA, UK and Switzerland, sharing is off unless you turn it on. To guess the country, the app looks at the
     country of your SIM card and mobile network, your phone's time zone and the region in its language settings. For
@@ -240,6 +248,11 @@
 
 <h4>Does any of this feel invasive?</h4>
 <p>We may not see it the way you do. Tell us, and we'll reconsider it.</p>
+
+<a class="switch" role="switch" aria-checked="true" href="app:switch-sharing">
+    <span>Share anonymous usage data<small class="off-text">Sharing is off. None of this is sent from your phone.</small></span>
+    <i></i>
+</a>
 
 <h3>Feedback and votes</h3>
 <ul>
@@ -296,5 +309,15 @@
 <h3>Contact</h3>
 <p>Said Mohamed, Nairobi, Kenya<br>
     <a href="mailto:apps@thesunnahrevival.com">apps@thesunnahrevival.com</a></p>
+
+<script>
+    // Called by the app. The switches only show the setting, and the app changes it.
+    function showSharing(isShared) {
+        document.body.classList.toggle("sharing-off", !isShared);
+        document.querySelectorAll(".switch").forEach(function (item) {
+            item.setAttribute("aria-checked", isShared);
+        });
+    }
+</script>
 </body>
 </html>

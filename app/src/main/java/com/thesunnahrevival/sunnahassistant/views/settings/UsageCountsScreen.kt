@@ -23,6 +23,8 @@ import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 
+private const val OFF_ALPHA = 0.6f
+
 /**
  * An example of what is counted: how many [phones] do what the [label] says. The [screenTitle] is
  * the value that the label takes, if it takes one.
@@ -210,7 +212,7 @@ private val usageSections = listOf(
 
 /** Everything that is counted when the user shares usage data. */
 @Composable
-fun UsageCountsScreen() {
+fun UsageCountsScreen(isShared: Boolean, onSharedChange: (Boolean) -> Unit) {
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.extendedColors.screenBackground
@@ -222,15 +224,31 @@ fun UsageCountsScreen() {
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {
+            SharingSwitch(isShared, onSharedChange)
             Note(R.string.usage_data_example_phones)
-            usageSections.forEach { CountCard(it) }
+            usageSections.forEach { CountCard(it, isShared) }
             Note(R.string.usage_data_random_number)
+            SharingSwitch(isShared, onSharedChange)
         }
     }
 }
 
 @Composable
-private fun CountCard(section: UsageSection) {
+private fun SharingSwitch(isShared: Boolean, onSharedChange: (Boolean) -> Unit) {
+    PrivacyCard {
+        SettingsSwitchRow(
+            title = stringResource(R.string.usage_data_share),
+            subtitle = if (isShared) null else stringResource(R.string.usage_data_is_off),
+            checked = isShared,
+            onCheckedChange = onSharedChange,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+    }
+}
+
+/** Looks turned off if the usage data is not shared, but can still be read. */
+@Composable
+private fun CountCard(section: UsageSection, isShared: Boolean) {
     Column {
         SettingsSectionHeader(title = stringResource(section.title))
         if (section.note != null) {
@@ -238,11 +256,12 @@ private fun CountCard(section: UsageSection) {
         }
         PrivacyCard {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                section.counts.forEach { PhonesRow(it) }
+                section.counts.forEach { PhonesRow(it, isShared) }
                 if (section.showsAverageTime) {
                     CountRow(
                         value = stringResource(R.string.usage_data_average_time_example),
-                        text = stringResource(R.string.usage_data_average_time)
+                        text = stringResource(R.string.usage_data_average_time),
+                        isShared = isShared
                     )
                 }
             }
@@ -252,17 +271,20 @@ private fun CountCard(section: UsageSection) {
 
 /** Reads as one sentence: "200", and below it "phones read the Quran". */
 @Composable
-private fun PhonesRow(count: UsageCount) {
+private fun PhonesRow(count: UsageCount, isShared: Boolean) {
     val label = if (count.screenTitle == null) stringResource(count.label)
     else stringResource(count.label, stringResource(count.screenTitle))
     CountRow(
         value = formatNumber(count.phones),
-        text = pluralStringResource(R.plurals.usage_data_phones, count.phones, label)
+        text = pluralStringResource(R.plurals.usage_data_phones, count.phones, label),
+        isShared = isShared
     )
 }
 
 @Composable
-private fun CountRow(value: String, text: String) {
+private fun CountRow(value: String, text: String, isShared: Boolean) {
+    val textPrimary = MaterialTheme.extendedColors.textPrimary
+    val offColor = textPrimary.copy(alpha = OFF_ALPHA)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -271,13 +293,13 @@ private fun CountRow(value: String, text: String) {
     ) {
         Text(
             text = value,
-            color = MaterialTheme.colors.primary,
+            color = if (isShared) MaterialTheme.colors.primary else offColor,
             fontSize = 20.sp,
             fontWeight = FontWeight.SemiBold
         )
         Text(
             text = text,
-            color = MaterialTheme.extendedColors.textPrimary,
+            color = if (isShared) textPrimary else offColor,
             fontSize = 14.5.sp
         )
     }

@@ -11,12 +11,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
+import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
 import com.thesunnahrevival.sunnahassistant.views.shell.OverflowItem
 import com.thesunnahrevival.sunnahassistant.views.shell.TopBarAction
 import com.thesunnahrevival.sunnahassistant.views.utilities.rememberLinkOpener
+
+private const val SHARING_SWITCH_LINK = "app:switch-sharing"
 
 /** [predefinedToDoId] is the to-do that the page is about, if any. */
 @Composable
@@ -47,24 +51,37 @@ fun WebViewRoute(
         )
     }
 
-    WebPage(link, onOpenWebView)
+    WebPage(link, rememberLinkOpener(onOpenWebView))
+}
+
+/** The switches on the page are links to [SHARING_SWITCH_LINK]. They change the same setting as Privacy Settings. */
+@Composable
+fun PrivacyPolicyRoute(settingsViewModel: SettingsViewModel, onOpenWebView: (link: String) -> Unit) {
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+    val isShared = settings?.shareAnonymousUsageData ?: return
+    val openLink = rememberLinkOpener(onOpenWebView)
+
+    WebPage(
+        link = "file:///android_asset/policy.html",
+        onLinkClick = { link ->
+            if (link == SHARING_SWITCH_LINK) settingsViewModel.setUsageDataShared(!isShared) else openLink(link)
+        },
+        script = "showSharing($isShared)"
+    )
 }
 
 @Composable
-fun PrivacyPolicyRoute(onOpenWebView: (link: String) -> Unit) =
-    WebPage("file:///android_asset/policy.html", onOpenWebView)
-
-@Composable
 fun TermsRoute(onOpenWebView: (link: String) -> Unit) =
-    WebPage("file:///android_asset/terms.html", onOpenWebView)
+    WebPage("file:///android_asset/terms.html", rememberLinkOpener(onOpenWebView))
 
 @Composable
-private fun WebPage(link: String, onOpenWebView: (link: String) -> Unit) {
+private fun WebPage(link: String, onLinkClick: (link: String) -> Unit, script: String? = null) {
     val context = LocalContext.current
     WebViewScreen(
         url = link,
         onMailToClick = { mailToLink -> openEmail(context, mailToLink) },
-        onExternalUrlClick = rememberLinkOpener(onOpenWebView)
+        onExternalUrlClick = onLinkClick,
+        script = script
     )
 }
 

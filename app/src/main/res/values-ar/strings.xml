@@ -1129,6 +1129,8 @@
     <string name="usage_data_never_to_dos">نص المهام وفئاتها</string>
     <string name="usage_data_never_city">المدينة المحددة لمواقيت الصلاة</string>
     <string name="usage_data_what_we_count">ما نَعُدّه</string>
+    <string name="usage_data_share">مشاركة بيانات الاستخدام المجهولة</string>
+    <string name="usage_data_is_off">المشاركة متوقفة. لا يُرسل أي شيء من هذا من هاتفك.</string>
     <string name="usage_data_example_phones">هذه أعداد هواتف في يوم واحد للتوضيح فقط. كل سطر هو شيء نَعُدّه. وإذا ورد في السطر «إحدى» أو «أحد»، فنحن لا نعرف أيها. يُعدّ كل سطر مرة واحدة في اليوم على الأكثر لكل هاتف، ما عدا الشاشات وما تضيفه Google Analytics.</string>
     <string name="usage_data_settings">الإعدادات</string>
     <string name="usage_data_added_by_google">ما تضيفه Google Analytics</string>

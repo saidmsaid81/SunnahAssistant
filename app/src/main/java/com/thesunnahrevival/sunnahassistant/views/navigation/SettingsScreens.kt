@@ -10,7 +10,7 @@ import com.thesunnahrevival.sunnahassistant.views.settings.LayoutSettingsRoute
 import com.thesunnahrevival.sunnahassistant.views.settings.NotificationSettingsRoute
 import com.thesunnahrevival.sunnahassistant.views.settings.PrayerTimeSettingsRoute
 import com.thesunnahrevival.sunnahassistant.views.settings.PrivacySettingsRoute
-import com.thesunnahrevival.sunnahassistant.views.settings.UsageCountsScreen
+import com.thesunnahrevival.sunnahassistant.views.settings.UsageCountsRoute
 import com.thesunnahrevival.sunnahassistant.views.settings.SettingsListRoute
 
 internal fun NavGraphBuilder.settingsScreens(app: AppState) {
@@ -67,6 +67,6 @@ internal fun NavGraphBuilder.settingsScreens(app: AppState) {
         }
     }
     screen(app, Screen.USAGE_COUNTS) {
-        Frame { UsageCountsScreen() }
+        Frame { UsageCountsRoute(injectedViewModel()) }
     }
 }

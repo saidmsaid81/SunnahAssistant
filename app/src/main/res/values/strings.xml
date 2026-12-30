@@ -1128,6 +1128,8 @@
     <string name="usage_data_never_to_dos">What to-dos say, and their categories</string>
     <string name="usage_data_never_city">The city set for prayer times</string>
     <string name="usage_data_what_we_count">What we count</string>
+    <string name="usage_data_share">Share anonymous usage data</string>
+    <string name="usage_data_is_off">Sharing is off. None of this is sent from your phone.</string>
     <string name="usage_data_example_phones">These are example numbers of phones in one day. Every line is something we count. Where a line says “some”, we don\'t know which one. Each line is counted at most once a day per phone, except screens and what Google Analytics adds.</string>
     <string name="usage_data_settings">Settings</string>
     <string name="usage_data_added_by_google">Added by Google Analytics</string>

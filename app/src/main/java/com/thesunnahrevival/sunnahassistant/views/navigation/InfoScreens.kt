@@ -81,7 +81,12 @@ internal fun NavGraphBuilder.infoScreens(app: AppState) {
         }
     }
     screen(app, Screen.PRIVACY_POLICY) {
-        Frame { PrivacyPolicyRoute(onOpenWebView = { link -> navigator.openWebView(link) }) }
+        Frame {
+            PrivacyPolicyRoute(
+                settingsViewModel = injectedViewModel(),
+                onOpenWebView = { link -> navigator.openWebView(link) }
+            )
+        }
     }
     screen(app, Screen.TERMS) {
         Frame { TermsRoute(onOpenWebView = { link -> navigator.openWebView(link) }) }

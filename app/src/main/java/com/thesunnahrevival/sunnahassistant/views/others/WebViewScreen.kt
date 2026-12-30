@@ -23,15 +23,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 
+/**
+ * The [script] runs when the page is ready, and again when it changes. Only for the pages that come with
+ * the app: JavaScript stays off without it.
+ */
 @Composable
 fun WebViewScreen(
     url: String,
     onMailToClick: (String) -> Unit,
-    onExternalUrlClick: (String) -> Unit
+    onExternalUrlClick: (String) -> Unit,
+    script: String? = null
 ) {
     val extendedColors = MaterialTheme.extendedColors
     val currentMailToClick by rememberUpdatedState(onMailToClick)
     val currentExternalUrlClick by rememberUpdatedState(onExternalUrlClick)
+    val currentScript by rememberUpdatedState(script)
     var isLoading by remember(url) { mutableStateOf(true) }
 
     Surface(
@@ -48,6 +54,7 @@ fun WebViewScreen(
                             ViewGroup.LayoutParams.MATCH_PARENT
                         )
                         visibility = View.INVISIBLE
+                        settings.javaScriptEnabled = script != null
                         webViewClient = object : WebViewClient() {
                             override fun onPageStarted(
                                 view: WebView?,
@@ -60,6 +67,7 @@ fun WebViewScreen(
 
                             override fun onPageFinished(view: WebView?, url: String?) {
                                 isLoading = false
+                                currentScript?.let { view?.evaluateJavascript(it, null) }
                                 view?.visibility = View.VISIBLE
                             }
 
@@ -87,6 +95,8 @@ fun WebViewScreen(
                         isLoading = true
                         webView.visibility = View.INVISIBLE
                         webView.loadUrl(url)
+                    } else if (script != null && !isLoading) {
+                        webView.evaluateJavascript(script, null)
                     }
                 },
                 onRelease = { webView ->

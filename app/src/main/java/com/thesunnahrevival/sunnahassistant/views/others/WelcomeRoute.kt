@@ -28,7 +28,14 @@ fun WelcomeRoute(
     val context = LocalContext.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     var shareUsageData by rememberSaveable { mutableStateOf(canSuggestSharingUsageData(context)) }
+    var isPolicyOpen by rememberSaveable { mutableStateOf(false) }
     var isSettingUp by rememberSaveable { mutableStateOf(false) }
+
+    // The policy has switches for the same choice.
+    LaunchedEffect(Unit) {
+        if (isPolicyOpen) settings?.let { shareUsageData = it.shareAnonymousUsageData }
+        isPolicyOpen = false
+    }
 
     val isSetUp = settings?.isFirstLaunch == false
     LaunchedEffect(isSetUp) {
@@ -52,7 +59,11 @@ fun WelcomeRoute(
             viewModel.saveSharingChoice(shareUsageData)
             onOpenBackupRestore()
         },
-        onReadPrivacyPolicyClick = onOpenPrivacyPolicy
+        onReadPrivacyPolicyClick = {
+            viewModel.saveSharingChoice(shareUsageData)
+            isPolicyOpen = true
+            onOpenPrivacyPolicy()
+        }
     )
 }
 
