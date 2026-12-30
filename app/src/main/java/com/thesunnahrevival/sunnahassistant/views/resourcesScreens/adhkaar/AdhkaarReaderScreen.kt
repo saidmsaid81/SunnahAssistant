@@ -16,6 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -45,10 +49,12 @@ fun AdhkaarReaderScreen(
     onSwipeCoachDismiss: () -> Unit,
     page: @Composable (chapterId: Int) -> Unit
 ) {
+    val readingConnection = remember(onSwipeCoachDismiss) { ReadingConnection(onSwipeCoachDismiss) }
     Surface(color = MaterialTheme.colors.surface) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .nestedScroll(readingConnection)
                 // Only gets the taps that nothing on the page has used.
                 .pointerInput(onSwipeCoachDismiss) { detectTapGestures { onSwipeCoachDismiss() } }
         ) {
@@ -62,9 +68,17 @@ fun AdhkaarReaderScreen(
             ChapterSwipeCoach(
                 isVisible = isSwipeCoachVisible,
                 onDismiss = onSwipeCoachDismiss,
-                modifier = Modifier.align(Alignment.BottomCenter)
+                modifier = Modifier.align(Alignment.Center)
             )
         }
+    }
+}
+
+/** Calls [onRead] when the user scrolls down or up, but not when they swipe to another chapter. */
+private class ReadingConnection(private val onRead: () -> Unit) : NestedScrollConnection {
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (source == NestedScrollSource.UserInput && available.y != 0f) onRead()
+        return Offset.Zero
     }
 }
 
