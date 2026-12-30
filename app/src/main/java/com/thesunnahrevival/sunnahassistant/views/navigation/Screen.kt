@@ -174,6 +174,8 @@ internal val AppDestination.screen: Screen
         AppDestination.DAILY_HADITH -> Screen.DAILY_HADITH
         AppDestination.ADHKAAR_CHAPTERS -> Screen.ADHKAAR_CHAPTERS
         AppDestination.ADHKAAR_BOOKMARKS -> Screen.ADHKAAR_BOOKMARKS
+        AppDestination.PRIVACY_POLICY -> Screen.PRIVACY_POLICY
+        AppDestination.PRIVACY_SETTINGS -> Screen.PRIVACY_SETTINGS
     }
 
 internal val SettingsDestination.screen: Screen

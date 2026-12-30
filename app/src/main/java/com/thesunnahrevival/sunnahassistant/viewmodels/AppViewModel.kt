@@ -12,6 +12,8 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.FeedbackPrompter
 import com.thesunnahrevival.sunnahassistant.data.repositories.FeedbackRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.FirstRunGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.PrivacyNotice
+import com.thesunnahrevival.sunnahassistant.data.repositories.PrivacyNoticeType
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.StoredNamesRepository
@@ -25,9 +27,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.minus
@@ -51,6 +56,7 @@ class AppViewModel(
     private val usageAnalytics: UsageAnalytics,
     private val feedbackRepository: FeedbackRepository,
     private val feedbackPrompter: FeedbackPrompter,
+    private val privacyNotice: PrivacyNotice,
     val toDoSession: ToDoSession,
     createQuranSession: (CoroutineScope) -> QuranSession,
     private val ioDispatcher: CoroutineDispatcher,
@@ -59,8 +65,16 @@ class AppViewModel(
 
     val quranSession: QuranSession = createQuranSession(viewModelScope)
 
-    private val _banner = MutableStateFlow<AppBannerType?>(null)
-    val banner: StateFlow<AppBannerType?> = _banner.asStateFlow()
+    private val requestBanner = MutableStateFlow<AppBannerType?>(null)
+
+    /** News about privacy comes before anything that the app asks for. */
+    val banner: StateFlow<AppBannerType?> = combine(privacyNotice.due, requestBanner) { notice, request ->
+        when (notice) {
+            PrivacyNoticeType.POLICY_UPDATED -> AppBannerType.PRIVACY_POLICY_UPDATED
+            PrivacyNoticeType.SHARING_TURNED_OFF -> AppBannerType.SHARING_TURNED_OFF
+            null -> request
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _systemBarHeights = MutableStateFlow(SystemBarHeights(top = 0, bottom = 0))
     val systemBarHeights: StateFlow<SystemBarHeights> = _systemBarHeights.asStateFlow()
@@ -91,6 +105,7 @@ class AppViewModel(
     /** Brings what is stored in line with the app's language, and counts the launch if it is one. */
     suspend fun onAppOpened(isNewLaunch: Boolean, isDataRestored: Boolean): AppSettings? = backupRepository.withRestoresPaused {
         val savedSettings = settingsRepository.getSettings() ?: return@withRestoresPaused null
+        val isSharingTurnedOff = privacyNotice.prepare(savedSettings)
         val language = storedNamesRepository.currentLanguage
         val isLanguageChanged = storedNamesRepository.isStoredInOtherLanguage(savedSettings, language)
         if (isLanguageChanged) {
@@ -110,7 +125,7 @@ class AppViewModel(
             )
         }
         if (isLanguageChanged) refreshReminders()
-        settings?.let(if (isDataRestored) usageAnalytics::onSharingChanged else usageAnalytics::applyChoice)
+        settings?.let(if (isDataRestored || isSharingTurnedOff) usageAnalytics::onSharingChanged else usageAnalytics::applyChoice)
         // Only now, because sharing is still off during a restore from the Welcome screen.
         if (isDataRestored) usageAnalytics.countUsed(AppFeature.RESTORE)
         settings
@@ -145,18 +160,20 @@ class AppViewModel(
     suspend fun isFeedbackQuestionDue(): Boolean = feedbackPrompter.isQuestionDue()
 
     fun showBanner(type: AppBannerType) {
-        _banner.value = type
+        requestBanner.value = type
     }
 
     fun dismissBanner() {
-        _banner.value = null
+        requestBanner.value = null
     }
+
+    fun closePrivacyNotice() = privacyNotice.close()
 
     /** Asks to turn notifications on, once the user has refused them, and stops when they are on. */
     suspend fun updateNotificationsBanner(areNotificationsAllowed: Boolean) {
         if (!areNotificationsAllowed && getPermissionRequestsCount() > 0) {
             showBanner(AppBannerType.FIX_NOTIFICATIONS)
-        } else if (banner.value == AppBannerType.FIX_NOTIFICATIONS) {
+        } else if (requestBanner.value == AppBannerType.FIX_NOTIFICATIONS) {
             dismissBanner()
         }
     }
@@ -180,8 +197,10 @@ class AppViewModel(
         flagRepository.setFlag(NOTIFICATION_PERMISSION_REQUESTS_COUNT_KEY, count)
 }
 
-/** What a banner above the to-dos asks the user to do. */
-enum class AppBannerType { FIX_NOTIFICATIONS, HELP_TRANSLATE, SHARE_APP }
+/** What a banner above the to-dos tells the user, or asks them to do. */
+enum class AppBannerType {
+    PRIVACY_POLICY_UPDATED, SHARING_TURNED_OFF, FIX_NOTIFICATIONS, HELP_TRANSLATE, SHARE_APP
+}
 
 /**
  * In pixels, 0 while hidden. Not a data class: a new measurement must be noticed even if it is the

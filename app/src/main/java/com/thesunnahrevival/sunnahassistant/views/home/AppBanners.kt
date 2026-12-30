@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
 import com.thesunnahrevival.sunnahassistant.utilities.areNotificationsAllowed
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppViewModel
@@ -21,7 +22,8 @@ import java.util.Locale
 @Composable
 fun rememberAppBanner(
     appViewModel: AppViewModel,
-    allowedTypes: Collection<AppBannerType>
+    allowedTypes: Collection<AppBannerType>,
+    onNavigate: (AppDestination) -> Unit
 ): AppBannerState? {
     val context = LocalContext.current
     val type by appViewModel.banner.collectAsState()
@@ -31,6 +33,28 @@ fun rememberAppBanner(
     }
 
     return when (type?.takeIf { it in allowedTypes }) {
+        AppBannerType.PRIVACY_POLICY_UPDATED -> AppBannerState(
+            message = stringResource(R.string.privacy_policy_updated),
+            iconRes = R.drawable.ic_privacy_banner,
+            positiveLabel = stringResource(R.string.read_it),
+            negativeLabel = stringResource(R.string.dismiss),
+            onPositiveClick = {
+                onNavigate(AppDestination.PRIVACY_POLICY)
+                appViewModel.closePrivacyNotice()
+            },
+            onNegativeClick = appViewModel::closePrivacyNotice
+        )
+        AppBannerType.SHARING_TURNED_OFF -> AppBannerState(
+            message = stringResource(R.string.privacy_policy_updated_sharing_off),
+            iconRes = R.drawable.ic_privacy_banner,
+            positiveLabel = stringResource(R.string.privacy_settings),
+            negativeLabel = stringResource(R.string.dismiss),
+            onPositiveClick = {
+                onNavigate(AppDestination.PRIVACY_SETTINGS)
+                appViewModel.closePrivacyNotice()
+            },
+            onNegativeClick = appViewModel::closePrivacyNotice
+        )
         AppBannerType.FIX_NOTIFICATIONS -> AppBannerState(
             message = stringResource(R.string.fix_notifications),
             iconRes = R.drawable.ic_notifications_banner,

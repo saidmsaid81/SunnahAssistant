@@ -176,6 +176,9 @@
     <string name="share_anonymous_usage_data_string">Share anonymous usage data. \nThe data will help us make the app better</string>
     <string name="by_continuing_to_use_this_app_you_agree_to_this_site_privacy_policy">By continuing to use this app, you agree to this app\'s privacy policy</string>
     <string name="read_privacy_policy">Privacy Policy</string>
+    <string name="privacy_policy_updated">We have updated our privacy policy to cover the new features.</string>
+    <string name="privacy_policy_updated_sharing_off">We have updated our privacy policy. Sharing anonymous usage data is now off on this phone, and stays off unless you turn it on.</string>
+    <string name="read_it">Read it</string>
     <string name="help_us_grow">Know someone who would benefit from this app? Share it with them.</string>
     <string name="share_app">Share App</string>
     <string name="help_translate_app">Help us reach more people by translating the app to %s. Thank you.</string>
@@ -1145,7 +1148,7 @@
     <string name="usage_data_feels_invasive">Does any of this feel invasive?</string>
     <string name="usage_data_feels_invasive_details">We may not see it the way you do. Tell us, and we\'ll reconsider it.</string>
     <string name="usage_data_also_counted">Also counted, the same way</string>
-    <string name="usage_data_also_quran">Turning pages, translations, spoken translations, audio downloads, Recite, Read with me, Test my hifdh, Find an ayah and bookmarks</string>
+    <string name="usage_data_also_quran">Reading (not which pages, or how many), translations, spoken translations, audio downloads, Recite, Read with me, Test my hifdh, Find an ayah and bookmarks</string>
     <string name="usage_data_also_adhkaar">Bookmarks</string>
     <string name="usage_data_to_dos_and_habits">To-dos and Sunnah habits</string>
     <string name="usage_data_also_to_dos">Adding or completing one, but never what it says</string>

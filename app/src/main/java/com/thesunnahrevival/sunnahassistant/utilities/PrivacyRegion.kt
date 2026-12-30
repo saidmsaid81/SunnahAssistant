@@ -18,15 +18,18 @@ private val CONSENT_COUNTRIES = setOf(
  * Whether the choice to share usage data can start ticked. It guesses the country without any
  * permission or location, and neither saves nor sends it. In doubt the answer is no.
  */
-fun canSuggestSharingUsageData(context: Context): Boolean {
+fun canSuggestSharingUsageData(context: Context): Boolean = try {
     val telephony = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
-    return canSuggestSharingUsageData(
+    canSuggestSharingUsageData(
         countries = listOf(
             telephony?.simCountryIso, telephony?.networkCountryIso, getTimeZoneCountry()
         ),
         // The phone's, because a language chosen for the app says nothing about the country.
         languageRegion = LocaleManagerCompat.getSystemLocales(context)[0]?.country.orEmpty()
     )
+} catch (_: RuntimeException) {
+    // It runs when the app opens after an update, which must never fail because of a guess.
+    false
 }
 
 /** The [languageRegion] is not enough on its own: many phones say US wherever they are. */

@@ -82,7 +82,7 @@ fun TodayRoute(
             dateHeaderHtml = stringResource(R.string.hijri_date, dateText),
             isHijriDateShown = includeHijriDate,
             nudgeText = nudge?.takeIf { firstRunGuide?.allows(it) == true }?.let { getNudgeText(it) },
-            banner = rememberAppBanner(appViewModel, AppBannerType.entries),
+            banner = rememberAppBanner(appViewModel, AppBannerType.entries, onNavigate),
             firstRunGuide = firstRunGuide ?: FirstRunGuideState(),
             canSetPrayerAlerts = isPrayerAlertsEnabled == false || !hasLocation
         ),

@@ -55,7 +55,7 @@ fun CalendarRoute(
             selectedDateText = remember(selectedDate, includeHijriDate) {
                 generateDateText(selectedDate, includeHijriDate)
             },
-            banner = rememberAppBanner(appViewModel, listOf(AppBannerType.FIX_NOTIFICATIONS)),
+            banner = rememberAppBanner(appViewModel, listOf(AppBannerType.FIX_NOTIFICATIONS), onNavigate),
             calendarSelectedDate = clampCalendarDate(selectedDate, today),
             calendarToday = today,
             includeHijriDateInCalendar = settings?.includeHijriDateInCalendar ?: true,

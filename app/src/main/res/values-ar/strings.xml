@@ -200,6 +200,9 @@
     <string name="share_anonymous_usage_data_string">مشاركة بيانات الاستخدام المجهولة. \n ستساعدنا البيانات في تحسين التطبيق</string>
     <string name="by_continuing_to_use_this_app_you_agree_to_this_site_privacy_policy">باستمرارك في استخدام هذا التطبيق، فإنك توافق على سياسة الخصوصية الخاصة به</string>
     <string name="read_privacy_policy">سياسة الخصوصية</string>
+    <string name="privacy_policy_updated">حدّثنا سياسة الخصوصية لتشمل الميزات الجديدة.</string>
+    <string name="privacy_policy_updated_sharing_off">حدّثنا سياسة الخصوصية. مشاركة بيانات الاستخدام المجهولة متوقفة الآن على هذا الهاتف، وستبقى متوقفة ما لم تفعّلها.</string>
+    <string name="read_it">اقرأها</string>
     <string name="help_us_grow">هل تعرف من قد يستفيد من هذا التطبيق؟ شاركه معه.</string>
     <string name="share_app">شارك التطبيق</string>
     <string name="help_translate_app">ساعدنا على الوصول إلى المزيد من الناس من خلال ترجمة التطبيق إلى %s. شكراً لكم.</string>
@@ -1146,7 +1149,7 @@
     <string name="usage_data_feels_invasive">هل ترى أن شيئًا من هذا يمسّ خصوصيتك؟</string>
     <string name="usage_data_feels_invasive_details">قد لا نرى الأمر كما تراه أنت. أخبرنا وسنعيد النظر فيه.</string>
     <string name="usage_data_also_counted">يُعدّ أيضًا بالطريقة نفسها</string>
-    <string name="usage_data_also_quran">تقليب الصفحات والترجمات والترجمة الصوتية وتنزيل الصوت والتسميع و«اقرأ معي» و«اختبر حفظي» و«ابحث عن آية» والعلامات المرجعية</string>
+    <string name="usage_data_also_quran">القراءة (دون معرفة الصفحات أو عددها) والترجمات والترجمة الصوتية وتنزيل الصوت والتسميع و«اقرأ معي» و«اختبر حفظي» و«ابحث عن آية» والعلامات المرجعية</string>
     <string name="usage_data_also_adhkaar">العلامات المرجعية</string>
     <string name="usage_data_to_dos_and_habits">المهام والسنن اليومية</string>
     <string name="usage_data_also_to_dos">إضافتها أو إكمالها، دون نصها أبدًا</string>

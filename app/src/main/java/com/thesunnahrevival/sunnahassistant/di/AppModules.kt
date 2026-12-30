@@ -39,6 +39,7 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.FirstRunGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.LocationRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.NewFeatureGuide
+import com.thesunnahrevival.sunnahassistant.data.repositories.PrivacyNotice
 import com.thesunnahrevival.sunnahassistant.data.repositories.QuranPageRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.QuranTranslationRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository
@@ -71,6 +72,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.DefaultNetworkManager
 import com.thesunnahrevival.sunnahassistant.utilities.DownloadManager
 import com.thesunnahrevival.sunnahassistant.utilities.NetworkManager
 import com.thesunnahrevival.sunnahassistant.utilities.ReminderScheduler
+import com.thesunnahrevival.sunnahassistant.utilities.canSuggestSharingUsageData
 import com.thesunnahrevival.sunnahassistant.utilities.getAppLanguages
 import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.utilities.loadText
@@ -197,6 +199,9 @@ private fun dataModule(applicationContext: Context) = module {
     single { FirstRunGuide(get(), get(APPLICATION_SCOPE)) }
     single { FlagRepository.getInstance(applicationContext) }
     single { NewFeatureGuide(get(), get(APPLICATION_SCOPE)) }
+    single {
+        PrivacyNotice(get(), get(), { canSuggestSharingUsageData(applicationContext) }, get(APPLICATION_SCOPE))
+    }
     single<GeocodingInterface> { retrofit.create(GeocodingInterface::class.java) }
     singleOf(::DefaultLocationRepository) bind LocationRepository::class
     single { ToDoRepository.getPrayerTimesRepository(applicationContext) }
@@ -303,6 +308,7 @@ private val viewModelModule = module {
             usageAnalytics = get(),
             feedbackRepository = get(),
             feedbackPrompter = get(),
+            privacyNotice = get(),
             toDoSession = get(),
             createQuranSession = { scope -> get { parametersOf(scope) } },
             ioDispatcher = get(),
