@@ -3,6 +3,7 @@ package com.thesunnahrevival.sunnahassistant.views.others
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -32,6 +33,7 @@ import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -105,24 +107,45 @@ fun WelcomeScreen(
 /** Here too, because someone who does not read this language would not find the settings. */
 @Composable
 private fun LanguageOptions(selected: AppLanguage, isEnabled: Boolean, onSelect: (AppLanguage) -> Unit) {
-    Row(modifier = Modifier.padding(bottom = 8.dp).selectableGroup()) {
-        AppLanguage.entries.forEach { language ->
-            val isSelected = language == selected
-            Text(
-                text = language.displayName,
-                style = MaterialTheme.typography.body2,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                color = with(MaterialTheme.extendedColors) { if (isSelected) brand else textSecondary },
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .selectable(isSelected, isEnabled, Role.RadioButton) { onSelect(language) }
-                    .background(if (isSelected) MaterialTheme.extendedColors.brandTint else Color.Transparent)
-                    .heightIn(min = 40.dp)
-                    .padding(horizontal = 20.dp)
-                    .wrapContentHeight()
-            )
+    Row(
+        modifier = Modifier.padding(bottom = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Language,
+            contentDescription = stringResource(R.string.app_language),
+            tint = MaterialTheme.extendedColors.brand
+        )
+        Row(
+            modifier = Modifier
+                .clip(CircleShape)
+                .border(1.dp, MaterialTheme.colors.primary, CircleShape)
+                .selectableGroup()
+        ) {
+            AppLanguage.entries.forEach { language ->
+                LanguageOption(language, language == selected, isEnabled) { onSelect(language) }
+            }
         }
     }
+}
+
+@Composable
+private fun LanguageOption(language: AppLanguage, isSelected: Boolean, isEnabled: Boolean, onClick: () -> Unit) {
+    Text(
+        text = language.displayName,
+        style = MaterialTheme.typography.body1,
+        fontWeight = FontWeight.Bold,
+        color = if (isSelected) Color.White else MaterialTheme.extendedColors.brand,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .selectable(isSelected, isEnabled, Role.RadioButton, onClick)
+            .background(if (isSelected) MaterialTheme.colors.primary else Color.Transparent)
+            .heightIn(min = 48.dp)
+            .widthIn(min = 112.dp)
+            .padding(horizontal = 16.dp)
+            .wrapContentHeight()
+    )
 }
 
 @Composable
