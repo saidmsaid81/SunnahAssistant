@@ -2,6 +2,7 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 
 import android.net.Uri
 import androidx.lifecycle.ViewModel
+import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.repositories.FirstRunGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.NewFeatureGuide
@@ -11,7 +12,8 @@ import kotlinx.coroutines.flow.StateFlow
 class WelcomeViewModel(
     private val settingsRepository: SettingsRepository,
     private val firstRunGuide: FirstRunGuide,
-    private val newFeatureGuide: NewFeatureGuide
+    private val newFeatureGuide: NewFeatureGuide,
+    private val usageAnalytics: UsageAnalytics
 ) : ViewModel() {
 
     /** Null until the settings have been read. */
@@ -27,6 +29,11 @@ class WelcomeViewModel(
                 isFirstLaunch = false,
                 shareAnonymousUsageData = shareUsageData
             )
-        }
+        }?.let(usageAnalytics::applyChoice)
+    }
+
+    /** A backup can only turn sharing off, so the choice made here has to be known before a restore. */
+    fun saveSharingChoice(shareUsageData: Boolean) {
+        settingsRepository.update { it.copy(shareAnonymousUsageData = shareUsageData) }
     }
 }

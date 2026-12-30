@@ -3,6 +3,8 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thesunnahrevival.sunnahassistant.analytics.AppFeature
+import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.audio.QuranAudioRepository
 import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranFeature
 import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranReaderTip
@@ -44,6 +46,7 @@ class QuranReaderViewModel(
     private val networkManager: NetworkManager,
     private val feedbackPrompter: FeedbackPrompter,
     private val newFeatureGuide: NewFeatureGuide,
+    private val usageAnalytics: UsageAnalytics,
     private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
@@ -69,6 +72,8 @@ class QuranReaderViewModel(
 
     private var isTourChosen = isOpenedForFeature
     private var isTourCounted = false
+
+    private var firstReadPage: Int? = null
 
     /** The feature that the reader was asked to open, only the first time it is called. */
     fun takeRequestedFeature(): QuranFeature? = requestedFeature.also { requestedFeature = null }
@@ -155,7 +160,10 @@ class QuranReaderViewModel(
 
     suspend fun isPageBookmarked(pageNumber: Int) = bookmarksRepository.isPageBookmarked(pageNumber)
 
-    suspend fun togglePageBookmark(pageNumber: Int) = bookmarksRepository.togglePageBookmark(pageNumber)
+    suspend fun togglePageBookmark(pageNumber: Int) {
+        val isBookmarked = bookmarksRepository.togglePageBookmark(pageNumber)
+        if (isBookmarked) usageAnalytics.countUsed(AppFeature.QURAN_BOOKMARK)
+    }
 
     suspend fun hasSeenTapTutorial(): Boolean {
         cachedHasSeenTapTutorial?.let { return it }
@@ -211,7 +219,12 @@ class QuranReaderViewModel(
         }
     }
 
-    suspend fun onPageRead(page: Int) = resourcesNextActionRepository.onPageRead(page)
+    suspend fun onPageRead(page: Int) {
+        // Opening the reader is not reading yet. Turning a page is, also while listening or reciting.
+        val firstPage = firstReadPage ?: page.also { firstReadPage = it }
+        if (page != firstPage) usageAnalytics.countUsed(AppFeature.READ_QURAN)
+        resourcesNextActionRepository.onPageRead(page)
+    }
 
     suspend fun getNextActions(page: Int): List<NextAction> =
         resourcesNextActionRepository.getNextActions(page).nextActions

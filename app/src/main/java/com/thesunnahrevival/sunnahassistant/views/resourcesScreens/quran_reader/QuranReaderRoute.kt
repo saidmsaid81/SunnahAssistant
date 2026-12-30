@@ -88,6 +88,7 @@ fun QuranReaderRoute(
             quranSession = session,
             navigation = nextActionNavigation,
             onMarkAsComplete = nextActionViewModel::markToDoAsComplete,
+            onActionTapped = nextActionViewModel::onActionTapped,
             onLeave = nextActionViewModel::closeSheet
         )
     }
@@ -119,6 +120,11 @@ fun QuranReaderRoute(
     val isTipVisible = tip != null && playback == null && recitation == null && !uiState.isImmersive
     LaunchedEffect(viewModel, isTipVisible) {
         if (isTipVisible) viewModel.onTourVisible()
+    }
+
+    val shownNextAction = uiState.currentPageNextAction?.action
+    LaunchedEffect(nextActionViewModel, shownNextAction) {
+        shownNextAction?.let(nextActionViewModel::onActionShown)
     }
 
     CancelNotificationEffect(notificationId)

@@ -25,6 +25,8 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <!-- Firebase Analytics adds it, but the app has no ads. -->
+  <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
 
   <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
@@ -176,6 +178,20 @@
     <meta-data
         android:name="com.google.firebase.messaging.default_notification_channel_id"
         android:value="Developer" />
+
+    <!-- Off until the user has made their choice, see UsageAnalytics. -->
+    <meta-data
+        android:name="firebase_analytics_collection_enabled"
+        android:value="false" />
+    <meta-data
+        android:name="google_analytics_adid_collection_enabled"
+        android:value="false" />
+    <meta-data
+        android:name="google_analytics_ssaid_collection_enabled"
+        android:value="false" />
+    <meta-data
+        android:name="google_analytics_default_allow_ad_personalization_signals"
+        android:value="false" />
 
     <!-- Sample AdMob app ID: ca-app-pub-3940256099942544~3347511713 -->
     <meta-data

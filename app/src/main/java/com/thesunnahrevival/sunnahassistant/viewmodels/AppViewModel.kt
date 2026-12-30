@@ -2,6 +2,9 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thesunnahrevival.sunnahassistant.analytics.AppFeature
+import com.thesunnahrevival.sunnahassistant.analytics.ReminderAction
+import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.repositories.BackupRepository
@@ -45,6 +48,7 @@ class AppViewModel(
     private val toDoRepository: ToDoRepository,
     private val storedNamesRepository: StoredNamesRepository,
     private val reminderScheduler: ReminderScheduler,
+    private val usageAnalytics: UsageAnalytics,
     private val feedbackRepository: FeedbackRepository,
     private val feedbackPrompter: FeedbackPrompter,
     val toDoSession: ToDoSession,
@@ -85,7 +89,7 @@ class AppViewModel(
     }
 
     /** Brings what is stored in line with the app's language, and counts the launch if it is one. */
-    suspend fun onAppOpened(isNewLaunch: Boolean): AppSettings? = backupRepository.withRestoresPaused {
+    suspend fun onAppOpened(isNewLaunch: Boolean, isDataRestored: Boolean): AppSettings? = backupRepository.withRestoresPaused {
         val savedSettings = settingsRepository.getSettings() ?: return@withRestoresPaused null
         val language = storedNamesRepository.currentLanguage
         val isLanguageChanged = storedNamesRepository.isStoredInOtherLanguage(savedSettings, language)
@@ -106,6 +110,9 @@ class AppViewModel(
             )
         }
         if (isLanguageChanged) refreshReminders()
+        settings?.let(if (isDataRestored) usageAnalytics::onSharingChanged else usageAnalytics::applyChoice)
+        // Only now, because sharing is still off during a restore from the Welcome screen.
+        if (isDataRestored) usageAnalytics.countUsed(AppFeature.RESTORE)
         settings
     }
 
@@ -125,9 +132,15 @@ class AppViewModel(
 
     fun snoozeNotification(toDoId: Int, minutes: Int) {
         applicationScope.launch {
-            if (reminderScheduler.snooze(toDoId, minutes)) _snoozedNotifications.send(Unit)
+            if (!reminderScheduler.snooze(toDoId, minutes)) return@launch
+            usageAnalytics.countReminder(toDoId, ReminderAction.SNOOZED)
+            _snoozedNotifications.send(Unit)
         }
     }
+
+    fun onReminderOpened(toDoId: Int) = usageAnalytics.countReminder(toDoId, ReminderAction.OPENED)
+
+    fun onScreenOpened(name: String) = usageAnalytics.onScreenOpened(name)
 
     suspend fun isFeedbackQuestionDue(): Boolean = feedbackPrompter.isQuestionDue()
 

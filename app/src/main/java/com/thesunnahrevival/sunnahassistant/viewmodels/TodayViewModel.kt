@@ -2,6 +2,8 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
+import com.thesunnahrevival.sunnahassistant.analytics.UsageEvent
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FirstRunGuideState
 import com.thesunnahrevival.sunnahassistant.data.model.dto.PracticeStep
 import com.thesunnahrevival.sunnahassistant.data.repositories.FirstRunGuide
@@ -22,6 +24,7 @@ class TodayViewModel(
     private val toDoNudgeRepository: ToDoNudgeRepository,
     private val firstRunGuide: FirstRunGuide,
     newFeatureGuide: NewFeatureGuide,
+    private val usageAnalytics: UsageAnalytics,
     private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
@@ -79,7 +82,14 @@ class TodayViewModel(
         }
     }
 
-    fun dismissNudgesForToday() {
+    fun onNudgeTapped(nudge: Nudge) = usageAnalytics.count(UsageEvent.todayBar(nudge.actionType, isTapped = true))
+
+    fun closeNudge(nudge: Nudge) {
+        usageAnalytics.count(UsageEvent.todayBar(nudge.actionType, isTapped = false))
+        dismissNudgesForToday()
+    }
+
+    private fun dismissNudgesForToday() {
         viewModelScope.launch(ioDispatcher) {
             toDoNudgeRepository.dismissNudgesForToday()
         }

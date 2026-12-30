@@ -7,6 +7,8 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.PagingSource
 import androidx.paging.cachedIn
+import com.thesunnahrevival.sunnahassistant.analytics.AppFeature
+import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AdhanTimes
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
@@ -48,6 +50,7 @@ class ToDoListViewModel(
     private val toDoRepository: ToDoRepository,
     private val prayerTimesRepository: PrayerTimesRepository,
     private val toDoEditor: ToDoEditor,
+    private val usageAnalytics: UsageAnalytics,
     private val feedbackPrompter: FeedbackPrompter,
     private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
@@ -93,6 +96,7 @@ class ToDoListViewModel(
 
     /** Returns the changed to-do. */
     fun setComplete(toDo: ToDo, date: LocalDate, isComplete: Boolean): ToDo {
+        if (isComplete && !toDo.isAutomaticPrayerTime()) usageAnalytics.countUsed(AppFeature.COMPLETE_TO_DO)
         val completedDates = TreeSet(toDo.completedDates).apply {
             if (isComplete) add(date.toString()) else remove(date.toString())
         }

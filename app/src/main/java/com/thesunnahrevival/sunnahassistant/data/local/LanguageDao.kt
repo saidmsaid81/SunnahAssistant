@@ -11,6 +11,7 @@ interface LanguageDao {
     @Query("SELECT count(*) FROM languages")
     suspend fun countLanguages(): Int
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(language: Language)
+    /** Adds all of them or none, and keeps those that are already saved. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMissing(languages: List<Language>)
 }

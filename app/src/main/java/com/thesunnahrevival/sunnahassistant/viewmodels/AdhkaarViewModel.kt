@@ -2,11 +2,15 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thesunnahrevival.sunnahassistant.analytics.AppFeature
+import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
+import com.thesunnahrevival.sunnahassistant.analytics.UsageEvent
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AdhkaarItem
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarItemRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNextActionRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNextActionRepository.AdhkaarNextActions
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.utilities.AdhkaarLanguageProvider
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +34,7 @@ class AdhkaarViewModel(
     private val adhkaarResourcesNextActionRepository: AdhkaarResourcesNextActionRepository,
     private val flagRepository: FlagRepository,
     private val adhkaarLanguage: AdhkaarLanguageProvider,
+    private val usageAnalytics: UsageAnalytics,
     private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
     /** The next actions are read again when this changes. */
@@ -75,6 +80,13 @@ class AdhkaarViewModel(
         }
     }
 
+    fun onNextActionsShown(actions: List<NextAction>) = actions.forEach {
+        usageAnalytics.countLater(UsageEvent.nextAction(it.actionType, isTapped = false))
+    }
+
+    fun onNextActionTapped(action: NextAction) =
+        usageAnalytics.countLater(UsageEvent.nextAction(action.actionType, isTapped = true))
+
     /** What comes next depends on the time, and on what is already done. */
     fun refreshNextActions() = nextActionsRevision.update { it + 1 }
 
@@ -104,6 +116,7 @@ class AdhkaarViewModel(
     }
 
     fun setBookmarks(items: List<AdhkaarDisplayItem>, shouldBookmark: Boolean) {
+        if (shouldBookmark) usageAnalytics.countUsed(AppFeature.ADHKAAR_BOOKMARK)
         viewModelScope.launch(ioDispatcher) {
             items.forEach { item ->
                 if (item.bookmarked != shouldBookmark) {

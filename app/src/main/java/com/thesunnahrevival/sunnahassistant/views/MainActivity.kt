@@ -24,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
-import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
@@ -37,11 +36,7 @@ import com.google.android.play.core.install.model.AppUpdateType
 import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
 import com.google.android.play.core.review.ReviewManagerFactory
-import com.google.firebase.analytics.FirebaseAnalytics
-import com.google.firebase.analytics.ktx.analytics
-import com.google.firebase.ktx.Firebase
 import com.thesunnahrevival.sunnahassistant.R
-import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.di.injectedViewModels
 import com.thesunnahrevival.sunnahassistant.theme.SunnahAssistantTheme
 import com.thesunnahrevival.sunnahassistant.utilities.EXTRA_IS_DATA_RESTORED
@@ -54,6 +49,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.SHARE
 import com.thesunnahrevival.sunnahassistant.utilities.SUPPORTED_LOCALES
 import com.thesunnahrevival.sunnahassistant.utilities.TO_DO_ID
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
+import com.thesunnahrevival.sunnahassistant.utilities.getOpenedReminder
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.utilities.today
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
@@ -77,7 +73,6 @@ import kotlin.random.Random
 
 class MainActivity : AppCompatActivity(), AppActions {
 
-    private lateinit var firebaseAnalytics: FirebaseAnalytics
     private val appViewModel by injectedViewModels<AppViewModel>()
     private val toDoListViewModel by injectedViewModels<ToDoListViewModel> {
         parametersOf(appViewModel.toDoSession)
@@ -100,10 +95,10 @@ class MainActivity : AppCompatActivity(), AppActions {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null && isSecondCopy()) {
+            countOpenedReminder(intent)
             finish()
             return
         }
-        firebaseAnalytics = Firebase.analytics
         restoreState(savedInstanceState)
         setContentView(createShellView())
 
@@ -196,7 +191,12 @@ class MainActivity : AppCompatActivity(), AppActions {
         }
     }
 
+    private fun countOpenedReminder(intent: Intent) {
+        getOpenedReminder(intent)?.let(appViewModel::onReminderOpened)
+    }
+
     private suspend fun handleIntent(intent: Intent, navController: NavController) {
+        countOpenedReminder(intent)
         val target = NotificationTarget.of(intent)
         val link = intent.getStringExtra(LINK)
         val predefinedToDoId = intent.getIntExtra(PREDEFINED_TO_DO_ID, 0).takeIf { it != 0 }
@@ -211,14 +211,6 @@ class MainActivity : AppCompatActivity(), AppActions {
     }
 
     override fun exit() = finish()
-
-    override fun logScreenView(screenName: String) = firebaseAnalytics.logEvent(
-        FirebaseAnalytics.Event.SCREEN_VIEW,
-        bundleOf(
-            FirebaseAnalytics.Param.SCREEN_NAME to screenName,
-            FirebaseAnalytics.Param.SCREEN_CLASS to screenName
-        )
-    )
 
     private suspend fun shareToDo(toDoId: Int) {
         Toast.makeText(this, R.string.launching_share_menu_please_wait, Toast.LENGTH_SHORT).show()
@@ -267,9 +259,10 @@ class MainActivity : AppCompatActivity(), AppActions {
 
     /** Rotation and a theme or language change also create the activity, but are not a launch. */
     private fun getSettings(isNewLaunch: Boolean) {
+        val isDataRestored = pendingIntent?.getBooleanExtra(EXTRA_IS_DATA_RESTORED, false) == true
         lifecycleScope.launch {
-            val settings = appViewModel.onAppOpened(isNewLaunch) ?: return@launch
-            applySettings(settings)
+            val settings = appViewModel.onAppOpened(isNewLaunch, isDataRestored) ?: return@launch
+            applyThemeMode(settings.themeMode)
             if (isNewLaunch) askOccasionally(settings.numberOfLaunches)
         }
     }
@@ -295,15 +288,6 @@ class MainActivity : AppCompatActivity(), AppActions {
                 restartAfterRestore()
             }
         }
-    }
-
-    private fun applySettings(settings: AppSettings) {
-        if (!settings.isFirstLaunch) {
-            // A restored backup brings its own choice, which Firebase does not know about yet
-            firebaseAnalytics.setAnalyticsCollectionEnabled(settings.shareAnonymousUsageData)
-        }
-
-        applyThemeMode(settings.themeMode)
     }
 
     /** Offers an app update or asks for support, on some launches. */

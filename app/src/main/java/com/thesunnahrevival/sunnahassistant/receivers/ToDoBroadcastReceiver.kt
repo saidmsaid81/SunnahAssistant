@@ -13,6 +13,8 @@ import androidx.core.os.bundleOf
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.analytics.ReminderAction
+import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.data.model.dto.HabitReading
 import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
@@ -61,6 +63,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             val repository = ToDoRepository.getInstance(context)
             repository.setComplete(id, today(), isComplete = true)
+            UsageAnalytics.getInstance(context).countReminder(id, ReminderAction.COMPLETED)
         }
     }
 
@@ -211,7 +214,7 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
                             ?: quranReaderIntent
                             ?: adhkaarReaderIntent
                             ?: dailyHadithIntent
-                            ?: getMainActivityPendingIntent(context),
+                            ?: getReminderPendingIntent(context, id),
                         actions = when {
                             isAutomaticToDo -> listOf(
                                 disableNudgeAction,

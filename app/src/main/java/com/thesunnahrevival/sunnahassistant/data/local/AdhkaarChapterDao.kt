@@ -11,8 +11,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface AdhkaarChapterDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(adhkaarChapter: AdhkaarChapter)
+    /** Adds all of them or none, and keeps those that are already saved. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMissing(adhkaarChapters: List<AdhkaarChapter>)
 
     @Query("SELECT COUNT(*) FROM adhkaar_chapters")
     suspend fun countAdhkaarChapters(): Int

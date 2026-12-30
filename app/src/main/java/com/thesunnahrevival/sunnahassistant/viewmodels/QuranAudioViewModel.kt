@@ -2,6 +2,8 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thesunnahrevival.sunnahassistant.analytics.AppFeature
+import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.audio.AudioDownloadsState
 import com.thesunnahrevival.sunnahassistant.audio.AudioSource
 import com.thesunnahrevival.sunnahassistant.audio.AyahPosition
@@ -32,7 +34,8 @@ class QuranAudioViewModel(
     private val downloads: QuranAudioDownloads,
     private val repository: QuranAudioRepository,
     private val audioFiles: QuranAudioFiles,
-    private val flagRepository: FlagRepository
+    private val flagRepository: FlagRepository,
+    private val usageAnalytics: UsageAnalytics
 ) : ViewModel() {
 
     private data class SheetState(
@@ -67,6 +70,7 @@ class QuranAudioViewModel(
 
     /** Suggests what starts on [page], unless the user is already listening. */
     fun openSheet(page: Int) {
+        usageAnalytics.countOpened(AppFeature.LISTEN)
         viewModelScope.launch {
             val index = repository.getIndex()
             if (controller.playback.value == null) {
@@ -125,7 +129,11 @@ class QuranAudioViewModel(
         }
     }
 
-    private suspend fun start(setup: ListeningSetup) = controller.start(repository.getIndex(), setup)
+    private suspend fun start(setup: ListeningSetup) {
+        controller.start(repository.getIndex(), setup)
+        usageAnalytics.countUsed(AppFeature.LISTEN)
+        if (setup.meaning != null) usageAnalytics.countUsed(AppFeature.SPOKEN_TRANSLATION)
+    }
 
     fun next() = controller.next()
 
@@ -163,6 +171,7 @@ class QuranAudioViewModel(
 
     fun downloadSelection() = withSelectedSurahs { sources, ayahIdsBySurah ->
         downloads.download(sources, ayahIdsBySurah)
+        usageAnalytics.countUsed(AppFeature.AUDIO_DOWNLOAD)
     }
 
     fun cancelSelectionDownload() = withSelectedSurahs { sources, ayahIdsBySurah ->
@@ -181,6 +190,7 @@ class QuranAudioViewModel(
 
     fun downloadSurah(surahId: Int) = withOpenSourceAndIndex { source, index ->
         downloads.download(listOf(source), mapOf(surahId to index.getAyahIds(surahId)))
+        usageAnalytics.countUsed(AppFeature.AUDIO_DOWNLOAD)
     }
 
     fun cancelSurahDownload(surahId: Int) = withOpenSourceAndIndex { source, _ ->

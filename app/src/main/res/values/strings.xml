@@ -313,7 +313,7 @@
     <string name="delete_only_this_date">Delete only this date (%s)</string>
     <string name="delete_future_repetitions">Delete all future repetitions (after %s)</string>
     <string name="delete_repetitive_to_do">Delete Repetitive To-Do</string>
-    <string name="share_anonymous_usage_data"><![CDATA[<b>Share anonymous usage data</b><br/><small>The data will help us make the app better</small><br />]]></string>
+    <string name="share_anonymous_usage_data"><![CDATA[<b>Share anonymous usage data</b><br/><small>Helps us see what is useful in the app and what to improve.</small><br />]]></string>
     <string name="no_prayer_times_added">No prayer times added</string>
     <string name="launching_share_menu_please_wait">Launching share menu please wait…</string>
     <string name="notification_successfully_snoozed">Notification successfully snoozed</string>
@@ -1126,4 +1126,56 @@
     <string name="recite_debug_replay_hifdh" translatable="false">Replay in Test my hifdh</string>
     <string name="recite_debug_replay_hifdh_details" translatable="false">With the words hidden.</string>
     <string name="recite_debug_sound_saved" translatable="false">Debug: the sound is saved on this phone</string>
+    <string name="usage_data_phones_not_people">We count phones, not people</string>
+    <string name="usage_data_phones_not_people_details">The app has no accounts, so we don\'t know who you are.</string>
+    <string name="usage_data_what_we_see">What we see, with example numbers</string>
+    <string name="usage_data_tile_audio">phones played Quran audio today</string>
+    <string name="usage_data_tile_dark_theme">phones use the dark theme</string>
+    <string name="usage_data_tile_widget">phones have a widget</string>
+    <string name="usage_data_tile_android">phones have Android 16</string>
+    <string name="usage_data_see_everything">See everything we count</string>
+    <string name="usage_data_never_included">This data never includes</string>
+    <string name="usage_data_never_voice">Voice recordings</string>
+    <string name="usage_data_never_voice_details">Recite listens on the phone itself</string>
+    <string name="usage_data_never_reading">What is read or played</string>
+    <string name="usage_data_never_reading_details">Which surah, ayah, adhkaar or hadith</string>
+    <string name="usage_data_never_prayers">Which prayers are completed</string>
+    <string name="usage_data_never_to_dos">What to-dos say, and their categories</string>
+    <string name="usage_data_never_city">The city set for prayer times</string>
+    <string name="usage_data_what_we_count">What we count</string>
+    <string name="usage_data_example_phones">These are example numbers of phones.</string>
+    <string name="usage_data_used_today">Used today</string>
+    <string name="usage_data_settings">Settings</string>
+    <string name="usage_data_added_by_google">Added by Google Analytics</string>
+    <string name="usage_data_count_audio">Played Quran audio</string>
+    <string name="usage_data_count_calendar">Opened Calendar</string>
+    <string name="usage_data_count_habit_snoozed">Snoozed a Sunnah habit reminder</string>
+    <string name="usage_data_count_suggestion">Tapped a suggestion, on Today or after reading</string>
+    <string name="usage_data_count_arabic">Use the app in Arabic</string>
+    <string name="usage_data_count_dark_theme">Use the dark theme</string>
+    <string name="usage_data_count_prayer_alerts">Have prayer alerts on</string>
+    <string name="usage_data_count_widget">Have a widget</string>
+    <string name="usage_data_count_latest_version">Have the latest version of the app</string>
+    <string name="usage_data_count_android">Have Android 16</string>
+    <string name="usage_data_count_english">Are set to English</string>
+    <string name="usage_data_count_model">Are a Galaxy A54</string>
+    <string name="usage_data_count_installed">Installed the app today</string>
+    <string name="usage_data_count_location">Are in or near Cairo, guessed from the internet connection, not GPS</string>
+    <string name="usage_data_average_time">Average time in the app</string>
+    <string name="usage_data_average_time_example">5 min</string>
+    <string name="usage_data_feels_invasive">Does any of this feel invasive?</string>
+    <string name="usage_data_feels_invasive_details">We may not see it the way you do. Tell us, and we\'ll reconsider it.</string>
+    <string name="usage_data_also_counted">Also counted, the same way</string>
+    <string name="usage_data_also_quran">Turning pages, translations, spoken translations, audio downloads, Recite, Read with me, Test my hifdh, Find an ayah and bookmarks</string>
+    <string name="usage_data_also_adhkaar">Bookmarks</string>
+    <string name="usage_data_to_dos_and_habits">To-dos and Sunnah habits</string>
+    <string name="usage_data_also_to_dos">Adding or completing one, but never what it says</string>
+    <string name="usage_data_reminders">Reminders</string>
+    <string name="usage_data_also_reminders">Opening, snoozing or completing one. For prayers, only opening or snoozing</string>
+    <string name="usage_data_also_suggestions">Seeing, tapping or closing one</string>
+    <string name="usage_data_backups">Backups</string>
+    <string name="usage_data_also_backups">Making or restoring one</string>
+    <string name="usage_data_screens">Screens</string>
+    <string name="usage_data_also_screens">Which screens are opened, and for how long</string>
+    <string name="usage_data_random_number">Each phone gets a random number, so that it isn\'t counted twice. Turning sharing off replaces the number.</string>
 </resources>

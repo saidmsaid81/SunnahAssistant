@@ -28,7 +28,8 @@ interface BookmarksRepository {
 
     suspend fun isPageBookmarked(pageNumber: Int): Boolean
 
-    suspend fun togglePageBookmark(pageNumber: Int)
+    /** Returns whether the page is bookmarked now. */
+    suspend fun togglePageBookmark(pageNumber: Int): Boolean
 
     suspend fun getPageNumberByAyahId(ayahId: Int): Int?
 
@@ -103,13 +104,14 @@ private class DefaultBookmarksRepository(
 
     override suspend fun isPageBookmarked(pageNumber: Int) = pageBookmarkDao.isPageBookmarked(pageNumber)
 
-    override suspend fun togglePageBookmark(pageNumber: Int) {
+    override suspend fun togglePageBookmark(pageNumber: Int): Boolean {
         val existingBookmark = pageBookmarkDao.getPageBookmarkByPageNumber(pageNumber)
         if (existingBookmark != null) {
             pageBookmarkDao.deletePageBookmark(existingBookmark)
         } else {
             pageBookmarkDao.insertPageBookmark(PageBookmark(pageNumber = pageNumber))
         }
+        return existingBookmark == null
     }
 
     override suspend fun getPageNumberByAyahId(ayahId: Int): Int? = ayahDao.getPageNumberByAyahId(ayahId)

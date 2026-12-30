@@ -205,22 +205,31 @@ private class DefaultBackupRepository(
     /** Opening the new file also upgrades a backup from an older version, which can fail. */
     private suspend fun tryToReplaceDatabase(backup: ByteArray): Boolean =
         try {
+            val currentSettings = database.appSettingsDao().getSettingsValue()
             database.runWhileClosed { databaseFile.writeBytes(backup) }
             val restoredSettings = database.appSettingsDao().getSettingsValue()
-            if (restoredSettings != null) adaptToThisPhone(restoredSettings)
+            if (restoredSettings != null) adaptToThisPhone(restoredSettings, currentSettings)
             restoredSettings != null
         } catch (exception: Exception) {
             Log.e(LOG_TAG, "Could not use the restored database", exception)
             false
         }
 
-    /** The tone in the backup may not exist here, and other translations may be installed. */
-    private suspend fun adaptToThisPhone(restoredSettings: AppSettings) {
+    /**
+     * The tone in the backup may not exist here, and other translations may be installed. A backup
+     * must not turn on sharing usage data for someone who has it off now.
+     */
+    private suspend fun adaptToThisPhone(restoredSettings: AppSettings, currentSettings: AppSettings?) {
         val defaultTone = RingtoneManager.getActualDefaultRingtoneUri(
             applicationContext, RingtoneManager.TYPE_NOTIFICATION
         )
-        database.appSettingsDao()
-            .updateSettings(restoredSettings.copy(notificationToneUri = defaultTone))
+        database.appSettingsDao().updateSettings(
+            restoredSettings.copy(
+                notificationToneUri = defaultTone,
+                shareAnonymousUsageData = restoredSettings.shareAnonymousUsageData &&
+                    currentSettings?.shareAnonymousUsageData == true
+            )
+        )
         quranTranslationRepository.resetUpdateCheckCache()
     }
 

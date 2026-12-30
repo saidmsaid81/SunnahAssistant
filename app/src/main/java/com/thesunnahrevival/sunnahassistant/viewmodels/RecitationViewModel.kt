@@ -2,6 +2,8 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thesunnahrevival.sunnahassistant.analytics.AppFeature
+import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.audio.ClipPlayer
 import com.thesunnahrevival.sunnahassistant.audio.ClipResult
 import com.thesunnahrevival.sunnahassistant.audio.ListeningSelection
@@ -77,6 +79,7 @@ class RecitationViewModel(
     private val flagRepository: FlagRepository,
     private val optionsRepository: RecitationOptionsRepository,
     private val switches: RecitationSwitches,
+    private val usageAnalytics: UsageAnalytics,
     private val feedbackPrompter: FeedbackPrompter,
     logs: RecitationLogs
 ) : ViewModel(), RecitationSetupHandler {
@@ -159,6 +162,7 @@ class RecitationViewModel(
                 messageChannel.trySend(RecitationMessage.RECITE_IS_OFF)
                 return@launch
             }
+            usageAnalytics.countOpened(AppFeature.RECITE)
             setAvailableChecks(availability.checks)
             val isDownloaded = download.isDone()
             val isDownloading = !isDownloaded && download.isStarted()
@@ -344,7 +348,18 @@ class RecitationViewModel(
                 it.copy(recitation = recitation, words = words, reciter = reciter, result = result, replayPage = replayPage)
             }
             recitation.pointsOutWords = state.value.pointsOutWords
+            if (!isReplay) countRecitation(setup.mode)
         }
+    }
+
+    private fun countRecitation(mode: RecitationMode) {
+        usageAnalytics.countUsed(AppFeature.RECITE)
+        usageAnalytics.countUsed(
+            when (mode) {
+                RecitationMode.READ -> AppFeature.READ_WITH_ME
+                RecitationMode.HIFDH -> AppFeature.HIFDH_TEST
+            }
+        )
     }
 
     private fun createRecitation(
