@@ -200,6 +200,9 @@
     <string name="share_anonymous_usage_data_string">مشاركة بيانات الاستخدام المجهولة. \n ستساعدنا البيانات في تحسين التطبيق</string>
     <string name="by_continuing_to_use_this_app_you_agree_to_this_site_privacy_policy">باستمرارك في استخدام هذا التطبيق، فإنك توافق على سياسة الخصوصية الخاصة به</string>
     <string name="read_privacy_policy">سياسة الخصوصية</string>
+    <string name="terms">الشروط</string>
+    <string name="terms_of_use">شروط الاستخدام</string>
+    <string name="licenses">التراخيص</string>
     <string name="privacy_policy_updated">حدّثنا سياسة الخصوصية لتشمل الميزات الجديدة.</string>
     <string name="privacy_policy_updated_sharing_off">حدّثنا سياسة الخصوصية. مشاركة بيانات الاستخدام المجهولة متوقفة الآن على هذا الهاتف، وستبقى متوقفة ما لم تفعّلها.</string>
     <string name="read_it">اقرأها</string>

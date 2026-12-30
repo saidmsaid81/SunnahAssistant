@@ -13,6 +13,7 @@ import com.thesunnahrevival.sunnahassistant.views.others.AboutAppRoute
 import com.thesunnahrevival.sunnahassistant.views.others.ChangelogRoute
 import com.thesunnahrevival.sunnahassistant.views.others.NewFeaturesRoute
 import com.thesunnahrevival.sunnahassistant.views.others.PrivacyPolicyRoute
+import com.thesunnahrevival.sunnahassistant.views.others.TermsRoute
 import com.thesunnahrevival.sunnahassistant.views.others.WebViewRoute
 import com.thesunnahrevival.sunnahassistant.views.others.WelcomeRoute
 import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
@@ -56,6 +57,7 @@ internal fun NavGraphBuilder.infoScreens(app: AppState) {
         Frame {
             AboutAppRoute(
                 onOpenPrivacyPolicy = { navigator.open(Screen.PRIVACY_POLICY) },
+                onOpenTerms = { navigator.open(Screen.TERMS) },
                 onOpenFeedback = { navigator.openFeedback() }
             )
         }
@@ -80,6 +82,9 @@ internal fun NavGraphBuilder.infoScreens(app: AppState) {
     }
     screen(app, Screen.PRIVACY_POLICY) {
         Frame { PrivacyPolicyRoute(onOpenWebView = { link -> navigator.openWebView(link) }) }
+    }
+    screen(app, Screen.TERMS) {
+        Frame { TermsRoute(onOpenWebView = { link -> navigator.openWebView(link) }) }
     }
     screen(app, Screen.WEB_VIEW) {
         val defaultBars = defaultBars()

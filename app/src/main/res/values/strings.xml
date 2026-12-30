@@ -176,6 +176,9 @@
     <string name="share_anonymous_usage_data_string">Share anonymous usage data. \nThe data will help us make the app better</string>
     <string name="by_continuing_to_use_this_app_you_agree_to_this_site_privacy_policy">By continuing to use this app, you agree to this app\'s privacy policy</string>
     <string name="read_privacy_policy">Privacy Policy</string>
+    <string name="terms">Terms</string>
+    <string name="terms_of_use">Terms of Use</string>
+    <string name="licenses">Licenses</string>
     <string name="privacy_policy_updated">We have updated our privacy policy to cover the new features.</string>
     <string name="privacy_policy_updated_sharing_off">We have updated our privacy policy. Sharing anonymous usage data is now off on this phone, and stays off unless you turn it on.</string>
     <string name="read_it">Read it</string>

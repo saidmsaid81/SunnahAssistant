@@ -55,6 +55,10 @@ fun PrivacyPolicyRoute(onOpenWebView: (link: String) -> Unit) =
     WebPage("file:///android_asset/policy.html", onOpenWebView)
 
 @Composable
+fun TermsRoute(onOpenWebView: (link: String) -> Unit) =
+    WebPage("file:///android_asset/terms.html", onOpenWebView)
+
+@Composable
 private fun WebPage(link: String, onOpenWebView: (link: String) -> Unit) {
     val context = LocalContext.current
     WebViewScreen(

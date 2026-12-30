@@ -221,6 +221,7 @@ fun AboutAppScreen(
     onFeedbackClick: () -> Unit,
     onHelpTranslateClick: () -> Unit,
     onPrivacyPolicyClick: () -> Unit,
+    onTermsClick: () -> Unit,
     onOssLicensesClick: () -> Unit
 ) {
     val bgColor = colorResource(R.color.about_bg)
@@ -311,6 +312,7 @@ fun AboutAppScreen(
                             onChannelClick = { onUrlClick(it.url) },
                             onHelpTranslateClick = onHelpTranslateClick,
                             onPrivacyPolicyClick = onPrivacyPolicyClick,
+                            onTermsClick = onTermsClick,
                             onCreditsClick = { selectedTab = AboutTab.Credits },
                             onOssLicensesClick = onOssLicensesClick
                         )
@@ -696,6 +698,7 @@ private fun OverviewInfoCard(
     onChannelClick: (SocialChannel) -> Unit,
     onHelpTranslateClick: () -> Unit,
     onPrivacyPolicyClick: () -> Unit,
+    onTermsClick: () -> Unit,
     onCreditsClick: () -> Unit,
     onOssLicensesClick: () -> Unit
 ) {
@@ -871,9 +874,11 @@ private fun OverviewInfoCard(
             ) {
                 LegalLink(stringResource(R.string.read_privacy_policy), onPrivacyPolicyClick)
                 LegalLinkSeparator()
+                LegalLink(stringResource(R.string.terms), onTermsClick)
+                LegalLinkSeparator()
                 LegalLink(stringResource(R.string.about_tab_credits), onCreditsClick)
                 LegalLinkSeparator()
-                LegalLink(stringResource(R.string.open_source_licenses), onOssLicensesClick)
+                LegalLink(stringResource(R.string.licenses), onOssLicensesClick)
             }
         }
     }

@@ -1,89 +1,197 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Privacy Policy</title>
+    <link rel="stylesheet" href="legal.css">
+</head>
 <body>
-<p><strong>Privacy Policy</strong> </p>
-<small><a
-        href="https://github.com/saidmsaid81/SunnahAssistant/wiki/Sunnah-Assistant-Privacy-Policy/_history">View
-    Revisions</a></small>
-<p>This policy is effective as of Version 1.0.5 of Sunnah Assistant Android App </p>
-<p><strong>Summary</strong></p>
+<h1>Privacy Policy</h1>
+<p><small>Effective from version 3.0 of the Sunnah Assistant Android app.
+    <a href="https://github.com/saidmsaid81/SunnahAssistant/wiki/Sunnah-Assistant-Privacy-Policy/_history">View revisions</a></small></p>
+
+<h2>Summary</h2>
 <ul>
-    <li>Information you add when creating to-dos will be retained on your device and is not
-        collected by us in any way.
-    </li>
-    <li>We use Google Analytics for Firebase to collect anonymous usage data to help improve the
-        app. The collection of data can be <strong>disabled</strong> in the App and the app will
-        function as normal. To disable go to App Settings then select Privacy. Read <a
-                href="https://firebase.google.com/policies/analytics">Google Analytics for
-            Firebase</a> privacy policy.
-    </li>
-    <li>If you provide City/town for automatic prayer time alerts, the app sends that to our server
-        which uses Geocoding Api by
-        Google Maps to determine latitude and longitude of the city/town provided( used in
-        calculating prayer times).<br>Our server only logs your IP Address if you exceed our rate
-        limits to prevent abuse. The code for our backend can be viewed on github at
-        <a
-                href="https://github.com/saidmsaid81/Sunnah-Assistant-Backend">github.com/saidmsaid81/Sunnah-Assistant-Backend</a>
-        <br>The use of this is also subject to <a
-                href="https://www.google.com/policies/privacy">Google Privacy Policy</a> and <a
-                href="https://www.google.com/intl/en/policies/terms">Google Terms of Service</a>.
-    </li>
-    <li>These App should not be used by anyone under the age of 13.</li>
+    <li><strong>Your to-dos stay on your phone.</strong> We never receive them.</li>
+    <li><strong>Your voice never leaves your phone.</strong> Recite and Find an ayah listen on the phone itself.
+        Nothing you recite is saved or sent to anyone.</li>
+    <li><strong>There are no accounts and no ads.</strong> We don't sell data.</li>
+    <li><strong>Sharing anonymous usage data is your choice.</strong> We count phones, not people. For example, we
+        see "<strong>120</strong> phones played Quran audio today". Turn it off any time in Settings &gt; Privacy
+        Settings.</li>
+    <li><strong>If you enter a city for prayer times</strong>, our server uses Google Maps, or OpenWeather as a
+        backup, to find its coordinates (latitude and longitude). The app needs them to calculate your prayer times.
+        Our server doesn't save the city or the coordinates.</li>
+    <li><strong>When you play or download something</strong>, it comes from services such as Quran Foundation. Like
+        any website, they see your IP address and which file was asked for.</li>
+    <li><strong>If you send us a message or report a mistake</strong>, we receive what you wrote, your app version,
+        Android version, phone model and app language. For example: "App 3.0 · Android 16 · Samsung Galaxy A54 ·
+        English". You see these before sending. Your email is optional.</li>
+    <li>The app is not meant for children under 13.</li>
 </ul>
-<p><strong>Detailed</strong></p>
-<p>Said Mohamed (henceforth referred as "We", "Our" or "Us") built the Sunnah Assistant app as an
-    <a href="https://github.com/saidmsaid81/SunnahAssistant">Open Source</a> app. This App is
-    provided by us at no cost and is intended for use as is. </p>
-<p>This page is used to inform our app users regarding our policies with the collection and use of
-    anonymous information if anyone decides to use our app. </p>
-<p>If you choose to use our app, then you agree to the collection and use of information in relation
-    to this policy. The anonymous information that we collect is used for improving the app. We will
-    not use or share your information with anyone except as described in this Privacy Policy. </p>
-<p><strong>Information Collection and Use</strong></p>
-<p>Information you add when creating To-Dos will be retained on your device and is not collected by
-    us in any way. </p>
-<p>If you enable automatic prayer time alerts and provide a city/town name sends that to our server
-    which uses Geocoding
-    Api by Google Maps to determine latitude and longitude of the city/town provided (used in
-    calculating prayer times).
-    <br>Our server only logs your IP Address if you exceed our rate limits to prevent abuse. The
-    code for our backend can be viewed on github at
-    <a
-            href="https://github.com/saidmsaid81/Sunnah-Assistant-Backend">github.com/saidmsaid81/Sunnah-Assistant-Backend</a>
-    <br>The use of this is subject to <a
-            href="https://www.google.com/policies/privacy">Google Privacy Policy</a> and <a
-            href="https://www.google.com/intl/en/policies/terms">Google Terms of Service</a>. </p>
-<p>If you enable sharing anonymous usage data with us, that data will be used to improve the app.
-    For example we can use that anonymous data to know which features are the most used or the
-    least used and from that anonymous data we can know where to focus our development efforts.</p>
-<p>The app does use third party services that may collect information used to identify you. Link to
-    privacy policy of third party service providers used by the app </p>
+
+<h2>Detailed</h2>
+<p>Said Mohamed ("we", "our" or "us") built Sunnah Assistant as an
+    <a href="https://github.com/saidmsaid81/SunnahAssistant">open source</a> app. It is free. This page explains what
+    information the app uses, and why.</p>
+
+<h3>What stays on your phone</h3>
+<p>Your to-dos, completed prayers, bookmarks, last read page and settings are stored on your phone. A backup you make
+    goes only where you save it, and you can protect it with a password. If Android's own backup is on, your phone may
+    also save app data to your Google account. You control that in your phone's settings, and we can't see it.</p>
+
+<h3>Microphone</h3>
+<p>Recite and Find an ayah use the microphone only after you allow it, and only while you use them. The sound is
+    processed on your phone and is not saved.</p>
+
+<h3>Prayer times and your city</h3>
+<p>The app doesn't use GPS. The city you type goes to our server, which asks the Google Maps Geocoding API for its
+    coordinates, or OpenWeather if Google doesn't answer. They receive the city, not your IP address. The app saves the
+    result on your phone, and prayer times are then calculated there.</p>
+
+<h3>Quran, audio and other content</h3>
+<p>The app connects directly to these services when content is needed. They see your IP address and the file requested.
+    We send them no name and none of your to-dos.</p>
 <ul>
-    <li><a href="https://www.google.com/policies/privacy/">Google Play Services</a></li>
-    <li><a href="https://firebase.google.com/policies/analytics">Google Analytics for Firebase</a>
-    </li>
+    <li><a href="https://quran.foundation">Quran Foundation</a> (quranicaudio.com, verses.quran.com,
+        audio.qurancdn.com): recitations and word recordings</li>
+    <li><a href="https://everyayah.com">EveryAyah.com</a>: the recitation of Ahmad Al-Ajmy</li>
+    <li><a href="https://quranenc.com">QuranEnc.com</a>: spoken translations</li>
+    <li>GitHub: Quran page images, written translations, adhkaar, and the speech recognition files that let your phone
+        follow a recitation by itself. These files are only downloaded to your phone. Your voice is never uploaded to
+        GitHub or anywhere else.</li>
+    <li><a href="https://thesunnahrevival.com">thesunnahrevival.com</a>: the daily hadith</li>
 </ul>
-<p><strong>Links to Other Sites</strong></p>
-<p>This App may contain links to other sites. If you click on a third-party link, you will be
-    directed to that site. Note that these external sites (except <a
-            href="https://thesunnahrevival.com">thesunnahrevival.com)</a> are not operated by us.
-    Therefore, we strongly advise you to review the Privacy Policy of these websites. We have no
-    control over and assume no responsibility for the content, privacy policies, or practices of any
-    third-party sites or services. </p>
-<p><strong>Children's Privacy</strong></p>
-<p>These Services do not address anyone under the age of 13. We do not knowingly collect information
-    from children under 13 years of age. In the case we discover that a child under 13 has provided
-    us with personal information, we immediately delete this from our servers. If you are a parent
-    or guardian and you are aware that your child has provided us with personal information, please
-    contact us so that we will be able to do necessary actions. </p>
-<p><strong>Changes to This Privacy Policy</strong></p>
-<p>We may update our Privacy Policy from time to time. Thus, you are advised to review this page
-    periodically for any changes. We will notify you of any changes by posting the new Privacy
-    Policy on this page. </p>
-<p><strong>Contact Us</strong></p>
-<p>If you have any questions or suggestions about our Privacy Policy, do not hesitate to contact us
-    at <a href="mailto:apps@thesunnahrevival.com">apps@thesunnahrevival.com</a></p>
+<p><strong>Streamed audio</strong> is kept on your phone for a short time, so that repeating an ayah doesn't download it
+    again. For example, if you listen to Al-Mulk on Monday, repeating it on Tuesday can use the saved copy. Once saved
+    audio is more than three days old, it is deleted the next time you play something. You can also delete it at any
+    time by clearing the app's cache.</p>
+<p><strong>Downloads</strong> stay in the app until you delete them.</p>
+<p>This app uses content from Quran Foundation, which runs Quran.com and QuranReflect, but it is not made or endorsed by
+    them.</p>
+
+<h3>Sharing anonymous usage data (optional)</h3>
+<p>It helps us see what is useful in the app and what to improve. We use Google Analytics for Firebase.</p>
+
+<h4>This data never includes</h4>
+<ul class="never">
+    <li>Voice recordings. Recite listens on the phone itself.</li>
+    <li>What is read or played: which surah, ayah, adhkaar or hadith</li>
+    <li>Which prayers are completed</li>
+    <li>What to-dos say, and their categories</li>
+    <li>The city set for prayer times</li>
+</ul>
+
+<h4>We count phones, not people</h4>
+<p>The app has no accounts, so we don't know who you are. Each phone gets a random number, so that it isn't counted
+    twice. Turning sharing off replaces the number.</p>
+
+<h4>What we count</h4>
+<p><em>These are example numbers of phones.</em></p>
+<p>Used today</p>
+<ul>
+    <li><strong>120</strong> played Quran audio</li>
+    <li><strong>90</strong> opened Calendar</li>
+    <li><strong>30</strong> snoozed a Sunnah habit reminder</li>
+    <li><strong>15</strong> tapped a suggestion, on Today or after reading</li>
+</ul>
+<p>Also counted, the same way</p>
+<ul>
+    <li><strong>Quran:</strong> reading (not which pages, or how many), translations, spoken translations, audio
+        downloads, Recite, Read with me, Test my hifdh, Find an ayah and bookmarks</li>
+    <li><strong>Adhkaar:</strong> bookmarks</li>
+    <li><strong>To-dos and Sunnah habits:</strong> adding or completing one, but never what it says</li>
+    <li><strong>Reminders:</strong> opening, snoozing or completing one. For prayers, only opening or snoozing.</li>
+    <li><strong>Suggestions:</strong> seeing, tapping or closing one</li>
+    <li><strong>Backups:</strong> making or restoring one</li>
+    <li><strong>Screens:</strong> which screens are opened, and for how long</li>
+</ul>
+<p>Settings</p>
+<ul>
+    <li><strong>80</strong> use the app in Arabic</li>
+    <li><strong>70</strong> use the dark theme</li>
+    <li><strong>65</strong> have prayer alerts on</li>
+    <li><strong>45</strong> have a widget</li>
+</ul>
+<p>Added by Google Analytics</p>
+<ul>
+    <li><strong>60</strong> have the latest version of the app</li>
+    <li><strong>50</strong> have Android 16</li>
+    <li><strong>100</strong> are set to English</li>
+    <li><strong>25</strong> are a Galaxy A54</li>
+    <li><strong>10</strong> installed the app today</li>
+    <li><strong>40</strong> are in or near Cairo, guessed from the internet connection, not GPS</li>
+    <li>Average time in the app: <strong>5 min</strong></li>
+</ul>
+
+<h4>How long it is kept</h4>
+<p>Google deletes the detailed data after 14 months. We don't use the advertising ID.</p>
+
+<h4>When it starts off</h4>
+<p>In the EU, EEA, UK and Switzerland, sharing is off unless you turn it on. To guess the country, the app looks at the
+    country of your SIM card and mobile network, your phone's time zone and the region in its language settings. For
+    example, a German SIM card or the Berlin time zone means that sharing starts off. If the app can't tell, it also
+    starts off. This happens on your phone, and the result isn't saved or sent to us.</p>
+
+<h4>Does any of this feel invasive?</h4>
+<p>We may not see it the way you do. Tell us, and we'll reconsider it.</p>
+
+<h3>Feedback and votes</h3>
+<ul>
+    <li><strong>Messages and mistake reports</strong> include your text, app version, Android version, phone model and
+        app language, plus your email if you add it. A mistake report also includes the ayah or dhikr.</li>
+    <li><strong>Answers to quick questions</strong> include the app version and language.</li>
+    <li><strong>Votes</strong> also carry a random code, so that voting again replaces your earlier vote.</li>
+</ul>
+<p>We use this only to improve the app and to reply. It is stored with Cloudflare. Our server deletes feedback and votes
+    after 2 years. Messages and mistake reports are also emailed to us, and those copies can stay longer. You can ask us
+    to delete yours at any time.</p>
+
+<h3>Our server</h3>
+<p>Our server runs on Cloudflare. To prevent spam and abuse, it counts how many requests come from an IP address when
+    you search for a city or send feedback. The count is deleted after about an hour. Your IP address is never saved
+    with your feedback. The code is public on
+    <a href="https://github.com/saidmsaid81/Sunnah-Assistant-Api-Backend">GitHub</a>.</p>
+
+<h3>Notifications from us</h3>
+<p>We sometimes send news through Firebase Cloud Messaging, which gives each installation an ID. You can turn these
+    notifications off in your phone's settings.</p>
+
+<h3>Services and their privacy policies</h3>
+<ul>
+    <li><a href="https://policies.google.com/privacy">Google</a> (Google Play and Maps) and
+        <a href="https://firebase.google.com/support/privacy">Firebase</a></li>
+    <li><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></li>
+    <li><a href="https://openweather.co.uk/privacy-policy">OpenWeather</a></li>
+    <li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a></li>
+    <li><a href="https://quranicaudio.com/privacy">QuranicAudio</a> and
+        <a href="https://quran.com/privacy">Quran.com</a></li>
+</ul>
+<p>These services may process data in other countries. The app also links to websites with their own policies, which we
+    don't control.</p>
+
+<h3>What we never do</h3>
+<p>We don't sell your data, use it for advertising profiles, or use it to train AI.</p>
+
+<h3>Security</h3>
+<p>The app connects to our server over an encrypted connection (HTTPS). No system is perfectly secure, so we collect as
+    little as we can.</p>
+
+<h3>Your rights</h3>
+<p>You can ask what we hold about you, or ask us to correct or delete it. We reply within 30 days. As there are no
+    accounts, we may need details from you to find a message.</p>
+
+<h3>Children</h3>
+<p>The app is not directed at children under 13, and we don't knowingly collect their information. If a child has sent
+    us something, contact us and we will delete it.</p>
+
+<h3>Changes</h3>
+<p>We will update this page and tell you in the app about important changes.</p>
+
+<h3>Contact</h3>
+<p>Said Mohamed, Nairobi, Kenya<br>
+    <a href="mailto:apps@thesunnahrevival.com">apps@thesunnahrevival.com</a></p>
 </body>
 </html>
-
-

@@ -51,6 +51,7 @@ internal enum class Screen(
     NEW_FEATURES("new_features", "NewFeaturesScreen", R.string.what_s_new),
     ABOUT("about", "AboutAppFragment", R.string.about_app),
     PRIVACY_POLICY("privacy_policy", "PrivacyPolicyFragment", R.string.read_privacy_policy),
+    TERMS("terms", "TermsScreen", R.string.terms_of_use),
     WEB_VIEW(
         "web_view", "WebViewFragment", R.string.developers_messages,
         listOf(

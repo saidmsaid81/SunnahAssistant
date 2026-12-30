@@ -1,0 +1,22 @@
+/* The privacy policy and the terms of use. The colors are those of the app's screens. */
+:root { --background: #fafafa; --text: #212121; --secondary: #5f5f5f; --link: #b83a2e; }
+@media (prefers-color-scheme: dark) {
+    :root { --background: #303030; --text: #ffffff; --secondary: #bdbdbd; --link: #ff8a7a; }
+}
+body {
+    margin: 16px;
+    background: var(--background);
+    color: var(--text);
+    font: 16px/1.5 sans-serif;
+    overflow-wrap: break-word;
+}
+h1 { font-size: 24px; margin: 0; }
+h2 { font-size: 20px; margin: 28px 0 8px; }
+h3 { font-size: 17px; margin: 24px 0 4px; }
+h4 { font-size: 15px; margin: 18px 0 4px; }
+p { margin: 6px 0; }
+ul { margin: 6px 0; padding-left: 22px; }
+li { margin: 6px 0; }
+small { color: var(--secondary); }
+a { color: var(--link); }
+.never { list-style: "✗  "; }

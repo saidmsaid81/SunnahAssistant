@@ -14,7 +14,7 @@ import com.thesunnahrevival.sunnahassistant.views.translateLink
 private const val STORE_PACKAGE_NAME = "com.thesunnahrevival.sunnahassistant"
 
 @Composable
-fun AboutAppRoute(onOpenPrivacyPolicy: () -> Unit, onOpenFeedback: () -> Unit) {
+fun AboutAppRoute(onOpenPrivacyPolicy: () -> Unit, onOpenTerms: () -> Unit, onOpenFeedback: () -> Unit) {
     val context = LocalContext.current
     AboutAppScreen(
         versionName = BuildConfig.VERSION_NAME,
@@ -27,6 +27,7 @@ fun AboutAppRoute(onOpenPrivacyPolicy: () -> Unit, onOpenFeedback: () -> Unit) {
         onFeedbackClick = onOpenFeedback,
         onHelpTranslateClick = { translateLink(context) },
         onPrivacyPolicyClick = onOpenPrivacyPolicy,
+        onTermsClick = onOpenTerms,
         onOssLicensesClick = {
             context.startActivity(Intent(context, OssLicensesMenuActivity::class.java))
         }

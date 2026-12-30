@@ -11,7 +11,7 @@ import java.io.IOException
 import kotlin.math.roundToLong
 
 // At the time of writing only 15 requests were allowed per hour. Check the backend code here:
-// https://github.com/saidmsaid81/Sunnah-Assistant-Backend
+// https://github.com/saidmsaid81/Sunnah-Assistant-Api-Backend
 private const val ONE_HOUR_MILLIS = 60 * 60 * 1000L
 
 interface LocationRepository {
