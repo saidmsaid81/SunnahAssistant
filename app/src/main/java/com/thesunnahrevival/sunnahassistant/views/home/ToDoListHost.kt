@@ -24,7 +24,6 @@ import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
 import com.thesunnahrevival.sunnahassistant.data.model.dto.HabitReading
 import com.thesunnahrevival.sunnahassistant.data.model.dto.PracticeStep
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
-import com.thesunnahrevival.sunnahassistant.data.model.entity.Frequency
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.utilities.cancelNotificationIfCompletedToday
 import com.thesunnahrevival.sunnahassistant.utilities.formatDate
@@ -89,7 +88,7 @@ fun ToDoListHost(
                 snackbarHostState.currentSnackbarData?.dismiss()
                 snackbarHostState.showSnackbar(resources.getString(R.string.cannot_delete_prayer_time))
             }
-            toDo.frequency == Frequency.OneTime -> {
+            toDo.isDeletedWithoutAsking() -> {
                 viewModel.delete(toDo)
                 showUndoDeleteSnackbar(toDo)
             }

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -328,7 +329,8 @@ fun TodayScreen(
                                 onToggleComplete = { checked -> onToDoToggleComplete(toDo, checked) },
                                 onSwipeComplete = { onToDoSwipeComplete(toDo) },
                                 onSwipeDelete = { onToDoSwipeDelete(toDo) },
-                                onReadClick = { onToDoReadClick(toDo) }
+                                onReadClick = { onToDoReadClick(toDo) },
+                                modifier = Modifier.animateToDoMove(this)
                             )
                         }
 
@@ -352,7 +354,8 @@ fun TodayScreen(
                                 onToggleComplete = { checked -> onToDoToggleComplete(toDo, checked) },
                                 onSwipeComplete = { onToDoSwipeComplete(toDo) },
                                 onSwipeDelete = { onToDoSwipeDelete(toDo) },
-                                onReadClick = { onToDoReadClick(toDo) }
+                                onReadClick = { onToDoReadClick(toDo) },
+                                modifier = Modifier.animateToDoMove(this)
                             )
                         }
                     }
@@ -445,9 +448,19 @@ private fun buildToDoCardModel(
         isReminderDisabled = isReminderDisabled(toDo),
         hasAdditionalInfo = !toDo.additionalInfo.isNullOrEmpty(),
         isRepeating = (toDo.frequency?.ordinal ?: 0) > 0,
+        isDeletedWithoutAsking = toDo.isDeletedWithoutAsking(),
         sunriseTimeText = if (isFajr) sunriseTimeText else null,
         adhanColumn = adhanColumnModel,
         isReadable = HabitReading.of(toDo.id) != null
+    )
+}
+
+/** How the list moves when a to-do is added, completed or deleted. */
+private fun Modifier.animateToDoMove(scope: LazyItemScope): Modifier = with(scope) {
+    animateItem(
+        fadeInSpec = tween(durationMillis = 120),
+        placementSpec = tween(durationMillis = 250),
+        fadeOutSpec = tween(durationMillis = 120)
     )
 }
 

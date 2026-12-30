@@ -58,6 +58,7 @@ data class ToDoCardUiModel(
     val isReminderDisabled: Boolean,
     val hasAdditionalInfo: Boolean,
     val isRepeating: Boolean,
+    val isDeletedWithoutAsking: Boolean,
     val sunriseTimeText: String?,
     val adhanColumn: AdhanColumnUiModel?,
     val isReadable: Boolean
@@ -81,7 +82,8 @@ fun ToDoSwipeCard(
                 SwipeAction.DELETE -> onSwipeDelete()
             }
         },
-        modifier = modifier
+        modifier = modifier,
+        isCardKept = { action -> action == SwipeAction.DELETE && !item.isDeletedWithoutAsking }
     ) { cardModifier ->
         ToDoCard(
             item = item,

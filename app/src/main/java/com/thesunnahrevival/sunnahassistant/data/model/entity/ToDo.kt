@@ -108,6 +108,9 @@ data class ToDo(
 
     fun isAutomaticPrayerTime() = this.id <= PRAYER_TIMES_REMINDERS_ID
 
+    /** Prayer times cannot be deleted, and for repeating to-dos the user chooses what to delete. */
+    fun isDeletedWithoutAsking() = !isAutomaticPrayerTime() && frequency == Frequency.OneTime
+
     fun isComplete(date: LocalDate): Boolean {
         return completedDates.contains(date.toString())
     }
