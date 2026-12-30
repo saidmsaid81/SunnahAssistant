@@ -22,6 +22,13 @@
       }
     },
     {
+      "code": "recitation_history",
+      "text": {
+        "en": "Look back at my recitations and missed words",
+        "ar": "مراجعة تلاواتي والكلمات التي أخطأت فيها"
+      }
+    },
+    {
       "code": "several_times_a_day",
       "text": {
         "en": "One to-do several times a day",
