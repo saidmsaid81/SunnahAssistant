@@ -5,8 +5,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -150,19 +153,26 @@ private fun CardTitle(text: String, onCloseClick: () -> Unit) {
 private fun Answers(question: FeedbackQuestion, onAnswerClick: (isGood: Boolean) -> Unit) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(top = 4.dp)
+        // Both get the height of the longer answer.
+        modifier = Modifier
+            .padding(top = 4.dp)
+            .height(IntrinsicSize.Min)
     ) {
         SecondaryButton(
             text = stringResource(
                 if (question.isAboutQuran) R.string.feedback_good else R.string.feedback_works_well
             ),
             onClick = { onAnswerClick(true) },
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
         )
         SecondaryButton(
             text = stringResource(R.string.feedback_could_be_better),
             onClick = { onAnswerClick(false) },
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
         )
     }
 }

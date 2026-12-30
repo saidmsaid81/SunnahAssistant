@@ -189,7 +189,8 @@ fun ArabicTextWithTranslation(
 
                 Spacer(modifier = Modifier.width(24.dp))
 
-                ReportMistakeButton(onReportClick)
+                // Once is enough to say what the flag is for.
+                ReportMistakeButton(hasLabel = index == 0, onClick = onReportClick)
             }
         }
     }
@@ -247,9 +248,9 @@ private fun ShareIcon(
     )
 }
 
-/** With a label, because its icon alone does not say enough. */
 @Composable
-private fun ReportMistakeButton(onClick: () -> Unit) {
+private fun ReportMistakeButton(hasLabel: Boolean, onClick: () -> Unit) {
+    val label = stringResource(R.string.report_a_mistake)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -259,13 +260,10 @@ private fun ReportMistakeButton(onClick: () -> Unit) {
     ) {
         Icon(
             imageVector = Icons.Outlined.Flag,
-            contentDescription = null,
+            contentDescription = label.takeUnless { hasLabel },
             modifier = Modifier.size(24.dp)
         )
-        Text(
-            text = stringResource(R.string.report_a_mistake),
-            style = MaterialTheme.typography.body2
-        )
+        if (hasLabel) Text(text = label, style = MaterialTheme.typography.body2)
     }
 }
 
