@@ -27,7 +27,177 @@ import com.thesunnahrevival.sunnahassistant.utilities.formatNumber
 /** An example of what is counted: how many [phones] do what the [label] says. */
 internal class UsageCount(@StringRes val label: Int, val phones: Int)
 
-/** Everything that is counted when the user shares usage data. Keep it in line with UsageEvent. */
+private class UsageSection(
+    @StringRes val title: Int,
+    val counts: List<UsageCount>,
+    @StringRes val note: Int? = null,
+    val showsAverageTime: Boolean = false
+)
+
+/**
+ * Everything that is counted, one line for each. Nothing may be left out or summed up. Keep it in
+ * line with UsageEvent, Screen, UsageAnalytics and the privacy policy (policy.html).
+ */
+private val usageSections = listOf(
+    UsageSection(
+        title = R.string.quran,
+        counts = listOf(
+            UsageCount(R.string.usage_data_count_read_quran, 200),
+            UsageCount(R.string.usage_data_count_ayah, 85),
+            UsageCount(R.string.usage_data_count_listen_opened, 130),
+            UsageCount(R.string.usage_data_count_audio, 120),
+            UsageCount(R.string.usage_data_count_spoken_translation, 25),
+            UsageCount(R.string.usage_data_count_audio_download, 20),
+            UsageCount(R.string.usage_data_count_recite_opened, 60),
+            UsageCount(R.string.usage_data_count_recite, 40),
+            UsageCount(R.string.usage_data_count_read_with_me, 30),
+            UsageCount(R.string.usage_data_count_hifdh, 15),
+            UsageCount(R.string.usage_data_count_find_ayah_opened, 35),
+            UsageCount(R.string.usage_data_count_find_ayah, 28),
+            UsageCount(R.string.usage_data_count_quran_bookmark, 22)
+        )
+    ),
+    UsageSection(
+        title = R.string.adhkaar,
+        counts = listOf(
+            UsageCount(R.string.usage_data_count_adhkaar_bookmark, 12)
+        )
+    ),
+    UsageSection(
+        title = R.string.usage_data_to_dos_and_habits,
+        counts = listOf(
+            UsageCount(R.string.usage_data_count_add_to_do, 45),
+            UsageCount(R.string.usage_data_count_add_habit, 28),
+            UsageCount(R.string.usage_data_count_complete, 95)
+        )
+    ),
+    UsageSection(
+        title = R.string.usage_data_reminders,
+        counts = listOf(
+            UsageCount(R.string.usage_data_count_prayer_opened, 75),
+            UsageCount(R.string.usage_data_count_prayer_snoozed, 18),
+            UsageCount(R.string.usage_data_count_habit_opened, 50),
+            UsageCount(R.string.usage_data_count_habit_snoozed, 30),
+            UsageCount(R.string.usage_data_count_habit_completed, 35),
+            UsageCount(R.string.usage_data_count_to_do_opened, 40),
+            UsageCount(R.string.usage_data_count_to_do_snoozed, 14),
+            UsageCount(R.string.usage_data_count_to_do_completed, 26)
+        )
+    ),
+    UsageSection(
+        title = R.string.usage_data_suggestions_today,
+        counts = listOf(
+            UsageCount(R.string.usage_data_count_bar_prayer_tapped, 8),
+            UsageCount(R.string.usage_data_count_bar_prayer_closed, 5),
+            UsageCount(R.string.usage_data_count_bar_habit_tapped, 15),
+            UsageCount(R.string.usage_data_count_bar_habit_closed, 12)
+        )
+    ),
+    UsageSection(
+        title = R.string.usage_data_suggestions_reading,
+        note = R.string.usage_data_suggestions_reading_note,
+        counts = listOf(
+            UsageCount(R.string.usage_data_count_next_reminder_shown, 24),
+            UsageCount(R.string.usage_data_count_next_reminder_tapped, 6),
+            UsageCount(R.string.usage_data_count_next_share_shown, 32),
+            UsageCount(R.string.usage_data_count_next_share_tapped, 4),
+            UsageCount(R.string.usage_data_count_next_read_shown, 42),
+            UsageCount(R.string.usage_data_count_next_read_tapped, 16),
+            UsageCount(R.string.usage_data_count_next_complete_shown, 38),
+            UsageCount(R.string.usage_data_count_next_complete_tapped, 21)
+        )
+    ),
+    UsageSection(
+        title = R.string.usage_data_backups,
+        counts = listOf(
+            UsageCount(R.string.usage_data_count_back_up, 10),
+            UsageCount(R.string.usage_data_count_restore, 3)
+        )
+    ),
+    UsageSection(
+        title = R.string.usage_data_screens,
+        note = R.string.usage_data_screens_note,
+        counts = listOf(
+            UsageCount(R.string.today, 210),
+            UsageCount(R.string.calendar, 90),
+            UsageCount(R.string.tips, 48),
+            UsageCount(R.string.resources, 150),
+            UsageCount(R.string.usage_data_count_screen_to_do, 88),
+            UsageCount(R.string.resolve_malformed_to_dos, 1),
+            UsageCount(R.string.usage_data_count_screen_prayer_setup, 22),
+            UsageCount(R.string.sunnah_habits, 36),
+            UsageCount(R.string.usage_data_count_screen_quran, 205),
+            UsageCount(R.string.usage_data_count_screen_surahs, 110),
+            UsageCount(R.string.usage_data_count_screen_quran_bookmarks, 33),
+            UsageCount(R.string.usage_data_count_screen_page_translation, 47),
+            UsageCount(R.string.usage_data_count_screen_adhkaar, 92),
+            UsageCount(R.string.usage_data_count_screen_adhkaar_reader, 80),
+            UsageCount(R.string.usage_data_count_screen_adhkaar_bookmarks, 17),
+            UsageCount(R.string.daily_hadith, 64),
+            UsageCount(R.string.settings, 58),
+            UsageCount(R.string.prayer_time_settings, 27),
+            UsageCount(R.string.hijri_date_settings, 9),
+            UsageCount(R.string.customize_categories, 7),
+            UsageCount(R.string.notification_settings, 19),
+            UsageCount(R.string.layout_and_theme_settings, 23),
+            UsageCount(R.string.font_settings, 11),
+            UsageCount(R.string.privacy_settings, 13),
+            UsageCount(R.string.usage_data_what_we_count, 6),
+            UsageCount(R.string.usage_data_count_screen_backup, 12),
+            UsageCount(R.string.what_s_new, 31),
+            UsageCount(R.string.usage_data_count_screen_new_features, 29),
+            UsageCount(R.string.about_app, 18),
+            UsageCount(R.string.read_privacy_policy, 5),
+            UsageCount(R.string.terms_of_use, 2),
+            UsageCount(R.string.send_feedback, 8),
+            UsageCount(R.string.usage_data_count_screen_ideas, 4),
+            UsageCount(R.string.usage_data_count_screen_web, 26)
+        )
+    ),
+    UsageSection(
+        title = R.string.usage_data_settings,
+        counts = listOf(
+            UsageCount(R.string.usage_data_count_app_english, 140),
+            UsageCount(R.string.usage_data_count_arabic, 80),
+            UsageCount(R.string.usage_data_count_light_theme, 50),
+            UsageCount(R.string.usage_data_count_dark_theme, 70),
+            UsageCount(R.string.usage_data_count_system_theme, 100),
+            UsageCount(R.string.usage_data_count_prayer_alerts, 65),
+            UsageCount(R.string.usage_data_count_prayer_alerts_off, 155),
+            UsageCount(R.string.usage_data_count_widget, 45),
+            UsageCount(R.string.usage_data_count_no_widget, 175)
+        )
+    ),
+    UsageSection(
+        title = R.string.usage_data_added_by_google,
+        note = R.string.usage_data_added_by_google_note,
+        showsAverageTime = true,
+        counts = listOf(
+            UsageCount(R.string.usage_data_count_app_opened, 220),
+            UsageCount(R.string.usage_data_count_installed, 10),
+            UsageCount(R.string.usage_data_count_updated, 14),
+            UsageCount(R.string.usage_data_count_removed, 4),
+            UsageCount(R.string.usage_data_count_cleared, 1),
+            UsageCount(R.string.usage_data_count_system_updated, 3),
+            UsageCount(R.string.usage_data_count_message_received, 190),
+            UsageCount(R.string.usage_data_count_message_opened, 37),
+            UsageCount(R.string.usage_data_count_message_dismissed, 68),
+            UsageCount(R.string.usage_data_count_new_phone, 10),
+            UsageCount(R.string.usage_data_count_source, 150),
+            UsageCount(R.string.usage_data_count_campaign, 7),
+            UsageCount(R.string.usage_data_count_latest_version, 60),
+            UsageCount(R.string.usage_data_count_android, 50),
+            UsageCount(R.string.usage_data_count_english, 100),
+            UsageCount(R.string.usage_data_count_brand, 90),
+            UsageCount(R.string.usage_data_count_model, 25),
+            UsageCount(R.string.usage_data_count_tablet, 8),
+            UsageCount(R.string.usage_data_count_location, 40),
+            UsageCount(R.string.usage_data_count_country, 55)
+        )
+    )
+)
+
+/** Everything that is counted when the user shares usage data. */
 @Composable
 fun UsageCountsScreen() {
     Surface(
@@ -42,89 +212,28 @@ fun UsageCountsScreen() {
                 .padding(16.dp)
         ) {
             Note(R.string.usage_data_example_phones)
-            CountCard(
-                title = R.string.usage_data_used_today,
-                counts = listOf(
-                    UsageCount(R.string.usage_data_count_audio, 120),
-                    UsageCount(R.string.usage_data_count_calendar, 90),
-                    UsageCount(R.string.usage_data_count_habit_snoozed, 30),
-                    UsageCount(R.string.usage_data_count_suggestion, 15)
-                )
-            )
-            AlsoCounted()
-            CountCard(
-                title = R.string.usage_data_settings,
-                counts = listOf(
-                    UsageCount(R.string.usage_data_count_arabic, 80),
-                    UsageCount(R.string.usage_data_count_dark_theme, 70),
-                    UsageCount(R.string.usage_data_count_prayer_alerts, 65),
-                    UsageCount(R.string.usage_data_count_widget, 45)
-                )
-            )
-            CountCard(
-                title = R.string.usage_data_added_by_google,
-                counts = listOf(
-                    UsageCount(R.string.usage_data_count_latest_version, 60),
-                    UsageCount(R.string.usage_data_count_android, 50),
-                    UsageCount(R.string.usage_data_count_english, 100),
-                    UsageCount(R.string.usage_data_count_model, 25),
-                    UsageCount(R.string.usage_data_count_installed, 10),
-                    UsageCount(R.string.usage_data_count_location, 40)
-                )
-            ) {
-                CountRow(R.string.usage_data_average_time, stringResource(R.string.usage_data_average_time_example))
-            }
+            usageSections.forEach { CountCard(it) }
             Note(R.string.usage_data_random_number)
         }
     }
 }
 
-/** The rest of what UsageEvent counts, without example numbers. */
 @Composable
-private fun AlsoCounted() {
+private fun CountCard(section: UsageSection) {
     Column {
-        SettingsSectionHeader(title = stringResource(R.string.usage_data_also_counted))
-        PrivacyCard {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
-            ) {
-                AlsoCountedRow(R.string.quran, R.string.usage_data_also_quran)
-                AlsoCountedRow(R.string.adhkaar, R.string.usage_data_also_adhkaar)
-                AlsoCountedRow(R.string.usage_data_to_dos_and_habits, R.string.usage_data_also_to_dos)
-                AlsoCountedRow(R.string.usage_data_reminders, R.string.usage_data_also_reminders)
-                AlsoCountedRow(R.string.nudges, R.string.usage_data_also_suggestions)
-                AlsoCountedRow(R.string.usage_data_backups, R.string.usage_data_also_backups)
-                AlsoCountedRow(R.string.usage_data_screens, R.string.usage_data_also_screens)
-            }
+        SettingsSectionHeader(title = stringResource(section.title))
+        if (section.note != null) {
+            Note(section.note, modifier = Modifier.padding(bottom = 8.dp))
         }
-    }
-}
-
-@Composable
-private fun AlsoCountedRow(@StringRes title: Int, @StringRes details: Int) {
-    Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
-        Text(
-            text = stringResource(title),
-            color = MaterialTheme.extendedColors.textPrimary,
-            fontSize = 14.5.sp
-        )
-        Note(details)
-    }
-}
-
-@Composable
-private fun CountCard(
-    @StringRes title: Int,
-    counts: List<UsageCount>,
-    lastRow: @Composable () -> Unit = {}
-) {
-    Column {
-        SettingsSectionHeader(title = stringResource(title))
         PrivacyCard {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                counts.forEach { CountRow(it.label, formatNumber(it.phones)) }
-                lastRow()
+                section.counts.forEach { CountRow(it.label, formatNumber(it.phones)) }
+                if (section.showsAverageTime) {
+                    CountRow(
+                        R.string.usage_data_average_time,
+                        stringResource(R.string.usage_data_average_time_example)
+                    )
+                }
             }
         }
     }
@@ -156,10 +265,11 @@ private fun CountRow(@StringRes label: Int, value: String) {
 }
 
 @Composable
-private fun Note(@StringRes text: Int) {
+private fun Note(@StringRes text: Int, modifier: Modifier = Modifier) {
     Text(
         text = stringResource(text),
         color = MaterialTheme.extendedColors.textSecondary,
-        fontSize = 13.5.sp
+        fontSize = 13.5.sp,
+        modifier = modifier
     )
 }
