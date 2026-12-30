@@ -11,11 +11,14 @@
 - **Daily To-Dos & Sunnah Habits** — Plan one-time, daily, weekly, or monthly tasks, filter by customizable categories, and quickly add Sunnah habit templates (fasting Mondays & Thursdays, reading Surah al-Kahf on Fridays, Tahajjud, Duha, and more) from the **Tips** tab.
 - **Offline Prayer Times & Adhan Alerts** — Automatic prayer time calculation that works offline, custom prayer times, Sunrise display, and optional Do Not Disturb mode during prayers.
 - **Quran Reader** — Full Madani Mushaf pages (including full-screen tall page support), ayah & page translations with footnotes via QuranEnc.com, Surah pinning, Last Read tracking, and bookmarks.
+- **Listen to the Quran** — 12 reciters with the current ayah highlighted, spoken translations in several languages, and downloads for offline listening.
+- **Recite (Experimental)** — The page follows your voice as you read, points out words to check, and can hide the words to test your hifdh. The listening happens on your phone, and your voice never leaves it. Not a replacement for a teacher.
+- **Find an Ayah** — Recite or play a few words to find the surah and ayah.
 - **Adhkaar (Hisnul Muslim)** — Categorized daily adhkaar with Arabic text, translations, references, bookmarks, and swipe navigation between chapters.
 - **Daily Hadith** — Curated daily hadith with Arabic text, translations, and references.
 - **Hijri & Gregorian Calendar** — Dual monthly calendar with offline Hijri date calculation and scheduled task indicators.
 - **Home Screen Widgets** — Today's To-Dos, Prayer Times, and Hijri Date widgets in Light, Dark, and Transparent styles.
-- **Private & Offline-First** — Encrypted local Backup & Restore, Light and Dark themes, and multilingual support (English, Arabic, and Indonesian).
+- **Private & Offline-First** — Local Backup & Restore with optional password encryption, Light and Dark themes, and English or Arabic, chosen in the app. Usage data is optional and never says what you read, recite or plan.
 
 ## Screenshots
 
@@ -37,18 +40,23 @@ Development happens on the `develop` branch, while `master` reflects the stable 
 ### Translators
 
 - **Arabic:** MalkAlashter313 & Said Muhammad
-- **Indonesian:** Ilham Syahid S
+- **Indonesian (earlier versions):** Ilham Syahid S
 
 ## Credits & Attributions
 
 ### Content Sources
 
 - **Quran Madani Pages:** [quran.com-images](https://github.com/quran/quran.com-images)
-- **Quran Translations:** [Quranenc.com](https://quranenc.com)
+- **Quran Translations & Spoken Translations:** [QuranEnc.com](https://quranenc.com)
+- **Quran Recitations & Word Recordings:** [Quran Foundation](https://quran.foundation)
+- **Recitation by Ahmad Al-Ajmy:** [EveryAyah.com](https://everyayah.com)
+- **Quran Text in Recite:** [Tanzil Project](https://tanzil.net)
 - **Adhkaar (Hisnul Muslim):** [muslim-data-android](https://github.com/my-prayers/muslim-data-android)
+- **Adhan Recordings:** [Internet Archive](https://archive.org/details/azaan-of-world-mosques-english) (public domain)
 
 ### Libraries
 
+- **Recitation Following (Recite):** [Tilawa](https://tilawa.dev)
 - **Offline Hijri Date:** [ummalqura-calendar](https://github.com/msarhan/ummalqura-calendar)
 - **Offline Prayer Times:** [adhan-kotlin](https://github.com/batoulapps/adhan-kotlin)
 
