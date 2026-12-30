@@ -50,6 +50,7 @@ fun UsageCountsScreen() {
                     UsageCount(R.string.usage_data_count_suggestion, 15)
                 )
             )
+            AlsoCounted()
             CountCard(
                 title = R.string.usage_data_settings,
                 counts = listOf(
@@ -74,6 +75,40 @@ fun UsageCountsScreen() {
             }
             Note(R.string.usage_data_random_number)
         }
+    }
+}
+
+/** The rest of what UsageEvent counts, without example numbers. */
+@Composable
+private fun AlsoCounted() {
+    Column {
+        SettingsSectionHeader(title = stringResource(R.string.usage_data_also_counted))
+        PrivacyCard {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+            ) {
+                AlsoCountedRow(R.string.quran, R.string.usage_data_also_quran)
+                AlsoCountedRow(R.string.adhkaar, R.string.usage_data_also_adhkaar)
+                AlsoCountedRow(R.string.usage_data_to_dos_and_habits, R.string.usage_data_also_to_dos)
+                AlsoCountedRow(R.string.usage_data_reminders, R.string.usage_data_also_reminders)
+                AlsoCountedRow(R.string.nudges, R.string.usage_data_also_suggestions)
+                AlsoCountedRow(R.string.usage_data_backups, R.string.usage_data_also_backups)
+                AlsoCountedRow(R.string.usage_data_screens, R.string.usage_data_also_screens)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlsoCountedRow(@StringRes title: Int, @StringRes details: Int) {
+    Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
+        Text(
+            text = stringResource(title),
+            color = MaterialTheme.extendedColors.textPrimary,
+            fontSize = 14.5.sp
+        )
+        Note(details)
     }
 }
 

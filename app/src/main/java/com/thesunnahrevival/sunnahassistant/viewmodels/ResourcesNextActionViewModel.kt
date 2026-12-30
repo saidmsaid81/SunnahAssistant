@@ -83,8 +83,8 @@ class ResourcesNextActionViewModel(
     }
 
     fun onActionShown(action: NextAction) =
-        usageAnalytics.count(UsageEvent.nextAction(action.actionType, isTapped = false))
+        usageAnalytics.countLater(UsageEvent.nextAction(action.actionType, isTapped = false))
 
     fun onActionTapped(action: NextAction) =
-        usageAnalytics.count(UsageEvent.nextAction(action.actionType, isTapped = true))
+        usageAnalytics.countLater(UsageEvent.nextAction(action.actionType, isTapped = true))
 }

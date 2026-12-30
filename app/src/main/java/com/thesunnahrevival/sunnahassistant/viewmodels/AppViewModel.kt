@@ -110,7 +110,7 @@ class AppViewModel(
             )
         }
         if (isLanguageChanged) refreshReminders()
-        settings?.let(usageAnalytics::applyChoice)
+        settings?.let(if (isDataRestored) usageAnalytics::onSharingChanged else usageAnalytics::applyChoice)
         // Only now, because sharing is still off during a restore from the Welcome screen.
         if (isDataRestored) usageAnalytics.countUsed(AppFeature.RESTORE)
         settings

@@ -15,6 +15,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 private const val FLAG_PREFIX = "usage-"
+private const val LATER_FLAG_PREFIX = "${FLAG_PREFIX}later-"
 
 /** Counts what is used in the app, if the user shares that. */
 class UsageAnalytics(
@@ -29,10 +30,12 @@ class UsageAnalytics(
     /** Call it whenever the app opens, because a restored backup can bring other settings. */
     fun applyChoice(settings: AppSettings) {
         sender.setOn(settings.isUsageShared)
-        if (settings.isUsageShared) sender.setLabels(getLabels(settings))
+        if (!settings.isUsageShared) return
+        sender.setLabels(getLabels(settings))
+        scope.launch { sendEventsOfEarlierDays() }
     }
 
-    /** The user has changed their choice. */
+    /** The user, or a backup that they restored, has changed the choice. */
     fun onSharingChanged(settings: AppSettings) {
         applyChoice(settings)
         if (settings.isUsageShared) return
@@ -53,6 +56,29 @@ class UsageAnalytics(
                 flagRepository.setFlag(flag, today)
                 sender.send(event)
             }
+        }
+    }
+
+    /**
+     * Sends [event] when the app opens on another day. Google Analytics adds the time and the screen
+     * to every event, which can tell what the user was reading.
+     */
+    fun countLater(event: UsageEvent) {
+        scope.launch {
+            countLock.withLock {
+                if (settingsRepository.getSettings()?.isUsageShared != true) return@withLock
+                flagRepository.setFlag(LATER_FLAG_PREFIX + event.key, today().toEpochDays())
+            }
+        }
+    }
+
+    private suspend fun sendEventsOfEarlierDays() = countLock.withLock {
+        UsageEvent.nextActions.forEach { event ->
+            val flag = LATER_FLAG_PREFIX + event.key
+            val day = flagRepository.getLongFlag(flag) ?: return@forEach
+            if (day == today().toEpochDays()) return@forEach
+            flagRepository.clearLongFlag(flag)
+            sender.send(event)
         }
     }
 

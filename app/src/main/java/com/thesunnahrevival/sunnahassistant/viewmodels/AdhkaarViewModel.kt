@@ -81,11 +81,11 @@ class AdhkaarViewModel(
     }
 
     fun onNextActionsShown(actions: List<NextAction>) = actions.forEach {
-        usageAnalytics.count(UsageEvent.nextAction(it.actionType, isTapped = false))
+        usageAnalytics.countLater(UsageEvent.nextAction(it.actionType, isTapped = false))
     }
 
     fun onNextActionTapped(action: NextAction) =
-        usageAnalytics.count(UsageEvent.nextAction(action.actionType, isTapped = true))
+        usageAnalytics.countLater(UsageEvent.nextAction(action.actionType, isTapped = true))
 
     /** What comes next depends on the time, and on what is already done. */
     fun refreshNextActions() = nextActionsRevision.update { it + 1 }

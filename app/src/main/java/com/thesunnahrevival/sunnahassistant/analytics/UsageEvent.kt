@@ -40,10 +40,15 @@ data class UsageEvent(val name: String, val details: Map<String, String>) {
             )
         )
 
-        /** Does not say if it was after the Quran or adhkaar, because it follows only a few readings. */
-        fun nextAction(action: ActionType, isTapped: Boolean) = UsageEvent(
-            if (isTapped) "next_action_tapped" else "next_action_shown",
-            mapOf("next_action" to action.key)
+        /** Send it with [UsageAnalytics.countLater], because it follows only a few readings. */
+        fun nextAction(action: ActionType, isTapped: Boolean) = nextAction(NextActionKind.of(action), isTapped)
+
+        /** All that [nextAction] can return. */
+        val nextActions: List<UsageEvent> =
+            NextActionKind.entries.flatMap { listOf(nextAction(it, isTapped = false), nextAction(it, isTapped = true)) }
+
+        private fun nextAction(kind: NextActionKind, isTapped: Boolean) = UsageEvent(
+            if (isTapped) "next_action_tapped" else "next_action_shown", mapOf("next_action" to kind.key)
         )
     }
 }
@@ -87,11 +92,20 @@ private enum class ReminderType(val key: String) {
     }
 }
 
-private val ActionType.key: String
-    get() = when (this) {
-        ActionType.NavigateToTodo -> "set_reminder"
-        ActionType.ShareText -> "share"
-        // One value for both, because each follows only a few readings and would tell which one it was.
-        ActionType.NavigateToSurah, ActionType.NavigateToAdhkaar -> "read_next"
-        is ActionType.MarkAsComplete -> "mark_as_complete"
+private enum class NextActionKind(val key: String) {
+    SET_REMINDER("set_reminder"),
+    SHARE("share"),
+
+    /** A surah or adhkaar, because each follows only a few readings and would tell which one it was. */
+    READ_NEXT("read_next"),
+    MARK_AS_COMPLETE("mark_as_complete");
+
+    companion object {
+        fun of(action: ActionType): NextActionKind = when (action) {
+            ActionType.NavigateToTodo -> SET_REMINDER
+            ActionType.ShareText -> SHARE
+            ActionType.NavigateToSurah, ActionType.NavigateToAdhkaar -> READ_NEXT
+            is ActionType.MarkAsComplete -> MARK_AS_COMPLETE
+        }
     }
+}

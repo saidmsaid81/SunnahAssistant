@@ -1137,7 +1137,7 @@
     <string name="usage_data_never_reading">ما يُقرأ أو يُستمع إليه</string>
     <string name="usage_data_never_reading_details">أي سورة أو آية أو أذكار أو حديث</string>
     <string name="usage_data_never_prayers">الصلوات التي وُضعت عليها علامة مكتملة</string>
-    <string name="usage_data_never_to_dos">المهام وفئاتها</string>
+    <string name="usage_data_never_to_dos">نص المهام وفئاتها</string>
     <string name="usage_data_never_city">المدينة المحددة لمواقيت الصلاة</string>
     <string name="usage_data_what_we_count">ما نَعُدّه</string>
     <string name="usage_data_example_phones">هذه أعداد هواتف للتوضيح فقط.</string>
@@ -1162,5 +1162,17 @@
     <string name="usage_data_average_time_example">5 دقائق</string>
     <string name="usage_data_feels_invasive">هل ترى أن شيئًا من هذا يمسّ خصوصيتك؟</string>
     <string name="usage_data_feels_invasive_details">قد لا نرى الأمر كما تراه أنت. أخبرنا وسنعيد النظر فيه.</string>
+    <string name="usage_data_also_counted">يُعدّ أيضًا بالطريقة نفسها</string>
+    <string name="usage_data_also_quran">تقليب الصفحات والترجمات والترجمة الصوتية وتنزيل الصوت والتسميع و«اقرأ معي» و«اختبر حفظي» و«ابحث عن آية» والعلامات المرجعية</string>
+    <string name="usage_data_also_adhkaar">العلامات المرجعية</string>
+    <string name="usage_data_to_dos_and_habits">المهام والسنن اليومية</string>
+    <string name="usage_data_also_to_dos">إضافتها أو إكمالها، دون نصها أبدًا</string>
+    <string name="usage_data_reminders">التذكيرات</string>
+    <string name="usage_data_also_reminders">فتحها أو تأجيلها أو إكمالها. وللصلوات: الفتح أو التأجيل فقط</string>
+    <string name="usage_data_also_suggestions">ظهورها أو النقر عليها أو إغلاقها</string>
+    <string name="usage_data_backups">النسخ الاحتياطية</string>
+    <string name="usage_data_also_backups">إنشاؤها أو استعادتها</string>
+    <string name="usage_data_screens">الشاشات</string>
+    <string name="usage_data_also_screens">الشاشات التي تُفتح ومدة بقائها مفتوحة</string>
     <string name="usage_data_random_number">يحصل كل هاتف على رقم عشوائي حتى لا يُعدّ مرتين. وعند إيقاف المشاركة يُستبدل الرقم.</string>
 </resources>

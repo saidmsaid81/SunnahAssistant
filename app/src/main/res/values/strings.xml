@@ -1140,7 +1140,7 @@
     <string name="usage_data_never_reading">What is read or played</string>
     <string name="usage_data_never_reading_details">Which surah, ayah, adhkaar or hadith</string>
     <string name="usage_data_never_prayers">Which prayers are completed</string>
-    <string name="usage_data_never_to_dos">To-dos and categories</string>
+    <string name="usage_data_never_to_dos">What to-dos say, and their categories</string>
     <string name="usage_data_never_city">The city set for prayer times</string>
     <string name="usage_data_what_we_count">What we count</string>
     <string name="usage_data_example_phones">These are example numbers of phones.</string>
@@ -1165,5 +1165,17 @@
     <string name="usage_data_average_time_example">5 min</string>
     <string name="usage_data_feels_invasive">Does any of this feel invasive?</string>
     <string name="usage_data_feels_invasive_details">We may not see it the way you do. Tell us, and we\'ll reconsider it.</string>
+    <string name="usage_data_also_counted">Also counted, the same way</string>
+    <string name="usage_data_also_quran">Turning pages, translations, spoken translations, audio downloads, Recite, Read with me, Test my hifdh, Find an ayah and bookmarks</string>
+    <string name="usage_data_also_adhkaar">Bookmarks</string>
+    <string name="usage_data_to_dos_and_habits">To-dos and Sunnah habits</string>
+    <string name="usage_data_also_to_dos">Adding or completing one, but never what it says</string>
+    <string name="usage_data_reminders">Reminders</string>
+    <string name="usage_data_also_reminders">Opening, snoozing or completing one. For prayers, only opening or snoozing</string>
+    <string name="usage_data_also_suggestions">Seeing, tapping or closing one</string>
+    <string name="usage_data_backups">Backups</string>
+    <string name="usage_data_also_backups">Making or restoring one</string>
+    <string name="usage_data_screens">Screens</string>
+    <string name="usage_data_also_screens">Which screens are opened, and for how long</string>
     <string name="usage_data_random_number">Each phone gets a random number, so that it isn\'t counted twice. Turning sharing off replaces the number.</string>
 </resources>
