@@ -141,6 +141,8 @@ class AppViewModel(
 
     suspend fun getToDo(id: Int): ToDo? = toDoRepository.getToDoById(id)
 
+    suspend fun hasReminders(): Boolean = toDoRepository.hasReminders()
+
     fun refreshReminders() {
         applicationScope.launch { reminderScheduler.refresh() }
     }

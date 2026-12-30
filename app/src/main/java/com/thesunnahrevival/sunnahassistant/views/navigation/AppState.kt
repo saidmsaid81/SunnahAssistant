@@ -20,6 +20,8 @@ import com.thesunnahrevival.sunnahassistant.views.shell.ScreenBars
 /** What the screens need from the activity. */
 interface AppActions {
     fun exit()
+
+    /** Then also asks for alarms, because reminders need both. */
     fun requestNotificationPermission()
     fun showAlarmPermissionDialogIfNeeded()
 

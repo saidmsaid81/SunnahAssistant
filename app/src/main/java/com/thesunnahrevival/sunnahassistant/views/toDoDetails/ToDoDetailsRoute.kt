@@ -310,7 +310,8 @@ private fun onToDoSaved(
         context,
         if (result.isAdded) R.string.successfuly_added_sunnah_to_dos else R.string.successfully_updated
     )
-    if (!result.toDo.isAutomaticPrayerTime() && !areNotificationsAllowed(context)) {
+    val isPermissionNeeded = result.toDo.isReminderEnabled || !areNotificationsAllowed(context)
+    if (!result.toDo.isAutomaticPrayerTime() && isPermissionNeeded) {
         onRequestNotificationPermission()
     }
 }

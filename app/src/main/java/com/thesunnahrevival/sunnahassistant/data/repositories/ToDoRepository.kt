@@ -40,6 +40,8 @@ interface ToDoRepository {
 
     suspend fun getToDoById(id: Int): ToDo?
 
+    suspend fun hasReminders(): Boolean
+
     /** Emits null while there is no such to-do. */
     fun getOneTimeToDoFlow(name: String, date: LocalDate): Flow<ToDo?>
 
@@ -128,6 +130,8 @@ private class DefaultToDoRepository(
     override fun getToDoFlow(id: Int) = mToDoDao.getToDoFlow(id)
 
     override suspend fun getToDoById(id: Int) = mToDoDao.getToDoById(id)
+
+    override suspend fun hasReminders() = mToDoDao.hasReminders()
 
     override fun getOneTimeToDoFlow(name: String, date: LocalDate) =
         mToDoDao.getOneTimeToDoFlow(name, date.day, date.toDoMonth, date.year)

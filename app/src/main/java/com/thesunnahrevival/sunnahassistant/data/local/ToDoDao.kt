@@ -69,6 +69,9 @@ interface ToDoDao {
     @Query("SELECT * FROM reminders_table WHERE day == 1 AND month == 0 AND year == 1 AND (frequency == 3 OR frequency == 0)")
     fun getMalformedToDos(): Flow<List<ToDo>>
 
+    @Query("SELECT EXISTS(SELECT 1 FROM reminders_table WHERE isEnabled = 1)")
+    suspend fun hasReminders(): Boolean
+
     @Query("SELECT id FROM reminders_table WHERE id <= -1000 AND id >= -1999 AND isAutomaticToDo = 0")
     fun getAddedTemplateIds(): Flow<List<Int>>
 

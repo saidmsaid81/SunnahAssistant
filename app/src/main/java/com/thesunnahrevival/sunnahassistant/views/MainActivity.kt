@@ -49,6 +49,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.REQUESTCODEFORUPDATE
 import com.thesunnahrevival.sunnahassistant.utilities.SHARE
 import com.thesunnahrevival.sunnahassistant.utilities.SUPPORTED_LOCALES
 import com.thesunnahrevival.sunnahassistant.utilities.TO_DO_ID
+import com.thesunnahrevival.sunnahassistant.utilities.areNotificationsAllowed
 import com.thesunnahrevival.sunnahassistant.utilities.format
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
 import com.thesunnahrevival.sunnahassistant.utilities.getOpenedReminder
@@ -210,8 +211,11 @@ class MainActivity : AppCompatActivity(), AppActions {
             intent.action == SHARE -> shareToDo(intent.getIntExtra(TO_DO_ID, 0))
             link != null -> launchInAppBrowser(link, predefinedToDoId, navController)
             predefinedToDoId != null -> openTemplateToDo(predefinedToDoId, navController)
-            intent.getBooleanExtra(EXTRA_IS_DATA_RESTORED, false) ->
+            intent.getBooleanExtra(EXTRA_IS_DATA_RESTORED, false) -> {
                 navController.openRestoredBackup()
+                // The backup can come from another phone, where the permissions were given.
+                if (appViewModel.hasReminders()) requestNotificationPermission()
+            }
         }
     }
 
@@ -354,6 +358,10 @@ class MainActivity : AppCompatActivity(), AppActions {
     }
 
     override fun requestNotificationPermission() {
+        if (areNotificationsAllowed(this)) {
+            showAlarmPermissionDialogIfNeeded()
+            return
+        }
         appViewModel.onNotificationPermissionRequested()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
