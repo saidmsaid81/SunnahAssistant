@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
+import com.thesunnahrevival.sunnahassistant.data.model.dto.AppLanguage
+import com.thesunnahrevival.sunnahassistant.data.repositories.AppLanguageRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.FirstRunGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.NewFeatureGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.SettingsRepository
@@ -13,11 +15,14 @@ class WelcomeViewModel(
     private val settingsRepository: SettingsRepository,
     private val firstRunGuide: FirstRunGuide,
     private val newFeatureGuide: NewFeatureGuide,
-    private val usageAnalytics: UsageAnalytics
+    private val usageAnalytics: UsageAnalytics,
+    private val appLanguageRepository: AppLanguageRepository
 ) : ViewModel() {
 
     /** Null until the settings have been read. */
     val settings: StateFlow<AppSettings?> = settingsRepository.settings
+
+    fun chooseLanguage(language: AppLanguage) = appLanguageRepository.choose(language)
 
     fun finishSetup(notificationTone: Uri?, shareUsageData: Boolean) {
         firstRunGuide.start()

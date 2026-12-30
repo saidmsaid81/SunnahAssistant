@@ -80,6 +80,7 @@ class TodaysToDosRemoteViewsFactory(
             remoteViews.setViewVisibility(R.id.to_do_name, View.GONE)
             remoteViews.setViewVisibility(R.id.no_data, View.VISIBLE)
 
+            remoteViews.setTextViewText(R.id.no_data, context.getString(R.string.done_for_the_day))
             remoteViews.setTextColor(
                 R.id.no_data,
                 intent?.getIntExtra(TEXT_COLOR, Color.BLACK) ?: Color.BLACK

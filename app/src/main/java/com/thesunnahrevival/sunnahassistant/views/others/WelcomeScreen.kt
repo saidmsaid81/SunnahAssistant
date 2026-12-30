@@ -16,7 +16,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -37,11 +40,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.data.model.dto.AppLanguage
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
 import com.thesunnahrevival.sunnahassistant.views.customviews.SecondaryButton
@@ -49,12 +54,14 @@ import com.thesunnahrevival.sunnahassistant.views.customviews.SecondaryButton
 data class WelcomeUiState(
     val shareAnonymousUsageData: Boolean = true,
     val isSettingUp: Boolean = false,
-    val isReady: Boolean = false
+    val isReady: Boolean = false,
+    val language: AppLanguage = AppLanguage.ENGLISH
 )
 
 @Composable
 fun WelcomeScreen(
     uiState: WelcomeUiState,
+    onLanguageSelect: (AppLanguage) -> Unit,
     onShareUsageDataChange: (Boolean) -> Unit,
     onGetStartedClick: () -> Unit,
     onRestoreClick: () -> Unit,
@@ -75,8 +82,7 @@ fun WelcomeScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                // Empty, so that the greeting sits between the top and the actions
-                Spacer(modifier = Modifier)
+                LanguageOptions(uiState.language, isEnabled = !uiState.isSettingUp, onLanguageSelect)
                 Greeting(modifier = Modifier.padding(bottom = 24.dp))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (uiState.isSettingUp) {
@@ -90,6 +96,29 @@ fun WelcomeScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/** Here too, because someone who does not read this language would not find the settings. */
+@Composable
+private fun LanguageOptions(selected: AppLanguage, isEnabled: Boolean, onSelect: (AppLanguage) -> Unit) {
+    Row(modifier = Modifier.padding(bottom = 8.dp).selectableGroup()) {
+        AppLanguage.entries.forEach { language ->
+            val isSelected = language == selected
+            Text(
+                text = language.displayName,
+                style = MaterialTheme.typography.body2,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                color = with(MaterialTheme.extendedColors) { if (isSelected) brand else textSecondary },
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .selectable(isSelected, isEnabled, Role.RadioButton) { onSelect(language) }
+                    .background(if (isSelected) MaterialTheme.extendedColors.brandTint else Color.Transparent)
+                    .heightIn(min = 40.dp)
+                    .padding(horizontal = 20.dp)
+                    .wrapContentHeight()
+            )
         }
     }
 }

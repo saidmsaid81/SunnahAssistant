@@ -40,6 +40,8 @@
     <string name="undo_delete">التراجع</string>
     <string name="cannot_delete_prayer_time">يمكن حذف تنبيهات الصلاة التلقائية من الإعدادات فقط</string>
     <string name="time_not_set">لم يتم تعيين الوقت</string>
+    <string name="app_language">اللغة</string>
+    <string name="same_as_phone">نفس لغة الهاتف</string>
     <string name="general_settings">الإعدادات العامة</string>
     <string name="next_to_do_notification">عرض الإشعار المهام التالي</string>
     <string name="next_reminder_disclaimer">تعطيل هذا قد يؤدي إلى عدم تشغيل التذكيرات بنجاح</string>
@@ -444,7 +446,6 @@
         <item>إعدادات الخط</item>
         <item>نسخة احتياطية/استعادة البيانات (تجريبية)</item>
         <item>إعدادات الخصوصية</item>
-        <item>عرض تدريب السحب مرة أخرى</item>
         <item>@string/send_feedback</item>
         <item>@string/about_app</item>
         <item>@string/what_s_new</item>

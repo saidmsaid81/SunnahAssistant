@@ -2,7 +2,6 @@
 
 package com.thesunnahrevival.sunnahassistant.utilities
 
-import android.appwidget.AppWidgetManager
 import android.content.*
 import android.net.Uri
 import android.os.Build
@@ -17,9 +16,6 @@ import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Translation
 import com.thesunnahrevival.sunnahassistant.data.remote.UserAgentInterceptor
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
-import com.thesunnahrevival.sunnahassistant.widgets.HijriDateWidget
-import com.thesunnahrevival.sunnahassistant.widgets.PrayerTimesWidget
-import com.thesunnahrevival.sunnahassistant.widgets.TodayToDosWidget
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.runInterruptible
 import okhttp3.OkHttpClient
@@ -74,50 +70,6 @@ fun initialSettings(categories: TreeSet<String>): AppSettings {
     appSettings.categories = categories
     return appSettings
 }
-
-fun updateWidgets(context: Context) {
-    updateHijriDateWidgets(context)
-    updateTodayRemindersWidgets(context)
-    updatePrayerTimesWidgets(context)
-}
-
-private fun updateHijriDateWidgets(context: Context) {
-    //Update Widgets
-    val widgetIntent = Intent(context, HijriDateWidget::class.java)
-    widgetIntent.action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-
-    // Use an array and EXTRA_APPWIDGET_IDS instead of AppWidgetManager.EXTRA_APPWIDGET_ID,
-    // since it seems the onUpdate() is only fired on that:
-    val ids = AppWidgetManager.getInstance(context)
-        .getAppWidgetIds(ComponentName(context, HijriDateWidget::class.java))
-    widgetIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-    context.sendBroadcast(widgetIntent)
-
-}
-
-private fun updateTodayRemindersWidgets(context: Context) {
-    //Update Widgets
-    val appWidgetManager = AppWidgetManager.getInstance(context)
-
-    // Use an array and EXTRA_APPWIDGET_IDS instead of AppWidgetManager.EXTRA_APPWIDGET_ID,
-    // since it seems the onUpdate() is only fired on that:
-    val ids = AppWidgetManager.getInstance(context)
-        .getAppWidgetIds(ComponentName(context, TodayToDosWidget::class.java))
-    appWidgetManager.notifyAppWidgetViewDataChanged(ids, R.id.widgetListView)
-}
-
-private fun updatePrayerTimesWidgets(context: Context) {
-    //Update Widgets
-    val appWidgetManager = AppWidgetManager.getInstance(context)
-
-    // Use an array and EXTRA_APPWIDGET_IDS instead of AppWidgetManager.EXTRA_APPWIDGET_ID,
-    // since it seems the onUpdate() is only fired on that:
-    val ids = AppWidgetManager.getInstance(context)
-        .getAppWidgetIds(ComponentName(context, PrayerTimesWidget::class.java))
-    appWidgetManager.notifyAppWidgetViewDataChanged(ids, R.id.widgetListView)
-
-}
-
 
 fun getLocale(): Locale {
     return if (SUPPORTED_LOCALES.contains(Locale.getDefault().language))

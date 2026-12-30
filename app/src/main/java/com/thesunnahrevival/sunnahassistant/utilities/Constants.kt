@@ -1,9 +1,11 @@
 package com.thesunnahrevival.sunnahassistant.utilities
 
+import com.thesunnahrevival.sunnahassistant.data.model.dto.AppLanguage
+
 private const val SUNNAH_ASSISTANT_BASE_LINK =
     "https://play.google.com/store/apps/details?id=com.thesunnahrevival.sunnahassistant"
 
-val SUPPORTED_LOCALES = arrayOf("en", "ar")
+val SUPPORTED_LOCALES = AppLanguage.entries.map { it.tag }
 const val RETRY_AFTER_KEY = "Retry-After"
 const val SUPPORT_EMAIL = "apps@thesunnahrevival.com"
 const val EXPECTED_USER_AGENT = "SunnahAssistant-Android-App"

@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.SavedStateHandle
 import com.thesunnahrevival.sunnahassistant.BuildConfig
+import com.thesunnahrevival.sunnahassistant.SunnahAssistantApplication
 import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.audio.ClipPlayer
 import com.thesunnahrevival.sunnahassistant.audio.DefaultQuranAudioRepository
@@ -22,7 +23,9 @@ import com.thesunnahrevival.sunnahassistant.data.remote.GeocodingInterface
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarChapterRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarItemRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.AdhkaarResourcesNextActionRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.AppLanguageRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.BackupRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.DefaultAppLanguageRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.BookmarksRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DailyHadithRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.DefaultFeedbackRepository
@@ -133,11 +136,15 @@ private val Context.feedbackDataStore by preferencesDataStore(name = "feedback")
 /** For work that must be finished when its screen is already closed. */
 private val APPLICATION_SCOPE = named("applicationScope")
 
-fun appModules(applicationContext: Context) =
+fun appModules(application: SunnahAssistantApplication) =
     listOf(
-        dataModule(applicationContext), audioModule(applicationContext), recitationModule(applicationContext),
-        sessionModule, viewModelModule
+        languageModule(application), dataModule(application), audioModule(application),
+        recitationModule(application), sessionModule, viewModelModule
     )
+
+private fun languageModule(application: SunnahAssistantApplication) = module {
+    single<AppLanguageRepository> { DefaultAppLanguageRepository(application) }
+}
 
 /**
  * Receivers, workers and widgets call `getInstance` themselves, so Koin must hand out those same

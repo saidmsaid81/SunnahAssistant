@@ -47,11 +47,6 @@ class FirstRunGuide(
         }
     }
 
-    /** Shows the practice again, even if there are no to-dos. */
-    fun restartPractice() {
-        applicationScope.launch { savePracticeStep(PracticeStep.SWIPE_TO_COMPLETE) }
-    }
-
     fun onPracticeStepDone(step: PracticeStep) {
         applicationScope.launch {
             if (step == PracticeStep.SWIPE_TO_DELETE) {

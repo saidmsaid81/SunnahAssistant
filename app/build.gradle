@@ -67,6 +67,13 @@ android {
         }
 
     }
+    bundle {
+        language {
+            // Google Play would install only the phone's languages, but the app lets the user choose another.
+            enableSplit = false
+        }
+    }
+
     flavorDimensions "build"
     productFlavors {
         dev {

@@ -33,11 +33,11 @@ class InAppBrowserBroadcastReceiver : BroadcastReceiver() {
             shareIntent.putExtra(
                 Intent.EXTRA_TEXT,
                 "$link\n\n" +
-                        context.getString(R.string.app_promotional_message, getSunnahAssistantAppLink(utmCampaign = "In-App-Browser"))
+                        context.applicationContext.getString(R.string.app_promotional_message, getSunnahAssistantAppLink(utmCampaign = "In-App-Browser"))
             )
             val chooserIntent = Intent.createChooser(
                 shareIntent,
-                context.getString(R.string.share_message)
+                context.applicationContext.getString(R.string.share_message)
             )
             chooserIntent.flags = FLAG_ACTIVITY_NEW_TASK
             context.startActivity(chooserIntent)
