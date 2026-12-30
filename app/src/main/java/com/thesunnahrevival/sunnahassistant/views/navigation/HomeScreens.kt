@@ -82,7 +82,9 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
                 viewModel = injectedViewModel(),
                 downloadFileViewModel = injectedViewModel(),
                 feedbackCardViewModel = injectedViewModel(),
+                findAyahViewModel = injectedViewModel(),
                 onNavigate = navigator::open,
+                onOpenWebView = { link -> navigator.openWebView(link) },
                 onOpenAdhkaarChapter = { chapterId -> navigator.openAdhkaarReader(chapterId) },
                 onOpenFeedback = navigator::openFeedback,
                 onOpenFeedbackIdeas = { navigator.open(Screen.FEEDBACK_IDEAS) }

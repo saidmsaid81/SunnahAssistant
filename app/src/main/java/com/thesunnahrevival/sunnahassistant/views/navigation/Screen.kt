@@ -12,6 +12,7 @@ import com.thesunnahrevival.sunnahassistant.utilities.NOTIFICATION_ID
 import com.thesunnahrevival.sunnahassistant.utilities.QURAN_PAGE_FROM_NOTIFICATION
 import com.thesunnahrevival.sunnahassistant.viewmodels.BackupRestoreViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.FeedbackFormViewModel
+import com.thesunnahrevival.sunnahassistant.viewmodels.QuranReaderViewModel
 import com.thesunnahrevival.sunnahassistant.views.settings.SettingsDestination
 import com.thesunnahrevival.sunnahassistant.views.shell.AppTab
 
@@ -47,6 +48,7 @@ internal enum class Screen(
 
     WELCOME("welcome", "WelcomeFragment", R.string.app_name),
     CHANGELOG("changelog", "ChangelogFragment", R.string.what_s_new),
+    NEW_FEATURES("new_features", "NewFeaturesScreen", R.string.what_s_new),
     ABOUT("about", "AboutAppFragment", R.string.about_app),
     PRIVACY_POLICY("privacy_policy", "PrivacyPolicyFragment", R.string.read_privacy_policy),
     WEB_VIEW(
@@ -91,8 +93,15 @@ internal enum class Screen(
 
     QURAN_READER(
         "quran_reader", "QuranReaderFragment", R.string.quran,
-        // QuranReaderViewModel reads the page by this name.
-        listOf(optionalNumber(QURAN_PAGE_FROM_NOTIFICATION), optionalNumber(NOTIFICATION_ID))
+        // QuranReaderViewModel reads the page and the feature by these names.
+        listOf(
+            optionalNumber(QURAN_PAGE_FROM_NOTIFICATION),
+            optionalNumber(NOTIFICATION_ID),
+            navArgument(QuranReaderViewModel.ARG_FEATURE) {
+                type = NavType.StringType
+                nullable = true
+            }
+        )
     ),
     SURAH_LIST("surah_list", "SurahListFragment", R.string.quran),
     QURAN_BOOKMARKS("quran_bookmarks", "QuranBookmarksFragment", R.string.bookmarks),
@@ -154,6 +163,7 @@ internal val AppDestination.screen: Screen
         AppDestination.MALFORMED_TO_DOS -> Screen.MALFORMED_TO_DOS
         AppDestination.WELCOME -> Screen.WELCOME
         AppDestination.CHANGELOG -> Screen.CHANGELOG
+        AppDestination.NEW_FEATURES -> Screen.NEW_FEATURES
         AppDestination.PRAYER_SETUP -> Screen.PRAYER_SETUP
         AppDestination.HABITS -> Screen.HABITS
         AppDestination.RESOURCES -> Screen.RESOURCES

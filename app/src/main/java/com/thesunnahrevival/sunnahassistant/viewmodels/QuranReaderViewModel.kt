@@ -3,10 +3,14 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thesunnahrevival.sunnahassistant.audio.QuranAudioRepository
+import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranFeature
+import com.thesunnahrevival.sunnahassistant.data.model.dto.QuranReaderTip
 import com.thesunnahrevival.sunnahassistant.data.model.entity.Line
 import com.thesunnahrevival.sunnahassistant.data.repositories.BookmarksRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.FeedbackPrompter
 import com.thesunnahrevival.sunnahassistant.data.repositories.FlagRepository
+import com.thesunnahrevival.sunnahassistant.data.repositories.NewFeatureGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.QuranPageRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
@@ -14,6 +18,8 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesRepositor
 import com.thesunnahrevival.sunnahassistant.data.repositories.SurahRepository
 import com.thesunnahrevival.sunnahassistant.utilities.NetworkManager
 import com.thesunnahrevival.sunnahassistant.utilities.QURAN_PAGE_FROM_NOTIFICATION
+import com.thesunnahrevival.sunnahassistant.recitation.PageWord
+import com.thesunnahrevival.sunnahassistant.recitation.QuranWordRepository
 import com.thesunnahrevival.sunnahassistant.utilities.QuranPageProfile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -33,8 +39,11 @@ class QuranReaderViewModel(
     private val resourcesRepository: ResourcesRepository,
     private val resourcesNextActionRepository: ResourcesNextActionRepository,
     private val surahRepository: SurahRepository,
+    private val audioRepository: QuranAudioRepository,
+    private val wordRepository: QuranWordRepository,
     private val networkManager: NetworkManager,
     private val feedbackPrompter: FeedbackPrompter,
+    private val newFeatureGuide: NewFeatureGuide,
     private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
@@ -47,6 +56,49 @@ class QuranReaderViewModel(
     private var currentJob: Job? = null
     private var cachedHasSeenTapTutorial: Boolean? = null
     private var cachedHasSeenLongPressTutorial: Boolean? = null
+
+    private var requestedFeature: QuranFeature? =
+        savedStateHandle.remove<String>(ARG_FEATURE)?.let(QuranFeature::valueOf)
+
+    /** The user came here to try a feature, so nothing else is offered during this visit. */
+    val isOpenedForFeature = requestedFeature != null
+
+    /** The button that the tour points at. Null when there is no tour. */
+    private val _tip = MutableStateFlow<QuranReaderTip?>(null)
+    val tip: StateFlow<QuranReaderTip?> = _tip.asStateFlow()
+
+    private var isTourChosen = isOpenedForFeature
+    private var isTourCounted = false
+
+    /** The feature that the reader was asked to open, only the first time it is called. */
+    fun takeRequestedFeature(): QuranFeature? = requestedFeature.also { requestedFeature = null }
+
+    /** Starts at most once in each visit, and not while the user still learns the gestures. */
+    suspend fun startTourIfDue() {
+        if (isTourChosen) return
+        isTourChosen = true
+        if (!hasSeenTapTutorial() || !hasSeenLongPressTutorial()) return
+        if (newFeatureGuide.isReaderTourDue()) _tip.value = QuranReaderTip.entries.first()
+    }
+
+    /** Counts once in each visit, and not while another dock hides the tour. */
+    fun onTourVisible() {
+        if (_tip.value == null || isTourCounted) return
+        isTourCounted = true
+        newFeatureGuide.onReaderTourShown()
+    }
+
+    /** The user has read [tip], or has used its button. Does nothing when the tour is not at it. */
+    fun finishTip(tip: QuranReaderTip) {
+        if (_tip.value != tip) return
+        val next = QuranReaderTip.entries.getOrNull(tip.ordinal + 1)
+        if (next == null) closeTour() else _tip.value = next
+    }
+
+    fun closeTour() {
+        _tip.value = null
+        newFeatureGuide.finishReaderTour()
+    }
 
     /** The page that the reader was asked to open, only the first time it is called. */
     fun takeRequestedPage(): Int? =
@@ -76,6 +128,13 @@ class QuranReaderViewModel(
     }
 
     suspend fun getLinesByAyahId(ayahId: Int) = quranPageRepository.getLinesByAyahId(ayahId)
+
+    /** Where the words of the ayah are on [page], for the images of [profile]. */
+    suspend fun getAyahWords(ayahId: Int, page: Int, profile: QuranPageProfile): List<PageWord> {
+        val (surah, ayahNumber) = audioRepository.getIndex().getPosition(ayahId)
+        return wordRepository.getPageWords(profile).getWords(page)
+            .filter { it.word.surahId == surah.id && it.word.ayahNumber == ayahNumber }
+    }
 
     /** Returns the profile that the page was saved for, or null if it could not be downloaded. */
     suspend fun downloadQuranPage(pageNumber: Int): QuranPageProfile? =
@@ -162,6 +221,9 @@ class QuranReaderViewModel(
     suspend fun getSurahByPage(pageNumber: Int) = surahRepository.getSurahByPage(pageNumber)
 
     companion object {
+        /** The name of a [QuranFeature] to open the reader with. */
+        const val ARG_FEATURE = "quranFeature"
+
         private const val HAS_SEEN_TAP_TUTORIAL = "has_seen_tap_tutorial"
         private const val HAS_SEEN_LONG_PRESS_TUTORIAL = "has_seen_long_press_tutorial"
         private const val TAP_TUTORIAL_GOT_IT_COUNT = "tap_tutorial_got_it_count"

@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -72,6 +73,7 @@ fun ResourcesScreen(
     onSurahPin: ((Int) -> Unit)? = null,
     onAllSurahsClick: () -> Unit = {},
     onQuranBookmarksClick: () -> Unit = {},
+    onFindAyahClick: () -> Unit = {},
     onResourceClick: (ResourceItem) -> Unit = {},
     onAdhkaarBookmarksClick: () -> Unit = {},
     onAllAdhkaarChaptersClick: () -> Unit = {},
@@ -114,11 +116,19 @@ fun ResourcesScreen(
                 ResourceTitle(
                     title = stringResource(R.string.quran),
                     trailingIcon = {
-                        IconButton(onClick = onQuranBookmarksClick) {
-                            Icon(
-                                imageVector = Icons.Outlined.Bookmarks,
-                                contentDescription = stringResource(R.string.bookmarks)
-                            )
+                        Row {
+                            IconButton(onClick = onFindAyahClick) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Mic,
+                                    contentDescription = stringResource(R.string.find_ayah)
+                                )
+                            }
+                            IconButton(onClick = onQuranBookmarksClick) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Bookmarks,
+                                    contentDescription = stringResource(R.string.bookmarks)
+                                )
+                            }
                         }
                     }
                 )

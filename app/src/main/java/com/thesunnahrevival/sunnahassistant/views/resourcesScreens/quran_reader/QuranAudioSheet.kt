@@ -189,7 +189,7 @@ private fun WhatToPlaySection(selection: ListeningSelection, onSheetChange: (Aud
 
 /** Opens its own sheet. The selected one is what is played now. */
 @Composable
-private fun RowScope.SelectionButton(@StringRes label: Int, isSelected: Boolean, onClick: () -> Unit) {
+internal fun RowScope.SelectionButton(@StringRes label: Int, isSelected: Boolean, onClick: () -> Unit) {
     val extendedColors = MaterialTheme.extendedColors
     val primary = MaterialTheme.colors.primary
     val shape = RoundedCornerShape(12.dp)
@@ -440,7 +440,7 @@ private fun SourceCredits(setup: ListeningSetup, onLinkClick: (String) -> Unit) 
 }
 
 @Composable
-private fun Credit(text: String, source: String, onClick: () -> Unit) = Column(
+internal fun Credit(text: String, source: String, onClick: () -> Unit) = Column(
     modifier = Modifier
         .fillMaxWidth()
         .clickable(role = Role.Button, onClick = onClick)

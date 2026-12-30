@@ -98,7 +98,7 @@ fun DownloadFileSheetHost(viewModel: DownloadFileViewModel, onDismissOffline: ()
 
 /** Whether notifications are allowed, and a function that asks for them if they are not. */
 @Composable
-private fun rememberNotificationPermission(onRequest: () -> Unit): Pair<Boolean, () -> Unit> {
+internal fun rememberNotificationPermission(onRequest: () -> Unit): Pair<Boolean, () -> Unit> {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true to {}
 
     val context = LocalContext.current

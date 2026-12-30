@@ -58,7 +58,7 @@ import com.thesunnahrevival.sunnahassistant.audio.RepeatOptions
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
 
-private val MiniPillHeight = 40.dp
+internal val MiniPillHeight = 40.dp
 
 /** Takes the place of the dock while the user listens. When [isMini], only what is needed to pause. */
 @Composable
@@ -85,7 +85,7 @@ internal fun QuranAudioDock(
         MiniPill(playback, isAwayFromAyah, onPlayOrPauseClick, onBackToAyahClick, modifier)
         return
     }
-    AudioDockSurface(modifier) {
+    VoiceDockSurface(modifier) {
         when {
             playback.status.isProblem -> ProblemContent(playback.status, onPlayOrPauseClick)
             playback.status == PlaybackStatus.FINISHED -> FinishedContent(
@@ -115,7 +115,7 @@ private val PlaybackStatus.isProblem
     get() = this == PlaybackStatus.OFFLINE || this == PlaybackStatus.FAILED
 
 @Composable
-private fun AudioDockSurface(modifier: Modifier, content: @Composable RowScope.() -> Unit) = Surface(
+internal fun VoiceDockSurface(modifier: Modifier, content: @Composable RowScope.() -> Unit) = Surface(
     shape = RoundedCornerShape(22.dp),
     color = MaterialTheme.extendedColors.quranDockBackground,
     elevation = 3.dp,
@@ -158,7 +158,7 @@ private fun PlayingAyah(playback: QuranPlayback, onClick: () -> Unit, modifier: 
 }
 
 @Composable
-private fun DockDetails(text: String) = Text(
+internal fun DockDetails(text: String) = Text(
     text = text,
     color = MaterialTheme.extendedColors.textSecondary,
     fontSize = 10.sp,
@@ -400,7 +400,7 @@ internal fun SkipButtons(
 }
 
 @Composable
-private fun DockButton(
+internal fun DockButton(
     icon: ImageVector,
     @StringRes label: Int,
     onClick: () -> Unit,

@@ -30,7 +30,7 @@ import java.io.File
 import java.io.IOException
 import kotlin.time.Duration.Companion.days
 
-/** The only place, with [QuranAudioService], that uses Media3. */
+/** The only place, with [QuranAudioService] and [Media3ClipPlayer], that uses Media3. */
 @OptIn(UnstableApi::class)
 class Media3TrackPlayer(private val applicationContext: Context) : TrackPlayer {
 

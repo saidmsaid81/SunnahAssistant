@@ -1,0 +1,319 @@
+package com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader
+
+import androidx.annotation.StringRes
+import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.Divider
+import androidx.compose.material.Icon
+import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.audio.ListeningSelection
+import com.thesunnahrevival.sunnahassistant.recitation.Departure
+import com.thesunnahrevival.sunnahassistant.recitation.QuranWord
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationAlert
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationChecks
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationOptions
+import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationDebugState
+import com.thesunnahrevival.sunnahassistant.theme.extendedColors
+import com.thesunnahrevival.sunnahassistant.viewmodels.AudioSheet
+import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationSheet
+import com.thesunnahrevival.sunnahassistant.viewmodels.RecitationUiState
+import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
+import com.thesunnahrevival.sunnahassistant.views.customviews.PrimaryButton
+import com.thesunnahrevival.sunnahassistant.views.dialogs.SunnahAssistantBottomSheet
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.debug.RecitationDebugActions
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.debug.RecitationDebugOptions
+import com.thesunnahrevival.sunnahassistant.views.resourcesScreens.quran_reader.debug.RecordingsSheet
+import com.thesunnahrevival.sunnahassistant.views.settings.SettingsSwitchRow
+import com.thesunnahrevival.sunnahassistant.views.utilities.GrayLine
+
+private const val LIST_HEIGHT_FRACTION = 0.8f
+
+/** What the user can do in the sheets. */
+internal class RecitationSheetActions(
+    val onSheetChange: (RecitationSheet) -> Unit,
+    val onBack: () -> Unit,
+    val onClose: () -> Unit,
+    val setup: RecitationSetupActions,
+    val onFindAyah: () -> Unit,
+    val onRead: () -> Unit,
+    val onSelectionChange: (ListeningSelection) -> Unit,
+    val onRepeatingChange: (Boolean) -> Unit,
+    val onStartHifdh: () -> Unit,
+    val onOptionsChange: (RecitationOptions) -> Unit,
+    /** To checks that can be wrong. */
+    val onAgree: () -> Unit,
+    val onHear: (word: QuranWord, isWholeAyah: Boolean) -> Unit,
+    val onStopAudio: () -> Unit,
+    val onAcceptWord: () -> Unit,
+    /** The user went back on purpose. */
+    val onAcceptDeparture: (Departure) -> Unit,
+    val onWordClick: (QuranWord) -> Unit,
+    /** The ayah of one word to check, or all when it is null. */
+    val onRepeatAyahs: (word: QuranWord?) -> Unit,
+    val debug: RecitationDebugActions
+)
+
+@Composable
+internal fun RecitationSheet(uiState: RecitationUiState, currentPage: Int, actions: RecitationSheetActions) {
+    val sheet = uiState.sheet ?: return
+    if (uiState.surahs.isEmpty()) return
+
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    SunnahAssistantBottomSheet(onDismissRequest = actions.onClose) {
+        BackHandler(enabled = uiState.hasPreviousSheet, onBack = actions.onBack)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp)
+        ) {
+            GrayLine(Modifier)
+            Spacer(Modifier.height(8.dp))
+            when (sheet) {
+                RecitationSheet.INTRO -> IntroSheet(R.string.recite, R.string.recite_summary, actions.setup)
+                RecitationSheet.PREPARING -> PreparingSheet(uiState.downloadState, uiState.engineState, actions.setup)
+                RecitationSheet.MICROPHONE -> MicrophoneSheet(uiState.isMicrophoneBlocked, actions.setup)
+                RecitationSheet.MODES -> ModesSheet(uiState, actions)
+                RecitationSheet.HIFDH_SETUP -> HifdhSetupSheet(uiState, actions)
+                RecitationSheet.SURAHS, RecitationSheet.PAGES, RecitationSheet.AYAHS -> SelectionSheet(
+                    sheet, uiState, currentPage, actions,
+                    Modifier.fillMaxHeight(if (isLandscape) 1f else LIST_HEIGHT_FRACTION)
+                )
+                RecitationSheet.PRIVACY -> PrivacySheet(uiState.debug, actions)
+                RecitationSheet.DEBUG_RECORDINGS ->
+                    uiState.debug?.let { RecordingsSheet(it, uiState.surahs, actions.debug, actions.onBack) }
+                RecitationSheet.OPTIONS -> OptionsSheet(uiState, actions)
+                RecitationSheet.AGREEMENT -> AgreementSheet(actions)
+                RecitationSheet.WORD -> WordToCheckSheet(uiState, actions)
+                RecitationSheet.RESULT -> RecitationResultSheet(uiState, actions)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrivacySheet(debugState: RecitationDebugState?, actions: RecitationSheetActions) = ScrollingColumn {
+    AudioSheetHeader(stringResource(R.string.recite_privacy), onBackClick = actions.onBack)
+    PrivacyAndLimits()
+    if (debugState != null) {
+        RecitationDebugOptions(debugState, actions.debug) { actions.onSheetChange(RecitationSheet.DEBUG_RECORDINGS) }
+    }
+    EngineCredit(actions.setup.onLinkClick)
+}
+
+@Composable
+private fun HifdhSetupSheet(uiState: RecitationUiState, actions: RecitationSheetActions) = ScrollingColumn {
+    val selection = uiState.selection ?: return@ScrollingColumn
+    AudioSheetHeader(
+        title = stringResource(R.string.recite_mode_hifdh),
+        subtitle = stringResource(R.string.recite_what),
+        onBackClick = actions.onBack
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 12.dp)) {
+        SelectionButton(R.string.audio_mode_surahs, selection is ListeningSelection.Surahs) {
+            actions.onSheetChange(RecitationSheet.SURAHS)
+        }
+        SelectionButton(R.string.audio_mode_pages, selection is ListeningSelection.Pages) {
+            actions.onSheetChange(RecitationSheet.PAGES)
+        }
+        SelectionButton(R.string.audio_mode_ayahs, selection is ListeningSelection.Ayahs) {
+            actions.onSheetChange(RecitationSheet.AYAHS)
+        }
+    }
+    Text(
+        text = getSelectionName(selection, uiState.surahs),
+        color = MaterialTheme.extendedColors.textPrimary,
+        fontSize = 18.sp,
+        fontWeight = FontWeight.Medium
+    )
+    BodyText(getAyahCount(uiState.selectedAyahCount), Modifier.padding(bottom = 8.dp))
+    SettingsSwitchRow(
+        title = stringResource(R.string.recite_repeat_until_stopped),
+        subtitle = stringResource(R.string.recite_repeat_until_stopped_details),
+        checked = uiState.isRepeating,
+        onCheckedChange = actions.onRepeatingChange
+    )
+    PrimaryButton(stringResource(R.string.recite_hide_and_start), actions.onStartHifdh, Modifier.padding(top = 8.dp))
+}
+
+@Composable
+private fun SelectionSheet(
+    sheet: RecitationSheet,
+    uiState: RecitationUiState,
+    currentPage: Int,
+    actions: RecitationSheetActions,
+    modifier: Modifier
+) = QuranAudioSelectionSheet(
+    sheet = when (sheet) {
+        RecitationSheet.PAGES -> AudioSheet.PAGES
+        RecitationSheet.AYAHS -> AudioSheet.AYAHS
+        else -> AudioSheet.SURAHS
+    },
+    selection = uiState.selection ?: ListeningSelection.Pages(currentPage, currentPage),
+    surahs = uiState.surahs,
+    currentPage = currentPage,
+    onBackClick = actions.onBack,
+    onDone = actions.onSelectionChange,
+    modifier = modifier
+)
+
+/** All options in one place, while the user recites. */
+@Composable
+private fun OptionsSheet(uiState: RecitationUiState, actions: RecitationSheetActions) = ScrollingColumn {
+    AudioSheetHeader(stringResource(R.string.recite_options))
+    ExtraChecks(uiState, actions.onOptionsChange)
+    AlertOptions(uiState.options, actions.onOptionsChange)
+    SettingsSwitchRow(
+        title = stringResource(R.string.recite_point_out),
+        subtitle = stringResource(R.string.recite_point_out_details),
+        checked = uiState.options.pointsOutWords,
+        onCheckedChange = { actions.onOptionsChange(uiState.options.copy(pointsOutWords = it)) }
+    )
+    Divider(color = MaterialTheme.extendedColors.divider)
+    NavigationRow(stringResource(R.string.recite_privacy), "", { actions.onSheetChange(RecitationSheet.PRIVACY) })
+    PrimaryButton(stringResource(R.string.audio_done), actions.onClose, Modifier.padding(top = 12.dp))
+}
+
+@Composable
+private fun AgreementSheet(actions: RecitationSheetActions) = ScrollingColumn {
+    AudioSheetHeader(stringResource(R.string.recite_agreement))
+    BodyText(stringResource(R.string.recite_agreement_details), Modifier.padding(bottom = 16.dp))
+    PrimaryButton(stringResource(R.string.recite_agree), actions.onAgree)
+    LinkButton(stringResource(R.string.recite_not_now), actions.onBack, Modifier.fillMaxWidth())
+}
+
+/** What is checked besides the words themselves. */
+@Composable
+internal fun ExtraChecks(uiState: RecitationUiState, onOptionsChange: (RecitationOptions) -> Unit) {
+    val options = uiState.options
+    val available = uiState.availableChecks
+    if (available == RecitationChecks()) return
+    PillRow(stringResource(R.string.recite_also_check)) {
+        if (available.hasSimilarLetters) {
+            CheckPill(R.string.recite_similar_letters, options.hasSimilarLetters) {
+                onOptionsChange(options.copy(hasSimilarLetters = it))
+            }
+        }
+        if (available.hasHarakat) {
+            CheckPill(R.string.recite_harakat, options.hasHarakat) { onOptionsChange(options.copy(hasHarakat = it)) }
+        }
+    }
+    BodyText(stringResource(R.string.recite_also_check_details), Modifier.padding(bottom = 8.dp))
+}
+
+@Composable
+internal fun AlertOptions(options: RecitationOptions, onOptionsChange: (RecitationOptions) -> Unit) {
+    PillRow(stringResource(R.string.recite_alert), Modifier.selectableGroup()) {
+        RecitationAlert.entries.forEach { alert ->
+            val isSelected = alert == options.alert
+            Pill(
+                stringResource(alert.title), isSelected,
+                Modifier.selectable(isSelected, role = Role.RadioButton) { onOptionsChange(options.copy(alert = alert)) }
+            )
+        }
+    }
+    if (!options.pointsOutWords) BodyText(stringResource(R.string.recite_marking_is_off), Modifier.padding(bottom = 8.dp))
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PillRow(title: String, modifier: Modifier = Modifier, pills: @Composable () -> Unit) {
+    Text(
+        text = title,
+        color = MaterialTheme.extendedColors.textPrimary,
+        fontSize = 16.sp,
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier.padding(top = 4.dp)
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) { pills() }
+}
+
+/** With a tick, because more than one can be on. */
+@Composable
+private fun CheckPill(@StringRes label: Int, isChecked: Boolean, onCheckedChange: (Boolean) -> Unit) = Pill(
+    stringResource(label), isChecked,
+    Modifier.toggleable(value = isChecked, role = Role.Checkbox, onValueChange = onCheckedChange),
+    hasTick = isChecked
+)
+
+@Composable
+private fun Pill(label: String, isOn: Boolean, modifier: Modifier, hasTick: Boolean = false) = Box(
+    contentAlignment = Alignment.Center,
+    modifier = Modifier
+        .heightIn(min = 48.dp)
+        .clip(CircleShape)
+        .then(modifier)
+) {
+    val extendedColors = MaterialTheme.extendedColors
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier
+            .background(if (isOn) extendedColors.brand else extendedColors.divider, CircleShape)
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+    ) {
+        if (hasTick) {
+            Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+        }
+        Text(text = label, color = if (isOn) Color.White else extendedColors.textPrimary, fontSize = 14.sp)
+    }
+}
+
+private val RecitationAlert.title: Int
+    get() = when (this) {
+        RecitationAlert.VIBRATION -> R.string.recite_alert_vibration
+        RecitationAlert.KNOCK -> R.string.recite_alert_knock
+        RecitationAlert.NONE -> R.string.recite_alert_none
+    }
+
+@Composable
+internal fun BodyText(text: String, modifier: Modifier = Modifier) = BodyText(AnnotatedString(text), modifier)
+
+@Composable
+internal fun BodyText(text: AnnotatedString, modifier: Modifier = Modifier) = Text(
+    text = text,
+    color = MaterialTheme.extendedColors.textSecondary,
+    fontSize = 14.sp,
+    lineHeight = 20.sp,
+    modifier = modifier
+)
+
+@Composable
+internal fun ScrollingColumn(content: @Composable () -> Unit) =
+    Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) { content() }

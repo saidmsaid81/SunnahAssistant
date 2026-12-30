@@ -91,6 +91,9 @@ interface AyahDao {
             "ORDER BY surah_id, number")
     fun getBookmarkedAyahs(): PagingSource<Int, AyahWithSurahEmbedded>
 
+    @Query("SELECT arabic_text FROM ayahs WHERE id = :ayahId")
+    suspend fun getArabicText(ayahId: Int): String?
+
     @Query("SELECT page_number FROM lines WHERE ayah_id = :ayahId LIMIT 1")
     suspend fun getPageNumberByAyahId(ayahId: Int): Int?
 

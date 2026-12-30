@@ -6,6 +6,7 @@ enum class AppDestination {
     MALFORMED_TO_DOS,
     WELCOME,
     CHANGELOG,
+    NEW_FEATURES,
     PRAYER_SETUP,
     HABITS,
     RESOURCES,

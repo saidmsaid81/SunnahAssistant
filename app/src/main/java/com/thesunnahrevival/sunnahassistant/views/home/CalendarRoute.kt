@@ -11,7 +11,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.data.model.dto.AppDestination
 import com.thesunnahrevival.sunnahassistant.data.model.dto.HabitReading
 import com.thesunnahrevival.sunnahassistant.utilities.generateDateText
-import com.thesunnahrevival.sunnahassistant.utilities.today
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppBannerType
 import com.thesunnahrevival.sunnahassistant.viewmodels.AppViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
@@ -38,8 +37,7 @@ fun CalendarRoute(
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val filter by toDoListViewModel.filter.collectAsState()
     val selectedDate = filter.date
-    val currentTimeMillis = rememberCurrentTimeMillis()
-    val today = remember(currentTimeMillis) { today() }
+    val today = rememberToday()
     var visibleMonth by remember { mutableStateOf(clampCalendarDate(selectedDate).yearMonth) }
     val toDosVersion by toDoListViewModel.toDosVersion.collectAsState()
     val eventDates by produceState(emptySet<LocalDate>(), toDoListViewModel, visibleMonth, toDosVersion) {

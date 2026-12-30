@@ -20,9 +20,13 @@ import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoRepository
 import com.thesunnahrevival.sunnahassistant.widgets.HijriDateWidget
 import com.thesunnahrevival.sunnahassistant.widgets.PrayerTimesWidget
 import com.thesunnahrevival.sunnahassistant.widgets.TodayToDosWidget
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.runInterruptible
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.io.IOException
 import java.net.URL
 import java.util.*
 import kotlin.math.pow
@@ -138,6 +142,9 @@ fun Int.toArabicNumbers(): String {
     }.joinToString("")
 }
 
+/** The Quran font draws a number as the marker at the end of an ayah. It stays on the same line as the last word. */
+fun String.withAyahMarker(ayahNumber: Int): String = "$this\u00A0${ayahNumber.toArabicNumbers()}"
+
 fun Float.roundTo(decimals: Int): Float {
     val multiplier = 10.0.pow(decimals).toFloat()
     return round(this * multiplier) / multiplier
@@ -216,6 +223,18 @@ fun shareText(
 val okHttpClient: OkHttpClient = OkHttpClient.Builder()
     .addInterceptor(UserAgentInterceptor(BuildConfig.VERSION_CODE.toString()))
     .build()
+
+/** Null when it cannot be reached. */
+suspend fun OkHttpClient.loadText(url: String, ioDispatcher: CoroutineDispatcher): String? =
+    runInterruptible(ioDispatcher) {
+        try {
+            newCall(Request.Builder().url(url).build()).execute().use { response ->
+                if (response.isSuccessful) response.body?.string() else null
+            }
+        } catch (_: IOException) {
+            null
+        }
+    }
 
 val retrofit: Retrofit = Retrofit.Builder()
     .baseUrl("https://api.thesunnahrevival.com/")

@@ -30,6 +30,8 @@ internal fun NavGraphBuilder.quranScreens(app: AppState) {
                 viewModel = injectedViewModel(),
                 ayahTranslationViewModel = injectedViewModel(),
                 audioViewModel = injectedViewModel(),
+                recitationViewModel = injectedViewModel(),
+                findAyahViewModel = injectedViewModel(),
                 downloadFileViewModel = injectedViewModel(),
                 nextActionViewModel = injectedViewModel(),
                 reportMistakeViewModel = injectedViewModel(),

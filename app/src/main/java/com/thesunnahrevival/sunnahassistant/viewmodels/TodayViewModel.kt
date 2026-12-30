@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FirstRunGuideState
 import com.thesunnahrevival.sunnahassistant.data.model.dto.PracticeStep
 import com.thesunnahrevival.sunnahassistant.data.repositories.FirstRunGuide
+import com.thesunnahrevival.sunnahassistant.data.repositories.NewFeatureGuide
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoNudgeRepository.Nudge
 import kotlinx.coroutines.CoroutineDispatcher
@@ -20,11 +21,19 @@ import kotlinx.coroutines.launch
 class TodayViewModel(
     private val toDoNudgeRepository: ToDoNudgeRepository,
     private val firstRunGuide: FirstRunGuide,
+    newFeatureGuide: NewFeatureGuide,
     private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
     /** Null until it has been read. */
     val firstRunGuideState: StateFlow<FirstRunGuideState?> = firstRunGuide.state.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = null
+    )
+
+    /** Null until it has been read. */
+    val isNewFeaturesIntroDue: StateFlow<Boolean?> = newFeatureGuide.isIntroDue.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = null

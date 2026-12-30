@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
+import com.thesunnahrevival.sunnahassistant.recitation.PageWord
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 
 internal const val TOTAL_QURAN_PAGES = 604
@@ -125,10 +126,10 @@ data class QuranReaderUiState(
     val currentPageNextAction: QuranNextAction? = null,
     val activeTutorialStep: QuranTutorialStep = QuranTutorialStep.NONE,
     val selectedAyahPage: Int? = null,
-    val selectedAyahHighlights: List<HighlightBox> = emptyList(),
+    val selectedAyahWords: List<PageWord> = emptyList(),
     /** Null when the user is not listening. */
     val playingAyahPage: Int? = null,
-    val playingAyahHighlights: List<HighlightBox> = emptyList(),
+    val playingAyahWords: List<PageWord> = emptyList(),
     /** False after the user has turned to another page. The audio then carries on without the pages. */
     val isFollowingAudio: Boolean = false,
     val coachHighlightPage: Int? = null,

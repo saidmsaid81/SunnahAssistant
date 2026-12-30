@@ -66,6 +66,9 @@ enum class Reciter(
         "$baseUrl/${getAyahFileName(surahId, ayahNumber)}"
 
     companion object {
+        /** Where the choice of the user is saved. */
+        const val FLAG = "quran_audio_reciter"
+
         val DEFAULT = AYYOUB
 
         fun ofCode(code: Int?): Reciter = entries.find { it.code == code } ?: DEFAULT

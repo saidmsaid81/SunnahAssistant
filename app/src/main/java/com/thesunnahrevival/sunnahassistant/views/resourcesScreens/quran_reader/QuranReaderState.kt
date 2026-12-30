@@ -68,6 +68,8 @@ class QuranReaderState(
         )
     }
 
+    val pageProfile: QuranPageProfile get() = pageImages.profile
+
     /** While true, a tap selects an ayah and Back leaves immersive mode. */
     var isSelectingAyahs by mutableStateOf(false)
         private set
@@ -95,6 +97,12 @@ class QuranReaderState(
     suspend fun observeSelectedAyah() {
         session.selectedAyahId.collectLatest { ayahId ->
             if (ayahId != null && readerState.isQuranDataReady) showAyah(ayahId)
+        }
+    }
+
+    suspend fun observeFoundAyah() {
+        session.foundAyahId.collectLatest { ayahId ->
+            if (ayahId != null && readerState.isQuranDataReady) highlightAyah(ayahId) { session.foundAyahId.value }
         }
     }
 
@@ -147,11 +155,15 @@ class QuranReaderState(
 
     fun onPageLoaded(pageNumber: Int) {
         loadedPages.add(pageNumber)
-        if (pageNumber == readerState.currentPage) tutorial.showIfNeeded()
+        if (pageNumber != readerState.currentPage) return
+        tutorial.showIfNeeded()
+        scope.launch { viewModel.startTourIfDue() }
     }
 
     fun onPageTap(imageX: Float, imageY: Float) {
-        if (isSelectingAyahs && imageX >= 0f && imageY >= 0f) {
+        val foundAyahId = session.foundAyahId.value
+        val isOnFoundAyah = foundAyahId != null && foundAyahId == findAyahAt(imageX, imageY)
+        if ((isSelectingAyahs || isOnFoundAyah) && imageX >= 0f && imageY >= 0f) {
             onPageLongPress(imageX, imageY)
             return
         }
@@ -159,15 +171,16 @@ class QuranReaderState(
         if (readerState.isImmersive) leaveImmersiveMode() else enterImmersiveMode()
     }
 
+    private fun findAyahAt(imageX: Float, imageY: Float): Int? =
+        viewModel.getLoadedLines(readerState.currentPage).findLineAt(imageX, imageY)?.ayahId
+
     fun onPageLongPress(imageX: Float, imageY: Float) {
         tutorial.onPageLongPress()
         if (!isSelectingAyahs) {
             enterImmersiveMode()
             isSelectingAyahs = true
         }
-        viewModel.getLoadedLines(readerState.currentPage)
-            .findLineAt(imageX, imageY)
-            ?.let { line -> session.selectAyah(line.ayahId) }
+        findAyahAt(imageX, imageY)?.let(session::selectAyah)
     }
 
     fun leaveImmersiveMode() {
@@ -180,6 +193,9 @@ class QuranReaderState(
         session.selectAyah(null)
         ayahTranslationViewModel.clearSelectedAyah()
     }
+
+    /** Otherwise the next visit would open at it. */
+    fun forgetFoundAyah() = session.showFoundAyah(null)
 
     fun togglePageBookmark() {
         val pageNumber = readerState.currentPage
@@ -203,7 +219,7 @@ class QuranReaderState(
     }
 
     private suspend fun offerDownload() {
-        if (session.hasOfferedDownload) return
+        if (session.hasOfferedDownload || viewModel.isOpenedForFeature) return
         val shouldOffer = withContext(Dispatchers.IO) {
             !viewModel.isHideDownloadFilePrompt() && !viewModel.isTallUpgradeAvailable()
         }
@@ -246,11 +262,14 @@ class QuranReaderState(
         // The pager restores its own page, which is behind when another screen has changed it.
         if (session.hasCurrentPage) requestPageJump(sharedPage, animate = false)
         session.selectedAyahId.value?.let { ayahId -> scope.launch { showAyah(ayahId) } }
+        session.foundAyahId.value?.let { ayahId ->
+            scope.launch { highlightAyah(ayahId) { session.foundAyahId.value } }
+        }
         scope.launch { offerTallUpgrade() }
     }
 
     private suspend fun offerTallUpgrade() {
-        if (isDeviceOffline() || session.hasShownTallUpgradePrompt) return
+        if (isDeviceOffline() || session.hasShownTallUpgradePrompt || viewModel.isOpenedForFeature) return
         val shouldOffer = withContext(Dispatchers.IO) {
             viewModel.isTallUpgradeAvailable() && !viewModel.isHideTallUpgradePrompt()
         }
@@ -273,41 +292,54 @@ class QuranReaderState(
     }
 
     private suspend fun showAyah(ayahId: Int) {
+        if (highlightAyah(ayahId) { session.selectedAyahId.value }) ayahTranslationViewModel.loadAyah(ayahId)
+    }
+
+    /** Also turns to its page. Returns false when [getCurrentAyahId] has changed in the meantime. */
+    private suspend fun highlightAyah(ayahId: Int, getCurrentAyahId: () -> Int?): Boolean {
         val lines = withContext(Dispatchers.IO) { viewModel.getLinesByAyahId(ayahId) }
+        if (lines.isEmpty()) return false
+        val ayahPage = (lines.find { it.pageNumber == readerState.currentPage } ?: lines.first()).pageNumber
+        val words = withContext(Dispatchers.IO) { viewModel.getAyahWords(ayahId, ayahPage, pageProfile) }
         // The sheet may have been closed, or moved on to another ayah.
-        if (lines.isEmpty() || session.selectedAyahId.value != ayahId) return
+        if (getCurrentAyahId() != ayahId) return false
 
         val currentPage = readerState.currentPage
-        val ayahPage = lines.find { it.pageNumber == currentPage }?.pageNumber
-            ?: lines.first().pageNumber
-        readerState = readerState.copy(
-            selectedAyahPage = ayahPage,
-            selectedAyahHighlights = lines
-                .filter { it.pageNumber == ayahPage }
-                .map { it.toHighlightBox() }
-        )
+        readerState = readerState.copy(selectedAyahPage = ayahPage, selectedAyahWords = words)
         if (ayahPage != currentPage) {
             requestPageJump(ayahPage, animate = abs(currentPage - ayahPage) <= 1)
         }
-        ayahTranslationViewModel.loadAyah(ayahId)
+        return true
     }
 
     /** Turns to the page of the ayah, unless the user has turned to another one. */
     suspend fun showPlayingAyah(ayahId: Int, isHighlighted: Boolean) {
         val lines = withContext(Dispatchers.IO) { viewModel.getLinesByAyahId(ayahId) }
         val page = lines.firstOrNull()?.pageNumber ?: return
+        val words = if (isHighlighted) {
+            withContext(Dispatchers.IO) { viewModel.getAyahWords(ayahId, page, pageProfile) }
+        } else {
+            emptyList()
+        }
+        // Both look the same, so an ayah that was found would hide the one that is played.
+        if (words.isNotEmpty() && !isSelectingAyahs) clearHighlight()
         val isOnPage = page == readerState.currentPage
         val isFollowing = readerState.isFollowingAudio || isOnPage
         readerState = readerState.copy(
             playingAyahPage = page,
-            playingAyahHighlights = if (isHighlighted) lines.map { it.toHighlightBox() } else emptyList()
+            playingAyahWords = words
         )
         setFollowingAudio(isFollowing)
-        if (isFollowing && !isOnPage) turnToPlayingAyah(page)
+        if (isFollowing && !isOnPage) turnTo(page)
+    }
+
+    /** Turns to the page that is recited. */
+    fun showRecitedPage(page: Int) {
+        if (page != readerState.currentPage) turnTo(page)
     }
 
     fun clearPlayingAyah() {
-        readerState = readerState.copy(playingAyahPage = null, playingAyahHighlights = emptyList())
+        readerState = readerState.copy(playingAyahPage = null, playingAyahWords = emptyList())
     }
 
     /** The pages turn with what is played from now on. */
@@ -321,14 +353,15 @@ class QuranReaderState(
     fun returnToPlayingAyah() {
         followAudio()
         val page = readerState.playingAyahPage
-        if (page != null && page != readerState.currentPage) turnToPlayingAyah(page)
+        if (page != null && page != readerState.currentPage) turnTo(page)
     }
 
-    private fun turnToPlayingAyah(page: Int) =
+    private fun turnTo(page: Int) =
         requestPageJump(page, animate = abs(readerState.currentPage - page) <= 1)
 
     private fun clearHighlight() {
-        readerState = readerState.copy(selectedAyahPage = null, selectedAyahHighlights = emptyList())
+        forgetFoundAyah()
+        readerState = readerState.copy(selectedAyahPage = null, selectedAyahWords = emptyList())
     }
 
     private fun followSharedPage() {
