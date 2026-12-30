@@ -31,13 +31,14 @@ enum class ReportReason(val code: String) {
 
 /** A question that the app asks with a card. The first one that is due is asked. */
 enum class FeedbackQuestion(val code: String) {
+    RECITING("reciting"),
     LISTENING("listening"),
     READING("reading"),
     NEXT_IDEA("next_idea"),
     GENERAL("general");
 
     val isAboutQuran: Boolean
-        get() = this == LISTENING || this == READING
+        get() = this == RECITING || this == LISTENING || this == READING
 }
 
 /** An ayah or dhikr with a mistake. [content] has all of it, with the translations. */

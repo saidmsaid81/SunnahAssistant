@@ -25,6 +25,9 @@ private const val ASKED_AT_KEY = "feedback-asked-at"
 private const val NEXT_IDEA_VERSION_KEY = "feedback-next-idea-version"
 
 private const val PAGES_TO_READ = 3
+
+/** Less than the first surah, but enough that a quick try does not count. */
+private const val WORDS_TO_RECITE = 20
 private val LISTENING_TIME = 5.minutes
 
 /** Enough for an opinion, if all the chosen ayahs were played. */
@@ -73,6 +76,11 @@ class FeedbackPrompter(
     fun onQuranPageRead(page: Int) {
         val isEnough = synchronized(readPages) { readPages.add(page) && readPages.size >= PAGES_TO_READ }
         if (isEnough) makeDue(FeedbackQuestion.READING)
+    }
+
+    /** Call it when the user stops reciting, after [wordCount] words. */
+    fun onRecited(wordCount: Int) {
+        if (wordCount >= WORDS_TO_RECITE) makeDue(FeedbackQuestion.RECITING)
     }
 
     /** Call it when the user has completed several to-dos. */

@@ -202,6 +202,7 @@ private fun CardLink(text: String, onClick: () -> Unit) =
 
 private val FeedbackQuestion.text: Int
     get() = when (this) {
+        FeedbackQuestion.RECITING -> R.string.feedback_question_reciting
         FeedbackQuestion.LISTENING -> R.string.feedback_question_listening
         FeedbackQuestion.READING -> R.string.feedback_question_reading
         FeedbackQuestion.NEXT_IDEA -> R.string.feedback_question_next_idea

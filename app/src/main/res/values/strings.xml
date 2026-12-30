@@ -905,6 +905,7 @@
     <string name="send">Send</string>
     <string name="feedback_question_general">How is Sunnah Assistant working for you?</string>
     <string name="feedback_question_reading">How was reading the Quran here?</string>
+    <string name="feedback_question_reciting">How was reciting the Quran here?</string>
     <string name="feedback_question_listening">How was listening to the Quran here?</string>
     <string name="feedback_question_next_idea">What would help you most next?</string>
     <string name="feedback_works_well">Works well</string>

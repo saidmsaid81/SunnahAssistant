@@ -125,7 +125,7 @@ fun QuranReaderRoute(
     PlayingAyahEffect(state, playback)
     PageReadEffect(
         page = uiState.currentPage,
-        isReading = uiState.isQuranDataReady && playback?.isPlaying != true,
+        isReading = uiState.isQuranDataReady && playback?.isPlaying != true && recitation == null,
         onPageRead = viewModel::onPageReadInFull
     )
     LaunchedEffect(recitationViewModel, uiState.profileRevision, uiState.isQuranDataReady) {

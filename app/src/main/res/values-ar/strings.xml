@@ -900,6 +900,7 @@
     <string name="send">إرسال</string>
     <string name="feedback_question_general">كيف تجد التطبيق؟</string>
     <string name="feedback_question_reading">كيف كانت قراءة القرآن هنا؟</string>
+    <string name="feedback_question_reciting">كيف كانت تجربة التسميع هنا؟</string>
     <string name="feedback_question_listening">كيف كانت تجربة الاستماع إلى القرآن هنا؟</string>
     <string name="feedback_question_next_idea">ما أكثر شيء سيفيدك لاحقًا؟</string>
     <string name="feedback_works_well">يعمل جيدًا</string>
