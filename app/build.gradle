@@ -14,8 +14,8 @@ android {
         minSdkVersion rootProject.minSdkVersion
         targetSdkVersion rootProject.targetSdkVersion
         def ciVersionCode = providers.gradleProperty("ciVersionCode").orNull
-        versionCode ciVersionCode ? ciVersionCode.toInteger() : 22
-        versionName "2.2"
+        versionCode ciVersionCode ? ciVersionCode.toInteger() : 30
+        versionName "3.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
