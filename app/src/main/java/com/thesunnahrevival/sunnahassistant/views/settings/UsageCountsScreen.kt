@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.Divider
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
@@ -44,8 +45,12 @@ private fun openedScreen(@StringRes title: Int, phones: Int) =
 private class UsageSection(
     @StringRes val title: Int,
     val counts: List<UsageCount>,
-    @StringRes val note: Int? = null,
-    val showsAverageTime: Boolean = false
+    @StringRes val note: Int? = null
+)
+
+private class UsageGroup(
+    @StringRes val title: Int,
+    @StringRes val description: Int
 )
 
 /**
@@ -87,35 +92,14 @@ private val usageSections = listOf(
             UsageCount(R.string.usage_data_count_widget, 45),
             UsageCount(R.string.usage_data_count_no_widget, 175)
         )
-    ),
-    UsageSection(
-        title = R.string.usage_data_added_by_google,
-        note = R.string.usage_data_added_by_google_note,
-        showsAverageTime = true,
-        counts = listOf(
-            UsageCount(R.string.usage_data_count_app_opened, 220),
-            UsageCount(R.string.usage_data_count_installed, 10),
-            UsageCount(R.string.usage_data_count_updated, 14),
-            UsageCount(R.string.usage_data_count_removed, 4),
-            UsageCount(R.string.usage_data_count_cleared, 3),
-            UsageCount(R.string.usage_data_count_system_updated, 3),
-            UsageCount(R.string.usage_data_count_message_received, 190),
-            UsageCount(R.string.usage_data_count_message_opened, 37),
-            UsageCount(R.string.usage_data_count_message_dismissed, 68),
-            UsageCount(R.string.usage_data_count_new_phone, 10),
-            UsageCount(R.string.usage_data_count_returning_phone, 210),
-            UsageCount(R.string.usage_data_count_source, 150),
-            UsageCount(R.string.usage_data_count_campaign, 7),
-            UsageCount(R.string.usage_data_count_latest_version, 60),
-            UsageCount(R.string.usage_data_count_android, 50),
-            UsageCount(R.string.usage_data_count_english, 100),
-            UsageCount(R.string.usage_data_count_brand, 90),
-            UsageCount(R.string.usage_data_count_model, 25),
-            UsageCount(R.string.usage_data_count_tablet, 8),
-            UsageCount(R.string.usage_data_count_location, 40),
-            UsageCount(R.string.usage_data_count_country, 55)
-        )
     )
+)
+
+private val googleAnalyticsGroups = listOf(
+    UsageGroup(R.string.usage_data_google_activity_title, R.string.usage_data_google_activity_desc),
+    UsageGroup(R.string.usage_data_google_source_title, R.string.usage_data_google_source_desc),
+    UsageGroup(R.string.usage_data_google_device_title, R.string.usage_data_google_device_desc),
+    UsageGroup(R.string.usage_data_google_location_title, R.string.usage_data_google_location_desc)
 )
 
 /** Everything that is counted when the user shares usage data. */
@@ -135,6 +119,7 @@ fun UsageCountsScreen(isShared: Boolean, onSharedChange: (Boolean) -> Unit) {
             SharingSwitch(isShared, onSharedChange)
             Note(R.string.usage_data_example_phones)
             usageSections.forEach { CountCard(it, isShared) }
+            GoogleAnalyticsCard(isShared)
             Note(R.string.usage_data_random_number)
             SharingSwitch(isShared, onSharedChange)
         }
@@ -164,12 +149,40 @@ private fun CountCard(section: UsageSection, isShared: Boolean) {
         PrivacyCard {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 section.counts.forEach { PhonesRow(it, isShared) }
-                if (section.showsAverageTime) {
-                    CountRow(
-                        value = stringResource(R.string.usage_data_average_time_example),
-                        text = stringResource(R.string.usage_data_average_time),
-                        isShared = isShared
-                    )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GoogleAnalyticsCard(isShared: Boolean) {
+    val colors = MaterialTheme.extendedColors
+    Column {
+        SettingsSectionHeader(title = stringResource(R.string.usage_data_added_by_google))
+        Note(R.string.usage_data_added_by_google_note, modifier = Modifier.padding(bottom = 8.dp))
+        PrivacyCard {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                googleAnalyticsGroups.forEachIndexed { index, group ->
+                    if (index > 0) Divider(color = colors.divider)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics(mergeDescendants = true) {}
+                            .padding(vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = stringResource(group.title),
+                            color = if (isShared) colors.textPrimary else colors.usageDataOff,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = stringResource(group.description),
+                            color = if (isShared) colors.textSecondary else colors.usageDataOff,
+                            fontSize = 13.5.sp,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
                 }
             }
         }
