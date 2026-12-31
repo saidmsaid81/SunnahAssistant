@@ -1,9 +1,10 @@
 package com.thesunnahrevival.sunnahassistant.recitation
 
-import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationLog
-import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationLogs
 import android.content.Context
 import android.util.Log
+import com.thesunnahrevival.sunnahassistant.BuildConfig
+import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationLog
+import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationLogs
 import dev.tilawa.Passage
 import dev.tilawa.SessionPolicy
 import dev.tilawa.Tilawa
@@ -243,8 +244,10 @@ private class TilawaEngineSession(
     private fun logFirstPlace() {
         if (hasFoundPlace) return
         hasFoundPlace = true
-        val soundMs = sampleCount * 1000L / Microphone.SAMPLE_RATE
-        Log.d(LOG_TAG, "Found the place after $soundMs ms of sound, in ${startedAt?.elapsedNow()}")
+        if (BuildConfig.DEBUG) {
+            val soundMs = sampleCount * 1000L / Microphone.SAMPLE_RATE
+            Log.d(LOG_TAG, "Found the place after $soundMs ms of sound, in ${startedAt?.elapsedNow()}")
+        }
     }
 
     private fun TilawaEvent.Position.toEngineEvent(): EngineEvent? {

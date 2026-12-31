@@ -2,6 +2,7 @@ package com.thesunnahrevival.sunnahassistant.audio
 
 import android.content.Context
 import android.util.Log
+import com.thesunnahrevival.sunnahassistant.BuildConfig
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
@@ -42,7 +43,7 @@ class FileQuranAudioFiles(
                 // Only a file that is complete gets its real name.
                 unfinishedFile.renameTo(file)
             } catch (exception: IOException) {
-                Log.e(LOG_TAG, "Could not download $url", exception)
+                if (BuildConfig.DEBUG) Log.e(LOG_TAG, "Could not download $url", exception)
                 false
             } finally {
                 unfinishedFile.delete()

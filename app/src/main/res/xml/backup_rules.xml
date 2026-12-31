@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Back up only the user's database; exclude DataStore files and Firebase preferences. -->
+    <include domain="database" path="SunnahAssistant.db" />
+    <include domain="database" path="SunnahAssistant.db-wal" />
+    <include domain="database" path="SunnahAssistant.db-shm" />
+</full-backup-content>

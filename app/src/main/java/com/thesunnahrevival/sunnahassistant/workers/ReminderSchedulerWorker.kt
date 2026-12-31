@@ -23,7 +23,8 @@ class ReminderSchedulerWorker(context: Context, parameters: WorkerParameters) :
             context = applicationContext,
             channel = getMaintenanceNotificationsChannel(applicationContext),
             title = applicationContext.getString(R.string.app_name),
-            text = applicationContext.getString(R.string.refreshing_notifications)
+            text = applicationContext.getString(R.string.refreshing_notifications),
+            visibility = NotificationCompat.VISIBILITY_PUBLIC
         )
 
         return ForegroundInfo(REFRESHING_NOTIFICATIONS_ID, notification)

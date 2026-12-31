@@ -23,7 +23,8 @@ class SAFirebaseMessagingService : FirebaseMessagingService() {
                 context = applicationContext,
                 channel = getDeveloperMessagesNotificationChannel(applicationContext),
                 title = it.title,
-                text = it.body
+                text = it.body,
+                visibility = NotificationCompat.VISIBILITY_PUBLIC
             )
 
             // Check if message contains a data payload.

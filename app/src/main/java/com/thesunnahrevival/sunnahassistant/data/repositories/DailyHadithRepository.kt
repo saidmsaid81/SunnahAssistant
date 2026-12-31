@@ -45,8 +45,7 @@ class DailyHadithRepository private constructor(private val applicationContext: 
             }
 
             return DailyHadithFetchingStatus.SUCCESSFUL
-        } catch (exception: Exception) {
-            exception.printStackTrace()
+        } catch (_: Exception) {
             return DailyHadithFetchingStatus.FAILED
         }
     }

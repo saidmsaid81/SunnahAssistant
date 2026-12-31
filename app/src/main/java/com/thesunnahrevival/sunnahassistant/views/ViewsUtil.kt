@@ -37,11 +37,8 @@ fun shareApp(context: Context) = context.startActivity(
 fun openLinkOutsideApp(context: Context, link: String) =
     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
 
-/** [campaign] tells the website which screen the visitor came from. */
-fun getWebsiteLink(context: Context, campaign: String): String {
-    val source = Uri.encode("${context.getString(R.string.app_name)}-Android-App")
-    return "https://www.thesunnahrevival.com?utm_source=$source&utm_medium=social_icon&utm_campaign=$campaign"
-}
+fun getWebsiteLink(context: Context, campaign: String): String =
+    "https://www.thesunnahrevival.com"
 
 private fun shareAppIntent(context: Context): Intent {
     val intent = Intent(Intent.ACTION_SEND)

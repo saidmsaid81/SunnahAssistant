@@ -13,6 +13,7 @@ import android.os.Build.VERSION
 import android.os.Build.VERSION_CODES
 import android.provider.Settings
 import androidx.annotation.RequiresApi
+import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
 import com.thesunnahrevival.sunnahassistant.R
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
@@ -304,6 +305,7 @@ class ReminderManager private constructor() {
                 context.getString(R.string.fix_alarms_and_reminders),
                 context.getString(R.string.tap_to_fix_this),
                 onlyAlertOnce = true,
+                visibility = NotificationCompat.VISIBILITY_PUBLIC,
                 pendingIntent = if (VERSION.SDK_INT >= VERSION_CODES.S) {
                     getOpenAlarmSettingsPendingIntent(context)
                 } else {

@@ -29,6 +29,7 @@ fun createNotification(
     pendingIntent: PendingIntent? = null,
     onlyAlertOnce: Boolean = false,
     category: String = Notification.CATEGORY_REMINDER,
+    visibility: Int = NotificationCompat.VISIBILITY_PRIVATE,
     actions: List<NotificationCompat.Action> = listOf()
 ): Notification {
     val builder: NotificationCompat.Builder = NotificationCompat.Builder(
@@ -49,6 +50,7 @@ fun createNotification(
         )
         .setAutoCancel(true)
         .setCategory(category)
+        .setVisibility(visibility)
 
     for (action in actions) {
         builder.addAction(action)

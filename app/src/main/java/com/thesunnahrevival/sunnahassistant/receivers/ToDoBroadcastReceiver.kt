@@ -212,6 +212,11 @@ class ToDoBroadcastReceiver : BroadcastReceiver() {
                             ?: adhkaarReaderIntent
                             ?: dailyHadithIntent
                             ?: getReminderPendingIntent(context, id),
+                        visibility = if (isAutomaticToDo || isPrayerNotification) {
+                            NotificationCompat.VISIBILITY_PUBLIC
+                        } else {
+                            NotificationCompat.VISIBILITY_PRIVATE
+                        },
                         actions = when {
                             isAutomaticToDo -> listOf(
                                 disableNudgeAction,

@@ -15,12 +15,14 @@ import com.thesunnahrevival.sunnahassistant.utilities.Encryption
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
+import java.io.InvalidClassException
 import java.io.ObjectInputStream
-import java.io.ObjectOutputStream
+import java.io.ObjectStreamClass
 import javax.crypto.BadPaddingException
 
 private const val LOG_TAG = "BackupRepository"
@@ -110,14 +112,10 @@ private class DefaultBackupRepository(
     }
 
     private fun writeBackup(uri: Uri, data: ByteArray, password: String?) {
-        val encryptedData = password?.let { Encryption().encrypt(data, it) }
+        val outputBytes = password?.let { Encryption().encrypt(data, it) } ?: data
         val outputStream = applicationContext.contentResolver.openOutputStream(uri)
             ?: throw FileNotFoundException("Cannot write to the picked file")
-        if (encryptedData == null) {
-            outputStream.use { it.write(data) }
-        } else {
-            ObjectOutputStream(outputStream).use { it.writeObject(encryptedData) }
-        }
+        outputStream.use { it.write(outputBytes) }
     }
 
     override suspend fun restore(uri: Uri): RestoreResult = restoreFrom(uri) { inputStream ->
@@ -163,11 +161,37 @@ private class DefaultBackupRepository(
 
     /** Returns null if the file does not have the parts of an encrypted backup. */
     private fun decryptBackup(inputStream: InputStream, password: String): ByteArray? {
-        val parts = ObjectInputStream(inputStream).use { it.readObject() } as? Map<*, *> ?: return null
+        val raw = inputStream.readBytes()
+        val encryption = Encryption()
+        if (encryption.isVersionedFormat(raw)) {
+            return encryption.decrypt(raw, password)
+        }
+        val parts = LegacyBackupObjectInputStream(ByteArrayInputStream(raw)).use {
+            it.readObject()
+        } as? Map<*, *> ?: return null
         val encryptedData = listOf("iv", "salt", "encrypted").associateWith { key ->
             parts[key] as? ByteArray ?: return null
         }
-        return Encryption().decrypt(encryptedData, password)
+        return encryption.decryptLegacy(encryptedData, password)
+    }
+
+    /** Restricts legacy Java deserialization to the exact types v2.x backups wrote. */
+    private class LegacyBackupObjectInputStream(input: InputStream) : ObjectInputStream(input) {
+        override fun resolveClass(desc: ObjectStreamClass): Class<*> {
+            if (desc.name !in ALLOWED_CLASSES) {
+                throw InvalidClassException("Disallowed class in backup", desc.name)
+            }
+            return super.resolveClass(desc)
+        }
+
+        private companion object {
+            val ALLOWED_CLASSES = setOf(
+                "java.util.LinkedHashMap",
+                "java.util.HashMap",
+                "java.lang.String",
+                "[B"
+            )
+        }
     }
 
     private suspend fun replaceDatabase(backup: ByteArray): RestoreResult {

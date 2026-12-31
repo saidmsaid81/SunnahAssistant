@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -55,6 +56,13 @@ fun WebViewScreen(
                         )
                         visibility = View.INVISIBLE
                         settings.javaScriptEnabled = script != null
+                        settings.allowFileAccess = url.startsWith("file:///android_asset/")
+                        settings.allowContentAccess = false
+                        @Suppress("DEPRECATION")
+                        settings.allowFileAccessFromFileURLs = false
+                        @Suppress("DEPRECATION")
+                        settings.allowUniversalAccessFromFileURLs = false
+                        CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
                         webViewClient = object : WebViewClient() {
                             override fun onPageStarted(
                                 view: WebView?,
@@ -92,6 +100,7 @@ fun WebViewScreen(
                 update = { webView ->
                     if (webView.tag != url) {
                         webView.tag = url
+                        webView.settings.allowFileAccess = url.startsWith("file:///android_asset/")
                         isLoading = true
                         webView.visibility = View.INVISIBLE
                         webView.loadUrl(url)
