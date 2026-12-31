@@ -138,7 +138,7 @@ private fun ExampleTiles(isShared: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TileRow(
             isShared,
-            UsageCount(R.string.usage_data_tile_audio, 120),
+            UsageCount(R.string.usage_data_tile_quran, 205),
             UsageCount(R.string.usage_data_tile_dark_theme, 70)
         )
         TileRow(

@@ -16,7 +16,7 @@ h3 { font-size: 17px; margin: 24px 0 4px; }
 h4 { font-size: 15px; margin: 18px 0 4px; }
 h5 { font-size: 14px; margin: 14px 0 2px; color: var(--secondary); }
 p { margin: 6px 0; }
-ul { margin: 6px 0; padding-left: 22px; }
+ul { margin: 6px 0; padding-inline-start: 22px; }
 li { margin: 6px 0; }
 small { color: var(--secondary); }
 a { color: var(--link); }
@@ -43,7 +43,7 @@ a { color: var(--link); }
     content: "";
     position: absolute;
     top: -3px;
-    left: -2px;
+    inset-inline-start: -2px;
     width: 20px;
     height: 20px;
     border-radius: 50%;
@@ -51,7 +51,7 @@ a { color: var(--link); }
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 .switch[aria-checked="true"] i { background: rgba(236, 104, 91, 0.5); }
-.switch[aria-checked="true"] i::after { left: 16px; background: #ec685b; }
+.switch[aria-checked="true"] i::after { inset-inline-start: 16px; background: #ec685b; }
 .off-text { display: none; }
 .sharing-off .off-text { display: block; }
 .sharing-off .shared, .sharing-off .shared h5 { color: var(--off); }

@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.R
+import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.ToDoSession
@@ -60,9 +61,10 @@ fun PrivacyPolicyRoute(settingsViewModel: SettingsViewModel, onOpenWebView: (lin
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val isShared = settings?.shareAnonymousUsageData ?: return
     val openLink = rememberLinkOpener(onOpenWebView)
+    val asset = if (LocalContext.current.getLocale().language == "ar") "policy_ar.html" else "policy.html"
 
     WebPage(
-        link = "file:///android_asset/policy.html",
+        link = "file:///android_asset/$asset",
         onLinkClick = { link ->
             if (link == SHARING_SWITCH_LINK) settingsViewModel.setUsageDataShared(!isShared) else openLink(link)
         },
@@ -71,8 +73,10 @@ fun PrivacyPolicyRoute(settingsViewModel: SettingsViewModel, onOpenWebView: (lin
 }
 
 @Composable
-fun TermsRoute(onOpenWebView: (link: String) -> Unit) =
-    WebPage("file:///android_asset/terms.html", rememberLinkOpener(onOpenWebView))
+fun TermsRoute(onOpenWebView: (link: String) -> Unit) {
+    val asset = if (LocalContext.current.getLocale().language == "ar") "terms_ar.html" else "terms.html"
+    WebPage("file:///android_asset/$asset", rememberLinkOpener(onOpenWebView))
+}
 
 @Composable
 private fun WebPage(link: String, onLinkClick: (link: String) -> Unit, script: String? = null) {

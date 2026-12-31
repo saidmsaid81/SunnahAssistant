@@ -19,7 +19,7 @@
         Nothing you recite is saved or sent to anyone.</li>
     <li><strong>There are no accounts and no ads.</strong> We don't sell data.</li>
     <li><strong>Sharing anonymous usage data is your choice.</strong> We count phones, not people. For example, we
-        see "<strong>120</strong> phones played Quran audio today". Turn it off any time in Settings &gt; Privacy
+        see "<strong>205</strong> phones opened the Quran today". Turn it off any time in Settings &gt; Privacy
         Settings.</li>
     <li><strong>If you enter a city for prayer times</strong>, our server uses Google Maps, or OpenWeather as a
         backup, to find its coordinates (latitude and longitude). The app needs them to calculate your prayer times.
@@ -29,7 +29,7 @@
     <li><strong>If you send us a message or report a mistake</strong>, we receive what you wrote, your app version,
         Android version, phone model and app language. For example: "App 3.0 · Android 16 · Samsung Galaxy A54 ·
         English". You see these before sending. Your email is optional.</li>
-    <li>The app is not meant for children under 13.</li>
+    <li>The app is not meant for children under 13 (or 16 where required by local law).</li>
 </ul>
 
 <h2>Detailed</h2>
@@ -39,8 +39,10 @@
 
 <h3>What stays on your phone</h3>
 <p>Your to-dos, completed prayers, bookmarks, last read page and settings are stored on your phone. A backup you make
-    goes only where you save it, and you can protect it with a password. If Android's own backup is on, your phone may
-    also save app data to your Google account. You control that in your phone's settings, and we can't see it.</p>
+    goes only where you save it, and you can protect it with a password (encrypted on your phone using AES-256-GCM). If
+    Android's own backup is on, your phone may also back up the app's local database to your Google account, excluding
+    internal preference files and analytics data. You control Android backup in your phone's settings, and we can't see
+    it.</p>
 
 <h3>Microphone</h3>
 <p>Recite and Find an ayah use the microphone only after you allow it, and only while you use them. The sound is
@@ -59,10 +61,11 @@
         audio.qurancdn.com): recitations and word recordings</li>
     <li><a href="https://everyayah.com">EveryAyah.com</a>: the recitation of Ahmad Al-Ajmy</li>
     <li><a href="https://quranenc.com">QuranEnc.com</a>: spoken translations</li>
-    <li>GitHub: Quran page images, written translations, adhkaar, and the speech recognition files that let your phone
-        follow a recitation by itself. These files are only downloaded to your phone. Your voice is never uploaded to
-        GitHub or anywhere else.</li>
+    <li>GitHub: Quran page images, written translations, adhkaar, app feature switches, and the speech recognition files
+        that let your phone follow a recitation by itself. These files are only downloaded to your phone. Your voice is
+        never uploaded to GitHub or anywhere else.</li>
     <li><a href="https://thesunnahrevival.com">thesunnahrevival.com</a>: the daily hadith</li>
+    <li>Our server (api.thesunnahrevival.com): download links for Quran and adhkaar files</li>
 </ul>
 <p><strong>Streamed audio</strong> is kept on your phone for a short time, so that repeating an ayah doesn't download it
     again. For example, if you listen to Al-Mulk on Monday, repeating it on Tuesday can use the saved copy. Once saved
@@ -95,156 +98,31 @@
 
 <div class="shared">
 <h4>What we count</h4>
-<p><em>These are example numbers of phones in one day. Every line is something we count. Where a line says “some”, we don't know which one. Each line is counted at most once a day per phone, except screens and what Google Analytics adds.</em></p>
-<h5>Quran</h5>
-<p>We never know which pages were read or how many, what was recited, or how a hifdh test went.</p>
 <ul>
-    <li><strong>200</strong> phones read the Quran</li>
-    <li><strong>85</strong> phones opened some ayah to see its translation</li>
-    <li><strong>130</strong> phones opened Listen</li>
-    <li><strong>120</strong> phones played Quran audio</li>
-    <li><strong>25</strong> phones played a spoken translation</li>
-    <li><strong>20</strong> phones downloaded some Quran audio</li>
-    <li><strong>60</strong> phones opened Recite</li>
-    <li><strong>40</strong> phones started reciting with Recite</li>
-    <li><strong>30</strong> phones used Read with me</li>
-    <li><strong>15</strong> phones used Test my hifdh</li>
-    <li><strong>35</strong> phones opened Find an ayah</li>
-    <li><strong>28</strong> phones found some ayah with Find an ayah</li>
-    <li><strong>22</strong> phones bookmarked some ayah or page</li>
-</ul>
-<h5>Adhkaar</h5>
-<ul>
-    <li><strong>12</strong> phones bookmarked some dhikr</li>
-</ul>
-<h5>To-dos and Sunnah habits</h5>
-<ul>
-    <li><strong>45</strong> phones added some to-do</li>
-    <li><strong>28</strong> phones added some Sunnah habit</li>
-    <li><strong>95</strong> phones completed some to-do or Sunnah habit other than a prayer</li>
-</ul>
-<h5>Reminders</h5>
-<ul>
-    <li><strong>75</strong> phones opened the reminder of some prayer</li>
-    <li><strong>18</strong> phones snoozed the reminder of some prayer</li>
-    <li><strong>50</strong> phones opened the reminder of some Sunnah habit</li>
-    <li><strong>30</strong> phones snoozed the reminder of some Sunnah habit</li>
-    <li><strong>35</strong> phones completed some Sunnah habit from its reminder</li>
-    <li><strong>40</strong> phones opened the reminder of some to-do that the user added</li>
-    <li><strong>14</strong> phones snoozed the reminder of some to-do that the user added</li>
-    <li><strong>26</strong> phones used a reminder to complete some to-do that the user added</li>
-</ul>
-<h5>Suggestions on Today</h5>
-<ul>
-    <li><strong>8</strong> phones tapped the suggestion to set up prayer alerts</li>
-    <li><strong>5</strong> phones closed the suggestion to set up prayer alerts</li>
-    <li><strong>15</strong> phones tapped some suggested Sunnah habit</li>
-    <li><strong>12</strong> phones closed some suggested Sunnah habit</li>
-</ul>
-<h5>Suggestions after reading</h5>
-<p>Counted only when the app is opened on a later day, so that the time does not tell what was read.</p>
-<ul>
-    <li><strong>24</strong> phones showed “Set a reminder”</li>
-    <li><strong>6</strong> phones tapped “Set a reminder”</li>
-    <li><strong>32</strong> phones showed the suggestion to share</li>
-    <li><strong>4</strong> phones tapped the suggestion to share</li>
-    <li><strong>42</strong> phones suggested some surah or adhkaar to read next</li>
-    <li><strong>16</strong> phones tapped some surah or adhkaar suggested to read next</li>
-    <li><strong>38</strong> phones showed the suggestion to mark some reading as complete</li>
-    <li><strong>21</strong> phones tapped the suggestion to mark some reading as complete</li>
-</ul>
-<h5>Backups</h5>
-<ul>
-    <li><strong>10</strong> phones made a backup</li>
-    <li><strong>3</strong> phones restored a backup</li>
-</ul>
-<h5>Screens</h5>
-<p>Counted each time one is opened, with how long it stays open. Never what is on it, such as which surah or to-do.</p>
-<ul>
-    <li><strong>210</strong> phones opened “Today”</li>
-    <li><strong>90</strong> phones opened “Calendar”</li>
-    <li><strong>48</strong> phones opened “Tips”</li>
-    <li><strong>150</strong> phones opened “Resources”</li>
-    <li><strong>88</strong> phones opened the details of some to-do</li>
-    <li><strong>3</strong> phones opened “Resolve Malformed To-Dos”</li>
-    <li><strong>22</strong> phones opened the setup of prayer times</li>
-    <li><strong>36</strong> phones opened “Sunnah habits”</li>
-    <li><strong>205</strong> phones opened the pages of the Quran</li>
-    <li><strong>110</strong> phones opened the list of surahs</li>
-    <li><strong>33</strong> phones opened the Quran bookmarks</li>
-    <li><strong>47</strong> phones opened the translation of some page</li>
-    <li><strong>92</strong> phones opened the list of adhkaar</li>
-    <li><strong>80</strong> phones opened some adhkaar to read</li>
-    <li><strong>17</strong> phones opened the adhkaar bookmarks</li>
-    <li><strong>64</strong> phones opened “Daily Hadith”</li>
-    <li><strong>58</strong> phones opened “Settings”</li>
-    <li><strong>27</strong> phones opened “Prayer Time Settings”</li>
-    <li><strong>9</strong> phones opened “Hijri Date Settings”</li>
-    <li><strong>7</strong> phones opened “Customize Categories”</li>
-    <li><strong>19</strong> phones opened “Notification Settings”</li>
-    <li><strong>23</strong> phones opened “Layout and Theme Settings”</li>
-    <li><strong>11</strong> phones opened “Font Settings”</li>
-    <li><strong>13</strong> phones opened “Privacy Settings”</li>
-    <li><strong>6</strong> phones opened “What we count”</li>
-    <li><strong>12</strong> phones opened backup and restore</li>
-    <li><strong>31</strong> phones opened “What's New”</li>
-    <li><strong>29</strong> phones opened the introduction to Listen and Recite</li>
-    <li><strong>18</strong> phones opened “About App”</li>
-    <li><strong>5</strong> phones opened “Privacy Policy”</li>
-    <li><strong>3</strong> phones opened “Terms of Use”</li>
-    <li><strong>8</strong> phones opened “Send Feedback”</li>
-    <li><strong>4</strong> phones opened the ideas to vote on</li>
-    <li><strong>26</strong> phones opened some web page inside the app</li>
-</ul>
-<h5>Settings</h5>
-<ul>
-    <li><strong>140</strong> phones use the app in English</li>
-    <li><strong>80</strong> phones use the app in Arabic</li>
-    <li><strong>50</strong> phones use the light theme</li>
-    <li><strong>70</strong> phones use the dark theme</li>
-    <li><strong>100</strong> phones follow the theme set in Android</li>
-    <li><strong>65</strong> phones have prayer alerts on</li>
-    <li><strong>155</strong> phones have prayer alerts off</li>
-    <li><strong>45</strong> phones have a widget</li>
-    <li><strong>175</strong> phones have no widget</li>
-</ul>
-<h5>Added by Google Analytics</h5>
-<p>Google Analytics also saves the time and the open screen with everything above.</p>
-<ul>
-    <li><strong>220</strong> phones opened the app today</li>
-    <li><strong>10</strong> phones installed the app today</li>
-    <li><strong>14</strong> phones updated the app today</li>
-    <li><strong>4</strong> phones uninstalled the app today</li>
-    <li><strong>3</strong> phones cleared the app's data today</li>
-    <li><strong>3</strong> phones updated Android today</li>
-    <li><strong>190</strong> phones received a notification from the developer</li>
-    <li><strong>37</strong> phones opened a notification from the developer</li>
-    <li><strong>68</strong> phones dismissed a notification from the developer</li>
-    <li><strong>10</strong> phones opened the app for the first time</li>
-    <li><strong>210</strong> phones had already opened the app on an earlier day</li>
-    <li><strong>150</strong> phones got the app from Google Play</li>
-    <li><strong>7</strong> phones got the app from a link in a shared message</li>
-    <li><strong>60</strong> phones have the latest version of the app</li>
-    <li><strong>50</strong> phones have Android 16</li>
-    <li><strong>100</strong> phones are set to English</li>
-    <li><strong>90</strong> phones are made by Samsung</li>
-    <li><strong>25</strong> phones are a Galaxy A54</li>
-    <li><strong>8</strong> phones are tablets</li>
-    <li><strong>40</strong> phones are in or near Cairo, guessed from the internet connection and not from GPS</li>
-    <li><strong>55</strong> phones are in Egypt, guessed the same way</li>
-    <li><strong>5 min</strong> average time in the app</li>
+    <li><strong>Screens and sheets opened:</strong> Which screens and feature sheets you open in the app (such as Today,
+        the Quran reader, Listen Quran, Adhkaar, Daily Hadith or Settings) and how long they stay open — never what is
+        on them.</li>
+    <li><strong>Suggestions on Today:</strong> Whether the prayer-alerts or suggested-habit banner on Today is tapped or
+        dismissed (at most once a day per phone).</li>
+    <li><strong>App settings:</strong> App language (English or Arabic), theme (light, dark or system), whether prayer
+        alerts are on, and whether a home-screen widget is added.</li>
+    <li><strong>Added by Google Analytics:</strong> Basic app lifecycle events (opens, installs, updates, uninstalls,
+        cleared data, Android updates, developer notifications received, opened or dismissed), new vs returning phones,
+        install source, app version, Android version, phone language, device brand, model and type, approximate city and
+        country guessed from your internet connection (not GPS), and average time in the app.</li>
 </ul>
 
 <h4>How long it is kept</h4>
-<p>Google deletes the detailed data after 14 months. We don't use the advertising ID.</p>
+<p>Google deletes the detailed data after 14 months. We don't use the advertising ID, and we disable device-level
+    advertising and personalization signals.</p>
 
 </div>
 
 <h4>When it starts off</h4>
-<p>In the EU, EEA, UK and Switzerland, sharing is off unless you turn it on. To guess the country, the app looks at the
-    country of your SIM card and mobile network, your phone's time zone and the region in its language settings. For
-    example, a German SIM card or the Berlin time zone means that sharing starts off. If the app can't tell, it also
-    starts off. This happens on your phone, and the result isn't saved or sent to us.</p>
+<p>In the EU, EEA, UK and Switzerland, sharing is off unless you turn it on. To check whether you may be in one of
+    those regions, the app looks only at your phone's system time zone and the region in its language settings — never
+    your SIM card, mobile network or GPS. If the app can't tell, sharing also starts off. This check happens on your
+    phone, and the result isn't saved or sent to us.</p>
 
 <h4>Does any of this feel invasive?</h4>
 <p>We may not see it the way you do. Tell us, and we'll reconsider it.</p>
@@ -254,26 +132,34 @@
     <i></i>
 </a>
 
-<h3>Feedback and votes</h3>
+<h3>Feedback and mistake reports</h3>
 <ul>
     <li><strong>Messages and mistake reports</strong> include your text, app version, Android version, phone model and
         app language, plus your email if you add it. A mistake report also includes the ayah or dhikr.</li>
     <li><strong>Answers to quick questions</strong> include the app version and language.</li>
-    <li><strong>Votes</strong> also carry a random code, so that voting again replaces your earlier vote.</li>
 </ul>
-<p>We use this only to improve the app and to reply. It is stored with Cloudflare. Our server deletes feedback and votes
-    after 2 years. Messages and mistake reports are also emailed to us, and those copies can stay longer. You can ask us
-    to delete yours at any time.</p>
+<p>We use this only to improve the app and to reply. It is stored with Cloudflare and deleted from our server after 2
+    years. Messages and mistake reports are also emailed to us; we keep those email copies only as long as needed to
+    handle the issue or reply. You can ask us to delete yours at any time.</p>
 
 <h3>Our server</h3>
-<p>Our server runs on Cloudflare. To prevent spam and abuse, it counts how many requests come from an IP address when
-    you search for a city or send feedback. The count is deleted after about an hour. Your IP address is never saved
-    with your feedback. The code is public on
+<p>Our server (api.thesunnahrevival.com) runs on Cloudflare. It handles city geocoding, feedback submission, and
+    download links for Quran and adhkaar files. To prevent spam and abuse, it counts how many requests come from an IP
+    address when you search for a city or send feedback. The count is deleted after about an hour, and your IP address
+    is never saved with your feedback. The server code is public on
     <a href="https://github.com/saidmsaid81/Sunnah-Assistant-Api-Backend">GitHub</a>.</p>
 
 <h3>Notifications from us</h3>
-<p>We sometimes send news through Firebase Cloud Messaging, which gives each installation an ID. You can turn these
-    notifications off in your phone's settings.</p>
+<p>We sometimes send news through Firebase Cloud Messaging (FCM), which gives each installation an FCM token so messages
+    can be delivered. You can hide these notifications at any time in your phone's notification settings; the FCM token
+    itself is managed by Firebase until you clear the app's data or uninstall the app.</p>
+
+<h3>Legal basis (EEA, UK and Switzerland)</h3>
+<p>If you are in the EEA, UK or Switzerland, optional anonymous usage data is collected only with your consent, which
+    you can withdraw at any time in Settings &gt; Privacy Settings or using the switch on this page. Other processing —
+    finding coordinates for a city you enter, downloading content you request, receiving feedback you choose to send,
+    and short-term IP rate-limiting to protect our server — is carried out because it is necessary to provide the
+    feature you requested or for our legitimate interest in keeping the service reliable and free from abuse.</p>
 
 <h3>Services and their privacy policies</h3>
 <ul>
@@ -284,6 +170,8 @@
     <li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a></li>
     <li><a href="https://quranicaudio.com/privacy">QuranicAudio</a> and
         <a href="https://quran.com/privacy">Quran.com</a></li>
+    <li><a href="https://everyayah.com">EveryAyah.com</a> and
+        <a href="https://quranenc.com">QuranEnc.com</a></li>
 </ul>
 <p>These services may process data in other countries. The app also links to websites with their own policies, which we
     don't control.</p>
@@ -292,16 +180,18 @@
 <p>We don't sell your data, use it for advertising profiles, or use it to train AI.</p>
 
 <h3>Security</h3>
-<p>The app connects to our server over an encrypted connection (HTTPS). No system is perfectly secure, so we collect as
-    little as we can.</p>
+<p>The app connects to our server over an encrypted connection (HTTPS), and password-protected backups you create are
+    encrypted on your phone with AES-256-GCM. No system is perfectly secure, so we collect as little as we can.</p>
 
 <h3>Your rights</h3>
-<p>You can ask what we hold about you, or ask us to correct or delete it. We reply within 30 days. As there are no
-    accounts, we may need details from you to find a message.</p>
+<p>You can ask what we hold about you, ask us to correct or delete it, or withdraw your consent at any time. We reply
+    within 30 days. As there are no accounts, we may need details from you to find a message. You also have the right
+    to lodge a complaint with a data protection authority, such as the Office of the Data Protection Commissioner
+    (ODPC) in Kenya or your local supervisory authority in the EEA, UK or Switzerland.</p>
 
 <h3>Children</h3>
-<p>The app is not directed at children under 13, and we don't knowingly collect their information. If a child has sent
-    us something, contact us and we will delete it.</p>
+<p>The app is not directed at children under 13 (or 16 where required by local law), and we don't knowingly collect
+    their information. If a child has sent us something, contact us and we will delete it.</p>
 
 <h3>Changes</h3>
 <p>We will update this page and tell you in the app about important changes.</p>
