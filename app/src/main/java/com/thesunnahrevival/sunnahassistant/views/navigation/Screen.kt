@@ -64,7 +64,6 @@ internal enum class Screen(
         "feedback", "FeedbackScreen", R.string.send_feedback,
         listOf(optionalText(FeedbackFormViewModel.ARG_KIND), optionalText(FeedbackFormViewModel.ARG_TOPIC))
     ),
-    FEEDBACK_IDEAS("feedback_ideas", "FeedbackIdeasScreen", R.string.feedback_ideas),
 
     SETTINGS("settings", "SettingsListFragment", R.string.settings),
     HIJRI_DATE_SETTINGS(

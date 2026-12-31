@@ -110,7 +110,7 @@
         \n‣ Recite, and the page follows you word by word. Hide the words to test your hifdh. It points out words you may have missed or said differently, but it can make mistakes. Your voice never leaves your phone.
         \n‣ Find an ayah by reciting or playing a few words of it.
         \n‣ Choose English or Arabic for the app in Settings. Arabic now uses Arabic digits.
-        \n‣ Send feedback, report a mistake in an ayah or dhikr, and vote on ideas inside the app.</string>
+        \n‣ Send feedback or report a mistake in an ayah or dhikr inside the app.</string>
     <string name="updated">Updated</string>
     <string name="updated_details">‣ Quran pages fill the screen on tall phones, with the buttons at the bottom.
         \n‣ Prayer times are easier to set up, with Makkah and Madinah Adhan as alert sounds.
@@ -885,20 +885,17 @@
     <string name="feedback_question_reading">How was reading the Quran here?</string>
     <string name="feedback_question_reciting">How was reciting the Quran here?</string>
     <string name="feedback_question_listening">How was listening to the Quran here?</string>
-    <string name="feedback_question_next_idea">What would help you most next?</string>
     <string name="feedback_works_well">Works well</string>
     <string name="feedback_good">Good</string>
     <string name="feedback_could_be_better">Could be better</string>
     <string name="feedback_card_thanks">May Allah reward you abundantly.</string>
     <string name="feedback_tell_more">Tell us more</string>
-    <string name="feedback_all_ideas">See all ideas</string>
     <string name="feedback_optional">optional</string>
     <string name="feedback_kind">What is it about?</string>
     <string name="feedback_kind_problem">A problem</string>
     <string name="feedback_kind_idea">An idea</string>
     <string name="feedback_kind_question">A question</string>
     <string name="feedback_kind_praise">Something I like</string>
-    <string name="feedback_choose_ideas">Choose from our ideas</string>
     <string name="feedback_topic">Which part?</string>
     <string name="feedback_topic_reminders">Reminders</string>
     <string name="feedback_something_else">Something else</string>
@@ -915,10 +912,7 @@
     <string name="feedback_thanks">May Allah reward you abundantly</string>
     <string name="feedback_sent">Your message is on its way. The developer reads every one.</string>
     <string name="feedback_sent_with_contact">Your message is on its way. If a reply is needed, it goes to the email you left.</string>
-    <string name="feedback_ideas_sent">Your choice helps us decide what comes next.</string>
     <string name="feedback_report_sent">Your report is on its way. The developer checks every one.</string>
-    <string name="feedback_ideas">Ideas</string>
-    <string name="feedback_pick_ideas">Pick up to 3 that would help you most.</string>
     <string name="report_a_mistake">Report a mistake</string>
     <string name="report_what_is_wrong">What is wrong?</string>
     <string name="report_arabic_text">Arabic text</string>

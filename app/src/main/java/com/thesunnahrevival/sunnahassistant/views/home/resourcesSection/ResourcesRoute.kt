@@ -36,8 +36,7 @@ fun ResourcesRoute(
     onNavigate: (AppDestination) -> Unit,
     onOpenWebView: (link: String) -> Unit,
     onOpenAdhkaarChapter: (chapterId: Int) -> Unit,
-    onOpenFeedback: (FeedbackKind, FeedbackTopic?) -> Unit,
-    onOpenFeedbackIdeas: () -> Unit
+    onOpenFeedback: (FeedbackKind, FeedbackTopic?) -> Unit
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
@@ -53,7 +52,6 @@ fun ResourcesRoute(
         feedbackCard = rememberFeedbackCard(
             viewModel = feedbackCardViewModel,
             onOpenForm = onOpenFeedback,
-            onOpenIdeas = onOpenFeedbackIdeas,
             isOnlyAboutQuran = true
         ),
         surahItemOnClick = { surah ->

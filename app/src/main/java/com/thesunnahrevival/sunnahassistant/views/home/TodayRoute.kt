@@ -43,8 +43,7 @@ fun TodayRoute(
     feedbackCardViewModel: FeedbackCardViewModel,
     onNavigate: (AppDestination) -> Unit,
     onRead: (HabitReading) -> Unit,
-    onOpenFeedback: (FeedbackKind, FeedbackTopic?) -> Unit,
-    onOpenFeedbackIdeas: () -> Unit
+    onOpenFeedback: (FeedbackKind, FeedbackTopic?) -> Unit
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val nudge by viewModel.nudge.collectAsState()
@@ -88,7 +87,7 @@ fun TodayRoute(
         ),
         onNavigate = onNavigate,
         onRead = onRead,
-        feedbackCard = rememberFeedbackCard(feedbackCardViewModel, onOpenFeedback, onOpenFeedbackIdeas)
+        feedbackCard = rememberFeedbackCard(feedbackCardViewModel, onOpenFeedback)
             // Until it is known whether the guide is there, which has priority.
             .takeIf { firstRunGuide != null },
         onNudgeClick = {

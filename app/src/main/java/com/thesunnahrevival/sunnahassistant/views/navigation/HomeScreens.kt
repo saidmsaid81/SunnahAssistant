@@ -41,8 +41,7 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
                 onRead = { reading ->
                     navigator.openReading(reading, settingsViewModel.settings.value?.lastReadPage)
                 },
-                onOpenFeedback = navigator::openFeedback,
-                onOpenFeedbackIdeas = { navigator.open(Screen.FEEDBACK_IDEAS) }
+                onOpenFeedback = navigator::openFeedback
             )
         }
     }
@@ -86,8 +85,7 @@ internal fun NavGraphBuilder.homeScreens(app: AppState) {
                 onNavigate = navigator::open,
                 onOpenWebView = { link -> navigator.openWebView(link) },
                 onOpenAdhkaarChapter = { chapterId -> navigator.openAdhkaarReader(chapterId) },
-                onOpenFeedback = navigator::openFeedback,
-                onOpenFeedbackIdeas = { navigator.open(Screen.FEEDBACK_IDEAS) }
+                onOpenFeedback = navigator::openFeedback
             )
         }
     }

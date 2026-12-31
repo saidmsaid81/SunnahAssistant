@@ -133,7 +133,7 @@
         \n‣ اقرأ والصفحة تتابعك كلمة بكلمة، أو أخفِ الكلمات لاختبار حفظك. ينبّهك التسميع إلى كلمات ربما فاتتك أو قرأتها بشكل مختلف، لكنه قد يخطئ. ولا يغادر صوتك هاتفك أبدًا.
         \n‣ ابحث عن آية بتلاوة بضع كلمات منها أو تشغيلها.
         \n‣ اختر العربية أو الإنجليزية للتطبيق من الإعدادات. وتظهر الأرقام العربية الآن عند استخدام العربية.
-        \n‣ أرسل ملاحظاتك، وأبلغ عن خطأ في آية أو ذكر، وصوّت على الأفكار من داخل التطبيق.</string>
+        \n‣ أرسل ملاحظاتك أو أبلغ عن خطأ في آية أو ذكر من داخل التطبيق.</string>
     <string name="updated">تم التحديث</string>
     <string name="updated_details">‣ تملأ صفحات القرآن الشاشة في الهواتف الطويلة، والأزرار في الأسفل.
         \n‣ أصبح إعداد أوقات الصلاة أسهل، مع أذان مكة وأذان المدينة كصوت للتنبيه.
@@ -883,20 +883,17 @@
     <string name="feedback_question_reading">كيف كانت قراءة القرآن هنا؟</string>
     <string name="feedback_question_reciting">كيف كانت تجربة التسميع هنا؟</string>
     <string name="feedback_question_listening">كيف كانت تجربة الاستماع إلى القرآن هنا؟</string>
-    <string name="feedback_question_next_idea">ما أكثر شيء سيفيدك لاحقًا؟</string>
     <string name="feedback_works_well">يعمل جيدًا</string>
     <string name="feedback_good">جيدة</string>
     <string name="feedback_could_be_better">هناك ما يمكن تحسينه</string>
     <string name="feedback_card_thanks">جزاك الله خيرًا، هذا يساعدنا.</string>
     <string name="feedback_tell_more">أخبرنا بالمزيد</string>
-    <string name="feedback_all_ideas">عرض كل الأفكار</string>
     <string name="feedback_optional">اختياري</string>
     <string name="feedback_kind">ما موضوع رسالتك؟</string>
     <string name="feedback_kind_problem">مشكلة</string>
     <string name="feedback_kind_idea">فكرة</string>
     <string name="feedback_kind_question">سؤال</string>
     <string name="feedback_kind_praise">شيء أعجبني</string>
-    <string name="feedback_choose_ideas">اختر من أفكارنا</string>
     <string name="feedback_topic">أي جزء من التطبيق؟</string>
     <string name="feedback_topic_reminders">التذكيرات</string>
     <string name="feedback_something_else">شيء آخر</string>
@@ -913,10 +910,7 @@
     <string name="feedback_thanks">جزاك الله خيرًا</string>
     <string name="feedback_sent">رسالتك في الطريق. يقرأ المطوّر كل رسالة.</string>
     <string name="feedback_sent_with_contact">رسالتك في الطريق. إن احتاجت إلى رد فسيصلك على البريد الإلكتروني الذي تركته.</string>
-    <string name="feedback_ideas_sent">اختيارك يساعدنا على تحديد ما يأتي لاحقًا.</string>
     <string name="feedback_report_sent">بلاغك في الطريق. يراجع المطوّر كل بلاغ.</string>
-    <string name="feedback_ideas">الأفكار</string>
-    <string name="feedback_pick_ideas">اختر حتى ٣ أفكار ستفيدك أكثر.</string>
     <string name="report_a_mistake">الإبلاغ عن خطأ</string>
     <string name="report_what_is_wrong">أين الخطأ؟</string>
     <string name="report_arabic_text">النص العربي</string>

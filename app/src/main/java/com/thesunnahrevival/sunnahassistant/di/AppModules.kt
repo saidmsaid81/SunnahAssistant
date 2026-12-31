@@ -91,7 +91,6 @@ import com.thesunnahrevival.sunnahassistant.viewmodels.DefaultQuranSession
 import com.thesunnahrevival.sunnahassistant.viewmodels.DownloadFileViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.FeedbackCardViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.FeedbackFormViewModel
-import com.thesunnahrevival.sunnahassistant.viewmodels.FeedbackIdeasViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.FindAyahViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.HabitsViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.MalformedToDosViewModel
@@ -177,9 +176,6 @@ private fun dataModule(applicationContext: Context) = module {
         DefaultFeedbackRepository(
             dataStore = applicationContext.feedbackDataStore,
             api = retrofit.create(FeedbackApi::class.java),
-            readBundledIdeas = {
-                applicationContext.assets.open("feedback_ideas.json").bufferedReader().use { it.readText() }
-            },
             readSenderDetails = {
                 SenderDetails(
                     appVersion = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
@@ -189,13 +185,11 @@ private fun dataModule(applicationContext: Context) = module {
                 )
             },
             isTest = BuildConfig.BUILD_TYPE != "release",
-            appVersionCode = BuildConfig.VERSION_CODE,
             startSending = { FeedbackWorker.start(applicationContext) },
-            applicationScope = get(APPLICATION_SCOPE),
-            ioDispatcher = get()
+            applicationScope = get(APPLICATION_SCOPE)
         )
     }
-    single { FeedbackPrompter(get(), BuildConfig.VERSION_CODE, get(APPLICATION_SCOPE)) }
+    single { FeedbackPrompter(get(), get(APPLICATION_SCOPE)) }
     single { FirstRunGuide(get(), get(APPLICATION_SCOPE)) }
     single { FlagRepository.getInstance(applicationContext) }
     single { NewFeatureGuide(get(), get(APPLICATION_SCOPE)) }
@@ -323,7 +317,6 @@ private val viewModelModule = module {
     factoryOf(::DownloadFileViewModel)
     factoryOf(::FeedbackCardViewModel)
     factoryOf(::FeedbackFormViewModel)
-    factoryOf(::FeedbackIdeasViewModel)
     factoryOf(::FindAyahViewModel)
     factoryOf(::HabitsViewModel)
     factoryOf(::MalformedToDosViewModel)

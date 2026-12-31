@@ -94,9 +94,7 @@ class AppViewModel(
             flagRepository.clearFlagsMatching(Regex("$TRACK_READ_SURAH_PREFIX-(?!$today|$yesterday).*"))
         }
         viewModelScope.launch(ioDispatcher) {
-            feedbackPrompter.onAppOpened()
             feedbackRepository.startSendingIfNeeded()
-            feedbackRepository.refreshIdeas()
         }
     }
 

@@ -8,7 +8,6 @@ import androidx.navigation.NavGraphBuilder
 import com.thesunnahrevival.sunnahassistant.di.injectedViewModel
 import com.thesunnahrevival.sunnahassistant.viewmodels.SettingsViewModel
 import com.thesunnahrevival.sunnahassistant.views.feedback.FeedbackFormRoute
-import com.thesunnahrevival.sunnahassistant.views.feedback.FeedbackIdeasRoute
 import com.thesunnahrevival.sunnahassistant.views.others.AboutAppRoute
 import com.thesunnahrevival.sunnahassistant.views.others.ChangelogRoute
 import com.thesunnahrevival.sunnahassistant.views.others.NewFeaturesRoute
@@ -66,16 +65,6 @@ internal fun NavGraphBuilder.infoScreens(app: AppState) {
         Frame {
             FeedbackFormRoute(
                 viewModel = injectedViewModel(),
-                onOpenIdeas = { navigator.open(Screen.FEEDBACK_IDEAS) },
-                onClose = navigator::close
-            )
-        }
-    }
-    screen(app, Screen.FEEDBACK_IDEAS) {
-        Frame {
-            FeedbackIdeasRoute(
-                viewModel = injectedViewModel(),
-                onOpenForm = navigator::replaceIdeasWithFeedback,
                 onClose = navigator::close
             )
         }

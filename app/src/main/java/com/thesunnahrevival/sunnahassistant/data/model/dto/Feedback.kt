@@ -34,7 +34,6 @@ enum class FeedbackQuestion(val code: String) {
     RECITING("reciting"),
     LISTENING("listening"),
     READING("reading"),
-    NEXT_IDEA("next_idea"),
     GENERAL("general");
 
     val isAboutQuran: Boolean
@@ -67,14 +66,6 @@ data class SenderDetails(
     val language: String
 )
 
-/** Something that could be built next, as the backend lists it, with its [text] by language. */
-@Immutable
-data class FeedbackIdea(val code: String, val text: Map<String, String>) {
-    fun getText(language: String): String = text[language] ?: text["en"].orEmpty()
-}
-
-data class FeedbackIdeas(val ideas: List<FeedbackIdea>?)
-
 /** One thing to send. Only what its [type] needs is set. */
 data class FeedbackEntry(
     val id: String,
@@ -87,16 +78,11 @@ data class FeedbackEntry(
     val answer: String? = null,
     val reason: String? = null,
     val reference: String? = null,
-    val passage: String? = null,
-    val source: String? = null,
-    val ideas: List<String>? = null,
-    val shown: List<String>? = null
+    val passage: String? = null
 )
 
 /** Everything that is sent, with what helps to understand it. What is null is not sent. */
 data class FeedbackBatch(
-    /** Only with votes. */
-    val installId: String?,
     val appVersion: String,
     val androidVersion: String?,
     val device: String?,

@@ -1,16 +1,12 @@
 package com.thesunnahrevival.sunnahassistant.views.feedback
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,23 +22,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thesunnahrevival.sunnahassistant.R
-import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackIdea
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackKind
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackQuestion
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackTopic
 import com.thesunnahrevival.sunnahassistant.theme.extendedColors
-import com.thesunnahrevival.sunnahassistant.utilities.getLocale
 import com.thesunnahrevival.sunnahassistant.viewmodels.FeedbackCardUiState
 import com.thesunnahrevival.sunnahassistant.viewmodels.FeedbackCardViewModel
 import com.thesunnahrevival.sunnahassistant.views.customviews.LinkButton
@@ -53,7 +44,6 @@ import com.thesunnahrevival.sunnahassistant.views.customviews.SecondaryButton
 fun rememberFeedbackCard(
     viewModel: FeedbackCardViewModel,
     onOpenForm: (FeedbackKind, FeedbackTopic?) -> Unit,
-    onOpenIdeas: () -> Unit,
     isOnlyAboutQuran: Boolean = false
 ): (@Composable (Modifier) -> Unit)? {
     val card by viewModel.card.collectAsStateWithLifecycle()
@@ -64,13 +54,10 @@ fun rememberFeedbackCard(
     return { modifier ->
         FeedbackCard(
             uiState = shownCard,
-            language = LocalContext.current.getLocale().language,
             onAnswerClick = { isGood ->
                 viewModel.answer(question, isGood)
                 if (!isGood) onOpenForm(FeedbackKind.PROBLEM, topic)
             },
-            onIdeaClick = { idea -> viewModel.vote(idea, shownCard.ideas) },
-            onAllIdeasClick = onOpenIdeas,
             onTellMoreClick = {
                 viewModel.close(shownCard)
                 onOpenForm(FeedbackKind.PRAISE, topic)
@@ -84,15 +71,11 @@ fun rememberFeedbackCard(
 @Composable
 private fun FeedbackCard(
     uiState: FeedbackCardUiState,
-    language: String,
     onAnswerClick: (isGood: Boolean) -> Unit,
-    onIdeaClick: (FeedbackIdea) -> Unit,
-    onAllIdeasClick: () -> Unit,
     onTellMoreClick: () -> Unit,
     onCloseClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val hasLink = uiState.isAnswered || uiState.question == FeedbackQuestion.NEXT_IDEA
     Card(
         shape = RoundedCornerShape(8.dp),
         backgroundColor = MaterialTheme.extendedColors.cardBackground,
@@ -102,7 +85,7 @@ private fun FeedbackCard(
         // A link already has room below its text.
         Column(
             modifier = Modifier.padding(
-                start = 16.dp, end = 16.dp, top = 4.dp, bottom = if (hasLink) 2.dp else 14.dp
+                start = 16.dp, end = 16.dp, top = 4.dp, bottom = if (uiState.isAnswered) 2.dp else 14.dp
             )
         ) {
             CardTitle(
@@ -111,16 +94,10 @@ private fun FeedbackCard(
                 ),
                 onCloseClick = onCloseClick
             )
-            when {
-                !uiState.isAnswered && uiState.question == FeedbackQuestion.NEXT_IDEA ->
-                    IdeasToVoteFor(uiState.ideas, language, onIdeaClick)
-                !uiState.isAnswered -> Answers(uiState.question, onAnswerClick)
-            }
-            when {
-                uiState.question == FeedbackQuestion.NEXT_IDEA ->
-                    CardLink(stringResource(R.string.feedback_all_ideas), onAllIdeasClick)
-                uiState.isAnswered ->
-                    CardLink(stringResource(R.string.feedback_tell_more), onTellMoreClick)
+            if (uiState.isAnswered) {
+                CardLink(stringResource(R.string.feedback_tell_more), onTellMoreClick)
+            } else {
+                Answers(uiState.question, onAnswerClick)
             }
         }
     }
@@ -177,34 +154,6 @@ private fun Answers(question: FeedbackQuestion, onAnswerClick: (isGood: Boolean)
     }
 }
 
-@Composable
-private fun IdeasToVoteFor(
-    ideas: List<FeedbackIdea>,
-    language: String,
-    onIdeaClick: (FeedbackIdea) -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ideas.forEach { idea ->
-            Box(
-                contentAlignment = Alignment.CenterStart,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.extendedColors.brandTint)
-                    .clickable(role = Role.Button) { onIdeaClick(idea) }
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
-            ) {
-                Text(
-                    text = idea.getText(language),
-                    style = MaterialTheme.typography.body2,
-                    color = MaterialTheme.extendedColors.textPrimary
-                )
-            }
-        }
-    }
-}
-
 /** The text of a button starts 8 dp from its edge. */
 @Composable
 private fun CardLink(text: String, onClick: () -> Unit) =
@@ -215,6 +164,5 @@ private val FeedbackQuestion.text: Int
         FeedbackQuestion.RECITING -> R.string.feedback_question_reciting
         FeedbackQuestion.LISTENING -> R.string.feedback_question_listening
         FeedbackQuestion.READING -> R.string.feedback_question_reading
-        FeedbackQuestion.NEXT_IDEA -> R.string.feedback_question_next_idea
         FeedbackQuestion.GENERAL -> R.string.feedback_question_general
     }

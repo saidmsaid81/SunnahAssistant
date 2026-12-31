@@ -3,7 +3,6 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackIdea
 import com.thesunnahrevival.sunnahassistant.data.model.dto.FeedbackQuestion
 import com.thesunnahrevival.sunnahassistant.data.repositories.FeedbackPrompter
 import com.thesunnahrevival.sunnahassistant.data.repositories.FeedbackRepository
@@ -17,13 +16,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-private const val IDEAS_ON_CARD = 4
-
-/** With [isAnswered], the card says thank you. [ideas] are only there for [FeedbackQuestion.NEXT_IDEA]. */
+/** With [isAnswered], the card says thank you. */
 @Immutable
 data class FeedbackCardUiState(
     val question: FeedbackQuestion,
-    val ideas: List<FeedbackIdea> = emptyList(),
     val isAnswered: Boolean = false
 )
 
@@ -41,21 +37,10 @@ class FeedbackCardViewModel(
 
     /** Null when there is nothing to ask. */
     val card: StateFlow<FeedbackCardUiState?> = combine(
-        feedbackPrompter.dueQuestion.map(::createCard), answeredQuestion
+        feedbackPrompter.dueQuestion.map { it?.let(::FeedbackCardUiState) }, answeredQuestion
     ) { dueCard, answered ->
         answered?.let { FeedbackCardUiState(it, isAnswered = true) } ?: dueCard
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
-
-    private suspend fun createCard(question: FeedbackQuestion?): FeedbackCardUiState? = question?.let {
-        FeedbackCardUiState(
-            question = it,
-            ideas = if (it == FeedbackQuestion.NEXT_IDEA) {
-                feedbackRepository.getIdeasForCard(IDEAS_ON_CARD)
-            } else {
-                emptyList()
-            }
-        )
-    }
 
     /** Thanks for a good answer. After a bad one, the form should open. */
     fun answer(question: FeedbackQuestion, isGood: Boolean) {
@@ -63,13 +48,6 @@ class FeedbackCardViewModel(
         feedbackRepository.sendAnswer(question, isGood)
         if (isGood) answeredQuestion.value = question
         finish(question)
-    }
-
-    fun vote(idea: FeedbackIdea, shownIdeas: List<FeedbackIdea>) {
-        if (handledQuestion == FeedbackQuestion.NEXT_IDEA) return
-        feedbackRepository.sendVote(listOf(idea), shownIdeas)
-        answeredQuestion.value = FeedbackQuestion.NEXT_IDEA
-        finish(FeedbackQuestion.NEXT_IDEA)
     }
 
     fun close(card: FeedbackCardUiState) {
