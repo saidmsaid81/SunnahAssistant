@@ -1114,7 +1114,7 @@
     <string name="usage_data_phones_not_people">We count phones, not people</string>
     <string name="usage_data_phones_not_people_details">The app has no accounts, so we don\'t know who you are.</string>
     <string name="usage_data_what_we_see">What we see, with example numbers</string>
-    <string name="usage_data_tile_quran">phones opened the Quran today</string>
+    <string name="usage_data_tile_quran">phones opened the Quran Reader today</string>
     <string name="usage_data_tile_dark_theme">phones use the dark theme</string>
     <string name="usage_data_tile_widget">phones have a widget</string>
     <string name="usage_data_tile_android">phones have Android 16</string>
@@ -1141,7 +1141,7 @@
         <item quantity="other">phones %1$s</item>
     </plurals>
     <string name="usage_data_count_opened_screen">opened “%1$s”</string>
-    <string name="usage_data_count_screen_quran">opened the Quran reader</string>
+    <string name="usage_data_count_screen_quran">opened the Quran Reader</string>
     <string name="usage_data_count_listen_opened">opened Listen Quran</string>
     <string name="usage_data_count_screen_adhkaar">opened Adhkaar</string>
     <string name="usage_data_count_bar_prayer_tapped">tapped the suggestion to set up prayer alerts</string>
@@ -1167,6 +1167,6 @@
     <string name="usage_data_google_location_title">Approximate location</string>
     <string name="usage_data_google_location_desc">City and country guessed from your internet connection — never GPS.</string>
     <string name="usage_data_feels_invasive">Does any of this feel invasive?</string>
-    <string name="usage_data_feels_invasive_details">We may not see it the way you do. Tell us, and we\'ll reconsider it.</string>
+    <string name="usage_data_feels_invasive_details">Tell us, and we\'ll reconsider it.</string>
     <string name="usage_data_random_number">Each phone gets a random number, so that it isn\'t counted twice. Turning sharing off replaces the number.</string>
 </resources>

@@ -1118,7 +1118,7 @@
     <string name="usage_data_phones_not_people">نَعُدّ الهواتف لا الأشخاص</string>
     <string name="usage_data_phones_not_people_details">لا توجد حسابات في التطبيق، فلا نعرف من أنت.</string>
     <string name="usage_data_what_we_see">ما نراه، مع أرقام للتوضيح فقط</string>
-    <string name="usage_data_tile_quran">هاتفًا فُتح فيها القرآن اليوم</string>
+    <string name="usage_data_tile_quran">هاتفًا فُتح فيها قارئ القرآن اليوم</string>
     <string name="usage_data_tile_dark_theme">هاتفًا تستخدم السمة الداكنة</string>
     <string name="usage_data_tile_widget">هاتفًا عليها أداة للتطبيق</string>
     <string name="usage_data_tile_android">هاتفًا تعمل بنظام Android 16</string>
@@ -1175,6 +1175,6 @@
     <string name="usage_data_google_location_title">الموقع التقريبي</string>
     <string name="usage_data_google_location_desc">المدينة والبلد استنادًا إلى الاتصال بالإنترنت — وليس GPS أبدًا.</string>
     <string name="usage_data_feels_invasive">هل ترى أن شيئًا من هذا يمسّ خصوصيتك؟</string>
-    <string name="usage_data_feels_invasive_details">قد لا نرى الأمر كما تراه أنت. أخبرنا وسنعيد النظر فيه.</string>
+    <string name="usage_data_feels_invasive_details">أخبرنا وسنعيد النظر فيه.</string>
     <string name="usage_data_random_number">يحصل كل هاتف على رقم عشوائي حتى لا يُعدّ مرتين. وعند إيقاف المشاركة يُستبدل الرقم.</string>
 </resources>
