@@ -95,7 +95,10 @@ internal fun QuranAudioSheet(uiState: QuranAudioUiState, currentPage: Int, actio
     if (uiState.surahs.isEmpty()) return
 
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    SunnahAssistantBottomSheet(onDismissRequest = { actions.onSheetChange(null) }) {
+    SunnahAssistantBottomSheet(
+        onDismissRequest = { actions.onSheetChange(null) },
+        analyticsSheet = com.thesunnahrevival.sunnahassistant.views.utilities.AnalyticsSheet.QURAN_AUDIO
+    ) {
         val showOptions = { actions.onSheetChange(AudioSheet.OPTIONS) }
         val showDownloads = { actions.onSheetChange(AudioSheet.DOWNLOADS) }
         BackHandler(

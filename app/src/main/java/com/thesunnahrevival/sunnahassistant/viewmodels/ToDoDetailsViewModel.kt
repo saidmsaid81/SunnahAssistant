@@ -5,8 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import com.thesunnahrevival.sunnahassistant.analytics.AppFeature
-import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
 import com.thesunnahrevival.sunnahassistant.data.repositories.RepeatingToDoDeletion
 import com.thesunnahrevival.sunnahassistant.data.repositories.ToDoEditor
@@ -25,8 +23,7 @@ class ToDoDetailsViewModel(
     private val savedState: SavedStateHandle,
     session: ToDoSession,
     toDoRepository: ToDoRepository,
-    private val toDoEditor: ToDoEditor,
-    private val usageAnalytics: UsageAnalytics
+    private val toDoEditor: ToDoEditor
 ) : ViewModel() {
 
     /** As it is stored, without the changes in [form]. */
@@ -88,11 +85,6 @@ class ToDoDetailsViewModel(
 
         if (isPrayer) toDoEditor.savePrayer(toDo, editedToDo) else toDoEditor.save(editedToDo)
         val isAdded = !isPrayer && (isNew || isTemplate)
-        when {
-            isNew -> usageAnalytics.countUsed(AppFeature.ADD_TO_DO)
-            // Not one that only needed fixing.
-            isAdded && toDo.id < 0 -> usageAnalytics.countUsed(AppFeature.ADD_HABIT)
-        }
         return ToDoSaveResult.Saved(editedToDo, isAdded)
     }
 

@@ -52,7 +52,6 @@ import com.thesunnahrevival.sunnahassistant.utilities.TO_DO_ID
 import com.thesunnahrevival.sunnahassistant.utilities.areNotificationsAllowed
 import com.thesunnahrevival.sunnahassistant.utilities.format
 import com.thesunnahrevival.sunnahassistant.utilities.formatTimeInMilliseconds
-import com.thesunnahrevival.sunnahassistant.utilities.getOpenedReminder
 import com.thesunnahrevival.sunnahassistant.utilities.getSunnahAssistantAppLink
 import com.thesunnahrevival.sunnahassistant.utilities.today
 import com.thesunnahrevival.sunnahassistant.utilities.withArabicDigits
@@ -101,7 +100,6 @@ class MainActivity : AppCompatActivity(), AppActions {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null && isSecondCopy()) {
-            countOpenedReminder(intent)
             finish()
             return
         }
@@ -156,27 +154,32 @@ class MainActivity : AppCompatActivity(), AppActions {
         setContent {
             val navController = rememberNavController()
             SunnahAssistantTheme {
-                // Before the screens, so that Today does not count as seen when another one opens.
-                LaunchRequests(navController)
-                val app = remember(navController) {
-                    AppState(
-                        navController = navController,
-                        appViewModel = appViewModel,
-                        toDoListViewModel = toDoListViewModel,
-                        snackbarHostState = snackbarHostState,
-                        actions = this@MainActivity
-                    )
-                }
-                AppNavHost(app)
-                LogScreenViews(app)
-                if (showAlarmPermissionDialog) {
-                    SunnahAssistantAlertDialog(
-                        title = stringResource(R.string.enable_alarms_and_reminders_title),
-                        message = stringResource(R.string.enable_alarms_and_reminders_message),
-                        confirmText = stringResource(R.string.ok),
-                        onConfirm = ::openAlarmPermissionSettings,
-                        onDismiss = { showAlarmPermissionDialog = false }
-                    )
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.thesunnahrevival.sunnahassistant.views.utilities.LocalScreenTracker provides
+                        appViewModel::onScreenOpened
+                ) {
+                    // Before the screens, so that Today does not count as seen when another one opens.
+                    LaunchRequests(navController)
+                    val app = remember(navController) {
+                        AppState(
+                            navController = navController,
+                            appViewModel = appViewModel,
+                            toDoListViewModel = toDoListViewModel,
+                            snackbarHostState = snackbarHostState,
+                            actions = this@MainActivity
+                        )
+                    }
+                    AppNavHost(app)
+                    LogScreenViews(app)
+                    if (showAlarmPermissionDialog) {
+                        SunnahAssistantAlertDialog(
+                            title = stringResource(R.string.enable_alarms_and_reminders_title),
+                            message = stringResource(R.string.enable_alarms_and_reminders_message),
+                            confirmText = stringResource(R.string.ok),
+                            onConfirm = ::openAlarmPermissionSettings,
+                            onDismiss = { showAlarmPermissionDialog = false }
+                        )
+                    }
                 }
             }
         }
@@ -197,12 +200,7 @@ class MainActivity : AppCompatActivity(), AppActions {
         }
     }
 
-    private fun countOpenedReminder(intent: Intent) {
-        getOpenedReminder(intent)?.let(appViewModel::onReminderOpened)
-    }
-
     private suspend fun handleIntent(intent: Intent, navController: NavController) {
-        countOpenedReminder(intent)
         val target = NotificationTarget.of(intent)
         val link = intent.getStringExtra(LINK)
         val predefinedToDoId = intent.getIntExtra(PREDEFINED_TO_DO_ID, 0).takeIf { it != 0 }

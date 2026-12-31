@@ -50,7 +50,10 @@ import com.thesunnahrevival.sunnahassistant.views.utilities.FontLoader
 @Composable
 fun ReportMistakeSheetHost(viewModel: ReportMistakeViewModel) {
     val report = viewModel.report ?: return
-    SunnahAssistantBottomSheet(onDismissRequest = viewModel::close) {
+    SunnahAssistantBottomSheet(
+        onDismissRequest = viewModel::close,
+        analyticsSheet = com.thesunnahrevival.sunnahassistant.views.utilities.AnalyticsSheet.REPORT_MISTAKE
+    ) {
         if (report.isSent) {
             FeedbackSent(
                 text = stringResource(R.string.feedback_report_sent),

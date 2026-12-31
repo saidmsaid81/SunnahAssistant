@@ -68,7 +68,10 @@ internal class FindAyahActions(
 @Composable
 internal fun FindAyahSheet(uiState: FindAyahUiState, actions: FindAyahActions) {
     val sheet = uiState.sheet ?: return
-    SunnahAssistantBottomSheet(onDismissRequest = actions.setup.onClose) {
+    SunnahAssistantBottomSheet(
+        onDismissRequest = actions.setup.onClose,
+        analyticsSheet = com.thesunnahrevival.sunnahassistant.views.utilities.AnalyticsSheet.FIND_AYAH
+    ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier

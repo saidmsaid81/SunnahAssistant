@@ -70,7 +70,11 @@ fun AyahTranslationSheet(
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val expanded = remember { mutableStateOf(false) }
 
-    SunnahAssistantBottomSheet(onDismissRequest = onDismiss, isDimmed = false) {
+    SunnahAssistantBottomSheet(
+        onDismissRequest = onDismiss,
+        isDimmed = false,
+        analyticsSheet = com.thesunnahrevival.sunnahassistant.views.utilities.AnalyticsSheet.AYAH_TRANSLATION
+    ) {
         if (settings == null) {
             ArabicTextWithTranslationShimmer(0)
             return@SunnahAssistantBottomSheet

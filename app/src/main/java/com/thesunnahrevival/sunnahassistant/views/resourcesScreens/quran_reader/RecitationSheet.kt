@@ -96,7 +96,10 @@ internal fun RecitationSheet(uiState: RecitationUiState, currentPage: Int, actio
     if (uiState.surahs.isEmpty()) return
 
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    SunnahAssistantBottomSheet(onDismissRequest = actions.onClose) {
+    SunnahAssistantBottomSheet(
+        onDismissRequest = actions.onClose,
+        analyticsSheet = com.thesunnahrevival.sunnahassistant.views.utilities.AnalyticsSheet.RECITATION
+    ) {
         BackHandler(enabled = uiState.hasPreviousSheet, onBack = actions.onBack)
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

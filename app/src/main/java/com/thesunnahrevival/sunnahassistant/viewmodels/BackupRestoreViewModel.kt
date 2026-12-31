@@ -4,8 +4,6 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.thesunnahrevival.sunnahassistant.analytics.AppFeature
-import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.data.repositories.BackupRepository
 import com.thesunnahrevival.sunnahassistant.data.repositories.RestoreResult
 import kotlinx.coroutines.CoroutineDispatcher
@@ -23,7 +21,6 @@ import kotlinx.coroutines.withContext
 class BackupRestoreViewModel(
     private val savedState: SavedStateHandle,
     private val backupRepository: BackupRepository,
-    private val usageAnalytics: UsageAnalytics,
     private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
@@ -78,7 +75,6 @@ class BackupRestoreViewModel(
         _progress.value = BackupRestoreProgress.BackingUp
         viewModelScope.launch {
             val isSuccessful = runToTheEnd { backupRepository.backUp(uri, password) }
-            if (isSuccessful) usageAnalytics.countUsed(AppFeature.BACK_UP)
             endOperation(
                 if (isSuccessful) BackupRestoreProgress.BackedUp else BackupRestoreProgress.BackupFailed
             )

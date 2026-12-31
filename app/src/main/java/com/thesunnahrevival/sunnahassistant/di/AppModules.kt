@@ -344,10 +344,10 @@ private val viewModelModule = module {
     factoryOf(::SettingsViewModel)
     factoryOf(::SurahListViewModel)
     factory { (savedState: SavedStateHandle, session: ToDoSession) ->
-        ToDoDetailsViewModel(savedState, session, get(), get(), get())
+        ToDoDetailsViewModel(savedState, session, get(), get())
     }
     factory { (session: ToDoSession) ->
-        ToDoListViewModel(session, get(), get(), get(), get(), get(), get())
+        ToDoListViewModel(session, get(), get(), get(), get(), get())
     }
     factoryOf(::TipsViewModel)
     factoryOf(::TodayViewModel)

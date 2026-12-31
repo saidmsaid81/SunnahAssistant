@@ -77,7 +77,7 @@ fun cancelNotificationIfCompletedToday(context: Context, toDo: ToDo) {
 fun getMainActivityPendingIntent(context: Context): PendingIntent =
     PendingIntent.getActivity(context, 0, createMainActivityIntent(context), PendingIntent.FLAG_IMMUTABLE)
 
-/** The same for the reminder of a to-do, which [getOpenedReminder] then recognizes. */
+/** Opens the app when the reminder of a to-do is tapped. */
 fun getReminderPendingIntent(context: Context, toDoId: Int): PendingIntent = PendingIntent.getActivity(
     context,
     toDoId,
@@ -89,9 +89,6 @@ private fun createMainActivityIntent(context: Context): Intent =
     Intent.makeMainActivity(ComponentName(context, MainActivity::class.java))
         // Reuses the open app; MainActivity closes itself if Android still adds a second one.
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-
-/** The to-do whose reminder opened the app with [intent], also if it opened a reader. */
-fun getOpenedReminder(intent: Intent): Int? = intent.getIntExtra(NOTIFICATION_ID, 0).takeIf { it != 0 }
 
 fun getPrayerNotificationChannel(
     context: Context,

@@ -203,6 +203,9 @@
     <meta-data
         android:name="google_analytics_default_allow_ad_personalization_signals"
         android:value="false" />
+    <meta-data
+        android:name="google_analytics_automatic_screen_reporting_enabled"
+        android:value="false" />
 
       <!-- ONNX Runtime, which Tilawa uses, would otherwise report how it is used to Microsoft. -->
       <provider

@@ -2,8 +2,6 @@ package com.thesunnahrevival.sunnahassistant.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.thesunnahrevival.sunnahassistant.analytics.AppFeature
-import com.thesunnahrevival.sunnahassistant.analytics.ReminderAction
 import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
 import com.thesunnahrevival.sunnahassistant.data.model.entity.AppSettings
 import com.thesunnahrevival.sunnahassistant.data.model.entity.ToDo
@@ -126,8 +124,6 @@ class AppViewModel(
         }
         if (isLanguageChanged) refreshReminders()
         settings?.let(if (isDataRestored || isSharingTurnedOff) usageAnalytics::onSharingChanged else usageAnalytics::applyChoice)
-        // Only now, because sharing is still off during a restore from the Welcome screen.
-        if (isDataRestored) usageAnalytics.countUsed(AppFeature.RESTORE)
         settings
     }
 
@@ -150,12 +146,9 @@ class AppViewModel(
     fun snoozeNotification(toDoId: Int, minutes: Int) {
         applicationScope.launch {
             if (!reminderScheduler.snooze(toDoId, minutes)) return@launch
-            usageAnalytics.countReminder(toDoId, ReminderAction.SNOOZED)
             _snoozedNotifications.send(Unit)
         }
     }
-
-    fun onReminderOpened(toDoId: Int) = usageAnalytics.countReminder(toDoId, ReminderAction.OPENED)
 
     fun onScreenOpened(name: String) = usageAnalytics.onScreenOpened(name)
 

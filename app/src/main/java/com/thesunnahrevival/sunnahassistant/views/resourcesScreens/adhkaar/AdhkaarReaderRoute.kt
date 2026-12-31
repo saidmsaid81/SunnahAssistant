@@ -81,8 +81,7 @@ fun AdhkaarReaderRoute(
             toDoSession = toDoSession,
             quranSession = quranSession,
             navigation = nextActionNavigation,
-            onMarkAsComplete = { toDoId, date -> viewModel.setToDoComplete(toDoId, date, isComplete = true) },
-            onActionTapped = viewModel::onNextActionTapped
+            onMarkAsComplete = { toDoId, date -> viewModel.setToDoComplete(toDoId, date, isComplete = true) }
         )
     }
     AdhkaarReaderScreen(
@@ -93,7 +92,6 @@ fun AdhkaarReaderRoute(
         AdhkaarChapterPage(
             viewModel = viewModel,
             chapterId = chapterId,
-            isOpen = pagerState.settledPage == chapterId - 1,
             scrollToItemId = scrollToItemId.takeIf { chapterId == initialChapterId },
             settings = settings,
             onReportClick = reportMistakeViewModel::open,
@@ -107,8 +105,6 @@ fun AdhkaarReaderRoute(
 private fun AdhkaarChapterPage(
     viewModel: AdhkaarViewModel,
     chapterId: Int,
-    /** False for a page that is only loaded in advance. */
-    isOpen: Boolean,
     scrollToItemId: Int?,
     settings: AppSettings?,
     onReportClick: (ReportedPassage) -> Unit,
@@ -121,13 +117,6 @@ private fun AdhkaarChapterPage(
 
     LaunchedEffect(viewModel, chapterId) { chapterName = viewModel.readChapterName(chapterId) }
     ScrollToItemEffect(scrollToItemId, uiState, listState)
-    val nextActions = uiState.nextActions.actions
-    LaunchedEffect(viewModel, isOpen, nextActions) {
-        if (!isOpen || nextActions.isEmpty()) return@LaunchedEffect
-        // They are below the adhkaar.
-        snapshotFlow { listState.isLastItemVisible() }.first { it }
-        viewModel.onNextActionsShown(nextActions)
-    }
 
     AdhkaarReaderPage(
         chapterName = chapterName,

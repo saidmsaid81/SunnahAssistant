@@ -6,10 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.thesunnahrevival.sunnahassistant.analytics.UsageAnalytics
-import com.thesunnahrevival.sunnahassistant.analytics.UsageEvent
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository
-import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextAction
 import com.thesunnahrevival.sunnahassistant.data.repositories.ResourcesNextActionRepository.NextActionsData
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -25,7 +22,6 @@ import kotlinx.datetime.LocalDate
 
 class ResourcesNextActionViewModel(
     private val resourcesNextActionRepository: ResourcesNextActionRepository,
-    private val usageAnalytics: UsageAnalytics,
     private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
@@ -79,12 +75,5 @@ class ResourcesNextActionViewModel(
     private suspend fun loadNextActions(page: Int) {
         val data = resourcesNextActionRepository.getNextActions(page)
         _nextActionsData.value = data
-        if (isSheetOpen) data.nextActions.forEach(::onActionShown)
     }
-
-    fun onActionShown(action: NextAction) =
-        usageAnalytics.countLater(UsageEvent.nextAction(action.actionType, isTapped = false))
-
-    fun onActionTapped(action: NextAction) =
-        usageAnalytics.countLater(UsageEvent.nextAction(action.actionType, isTapped = true))
 }

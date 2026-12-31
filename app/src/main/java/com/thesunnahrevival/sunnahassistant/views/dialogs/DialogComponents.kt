@@ -109,8 +109,12 @@ fun SunnahAssistantBottomSheet(
     isCancelable: Boolean = true,
     isDimmed: Boolean = true,
     backgroundColor: Color = MaterialTheme.colors.surface,
+    analyticsSheet: com.thesunnahrevival.sunnahassistant.views.utilities.AnalyticsSheet? = null,
     content: @Composable () -> Unit
 ) {
+    analyticsSheet?.let {
+        com.thesunnahrevival.sunnahassistant.views.utilities.TrackScreenView(it.analyticsName)
+    }
     // From Android 11 the sheet is drawn behind the navigation bar and pads its content instead.
     val hostWindow = hostWindow()
 
