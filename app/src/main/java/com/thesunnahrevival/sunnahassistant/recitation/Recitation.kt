@@ -630,6 +630,8 @@ class Recitation(
     }
 
     private fun showDoubt(doubt: EngineEvent.Doubt) {
+        // The engine still checks what the user has just turned off, until it starts again.
+        if (!checks.isOn(doubt.check) && doubt.status == DoubtStatus.OPEN) return
         val event = (if (doubt.status == DoubtStatus.OPEN) withoutRecitedBefore(doubt) else doubt) ?: return
         val word = following.unsureEvent?.word ?: _progress.value.word
         // The engine can be confused for a moment when the user goes somewhere else.
@@ -643,9 +645,9 @@ class Recitation(
         val isIgnored = isConfused || isBeforeStart || isKnown || isMarked || isLeftOutOnPurpose(event)
         if (isIgnored && event.status == DoubtStatus.OPEN) return
 
-        val markCount = _progress.value.marks.size
+        val markCount = _progress.value.marks.getShown(checks).size
         _progress.update { it.doubt(event.copy(id = "$startCount/${event.id}")) }
-        if (_progress.value.marks.size > markCount && !isFinishing) listener.onNewMark()
+        if (_progress.value.marks.getShown(checks).size > markCount && !isFinishing) listener.onNewMark()
     }
 
     /** When ayahs are repeated, the user can leave out the one before them, and what is between them. */

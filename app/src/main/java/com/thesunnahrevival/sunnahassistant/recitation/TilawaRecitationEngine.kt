@@ -37,6 +37,11 @@ private const val LOG_TAG = "RecitationEngine"
 private const val OTHER_LETTER = "consonant_other"
 private const val SHORT_VOWEL = "short_vowel"
 private const val LONG_VOWEL = "long_vowel"
+private val SIMILAR_LETTERS = listOf(
+    "consonant_qaf_kaf", "consonant_sad_sin", "consonant_dad_dal", "consonant_ta_ta", "consonant_h_ha",
+    "consonant_ain_hamza", "consonant_dhal_zay", "consonant_tha_sin", "consonant_zha_dhal",
+    "consonant_kha_ha", "consonant_shin_sin", OTHER_LETTER
+)
 
 /** Comes from our own raw-sounds.js. */
 private const val HEARD_LETTERS = "heard_letters"
@@ -159,11 +164,6 @@ class TilawaRecitationEngine(
             recordEvidence = true,
             assetBase = TilawaDownload.BASE_URL
         )
-        val SIMILAR_LETTERS = listOf(
-            "consonant_qaf_kaf", "consonant_sad_sin", "consonant_dad_dal", "consonant_ta_ta", "consonant_h_ha",
-            "consonant_ain_hamza", "consonant_dhal_zay", "consonant_tha_sin", "consonant_zha_dhal",
-            "consonant_kha_ha", "consonant_shin_sin", OTHER_LETTER
-        )
     }
 }
 
@@ -273,7 +273,8 @@ private class TilawaEngineSession(
         word = word,
         kind = DoubtKind.DIFFERENT,
         status = DoubtStatus.OPEN,
-        sound = heard?.let { SoundDifference.Letter(expected, it) } ?: SoundDifference.UnclearLetter(expected)
+        sound = heard?.let { SoundDifference.Letter(expected, it) } ?: SoundDifference.UnclearLetter(expected),
+        check = RecitationCheck.SIMILAR_LETTERS
     )
 
     private fun Char.toPlainLetter(): Char = SAME_LETTERS[this] ?: this
@@ -294,10 +295,16 @@ private class TilawaEngineSession(
             else -> DoubtKind.DIFFERENT
         }
         val word = location.toWord()
-        if (!kind.isMissing) return EngineEvent.Doubt(id, word, kind, status, sound)
+        if (!kind.isMissing) return EngineEvent.Doubt(id, word, kind, status, sound, check = getCheck())
         // Tilawa gives the first word, and the sounds of all of them. It also calls two words an omitted word.
         val lastWord = expected?.let { letters.findLastWord(word, countLetters(it)) } ?: word
         return EngineEvent.Doubt(id, word, if (lastWord == word) kind else DoubtKind.SKIPPED, status, sound, lastWord)
+    }
+
+    private fun TilawaEvent.Checker.getCheck(): RecitationCheck = when (errorClass) {
+        SHORT_VOWEL, LONG_VOWEL -> RecitationCheck.HARAKAT
+        in SIMILAR_LETTERS -> RecitationCheck.SIMILAR_LETTERS
+        else -> RecitationCheck.WORDS
     }
 
     private fun TilawaEvent.Checker.getSoundDifference(): SoundDifference? = when (errorClass) {

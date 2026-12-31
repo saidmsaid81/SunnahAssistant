@@ -12,6 +12,7 @@ import com.thesunnahrevival.sunnahassistant.recitation.RecitationOptions
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationProgress
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationResult
 import com.thesunnahrevival.sunnahassistant.recitation.WordMark
+import com.thesunnahrevival.sunnahassistant.recitation.getShown
 
 /** What is played instead of listening. */
 internal data class RecitationClip(val mark: WordMark, val isWholeAyah: Boolean)
@@ -44,6 +45,8 @@ internal data class RecitationState(
     val isFinished: Boolean = false,
     /** While the ayahs to check are recited again, it is the one from before. */
     val result: RecitationResult? = null,
+    /** What was on when the user finished. */
+    val finishedChecks: RecitationChecks = RecitationChecks(),
     val clip: RecitationClip? = null,
     val lastClip: RecitationClip? = null,
     val openMark: WordMark? = null,
@@ -62,10 +65,10 @@ internal data class RecitationState(
     /** The words that the user can open now. */
     fun getMarks(progress: RecitationProgress?): List<WordMark> = when {
         !pointsOutWords -> emptyList()
-        isFinished -> result?.marks.orEmpty()
-        else -> progress?.marks.orEmpty()
+        isFinished -> result?.marks.orEmpty().getShown(checks)
+        else -> progress?.marks.orEmpty().getShown(checks)
     }
 
     val checks: RecitationChecks
-        get() = RecitationChecks(options.hasSimilarLetters, options.hasHarakat)
+        get() = options.checks
 }

@@ -5,12 +5,15 @@ import com.thesunnahrevival.sunnahassistant.recitation.Departure
 import com.thesunnahrevival.sunnahassistant.recitation.EngineState
 import com.thesunnahrevival.sunnahassistant.recitation.QuranPageWords
 import com.thesunnahrevival.sunnahassistant.recitation.QuranWord
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationCheck
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownloadState
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationMode
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationProgress
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationResult
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationSetup
 import com.thesunnahrevival.sunnahassistant.recitation.WordMark
 import com.thesunnahrevival.sunnahassistant.recitation.WordSource
+import com.thesunnahrevival.sunnahassistant.recitation.getShown
 import com.thesunnahrevival.sunnahassistant.recitation.debug.RecitationDebugState
 import com.thesunnahrevival.sunnahassistant.utilities.withAyahMarker
 
@@ -70,13 +73,26 @@ internal fun createRecitationUiState(
 private fun RecitationUiState.withResult(state: RecitationState, words: QuranPageWords): RecitationUiState {
     val result = state.result?.takeIf { state.isFinished } ?: return this
     return copy(
-        ayahsToCheck = result.marks.groupBy { it.word.surahId to it.word.ayahNumber }.values
+        ayahsToCheck = state.getMarks(null).groupBy { it.word.surahId to it.word.ayahNumber }.values
             .mapNotNull { state.getAyahToCheck(it, words) },
         departures = result.departures.mapNotNull { state.getDepartureToCheck(it) },
         roundCount = result.rounds.size,
-        correctedWords = result.correctedMarks.mapNotNull { state.getWordToCheck(it, words) },
+        correctedWords = result.correctedMarks.getShown(state.checks).mapNotNull { state.getWordToCheck(it, words) },
+        checkSummaries = getCheckSummaries(state, result),
         playedWord = state.clip?.mark?.word
     )
+}
+
+private fun getCheckSummaries(state: RecitationState, result: RecitationResult): List<CheckSummary> {
+    val summaries = RecitationCheck.entries.map { check ->
+        CheckSummary(
+            check = check,
+            isOn = state.checks.isOn(check),
+            toCheckCount = result.marks.count { it.check == check },
+            acceptedCount = result.acceptedMarks.count { it.check == check }
+        )
+    }.filter { state.finishedChecks.isOn(it.check) || it.isOn || it.toCheckCount + it.acceptedCount > 0 }
+    return if (summaries.size > 1) summaries else emptyList()
 }
 
 private fun getStatus(state: RecitationState, progress: RecitationProgress, nextStart: QuranWord?): RecitationStatus = when {
@@ -161,7 +177,8 @@ private fun RecitationState.getWordToCheck(mark: WordMark, words: QuranPageWords
             markedWords.size > 1 -> SkippedPart.Words(markedWords.size)
             else -> null
         },
-        rounds = if (isFinished) result?.getRounds(mark).orEmpty() else emptyList()
+        rounds = if (isFinished) result?.getRounds(mark, checks).orEmpty() else emptyList(),
+        check = mark.check
     )
 }
 

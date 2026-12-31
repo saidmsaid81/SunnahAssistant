@@ -10,6 +10,7 @@ import com.thesunnahrevival.sunnahassistant.recitation.EngineState
 import com.thesunnahrevival.sunnahassistant.recitation.PageWord
 import com.thesunnahrevival.sunnahassistant.recitation.QuranPageWords
 import com.thesunnahrevival.sunnahassistant.recitation.QuranWord
+import com.thesunnahrevival.sunnahassistant.recitation.RecitationCheck
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationChecks
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationDownloadState
 import com.thesunnahrevival.sunnahassistant.recitation.RecitationMode
@@ -26,7 +27,9 @@ enum class RecitationSheet {
 
     /** Before Android asks for the microphone. */
     MICROPHONE,
-    MODES, HIFDH_SETUP, SURAHS, PAGES, AYAHS, PRIVACY,
+
+    /** How to recite, with the options for it. */
+    MODES, SURAHS, PAGES, AYAHS, PRIVACY,
 
     /** The saved recitations, only in debug builds. */
     DEBUG_RECORDINGS,
@@ -101,7 +104,19 @@ data class WordToCheck(
     val heardText: String,
     val skipped: SkippedPart?,
     /** For each round in which the user came that far, whether it was a word to check. */
-    val rounds: List<Boolean> = emptyList()
+    val rounds: List<Boolean> = emptyList(),
+    val check: RecitationCheck = RecitationCheck.WORDS
+)
+
+/** What one check found in the whole recitation. */
+@Immutable
+data class CheckSummary(
+    val check: RecitationCheck,
+    val isOn: Boolean,
+    /** Hidden when the check is off. */
+    val toCheckCount: Int,
+    /** Those that the user recited correctly, as they say. */
+    val acceptedCount: Int
 )
 
 /** When more than one word may have been left out. */
@@ -183,6 +198,8 @@ data class RecitationUiState(
     val roundCount: Int = 0,
     /** What the user recited again by themselves. */
     val correctedWords: List<WordToCheck> = emptyList(),
+    /** Empty when only the words themselves were checked. */
+    val checkSummaries: List<CheckSummary> = emptyList(),
     /** The one of [ayahsToCheck] that is played now. */
     val playedWord: QuranWord? = null,
     /** Only in [RecitationSheet.WORD]. */

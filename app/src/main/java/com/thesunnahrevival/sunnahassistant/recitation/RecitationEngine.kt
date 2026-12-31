@@ -42,7 +42,13 @@ sealed interface EngineState {
 data class RecitationChecks(
     val hasSimilarLetters: Boolean = false,
     val hasHarakat: Boolean = false
-)
+) {
+    fun isOn(check: RecitationCheck): Boolean = when (check) {
+        RecitationCheck.WORDS -> true
+        RecitationCheck.SIMILAR_LETTERS -> hasSimilarLetters
+        RecitationCheck.HARAKAT -> hasHarakat
+    }
+}
 
 /** The engine stopped by itself. */
 class RecitationException(cause: Throwable) : Exception("The recitation cannot be followed", cause)
@@ -87,8 +93,16 @@ sealed interface EngineEvent {
         /** Null when it cannot be said what was heard. */
         val sound: SoundDifference? = null,
         /** Differs from [word] when more words were left out. */
-        val lastWord: QuranWord = word
+        val lastWord: QuranWord = word,
+        val check: RecitationCheck = RecitationCheck.WORDS
     ) : EngineEvent
+}
+
+/** What a word to check comes from. */
+enum class RecitationCheck {
+    /** Whether the right words are recited, which is always checked. */
+    WORDS,
+    SIMILAR_LETTERS, HARAKAT
 }
 
 enum class DoubtStatus {

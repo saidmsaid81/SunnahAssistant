@@ -144,6 +144,7 @@ internal fun WordToCheckSheet(uiState: RecitationUiState, actions: RecitationShe
         onClick = actions.onAcceptWord,
         modifier = Modifier.fillMaxWidth()
     )
+    CheckOfWord(word.check, uiState.options, actions.onOptionsChange)
     if (!uiState.isFinished) {
         PrimaryButton(stringResource(R.string.audio_continue), actions.onClose)
     }
@@ -167,6 +168,9 @@ internal fun RecitationResultSheet(uiState: RecitationUiState, actions: Recitati
             BodyText(stringResource(R.string.recite_words_to_check_details), Modifier.padding(bottom = 8.dp))
         }
         uiState.departures.isNotEmpty() -> AudioSheetHeader(stringResource(R.string.recite_to_check))
+        // Not all of them are shown, so it cannot say that there are none.
+        uiState.checkSummaries.any { !it.isOn && it.toCheckCount > 0 } ->
+            AudioSheetHeader(stringResource(R.string.recite_words_to_check))
         else -> {
             AudioSheetHeader(stringResource(R.string.recite_none_noticed))
             BodyText(stringResource(R.string.recite_none_noticed_details), Modifier.padding(bottom = 4.dp))
@@ -179,7 +183,8 @@ internal fun RecitationResultSheet(uiState: RecitationUiState, actions: Recitati
             modifier = Modifier.padding(bottom = 8.dp)
         )
     }
-    ayahs.forEach { AyahToCheck(it, uiState.playedWord, actions) }
+    ChecksCard(uiState.checkSummaries, uiState.options, actions.onOptionsChange)
+    ayahs.forEach { AyahToCheck(it, uiState.playedWord, uiState.checkSummaries.isNotEmpty(), actions) }
     uiState.departures.forEach { DepartureRow(it, actions.onAcceptDeparture) }
     CorrectedWords(uiState.correctedWords)
     if (hasWords) {
@@ -234,7 +239,7 @@ internal fun AyahCredit(reciter: Reciter, onLinkClick: (String) -> Unit) = Credi
 )
 
 @Composable
-private fun AyahToCheck(ayah: AyahToCheck, playedWord: QuranWord?, actions: RecitationSheetActions) {
+private fun AyahToCheck(ayah: AyahToCheck, playedWord: QuranWord?, showsChecks: Boolean, actions: RecitationSheetActions) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = "${getSurahName(ayah.surah)} · ${getAyahNumbers(ayah.numbers)}",
@@ -251,6 +256,7 @@ private fun AyahToCheck(ayah: AyahToCheck, playedWord: QuranWord?, actions: Reci
         WordRow(
             word = word,
             isPlaying = isPlaying,
+            showsCheck = showsChecks,
             onHear = {
                 if (isPlaying) actions.onStopAudio() else actions.onHear(word.word, word.skipped is SkippedPart.Ayahs)
             },
@@ -362,7 +368,7 @@ private fun CorrectedWord(word: WordToCheck) = SheetRow {
 }
 
 @Composable
-private fun WordRow(word: WordToCheck, isPlaying: Boolean, onHear: () -> Unit, modifier: Modifier) = Row(
+private fun WordRow(word: WordToCheck, isPlaying: Boolean, showsCheck: Boolean, onHear: () -> Unit, modifier: Modifier) = Row(
     verticalAlignment = Alignment.CenterVertically,
     modifier = modifier
         .fillMaxWidth()
@@ -389,6 +395,7 @@ private fun WordRow(word: WordToCheck, isPlaying: Boolean, onHear: () -> Unit, m
     }
     Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
         BodyText(getProblemText(word))
+        if (showsCheck) CheckTag(word.check)
         if (word.rounds.isNotEmpty()) RoundDots(word.rounds)
     }
     MarkedText(word, extendedColors.textPrimary)

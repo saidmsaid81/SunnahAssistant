@@ -202,8 +202,7 @@ class RecitationViewModel(
 
     fun showSheet(sheet: RecitationSheet?) = state.update { state ->
         val previousSheet = when (sheet) {
-            RecitationSheet.SURAHS, RecitationSheet.PAGES, RecitationSheet.AYAHS -> RecitationSheet.HIFDH_SETUP
-            RecitationSheet.HIFDH_SETUP -> RecitationSheet.MODES
+            RecitationSheet.SURAHS, RecitationSheet.PAGES, RecitationSheet.AYAHS -> RecitationSheet.MODES
             RecitationSheet.PRIVACY, RecitationSheet.AGREEMENT -> when (state.sheet) {
                 sheet -> state.previousSheet
                 RecitationSheet.DEBUG_RECORDINGS ->
@@ -264,7 +263,7 @@ class RecitationViewModel(
         viewModelScope.launch {
             val plan = audioRepository.getPlan(selection) ?: return@launch
             state.update { it.copy(selection = selection, plan = plan) }
-            showSheet(RecitationSheet.HIFDH_SETUP)
+            showSheet(RecitationSheet.MODES)
         }
     }
 
@@ -293,7 +292,7 @@ class RecitationViewModel(
     fun repeatAyahs(word: QuranWord?) {
         val result = state.value.result ?: return
         val setup = state.value.recitation?.setup ?: return
-        val marks = result.marks.filter { word == null || it.word.isInSameAyahAs(word) }
+        val marks = state.value.getMarks(null).filter { word == null || it.word.isInSameAyahAs(word) }
         if (marks.isEmpty()) return
         start(result) { words ->
             val passages = getPassagesToRepeat(marks, words)
@@ -404,7 +403,7 @@ class RecitationViewModel(
         }
         clipJob?.cancel()
         val result = previousResult?.repeat(progress) ?: progress.toResult()
-        state.update { it.copy(isFinished = true, result = result, clip = null) }
+        state.update { it.copy(isFinished = true, result = result, finishedChecks = it.checks, clip = null) }
         showSheet(RecitationSheet.RESULT)
         viewModelScope.launch { loadWordTexts(result.marks + result.correctedMarks) }
     }

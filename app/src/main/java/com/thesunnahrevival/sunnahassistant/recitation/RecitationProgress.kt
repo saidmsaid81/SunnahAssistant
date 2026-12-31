@@ -8,7 +8,8 @@ data class WordMark(
     val sound: SoundDifference? = null,
     val lastWord: QuranWord = word,
     /** The words before this one were recited in the meantime. */
-    private val openFrom: QuranWord = word
+    private val openFrom: QuranWord = word,
+    val check: RecitationCheck = RecitationCheck.WORDS
 ) {
     /** What is still to check. */
     val openWords: ClosedRange<QuranWord> get() = openFrom..lastWord
@@ -84,6 +85,8 @@ data class RecitationProgress(
     /** Recited again, or correct according to the user. */
     private val closedDoubts: Set<String> = emptySet(),
     private val corrections: List<WordMark> = emptyList(),
+    /** The user said that they recited these correctly. */
+    val acceptedMarks: List<WordMark> = emptyList(),
     val departures: List<Departure> = emptyList(),
     /** The user went back far, and is not yet where they were before. */
     val wentBack: Departure? = null,
@@ -96,7 +99,7 @@ data class RecitationProgress(
     /** Those before this one. */
     val rounds: List<RecitationRound> = emptyList()
 ) {
-    /** In the order of the Quran. */
+    /** In the order of the Quran. Several checks can have marked the same word. */
     val marks: List<WordMark> by lazy { sort(doubts.values) }
 
     /** What the user recited again by themselves, in the order of the Quran. */
@@ -116,11 +119,11 @@ data class RecitationProgress(
     /** The engine starts again, and does not know what was recited before. */
     fun keepPlace(): RecitationProgress = copy(leftAt = listOfNotNull(leftAt, word).maxOrNull())
 
-    /** One for each word. The one that says what was heard comes first, and one for more words before all. */
+    /** One for each word and check. The one that says what was heard comes first, and one for more words before all. */
     private fun sort(marks: Collection<WordMark>): List<WordMark> {
         val (skips, others) = marks.partition { it.word != it.lastWord }
         return (skips + others.filterNot { mark -> skips.any { mark.word in it.openWords } }.sortedBy { it.sound == null })
-            .distinctBy { it.word }
+            .distinctBy { it.word to it.check }
             .sortedBy { it.word }
     }
 
@@ -288,6 +291,7 @@ data class RecitationProgress(
     fun startRound(): RecitationProgress = RecitationProgress(
         departures = departures,
         chosenStarts = chosenStarts,
+        acceptedMarks = acceptedMarks,
         // The engine can still say something about them.
         closedDoubts = closedDoubts + doubts.keys,
         rounds = rounds + toRound()
@@ -370,7 +374,7 @@ data class RecitationProgress(
     private fun show(event: EngineEvent.Doubt): RecitationProgress {
         // The user may have recited a part of it in the meantime.
         if (doubts[event.id]?.kind == DoubtKind.SKIPPED) return this
-        val mark = WordMark(event.word, event.kind, event.sound, event.lastWord)
+        val mark = WordMark(event.word, event.kind, event.sound, event.lastWord, check = event.check)
         return copy(
             doubts = doubts + (event.id to mark),
             // It was not heard after all.
@@ -381,7 +385,9 @@ data class RecitationProgress(
 
     /** The user knows better. */
     fun accept(mark: WordMark, words: QuranPageWords): RecitationProgress =
-        closeDoubts(doubts.filterValues { it.word == mark.word }).reveal(words.getRange(mark.word, mark.lastWord))
+        closeDoubts(doubts.filterValues { it.word == mark.word })
+            .copy(acceptedMarks = acceptedMarks + marks.filter { it.word == mark.word })
+            .reveal(words.getRange(mark.word, mark.lastWord))
 
     fun retry(word: QuranWord): RecitationProgress = withoutGuess().copy(retryWord = word)
 
@@ -400,5 +406,9 @@ data class RecitationProgress(
     private fun closeDoubts(closed: Map<String, WordMark>): RecitationProgress =
         copy(doubts = doubts - closed.keys, closedDoubts = closedDoubts + closed.keys)
 }
+
+/** Those that the user wants to see, and only the first one about each word. */
+fun List<WordMark>.getShown(checks: RecitationChecks): List<WordMark> =
+    filter { checks.isOn(it.check) }.distinctBy { it.word }
 
 val DoubtKind.isMissing: Boolean get() = this == DoubtKind.MISSED || this == DoubtKind.SKIPPED
